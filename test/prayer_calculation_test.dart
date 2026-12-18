@@ -296,6 +296,40 @@ void main() {
       expect(PrayerCalculationService.getParameters('Makkah').ishaInterval, 90);
     });
 
+    test('Newer methods use the adhan parameters and no Kemenag standard', () {
+      tzdata.initializeTimeZones();
+      final methods = {
+        'Karachi': CalculationMethod.karachi,
+        'Dubai': CalculationMethod.dubai,
+        'Turkey': CalculationMethod.turkey,
+        'Qatar': CalculationMethod.qatar,
+        'Kuwait': CalculationMethod.kuwait,
+        'MoonsightingCommittee': CalculationMethod.moon_sighting_committee,
+        'Tehran': CalculationMethod.tehran,
+      };
+      for (final entry in methods.entries) {
+        final ours = PrayerCalculationService.getParameters(entry.key);
+        final reference = entry.value.getParameters();
+        expect(ours.method, entry.value, reason: entry.key);
+        expect(ours.fajrAngle, reference.fajrAngle, reason: entry.key);
+        expect(ours.ishaAngle, reference.ishaAngle, reason: entry.key);
+        expect(
+          PrayerCalculationService.standardFor(entry.key),
+          PrayerMethodStandard.none,
+          reason: entry.key,
+        );
+        final times = PrayerCalculationService.calculatePrayerTimes(
+          latitude: 41.0082,
+          longitude: 28.9784,
+          date: DateTime.utc(2026, 3, 20, 9),
+          method: entry.key,
+          timezoneName: 'Europe/Istanbul',
+        );
+        expect(times['subuh']!.isBefore(times['dzuhur']!), isTrue);
+        expect(times['magrib']!.isBefore(times['isya']!), isTrue);
+      }
+    });
+
     test('Verify Qibla Bearing calculation from Jakarta', () {
       final jakartaLat = -6.2088;
       final jakartaLng = 106.8456;

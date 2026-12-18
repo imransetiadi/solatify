@@ -123,6 +123,11 @@ class PrayerCalculationService {
     'NorthAmerica',
     'Singapore',
     'Dubai',
+    'Turkey',
+    'Qatar',
+    'Kuwait',
+    'MoonsightingCommittee',
+    'Tehran',
   }.contains(methodName);
 
   /// Noon, [daysAhead] calendar days after the current day in
@@ -165,6 +170,16 @@ class PrayerCalculationService {
         return CalculationMethod.singapore.getParameters();
       case 'Dubai':
         return CalculationMethod.dubai.getParameters();
+      case 'Turkey':
+        return CalculationMethod.turkey.getParameters();
+      case 'Qatar':
+        return CalculationMethod.qatar.getParameters();
+      case 'Kuwait':
+        return CalculationMethod.kuwait.getParameters();
+      case 'MoonsightingCommittee':
+        return CalculationMethod.moon_sighting_committee.getParameters();
+      case 'Tehran':
+        return CalculationMethod.tehran.getParameters();
       case 'Kemenag':
       default:
         // Kemenag (Indonesian Ministry of Religious Affairs) standard

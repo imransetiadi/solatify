@@ -32,6 +32,13 @@ const Map<String, String> _calculationMethods = {
   'Egypt': 'Egyptian General Authority',
   'Makkah': 'Umm al-Qura University, Makkah',
   'Singapore': 'MUIS Singapore',
+  'Karachi': 'University of Islamic Sciences, Karachi',
+  'Turkey': 'Diyanet (Turkey)',
+  'Qatar': 'Qatar',
+  'Kuwait': 'Kuwait',
+  'Dubai': 'Gulf Region (Dubai)',
+  'MoonsightingCommittee': 'Moonsighting Committee',
+  'Tehran': 'Institute of Geophysics, University of Tehran',
 };
 
 class _NotificationV2Controls extends StatelessWidget {
