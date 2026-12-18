@@ -8,6 +8,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {
+  asrMadhabAndHighLatitudeTests();
   group('Prayer Calculation Tests', () {
     test('caches by the city date, not the device date', () {
       tzdata.initializeTimeZones();
@@ -306,6 +307,65 @@ void main() {
 
       // Qibla bearing from Jakarta is approximately 295 degrees (West-Northwest)
       expect(qiblaAngle, closeTo(295.0, 2.0));
+    });
+  });
+}
+
+void asrMadhabAndHighLatitudeTests() {
+  group('Asr madhab and high latitude', () {
+    Map<String, DateTime> calc({
+      AsrMadhab? madhab,
+      HighLatitudeRule? rule,
+      double lat = 21.4225,
+      double lng = 39.8262,
+      String zone = 'Asia/Riyadh',
+      DateTime? date,
+    }) => PrayerCalculationService.calculatePrayerTimes(
+      latitude: lat,
+      longitude: lng,
+      date: date ?? DateTime.utc(2026, 3, 20, 9),
+      method: 'MWL',
+      timezoneName: zone,
+      asrMadhab: madhab,
+      highLatitudeRule: rule,
+    );
+
+    test('Hanafi Asr is later than the standard Asr, others unchanged', () {
+      tzdata.initializeTimeZones();
+      final standard = calc(madhab: AsrMadhab.standard);
+      final hanafi = calc(madhab: AsrMadhab.hanafi);
+      expect(hanafi['ashar']!.isAfter(standard['ashar']!), isTrue);
+      for (final key in ['subuh', 'dzuhur', 'magrib', 'isya']) {
+        expect(hanafi[key], standard[key], reason: key);
+      }
+    });
+
+    test('Kemenag keeps Shafi\'i Asr when no madhab is given', () {
+      tzdata.initializeTimeZones();
+      final a = calc();
+      final b = calc(madhab: AsrMadhab.standard);
+      expect(a['ashar'], b['ashar']);
+    });
+
+    test('high latitude in midsummer still yields ordered times', () {
+      tzdata.initializeTimeZones();
+      for (final rule in HighLatitudeRule.values) {
+        final times = calc(
+          lat: 59.91,
+          lng: 10.75,
+          zone: 'Europe/Oslo',
+          date: DateTime.utc(2026, 6, 21, 10),
+          rule: rule,
+        );
+        final order = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
+        for (var i = 0; i < order.length - 1; i++) {
+          expect(
+            times[order[i]]!.isBefore(times[order[i + 1]]!),
+            isTrue,
+            reason: '$rule ${order[i]}',
+          );
+        }
+      }
     });
   });
 }

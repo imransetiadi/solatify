@@ -51,6 +51,7 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
           longitude: location.longitude,
           date: PrayerCalculationService.cityNoon(timezoneName, now, day),
           method: settings.calculationMethod,
+          asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
           timezoneName: timezoneName,
           offsets: settings.prayerOffsets,
         ),

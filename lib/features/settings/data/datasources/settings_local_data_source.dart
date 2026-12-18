@@ -8,6 +8,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateThemeMode(ThemeMode mode);
   Future<void> updateLanguage(String language);
   Future<void> updateCalculationMethod(String method);
+  Future<void> updateAsrMadhab(String madhab);
   Future<void> completeOnboarding();
   Future<void> updatePrayerOffsets(Map<String, int> offsets);
   Future<void> dismissIhtiyatNotice();
@@ -37,6 +38,12 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
                   ) ??
                   'Kemenag')
               .toString();
+
+      final asrMadhab =
+          HiveService.getSetting('asr_madhab', defaultValue: 'standard') ==
+              'hanafi'
+          ? 'hanafi'
+          : 'standard';
 
       final rawOnboarding = HiveService.getSetting(
         'onboarding_completed',
@@ -76,6 +83,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         themeMode: themeMode,
         language: lang,
         calculationMethod: method,
+        asrMadhab: asrMadhab,
         onboardingCompleted: onboarding,
         prayerOffsets: offsets,
         adhanNotificationsEnabled: adhanNotificationsEnabled,
@@ -155,6 +163,14 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   Future<void> updateCalculationMethod(String method) async {
     await HiveService.saveSetting('calculation_method', method);
+  }
+
+  @override
+  Future<void> updateAsrMadhab(String madhab) async {
+    await HiveService.saveSetting(
+      'asr_madhab',
+      madhab == 'hanafi' ? 'hanafi' : 'standard',
+    );
   }
 
   @override

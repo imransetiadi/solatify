@@ -16,6 +16,7 @@ class CalculatePrayerTimes {
     required String country,
     required String method,
     required Map<String, int> offsets,
+    AsrMadhab asrMadhab = AsrMadhab.standard,
   }) async {
     try {
       final now = DateTime.now();
@@ -33,6 +34,7 @@ class CalculatePrayerTimes {
         method: method,
         timezoneName: timezoneName,
         offsets: offsets,
+        asrMadhab: asrMadhab,
       );
 
       final tomorrow = PrayerCalculationService.calculatePrayerTimes(
@@ -42,6 +44,7 @@ class CalculatePrayerTimes {
         method: method,
         timezoneName: timezoneName,
         offsets: offsets,
+        asrMadhab: asrMadhab,
       );
 
       // Caching is best-effort: a failed write (box closed, disk full) must

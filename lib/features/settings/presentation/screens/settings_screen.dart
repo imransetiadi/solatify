@@ -217,6 +217,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         longitude: location.longitude,
         date: DateTime.now(),
         method: settings.calculationMethod,
+        asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
         timezoneName: PrayerTimezoneService.inferTimezoneName(
           latitude: location.latitude,
           longitude: location.longitude,
@@ -323,6 +324,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
     if (method == null || method == currentMethod || !mounted) return;
     ref.read(settingsProvider.notifier).updateCalculationMethod(method);
+  }
+
+  Future<void> _showAsrMadhabSheet(String current) async {
+    final l = AppLocalizations.of(context);
+    SolatifyHaptics.selection();
+    final madhab = await showSettingsChoiceSheet<String>(
+      context: context,
+      title: l.asrMadhab,
+      selected: current,
+      choices: [
+        SettingsChoice(value: 'standard', label: l.asrMadhabStandard),
+        SettingsChoice(value: 'hanafi', label: l.asrMadhabHanafi),
+      ],
+    );
+    if (madhab == null || madhab == current || !mounted) return;
+    ref.read(settingsProvider.notifier).updateAsrMadhab(madhab);
   }
 
   Future<void> _showLanguageSheet(String currentLang) async {
@@ -439,6 +456,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         onTap: () => _showCalculationMethodSheet(
                           settings.calculationMethod,
                         ),
+                      ),
+                      SettingsTile(
+                        icon: Icons.wb_twilight_rounded,
+                        title: l.asrMadhab,
+                        value: l.asrMadhabLabel(settings.asrMadhab),
+                        onTap: () => _showAsrMadhabSheet(settings.asrMadhab),
                       ),
                       SettingsTile(
                         icon: Icons.translate_rounded,

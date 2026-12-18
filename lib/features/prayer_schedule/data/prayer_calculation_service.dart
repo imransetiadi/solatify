@@ -89,6 +89,17 @@ class PrayerMethodStandard {
   );
 }
 
+/// Juristic school used for the start of Asr. Shafi'i, Maliki and Hanbali
+/// use a shadow length of one times the object; Hanafi uses two times.
+enum AsrMadhab {
+  standard,
+  hanafi;
+
+  /// Parses a stored key; anything unknown falls back to [standard].
+  static AsrMadhab fromKey(String? key) =>
+      key == 'hanafi' ? AsrMadhab.hanafi : AsrMadhab.standard;
+}
+
 class PrayerCalculationService {
   static void _ensureTimezonesInitialized() =>
       TimezoneDatabase.ensureInitialized();
@@ -182,8 +193,12 @@ class PrayerCalculationService {
     required String method,
     required String timezoneName,
     Map<String, int>? offsets, // In minutes, optional custom offset adjustments
+    AsrMadhab? asrMadhab, // null keeps the method's own default
+    HighLatitudeRule? highLatitudeRule, // null keeps adhan's default
   }) {
     _ensureTimezonesInitialized();
+    final cacheMethod =
+        '$method|${asrMadhab?.name ?? 'default'}|${highLatitudeRule?.name ?? 'default'}';
 
     // The civil date is the city's, not the device's: they differ around
     // midnight when the phone is in another timezone, and caching by the
@@ -196,7 +211,7 @@ class PrayerCalculationService {
       latitude,
       longitude,
       cityDay,
-      method,
+      cacheMethod,
       timezoneName,
       offsets,
     );
@@ -209,6 +224,14 @@ class PrayerCalculationService {
       standard.roundUp ? longitude - _roundUpLongitudeShift : longitude,
     );
     final params = getParameters(method);
+    if (asrMadhab != null) {
+      params.madhab = asrMadhab == AsrMadhab.hanafi
+          ? Madhab.hanafi
+          : Madhab.shafi;
+    }
+    if (highLatitudeRule != null) {
+      params.highLatitudeRule = highLatitudeRule;
+    }
 
     // The method's own convention, then the user's correction on top.
     final ihtiyat = standard.ihtiyatMinutes;
@@ -249,7 +272,7 @@ class PrayerCalculationService {
       latitude,
       longitude,
       cityDay,
-      method,
+      cacheMethod,
       timezoneName,
       offsets,
       result,
