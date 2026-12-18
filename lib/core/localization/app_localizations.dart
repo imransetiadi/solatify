@@ -180,6 +180,7 @@ class AppLocalizations {
   String get openBatterySettings =>
       isEnglish ? 'Battery unrestricted' : 'Baterai tidak dibatasi';
   String get back => isEnglish ? 'Back' : 'Kembali';
+  String get close => isEnglish ? 'Close' : 'Tutup';
   String get none => isEnglish ? 'None' : 'Tidak ada';
   String get notificationHealthTitle =>
       isEnglish ? 'Notification Health Center' : 'Pusat Kesehatan Notifikasi';
