@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 void main() {
   asrMadhabAndHighLatitudeTests();
+  ummAlQuraRamadanTests();
   group('Prayer Calculation Tests', () {
     test('caches by the city date, not the device date', () {
       tzdata.initializeTimeZones();
@@ -400,6 +401,53 @@ void asrMadhabAndHighLatitudeTests() {
           );
         }
       }
+    });
+  });
+}
+
+void ummAlQuraRamadanTests() {
+  group('Umm al-Qura Isha in Ramadan', () {
+    Map<String, DateTime> makkah(DateTime date, {String method = 'Makkah'}) =>
+        PrayerCalculationService.calculatePrayerTimes(
+          latitude: 21.4225,
+          longitude: 39.8262,
+          date: date,
+          method: method,
+          timezoneName: 'Asia/Riyadh',
+        );
+
+    test('Isha is 120 minutes after Maghrib in Ramadan, 90 outside it', () {
+      tzdata.initializeTimeZones();
+      // Ramadan 1448 AH spans roughly 8 February to 9 March 2027; 18 December
+      // 2026 is in Jumada al-Akhirah.
+      final ramadan = DateTime.utc(2027, 2, 25, 9);
+      final other = DateTime.utc(2026, 12, 18, 9);
+      expect(PrayerCalculationService.isRamadan(DateTime(2027, 2, 25)), isTrue);
+      expect(
+        PrayerCalculationService.isRamadan(DateTime(2026, 12, 18)),
+        isFalse,
+      );
+      for (final method in ['Makkah', 'UmmAlQura']) {
+        final r = makkah(ramadan, method: method);
+        final o = makkah(other, method: method);
+        expect(r['isya']!.difference(r['magrib']!).inMinutes, closeTo(120, 1));
+        expect(o['isya']!.difference(o['magrib']!).inMinutes, closeTo(90, 1));
+      }
+    });
+
+    test('other methods are not changed in Ramadan', () {
+      tzdata.initializeTimeZones();
+      final times = PrayerCalculationService.calculatePrayerTimes(
+        latitude: 21.4225,
+        longitude: 39.8262,
+        date: DateTime.utc(2027, 2, 25, 9),
+        method: 'MWL',
+        timezoneName: 'Asia/Riyadh',
+      );
+      expect(
+        times['isya']!.difference(times['magrib']!).inMinutes,
+        lessThan(100),
+      );
     });
   });
 }

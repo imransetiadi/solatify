@@ -1,4 +1,5 @@
 import 'package:adhan/adhan.dart';
+import 'package:hijri/hijri_calendar.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -176,6 +177,19 @@ class PrayerCalculationService {
     );
   }
 
+  /// Umm al-Qura sets Isha a fixed 90 minutes after Maghrib. The adhan
+  /// library's documentation for this method says to add 30 minutes to it
+  /// during Ramadan (the method's own convention, not a user correction).
+  static const int ummAlQuraRamadanIshaExtraMinutes = 30;
+
+  static bool _isUmmAlQuraKey(String methodName) =>
+      methodName == 'Makkah' || methodName == 'UmmAlQura';
+
+  /// True when [civilDate] (a date in the city) falls in Ramadan of the
+  /// Umm al-Qura Hijri calendar.
+  static bool isRamadan(DateTime civilDate) =>
+      HijriCalendar.fromDate(civilDate).hMonth == 9;
+
   static CalculationParameters getParameters(String methodName) {
     // Settings stores the short keys ('MWL', 'ISNA', 'Makkah', 'Singapore');
     // the long names are kept as aliases for older stored values.
@@ -255,6 +269,9 @@ class PrayerCalculationService {
       standard.roundUp ? longitude - _roundUpLongitudeShift : longitude,
     );
     final params = getParameters(method);
+    if (_isUmmAlQuraKey(method) && isRamadan(cityDay)) {
+      params.ishaInterval += ummAlQuraRamadanIshaExtraMinutes;
+    }
     if (asrMadhab != null) {
       params.madhab = asrMadhab == AsrMadhab.hanafi
           ? Madhab.hanafi
