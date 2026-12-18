@@ -42,9 +42,14 @@ class NativeCompassQiblaHeadingRepository implements QiblaHeadingRepository {
     if (event is! Map) return const QiblaHeading(degrees: null);
     final heading = event['heading'];
     final accuracy = event['accuracy'];
-    return QiblaHeading(
-      degrees: heading is num ? heading.toDouble() % 360 : null,
-      accuracy: accuracy is num ? accuracy.toDouble() : null,
-    );
+    // A sensor glitch can report NaN or infinity; that is "no heading", not
+    // an angle the needle should be rotated to.
+    final degrees = heading is num && heading.isFinite
+        ? heading.toDouble() % 360
+        : null;
+    final error = accuracy is num && accuracy.isFinite
+        ? accuracy.toDouble()
+        : null;
+    return QiblaHeading(degrees: degrees, accuracy: error);
   }
 }
