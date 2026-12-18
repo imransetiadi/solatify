@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/quran/presentation/quran_error_message.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
@@ -352,12 +353,17 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                             horizontal,
                             audioState.playingSurah != null ? 170 : 80,
                           ),
-                          itemCount: verses.length + 1,
+                          itemCount:
+                              verses.length + 1 + (surah.bundled ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (index == 0) {
                               return readerPreferences.focusMode
                                   ? const SizedBox(height: 8)
                                   : _buildSurahHeaderBanner(surah);
+                            }
+
+                            if (index > verses.length) {
+                              return _buildBundledAttribution();
                             }
 
                             final verse = verses[index - 1];
@@ -460,10 +466,29 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     );
   }
 
+  /// Tanzil's terms require its source to be clearly indicated.
+  Widget _buildBundledAttribution() {
+    return Padding(
+      padding: const EdgeInsets.only(top: SolatifySpacing.lg),
+      child: Text(
+        _l.isEnglish
+            ? '${BundledQuran.attributionEn} Offline copy.'
+            : '${BundledQuran.attributionId} Salinan offline.',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: _textSecondary,
+          fontSize: SolatifyType.eyebrow,
+          height: 1.5,
+        ),
+      ),
+    );
+  }
+
   Widget _buildSurahHeaderBanner(Surah surah) {
+    // Fatihah and Tawbah have none on top. The bundled Tanzil text already
+    // carries the Basmalah inside verse 1, and is shown as distributed.
     final bool showBismillah =
-        surah.number != 1 &&
-        surah.number != 9; // Fatihah and Tawbah exclude Bismillah on top
+        surah.number != 1 && surah.number != 9 && !surah.bundled;
     final versesLabel = _l.isEnglish
         ? '${surah.numberOfVerses} VERSES'
         : '${surah.numberOfVerses} AYAT';

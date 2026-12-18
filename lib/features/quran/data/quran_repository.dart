@@ -6,10 +6,20 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/database/hive_service.dart';
 import '../domain/models/quran_models.dart';
+import 'bundled_quran.dart';
 
 class QuranRepository {
-  QuranRepository({http.Client? client}) : _client = client ?? http.Client();
+  QuranRepository({
+    http.Client? client,
+    BundledQuran? bundled,
+    bool offlineFallback = true,
+  }) : _client = client ?? http.Client(),
+       _bundled = offlineFallback ? (bundled ?? BundledQuran()) : null;
   final http.Client _client;
+
+  /// Bundled Tanzil text, used only when the network fails and nothing is
+  /// cached. Null when the fallback is turned off.
+  final BundledQuran? _bundled;
 
   /// Without a timeout a captive portal or weak signal could keep the
   /// loading spinner up for minutes before the retry button appears.
@@ -98,8 +108,24 @@ class QuranRepository {
       }
       return surahs;
     } catch (e) {
+      // A complete older cache is fine; a partial one (interrupted first
+      // fetch) is worse than the bundled full list.
+      if (cached != null && cached.length == _surahCount) return cached;
+      final bundledList = await _bundledOrNull((b) => b.surahList());
+      if (bundledList != null) return bundledList;
       if (cached != null && cached.isNotEmpty) return cached;
       throw QuranLoadException.from(e);
+    }
+  }
+
+  Future<T?> _bundledOrNull<T>(Future<T> Function(BundledQuran) load) async {
+    final bundled = _bundled;
+    if (bundled == null) return null;
+    try {
+      return await load(bundled);
+    } catch (e) {
+      debugPrint('Bundled Qur\'an fallback failed: $e');
+      return null;
     }
   }
 
@@ -173,6 +199,8 @@ class QuranRepository {
       return surah;
     } catch (e) {
       if (cached != null) return cached;
+      final bundledSurah = await _bundledOrNull((b) => b.surah(number));
+      if (bundledSurah != null) return bundledSurah;
       throw QuranLoadException.from(e);
     }
   }
