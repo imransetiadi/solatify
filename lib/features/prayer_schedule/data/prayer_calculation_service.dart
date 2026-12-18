@@ -100,6 +100,22 @@ enum AsrMadhab {
       key == 'hanafi' ? AsrMadhab.hanafi : AsrMadhab.standard;
 }
 
+/// How Fajr and Isha are limited where twilight lasts all night. Stored as a
+/// short key; [fromKey] falls back to the middle of the night.
+extension HighLatitudeRuleKey on HighLatitudeRule {
+  String get key => switch (this) {
+    HighLatitudeRule.middle_of_the_night => 'middle',
+    HighLatitudeRule.seventh_of_the_night => 'seventh',
+    HighLatitudeRule.twilight_angle => 'twilight',
+  };
+
+  static HighLatitudeRule fromKey(String? key) => switch (key) {
+    'seventh' => HighLatitudeRule.seventh_of_the_night,
+    'twilight' => HighLatitudeRule.twilight_angle,
+    _ => HighLatitudeRule.middle_of_the_night,
+  };
+}
+
 class PrayerCalculationService {
   static void _ensureTimezonesInitialized() =>
       TimezoneDatabase.ensureInitialized();

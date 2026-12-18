@@ -225,6 +225,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         date: DateTime.now(),
         method: settings.calculationMethod,
         asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
+        highLatitudeRule: HighLatitudeRuleKey.fromKey(
+          settings.highLatitudeRule,
+        ),
         timezoneName: PrayerTimezoneService.inferTimezoneName(
           latitude: location.latitude,
           longitude: location.longitude,
@@ -331,6 +334,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
     if (method == null || method == currentMethod || !mounted) return;
     ref.read(settingsProvider.notifier).updateCalculationMethod(method);
+  }
+
+  Future<void> _showHighLatitudeSheet(String current) async {
+    final l = AppLocalizations.of(context);
+    SolatifyHaptics.selection();
+    final rule = await showSettingsChoiceSheet<String>(
+      context: context,
+      title: l.highLatitudeRule,
+      description: l.highLatitudeRuleNote,
+      selected: current,
+      choices: [
+        for (final key in const ['middle', 'seventh', 'twilight'])
+          SettingsChoice(
+            value: key,
+            label: l.highLatitudeRuleLabel(key),
+            description: l.highLatitudeRuleDescription(key),
+          ),
+      ],
+    );
+    if (rule == null || rule == current || !mounted) return;
+    ref.read(settingsProvider.notifier).updateHighLatitudeRule(rule);
   }
 
   Future<void> _showAsrMadhabSheet(String current) async {
@@ -469,6 +493,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         title: l.asrMadhab,
                         value: l.asrMadhabLabel(settings.asrMadhab),
                         onTap: () => _showAsrMadhabSheet(settings.asrMadhab),
+                      ),
+                      SettingsTile(
+                        icon: Icons.nightlight_round,
+                        title: l.highLatitudeRule,
+                        value: l.highLatitudeRuleLabel(
+                          settings.highLatitudeRule,
+                        ),
+                        onTap: () =>
+                            _showHighLatitudeSheet(settings.highLatitudeRule),
                       ),
                       SettingsTile(
                         icon: Icons.translate_rounded,

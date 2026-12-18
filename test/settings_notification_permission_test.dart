@@ -87,6 +87,11 @@ class _FakeSettingsRepository implements SettingsRepository {
   }
 
   @override
+  Future<void> updateHighLatitudeRule(String rule) async {
+    _settings = _settings.copyWith(highLatitudeRule: rule);
+  }
+
+  @override
   Future<void> updateAsrMadhab(String madhab) async {
     _settings = _settings.copyWith(asrMadhab: madhab);
   }
