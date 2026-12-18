@@ -24,6 +24,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
+  Future<void> updateHighLatitudeRule(String rule) {
+    return localDataSource.updateHighLatitudeRule(rule);
+  }
+
+  @override
   Future<void> updateAsrMadhab(String madhab) {
     return localDataSource.updateAsrMadhab(madhab);
   }

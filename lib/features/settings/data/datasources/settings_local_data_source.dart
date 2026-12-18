@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
@@ -9,6 +10,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateLanguage(String language);
   Future<void> updateCalculationMethod(String method);
   Future<void> updateAsrMadhab(String madhab);
+  Future<void> updateHighLatitudeRule(String rule);
   Future<void> completeOnboarding();
   Future<void> updatePrayerOffsets(Map<String, int> offsets);
   Future<void> dismissIhtiyatNotice();
@@ -44,6 +46,10 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
               'hanafi'
           ? 'hanafi'
           : 'standard';
+
+      final highLatitudeRule = HighLatitudeRuleKey.fromKey(
+        HiveService.getSetting('high_latitude_rule')?.toString(),
+      ).key;
 
       final rawOnboarding = HiveService.getSetting(
         'onboarding_completed',
@@ -84,6 +90,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         language: lang,
         calculationMethod: method,
         asrMadhab: asrMadhab,
+        highLatitudeRule: highLatitudeRule,
         onboardingCompleted: onboarding,
         prayerOffsets: offsets,
         adhanNotificationsEnabled: adhanNotificationsEnabled,
@@ -163,6 +170,14 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   Future<void> updateCalculationMethod(String method) async {
     await HiveService.saveSetting('calculation_method', method);
+  }
+
+  @override
+  Future<void> updateHighLatitudeRule(String rule) async {
+    await HiveService.saveSetting(
+      'high_latitude_rule',
+      HighLatitudeRuleKey.fromKey(rule).key,
+    );
   }
 
   @override

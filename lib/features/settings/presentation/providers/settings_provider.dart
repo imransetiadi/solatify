@@ -1,3 +1,4 @@
+import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
@@ -39,6 +40,12 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> updateCalculationMethod(String method) async {
     await _repository.updateCalculationMethod(method);
     state = state.copyWith(calculationMethod: method);
+  }
+
+  Future<void> updateHighLatitudeRule(String rule) async {
+    final normalized = HighLatitudeRuleKey.fromKey(rule).key;
+    await _repository.updateHighLatitudeRule(normalized);
+    state = state.copyWith(highLatitudeRule: normalized);
   }
 
   Future<void> updateAsrMadhab(String madhab) async {

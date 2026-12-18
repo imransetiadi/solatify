@@ -54,6 +54,7 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
 
       if (previous?.calculationMethod != next.calculationMethod ||
           previous?.asrMadhab != next.asrMadhab ||
+          previous?.highLatitudeRule != next.highLatitudeRule ||
           previous?.prayerOffsets != next.prayerOffsets) {
         _recalculate();
       }
@@ -83,6 +84,9 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
         method: settings.calculationMethod,
         offsets: settings.prayerOffsets,
         asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
+        highLatitudeRule: HighLatitudeRuleKey.fromKey(
+          settings.highLatitudeRule,
+        ),
       );
 
       if (!mounted) return;

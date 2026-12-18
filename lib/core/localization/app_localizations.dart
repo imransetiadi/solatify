@@ -49,6 +49,40 @@ class AppLocalizations {
   String get asrMadhabHanafi => 'Hanafi';
   String asrMadhabLabel(String key) =>
       key == 'hanafi' ? asrMadhabHanafi : asrMadhabStandard;
+  String get highLatitudeRule =>
+      isEnglish ? 'High-Latitude Rule' : 'Aturan Lintang Tinggi';
+  String highLatitudeRuleLabel(String key) => switch (key) {
+    'seventh' => isEnglish ? 'One-seventh of the night' : 'Sepertujuh malam',
+    'twilight' => isEnglish ? 'Twilight angle' : 'Sudut senja',
+    _ => isEnglish ? 'Middle of the night' : 'Tengah malam',
+  };
+  String highLatitudeRuleDescription(String key) => switch (key) {
+    'seventh' =>
+      isEnglish
+          ? 'Fajr is never earlier than the last seventh of the night, and '
+                'Isha never later than the first seventh.'
+          : 'Subuh tidak lebih awal dari sepertujuh malam terakhir, dan Isya '
+                'tidak lebih lambat dari sepertujuh malam pertama.',
+    'twilight' =>
+      isEnglish
+          ? 'Like one-seventh, but the fraction of the night is the twilight '
+                'angle divided by 60.'
+          : 'Seperti sepertujuh, tetapi bagian malamnya adalah sudut senja '
+                'dibagi 60.',
+    _ =>
+      isEnglish
+          ? 'Fajr is never earlier, and Isha never later, than the middle of '
+                'the night.'
+          : 'Subuh tidak lebih awal, dan Isya tidak lebih lambat, dari '
+                'tengah malam.',
+  };
+  String get highLatitudeRuleNote => isEnglish
+      ? 'Only matters in far-north or far-south places, in seasons when '
+            'twilight lasts all night. Ask your local mosque which rule it '
+            'follows.'
+      : 'Hanya berpengaruh di wilayah sangat utara atau selatan, saat senja '
+            'berlangsung sepanjang malam. Tanyakan ke masjid setempat aturan '
+            'mana yang diikuti.';
   String get prayerTimeOffsets =>
       isEnglish ? 'Prayer Time Corrections' : 'Koreksi Waktu Salat';
   String prayerCorrectionTitle(String prayerName) =>

@@ -7,6 +7,7 @@ abstract class SettingsRepository {
   Future<void> updateLanguage(String language);
   Future<void> updateCalculationMethod(String method);
   Future<void> updateAsrMadhab(String madhab);
+  Future<void> updateHighLatitudeRule(String rule);
   Future<void> completeOnboarding();
   Future<void> updatePrayerOffsets(Map<String, int> offsets);
   Future<void> updateAdhanNotificationsEnabled(bool enabled);

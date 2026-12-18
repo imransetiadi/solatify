@@ -1,3 +1,4 @@
+import 'package:adhan/adhan.dart' show HighLatitudeRule;
 import 'package:flutter/foundation.dart';
 
 import '../../data/prayer_calculation_service.dart';
@@ -17,6 +18,7 @@ class CalculatePrayerTimes {
     required String method,
     required Map<String, int> offsets,
     AsrMadhab asrMadhab = AsrMadhab.standard,
+    HighLatitudeRule highLatitudeRule = HighLatitudeRule.middle_of_the_night,
   }) async {
     try {
       final now = DateTime.now();
@@ -35,6 +37,7 @@ class CalculatePrayerTimes {
         timezoneName: timezoneName,
         offsets: offsets,
         asrMadhab: asrMadhab,
+        highLatitudeRule: highLatitudeRule,
       );
 
       final tomorrow = PrayerCalculationService.calculatePrayerTimes(
@@ -45,6 +48,7 @@ class CalculatePrayerTimes {
         timezoneName: timezoneName,
         offsets: offsets,
         asrMadhab: asrMadhab,
+        highLatitudeRule: highLatitudeRule,
       );
 
       // Caching is best-effort: a failed write (box closed, disk full) must

@@ -6,6 +6,7 @@ class SettingsState {
     required this.language,
     required this.calculationMethod,
     this.asrMadhab = 'standard',
+    this.highLatitudeRule = 'middle',
     required this.onboardingCompleted,
     required this.prayerOffsets,
     required this.adhanNotificationsEnabled,
@@ -32,6 +33,9 @@ class SettingsState {
   /// Asr shadow rule: 'standard' (one times, Shafi'i/Maliki/Hanbali) or
   /// 'hanafi' (two times).
   final String asrMadhab;
+
+  /// Fajr/Isha limit at high latitudes: 'middle', 'seventh' or 'twilight'.
+  final String highLatitudeRule;
   final bool onboardingCompleted;
   final Map<String, int> prayerOffsets;
   final bool adhanNotificationsEnabled;
@@ -48,6 +52,7 @@ class SettingsState {
     String? language,
     String? calculationMethod,
     String? asrMadhab,
+    String? highLatitudeRule,
     bool? onboardingCompleted,
     Map<String, int>? prayerOffsets,
     bool? adhanNotificationsEnabled,
@@ -61,6 +66,7 @@ class SettingsState {
       language: language ?? this.language,
       calculationMethod: calculationMethod ?? this.calculationMethod,
       asrMadhab: asrMadhab ?? this.asrMadhab,
+      highLatitudeRule: highLatitudeRule ?? this.highLatitudeRule,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       prayerOffsets: prayerOffsets ?? this.prayerOffsets,
       adhanNotificationsEnabled:
