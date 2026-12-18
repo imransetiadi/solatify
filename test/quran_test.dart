@@ -406,6 +406,7 @@ void main() {
         client: MockClient(
           (_) async => throw const SocketException('Failed host lookup'),
         ),
+        offlineFallback: false,
       );
 
       final error = await repository
@@ -430,6 +431,7 @@ void main() {
           (_) async =>
               http.Response(jsonEncode({'data': apiSurah(5, verses: 0)}), 200),
         ),
+        offlineFallback: false,
       );
 
       await expectLater(

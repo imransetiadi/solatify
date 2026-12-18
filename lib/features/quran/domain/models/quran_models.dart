@@ -7,6 +7,7 @@ class Surah {
     required this.numberOfVerses,
     required this.revelation,
     this.verses,
+    this.bundled = false,
   });
 
   factory Surah.fromJson(Map<String, dynamic> json) {
@@ -93,6 +94,10 @@ class Surah {
   final String revelation; // Makkiyah / Madaniyah
   final List<Verse>? verses;
 
+  /// Served from the bundled Tanzil text instead of the online API. Tanzil's
+  /// verse 1 then already carries the Basmalah, and its source must be shown.
+  final bool bundled;
+
   Surah copyWith({
     int? number,
     String? name,
@@ -109,6 +114,7 @@ class Surah {
       numberOfVerses: numberOfVerses ?? this.numberOfVerses,
       revelation: revelation ?? this.revelation,
       verses: verses ?? this.verses,
+      bundled: bundled,
     );
   }
 

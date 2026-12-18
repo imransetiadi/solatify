@@ -1,0 +1,70 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/features/quran/data/bundled_quran.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final bundled = BundledQuran();
+
+  test('the index lists 114 surahs and 6,236 verses', () async {
+    final list = await bundled.surahList();
+    expect(list, hasLength(114));
+    expect(list.fold<int>(0, (sum, s) => sum + s.numberOfVerses), 6236);
+  });
+
+  test('every surah has Arabic and Indonesian text for every verse', () async {
+    for (var n = 1; n <= 114; n++) {
+      final surah = await bundled.surah(n);
+      expect(surah.bundled, isTrue);
+      expect(surah.verses, hasLength(surah.numberOfVerses), reason: '$n');
+      for (final verse in surah.verses!) {
+        expect(verse.arabic.trim(), isNotEmpty, reason: '$n:${verse.number}');
+        expect(
+          verse.translation.trim(),
+          isNotEmpty,
+          reason: '$n:${verse.number}',
+        );
+      }
+    }
+  });
+
+  test('text is served as Tanzil distributes it', () async {
+    final fatihah = await bundled.surah(1);
+    final firstLine = File(
+      BundledQuran.arabicAsset,
+    ).readAsLinesSync().firstWhere((l) => l.startsWith('1|1|'));
+    expect(fatihah.verses!.first.arabic, firstLine.substring('1|1|'.length));
+    expect(
+      fatihah.verses!.first.translation,
+      'Dengan menyebut nama Allah Yang Maha Pemurah lagi Maha Penyayang.',
+    );
+    // Tanzil puts the Basmalah inside verse 1 of the other surahs; it is
+    // not stripped.
+    final baqarah = await bundled.surah(2);
+    final baqarahLine = File(
+      BundledQuran.arabicAsset,
+    ).readAsLinesSync().firstWhere((l) => l.startsWith('2|1|'));
+    expect(baqarah.verses!.first.arabic, baqarahLine.substring('2|1|'.length));
+    expect(
+      baqarah.verses!.first.arabic,
+      startsWith(fatihah.verses!.first.arabic),
+    );
+    final tawbah = await bundled.surah(9);
+    expect(
+      tawbah.verses!.first.arabic,
+      isNot(startsWith(fatihah.verses!.first.arabic)),
+    );
+  });
+
+  test('the Tanzil files keep their notices and terms', () {
+    final arabic = File(BundledQuran.arabicAsset).readAsStringSync();
+    expect(arabic, contains('Creative Commons Attribution 3.0'));
+    expect(arabic, contains('CHANGING IT IS NOT ALLOWED'));
+    expect(arabic, contains('tanzil.net'));
+    final translation = File(BundledQuran.translationAsset).readAsStringSync();
+    expect(translation, contains('Indonesian Ministry of Religious Affairs'));
+    expect(translation, contains('Source: Tanzil.net'));
+  });
+}
