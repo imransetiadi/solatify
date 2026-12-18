@@ -91,7 +91,14 @@ class PrayerMethodStandard {
 
 /// Juristic school used for the start of Asr. Shafi'i, Maliki and Hanbali
 /// use a shadow length of one times the object; Hanafi uses two times.
-enum AsrMadhab { standard, hanafi }
+enum AsrMadhab {
+  standard,
+  hanafi;
+
+  /// Parses a stored key; anything unknown falls back to [standard].
+  static AsrMadhab fromKey(String? key) =>
+      key == 'hanafi' ? AsrMadhab.hanafi : AsrMadhab.standard;
+}
 
 class PrayerCalculationService {
   static void _ensureTimezonesInitialized() =>

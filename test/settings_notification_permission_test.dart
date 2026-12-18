@@ -87,6 +87,11 @@ class _FakeSettingsRepository implements SettingsRepository {
   }
 
   @override
+  Future<void> updateAsrMadhab(String madhab) async {
+    _settings = _settings.copyWith(asrMadhab: madhab);
+  }
+
+  @override
   Future<void> completeOnboarding() async {
     _settings = _settings.copyWith(onboardingCompleted: true);
   }

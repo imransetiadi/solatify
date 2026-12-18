@@ -185,6 +185,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       longitude: location.longitude,
       date: _selectedDate,
       method: settings.calculationMethod,
+      asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
       timezoneName: timezoneName,
       offsets: settings.prayerOffsets,
     );

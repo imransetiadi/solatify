@@ -1,3 +1,4 @@
+import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -52,6 +53,7 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
       if (!mounted) return;
 
       if (previous?.calculationMethod != next.calculationMethod ||
+          previous?.asrMadhab != next.asrMadhab ||
           previous?.prayerOffsets != next.prayerOffsets) {
         _recalculate();
       }
@@ -80,6 +82,7 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
         country: location.country,
         method: settings.calculationMethod,
         offsets: settings.prayerOffsets,
+        asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
       );
 
       if (!mounted) return;

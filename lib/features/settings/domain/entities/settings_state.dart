@@ -5,6 +5,7 @@ class SettingsState {
     required this.themeMode,
     required this.language,
     required this.calculationMethod,
+    this.asrMadhab = 'standard',
     required this.onboardingCompleted,
     required this.prayerOffsets,
     required this.adhanNotificationsEnabled,
@@ -27,6 +28,10 @@ class SettingsState {
   final ThemeMode themeMode;
   final String language;
   final String calculationMethod;
+
+  /// Asr shadow rule: 'standard' (one times, Shafi'i/Maliki/Hanbali) or
+  /// 'hanafi' (two times).
+  final String asrMadhab;
   final bool onboardingCompleted;
   final Map<String, int> prayerOffsets;
   final bool adhanNotificationsEnabled;
@@ -42,6 +47,7 @@ class SettingsState {
     ThemeMode? themeMode,
     String? language,
     String? calculationMethod,
+    String? asrMadhab,
     bool? onboardingCompleted,
     Map<String, int>? prayerOffsets,
     bool? adhanNotificationsEnabled,
@@ -54,6 +60,7 @@ class SettingsState {
       themeMode: themeMode ?? this.themeMode,
       language: language ?? this.language,
       calculationMethod: calculationMethod ?? this.calculationMethod,
+      asrMadhab: asrMadhab ?? this.asrMadhab,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       prayerOffsets: prayerOffsets ?? this.prayerOffsets,
       adhanNotificationsEnabled:

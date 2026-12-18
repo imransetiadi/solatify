@@ -24,6 +24,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
+  Future<void> updateAsrMadhab(String madhab) {
+    return localDataSource.updateAsrMadhab(madhab);
+  }
+
+  @override
   Future<void> updateCalculationMethod(String method) {
     return localDataSource.updateCalculationMethod(method);
   }

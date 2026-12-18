@@ -42,6 +42,13 @@ class AppLocalizations {
       isEnglish ? 'Schedule Calculation' : 'Kalkulasi Jadwal';
   String get calculationMethod =>
       isEnglish ? 'Calculation Method' : 'Metode Perhitungan';
+  String get asrMadhab => isEnglish ? 'Asr Calculation' : 'Perhitungan Asar';
+  String get asrMadhabStandard => isEnglish
+      ? 'Standard (Shafi\'i, Maliki, Hanbali)'
+      : 'Standar (Syafi\'i, Maliki, Hanbali)';
+  String get asrMadhabHanafi => 'Hanafi';
+  String asrMadhabLabel(String key) =>
+      key == 'hanafi' ? asrMadhabHanafi : asrMadhabStandard;
   String get prayerTimeOffsets =>
       isEnglish ? 'Prayer Time Corrections' : 'Koreksi Waktu Salat';
   String prayerCorrectionTitle(String prayerName) =>
