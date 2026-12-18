@@ -191,7 +191,7 @@ void main() {
 
     expect(find.text('Detail Hari'), findsOneWidget);
     expect(find.text('Pilih tanggal ini'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.byTooltip('Tutup'));
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
