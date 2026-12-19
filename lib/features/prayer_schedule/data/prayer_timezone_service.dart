@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
@@ -299,6 +301,15 @@ class PrayerTimezoneService {
     if (normalized.contains('australia')) {
       return _australia(latitude, longitude);
     }
+    if (RegExp(r'(^|[^a-z])(russia|rusia)($|[^a-z])').hasMatch(normalized)) {
+      return _russia(latitude, longitude);
+    }
+    // One timezone (UTC+5) since March 2024.
+    if (RegExp(
+      r'(^|[^a-z])(kazakhstan|kazakstan)($|[^a-z])',
+    ).hasMatch(normalized)) {
+      return 'Asia/Almaty';
+    }
 
     for (final entry in _singleZoneCountries.entries) {
       // Whole-word match, so e.g. "romania" does not match "oman".
@@ -308,6 +319,66 @@ class PrayerTimezoneService {
       if (pattern.hasMatch(normalized)) return entry.value;
     }
     return null;
+  }
+
+  /// Reference cities with the timezone each one uses. Russia spans eleven
+  /// zones and its borders follow regions, not meridians, so a place is given
+  /// the zone of the nearest reference city, but only within
+  /// [_russiaMaxKm]; farther away the caller falls back to the device zone
+  /// or a fixed offset.
+  static const List<(double, double, String)> _russiaCities = [
+    (54.71, 20.51, 'Europe/Kaliningrad'),
+    (55.76, 37.62, 'Europe/Moscow'),
+    (59.93, 30.34, 'Europe/Moscow'),
+    (55.79, 49.12, 'Europe/Moscow'), // Kazan
+    (56.33, 44.00, 'Europe/Moscow'), // Nizhny Novgorod
+    (42.98, 47.50, 'Europe/Moscow'), // Makhachkala
+    (43.32, 45.69, 'Europe/Moscow'), // Grozny
+    (53.20, 50.15, 'Europe/Samara'),
+    (54.32, 48.39, 'Europe/Samara'), // Ulyanovsk
+    (54.99, 73.37, 'Asia/Omsk'),
+    (55.03, 82.92, 'Asia/Novosibirsk'),
+    (56.01, 92.85, 'Asia/Krasnoyarsk'),
+    (52.29, 104.30, 'Asia/Irkutsk'),
+    (62.03, 129.73, 'Asia/Yakutsk'),
+    (43.12, 131.89, 'Asia/Vladivostok'),
+    (54.74, 55.97, 'Asia/Yekaterinburg'), // Ufa
+    (56.84, 60.65, 'Asia/Yekaterinburg'),
+    (55.16, 61.40, 'Asia/Yekaterinburg'), // Chelyabinsk
+    (51.77, 55.10, 'Asia/Yekaterinburg'), // Orenburg
+    (58.01, 56.25, 'Asia/Yekaterinburg'), // Perm
+  ];
+  static const double _russiaMaxKm = 300;
+
+  static String? _russia(double latitude, double longitude) {
+    String? best;
+    var bestKm = _russiaMaxKm;
+    for (final (lat, lon, zone) in _russiaCities) {
+      final km = _distanceKm(latitude, longitude, lat, lon);
+      if (km < bestKm) {
+        bestKm = km;
+        best = zone;
+      }
+    }
+    return best;
+  }
+
+  static double _distanceKm(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
+    const radius = 6371.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat2 - lat1);
+    final dLon = rad(lon2 - lon1);
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(lat1)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLon / 2), 2);
+    return 2 * radius * math.asin(math.sqrt(a));
   }
 
   static String _unitedStates(double latitude, double longitude) {
