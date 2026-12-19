@@ -97,6 +97,35 @@ void main() {
     expect(find.text('Pakai'), findsOneWidget);
   });
 
+  testWidgets('shows suhoor and iftar times only during Ramadan', (
+    WidgetTester tester,
+  ) async {
+    // 2027-02-20 is in Ramadan 1448; 2027-04-20 is not.
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: PrayerScheduleScreen(initialDate: DateTime(2027, 2, 20)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sahur berakhir saat Subuh'), findsOneWidget);
+    expect(find.textContaining('Berbuka saat Magrib'), findsOneWidget);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: PrayerScheduleScreen(
+            key: const ValueKey('april'),
+            initialDate: DateTime(2027, 4, 20),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Berbuka saat Magrib'), findsNothing);
+  });
+
   test('choosing a method applies it and answers the suggestion', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
