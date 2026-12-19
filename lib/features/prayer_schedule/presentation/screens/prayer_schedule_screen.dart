@@ -191,6 +191,22 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       offsets: settings.prayerOffsets,
     );
 
+    DateTime? sunrise;
+    try {
+      sunrise = PrayerCalculationService.calculateSunrise(
+        latitude: location.latitude,
+        longitude: location.longitude,
+        date: _selectedDate,
+        method: settings.calculationMethod,
+        highLatitudeRule: HighLatitudeRuleKey.fromKey(
+          settings.highLatitudeRule,
+        ),
+        timezoneName: timezoneName,
+      );
+    } catch (e) {
+      debugPrint('Sunrise unavailable: $e');
+    }
+
     final String displayDate = DateFormat(
       'EEEE, d MMMM yyyy',
       localeName,
@@ -534,6 +550,8 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                               isNext: nextPrayerKey == _prayerKeys[i],
                               nextLabel: l.isEnglish ? 'Next' : 'Berikutnya',
                             ),
+                            if (_prayerKeys[i] == 'subuh' && sunrise != null)
+                              _buildSunriseRow(l, sunrise),
                           ],
                           ..._buildScheduleFootnote(settings),
                         ],
@@ -606,6 +624,61 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
         ),
       ),
     ];
+  }
+
+  /// Sunrise sits right after Fajr as a quiet informational row: it is the
+  /// end of Fajr time, not a prayer, so it has no "next" state or reminder.
+  Widget _buildSunriseRow(AppLocalizations l, DateTime time) {
+    final formatted = DateFormat('HH:mm').format(time);
+    final muted = SolatifyColors.muted(context);
+    return Semantics(
+      container: true,
+      label: '${l.sunrise}, $formatted. ${l.sunriseNote}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          SolatifySpacing.sm,
+          SolatifySpacing.xs,
+          SolatifySpacing.sm,
+          0,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: SolatifyIconSize.cardBox,
+              child: Icon(
+                Icons.wb_sunny_outlined,
+                color: muted,
+                size: SolatifyIconSize.cardIcon - 4,
+              ),
+            ),
+            const SizedBox(width: SolatifySpacing.md),
+            Expanded(
+              child: Text(
+                '${l.sunrise} · ${l.sunriseNote}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: muted,
+                  fontSize: SolatifyType.caption,
+                  height: 1.3,
+                ),
+              ),
+            ),
+            const SizedBox(width: SolatifySpacing.sm),
+            Text(
+              formatted,
+              style: TextStyle(
+                color: muted,
+                fontSize: SolatifyType.caption + 2,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildPrayerTimeRow(

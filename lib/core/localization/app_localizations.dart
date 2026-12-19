@@ -292,6 +292,11 @@ class AppLocalizations {
   String setPrayerOffset(String prayerName) =>
       isEnglish ? 'Adjust $prayerName time' : 'Atur koreksi waktu $prayerName';
 
+  String get sunrise => isEnglish ? 'Sunrise' : 'Terbit';
+  String get sunriseNote => isEnglish
+      ? 'End of Fajr time. Not a prayer time.'
+      : 'Akhir waktu Subuh. Bukan waktu salat.';
+
   String prayerName(String keyOrName) {
     switch (keyOrName.toLowerCase()) {
       case 'subuh':

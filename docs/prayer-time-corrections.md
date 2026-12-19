@@ -112,3 +112,17 @@ notice when the method is Kemenag and any correction is non-zero, with
 - [ ] Do Subuh and Magrib stay at or after the official time by default?
 - [ ] Are both locales (id, en) updated for any new copy?
 - [ ] `flutter test test/prayer_method_standard_test.dart test/prayer_offset_rules_test.dart`
+
+## Sunrise (Terbit)
+
+Shown as a quiet row after Subuh on the schedule screen (end of Fajr time, not
+a prayer; no reminder, no manual correction). It is calculated separately by
+`PrayerCalculationService.calculateSunrise` so the five-prayer map is
+unchanged.
+
+- Methods other than Kemenag: the plain astronomical sunrise from `adhan`.
+- Kemenag: sunrise minus 3 minutes, rounded to the nearest minute (no
+  round-up shift, unlike the prayer times). Fitted on 2026-12-19 against
+  Kemenag's published Terbit (Bimas Islam via `api.myquran.com`) for the same
+  7 cities and 4 dates as above: 19 of 28 match to the minute, all 28 within
+  one minute. The fixtures live in `test/sunrise_test.dart`.
