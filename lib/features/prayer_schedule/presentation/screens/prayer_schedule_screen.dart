@@ -20,7 +20,10 @@ import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_lo
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 class PrayerScheduleScreen extends ConsumerStatefulWidget {
-  const PrayerScheduleScreen({super.key});
+  const PrayerScheduleScreen({super.key, this.initialDate});
+
+  /// Day to open on; defaults to today. Lets tests open a Ramadan day.
+  final DateTime? initialDate;
 
   @override
   ConsumerState<PrayerScheduleScreen> createState() =>
@@ -28,7 +31,7 @@ class PrayerScheduleScreen extends ConsumerStatefulWidget {
 }
 
 class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
-  DateTime _selectedDate = DateTime.now();
+  late DateTime _selectedDate = widget.initialDate ?? DateTime.now();
 
   static const _prayerKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
@@ -543,6 +546,21 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                     ),
                   ),
 
+                if (PrayerCalculationService.isRamadan(
+                  _selectedDate.add(
+                    Duration(days: settings.hijriDayAdjustment),
+                  ),
+                ))
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: pagePadding.copyWith(
+                        top: ResponsiveLayout.itemGap,
+                        bottom: 0,
+                      ),
+                      child: _buildRamadanCard(l, computedTimes),
+                    ),
+                  ),
+
                 // Prayer times checklist card
                 SliverToBoxAdapter(
                   child: Padding(
@@ -654,6 +672,39 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       return null;
     }
     return suggested;
+  }
+
+  /// Ramadan card: the two times a fasting person plans the day around.
+  /// Both come straight from the calculated Fajr and Maghrib, so they follow
+  /// the chosen method and corrections like the list below.
+  Widget _buildRamadanCard(AppLocalizations l, Map<String, DateTime> times) {
+    final fmt = DateFormat('HH:mm');
+    final style = TextStyle(
+      color: SolatifyColors.text(context),
+      fontSize: SolatifyType.body,
+      height: 1.5,
+    );
+    return GlassContainer(
+      borderRadius: SolatifyRadius.lg,
+      padding: ResponsiveLayout.cardPadding,
+      child: Semantics(
+        container: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l.ramadanTitle,
+              style: style.copyWith(fontWeight: FontWeight.w700),
+            ),
+            Text(
+              l.ramadanSuhoorEnds(fmt.format(times['subuh']!)),
+              style: style,
+            ),
+            Text(l.ramadanIftar(fmt.format(times['magrib']!)), style: style),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildMethodSuggestion(

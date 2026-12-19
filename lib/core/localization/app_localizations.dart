@@ -298,6 +298,12 @@ class AppLocalizations {
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>
       isEnglish ? 'Keep current' : 'Tetap yang sekarang';
+  String get ramadanTitle => isEnglish ? 'Ramadan' : 'Ramadan';
+  String ramadanSuhoorEnds(String time) => isEnglish
+      ? 'Suhoor ends at Fajr: $time'
+      : 'Sahur berakhir saat Subuh: $time';
+  String ramadanIftar(String time) =>
+      isEnglish ? 'Iftar at Maghrib: $time' : 'Berbuka saat Magrib: $time';
   String get sunrise => isEnglish ? 'Sunrise' : 'Terbit';
   String get sunriseNote => isEnglish
       ? 'End of Fajr time. Not a prayer time.'
