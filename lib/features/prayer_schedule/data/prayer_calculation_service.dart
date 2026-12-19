@@ -59,6 +59,7 @@ class PrayerMethodStandard {
   const PrayerMethodStandard({
     this.ihtiyatMinutes = const {},
     this.roundUp = false,
+    this.sunriseMinutes = 0,
   });
 
   /// Safety margin (ihtiyat) per prayer key, in minutes.
@@ -67,6 +68,10 @@ class PrayerMethodStandard {
   /// Round each time up to the next minute instead of to the nearest one,
   /// so a published minute is never earlier than the computed instant.
   final bool roundUp;
+
+  /// Minutes added to sunrise (usually negative: a margin so the end of
+  /// Fajr is never shown later than the official time).
+  final int sunriseMinutes;
 
   static const none = PrayerMethodStandard();
 
@@ -87,6 +92,9 @@ class PrayerMethodStandard {
       'isya': 2,
     },
     roundUp: true,
+    // Fitted like the margins above: with -3, 19 of 28 published Terbit
+    // times match to the minute and all 28 are within one minute.
+    sunriseMinutes: -3,
   );
 }
 
@@ -229,6 +237,34 @@ class PrayerCalculationService {
         params.madhab = Madhab.shafi;
         return params;
     }
+  }
+
+  /// Sunrise (Syuruq) for [date] in the city's timezone: the end of Fajr
+  /// time. Informational only; it is not one of the five prayers and is kept
+  /// out of [calculatePrayerTimes] so every consumer of that map is unchanged.
+  static DateTime calculateSunrise({
+    required double latitude,
+    required double longitude,
+    required DateTime date,
+    required String method,
+    required String timezoneName,
+    HighLatitudeRule? highLatitudeRule,
+  }) {
+    _ensureTimezonesInitialized();
+    final location = tz.getLocation(timezoneName);
+    final targetDate = tz.TZDateTime.from(date, location);
+    final standard = standardFor(method);
+    final params = getParameters(method);
+    params.methodAdjustments.sunrise += standard.sunriseMinutes;
+    if (highLatitudeRule != null) params.highLatitudeRule = highLatitudeRule;
+    final prayerTimes = PrayerTimes(
+      // Kemenag's sunrise is rounded to the nearest minute (unlike its
+      // prayer times), so no longitude shift here.
+      Coordinates(latitude, longitude),
+      DateComponents(targetDate.year, targetDate.month, targetDate.day),
+      params,
+    );
+    return tz.TZDateTime.from(prayerTimes.sunrise, location);
   }
 
   static Map<String, DateTime> calculatePrayerTimes({
