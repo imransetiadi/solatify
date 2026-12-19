@@ -6,6 +6,7 @@ import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar
 import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
 
 void main() {
+  hijriAdjustmentTests();
   group('Hijri events', () {
     test('Gregorian dates follow the Umm al-Qura calendar', () {
       final events = buildHijriEvents(DateTime(2026, 3, 1)); // 1447 H
@@ -73,6 +74,37 @@ void main() {
           reason: 'Missing translation: ${event.description}',
         );
       }
+    });
+  });
+}
+
+void hijriAdjustmentTests() {
+  group('Hijri day adjustment', () {
+    DateTime ramadanStart(int adjustment) =>
+        buildHijriEvents(DateTime(2026, 3, 1), dayAdjustment: adjustment)
+            .firstWhere(
+              (e) =>
+                  e.hijriYear == 1447 && e.hijriMonth == 9 && e.hijriDay == 1,
+            )
+            .gregorianDate;
+
+    test('shifts every event by the chosen days, month ends included', () {
+      expect(ramadanStart(0), DateTime(2026, 2, 18));
+      expect(ramadanStart(1), DateTime(2026, 2, 19));
+      expect(ramadanStart(-1), DateTime(2026, 2, 17));
+      expect(ramadanStart(2), DateTime(2026, 2, 20));
+      // Crosses a month boundary correctly: 1 Shawwal is 20 March.
+      final shawwal = buildHijriEvents(DateTime(2026, 3, 1), dayAdjustment: -2)
+          .firstWhere(
+            (e) => e.hijriYear == 1447 && e.hijriMonth == 10 && e.hijriDay == 1,
+          )
+          .gregorianDate;
+      expect(shawwal, DateTime(2026, 3, 18));
+    });
+
+    test('out-of-range adjustments are clamped', () {
+      expect(ramadanStart(9), ramadanStart(2));
+      expect(ramadanStart(-9), ramadanStart(-2));
     });
   });
 }

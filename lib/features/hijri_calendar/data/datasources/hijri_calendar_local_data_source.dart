@@ -6,15 +6,28 @@ import '../models/hijri_event_dto.dart';
 abstract class HijriCalendarLocalDataSource {
   /// Events for the Hijri year containing [today] and the following year,
   /// with Gregorian dates computed from the Umm al-Qura calendar.
-  Future<List<HijriEventDto>> getHijriEvents({DateTime? today});
+  ///
+  /// [dayAdjustment] shifts every date by that many days (-2 to 2), for
+  /// regions whose official or locally sighted calendar differs from
+  /// Umm al-Qura.
+  Future<List<HijriEventDto>> getHijriEvents({
+    DateTime? today,
+    int dayAdjustment = 0,
+  });
 }
 
 class HijriCalendarLocalDataSourceImpl implements HijriCalendarLocalDataSource {
   const HijriCalendarLocalDataSourceImpl();
 
   @override
-  Future<List<HijriEventDto>> getHijriEvents({DateTime? today}) async {
-    return buildHijriEvents(today ?? DateTime.now());
+  Future<List<HijriEventDto>> getHijriEvents({
+    DateTime? today,
+    int dayAdjustment = 0,
+  }) async {
+    return buildHijriEvents(
+      today ?? DateTime.now(),
+      dayAdjustment: dayAdjustment,
+    );
   }
 }
 
@@ -119,7 +132,8 @@ const List<_HijriEventTemplate> _templates = [
 /// Dates follow the Umm al-Qura calendar. Indonesia's official dates (sidang
 /// isbat) can differ by a day, so they are presented as estimates.
 @visibleForTesting
-List<HijriEventDto> buildHijriEvents(DateTime today) {
+List<HijriEventDto> buildHijriEvents(DateTime today, {int dayAdjustment = 0}) {
+  final shift = dayAdjustment.clamp(-2, 2);
   final currentHijriYear = HijriCalendar.fromDate(today).hYear;
   final converter = HijriCalendar();
   final events = <HijriEventDto>[];
@@ -141,7 +155,7 @@ List<HijriEventDto> buildHijriEvents(DateTime today) {
             gregorianDate: DateTime(
               gregorian.year,
               gregorian.month,
-              gregorian.day,
+              gregorian.day + shift,
             ),
             hijriYear: hijriYear,
             hijriMonth: template.hijriMonth,

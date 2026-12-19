@@ -357,6 +357,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     ref.read(settingsProvider.notifier).updateHighLatitudeRule(rule);
   }
 
+  Future<void> _showHijriAdjustmentSheet(int current) async {
+    final l = AppLocalizations.of(context);
+    SolatifyHaptics.selection();
+    final days = await showSettingsChoiceSheet<int>(
+      context: context,
+      title: l.hijriAdjustment,
+      description: l.hijriAdjustmentNote,
+      selected: current,
+      choices: [
+        for (final d in const [-2, -1, 0, 1, 2])
+          SettingsChoice(value: d, label: l.hijriAdjustmentLabel(d)),
+      ],
+    );
+    if (days == null || days == current || !mounted) return;
+    ref.read(settingsProvider.notifier).updateHijriDayAdjustment(days);
+  }
+
   Future<void> _showAsrMadhabSheet(String current) async {
     final l = AppLocalizations.of(context);
     SolatifyHaptics.selection();
@@ -502,6 +519,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         ),
                         onTap: () =>
                             _showHighLatitudeSheet(settings.highLatitudeRule),
+                      ),
+                      SettingsTile(
+                        icon: Icons.event_available_rounded,
+                        title: l.hijriAdjustment,
+                        value: l.hijriAdjustmentLabel(
+                          settings.hijriDayAdjustment,
+                        ),
+                        onTap: () => _showHijriAdjustmentSheet(
+                          settings.hijriDayAdjustment,
+                        ),
                       ),
                       SettingsTile(
                         icon: Icons.translate_rounded,

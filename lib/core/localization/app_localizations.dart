@@ -83,6 +83,22 @@ class AppLocalizations {
       : 'Hanya berpengaruh di wilayah sangat utara atau selatan, saat senja '
             'berlangsung sepanjang malam. Tanyakan ke masjid setempat aturan '
             'mana yang diikuti.';
+  String get hijriAdjustment =>
+      isEnglish ? 'Hijri Date Adjustment' : 'Penyesuaian Tanggal Hijriah';
+  String hijriAdjustmentLabel(int days) => switch (days) {
+    0 => isEnglish ? 'No adjustment' : 'Tanpa penyesuaian',
+    _ =>
+      isEnglish
+          ? '${days > 0 ? '+' : ''}$days ${days.abs() == 1 ? 'day' : 'days'}'
+          : '${days > 0 ? '+' : ''}$days hari',
+  };
+  String get hijriAdjustmentNote => isEnglish
+      ? 'Event dates follow the Umm al-Qura calendar. Local moon sighting or '
+            'your country\'s announcement can differ by a day or two; shift the '
+            'dates here to match.'
+      : 'Tanggal acara mengikuti kalender Umm al-Qura. Rukyat setempat atau '
+            'pengumuman pemerintah negaramu bisa berbeda satu atau dua hari; '
+            'geser tanggal di sini agar sesuai.';
   String get prayerTimeOffsets =>
       isEnglish ? 'Prayer Time Corrections' : 'Koreksi Waktu Salat';
   String prayerCorrectionTitle(String prayerName) =>

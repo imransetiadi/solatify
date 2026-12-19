@@ -4,6 +4,7 @@ import 'package:solatify/features/hijri_calendar/data/repositories/hijri_calenda
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_event.dart';
 import 'package:solatify/features/hijri_calendar/domain/repositories/hijri_calendar_repository.dart';
 import 'package:solatify/features/hijri_calendar/domain/usecases/get_hijri_events.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 // Data Source Provider
 final hijriCalendarLocalDataSourceProvider =
@@ -32,7 +33,10 @@ final hijriEventsProvider = FutureProvider.autoDispose<List<HijriEvent>>((
   ref,
 ) async {
   final getHijriEvents = ref.watch(getHijriEventsUseCaseProvider);
-  return getHijriEvents.execute();
+  final adjustment = ref.watch(
+    settingsProvider.select((s) => s.hijriDayAdjustment),
+  );
+  return getHijriEvents.execute(dayAdjustment: adjustment);
 });
 
 // Derived Provider for upcoming events (today's events included).
