@@ -11,6 +11,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateCalculationMethod(String method);
   Future<void> updateAsrMadhab(String madhab);
   Future<void> updateHighLatitudeRule(String rule);
+  Future<void> updateHijriDayAdjustment(int days);
   Future<void> completeOnboarding();
   Future<void> updatePrayerOffsets(Map<String, int> offsets);
   Future<void> dismissIhtiyatNotice();
@@ -50,6 +51,9 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
       final highLatitudeRule = HighLatitudeRuleKey.fromKey(
         HiveService.getSetting('high_latitude_rule')?.toString(),
       ).key;
+
+      final rawHijri = HiveService.getSetting('hijri_day_adjustment');
+      final hijriDayAdjustment = rawHijri is int ? rawHijri.clamp(-2, 2) : 0;
 
       final rawOnboarding = HiveService.getSetting(
         'onboarding_completed',
@@ -91,6 +95,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         calculationMethod: method,
         asrMadhab: asrMadhab,
         highLatitudeRule: highLatitudeRule,
+        hijriDayAdjustment: hijriDayAdjustment,
         onboardingCompleted: onboarding,
         prayerOffsets: offsets,
         adhanNotificationsEnabled: adhanNotificationsEnabled,
@@ -170,6 +175,11 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   Future<void> updateCalculationMethod(String method) async {
     await HiveService.saveSetting('calculation_method', method);
+  }
+
+  @override
+  Future<void> updateHijriDayAdjustment(int days) async {
+    await HiveService.saveSetting('hijri_day_adjustment', days.clamp(-2, 2));
   }
 
   @override

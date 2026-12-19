@@ -42,6 +42,12 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     state = state.copyWith(calculationMethod: method);
   }
 
+  Future<void> updateHijriDayAdjustment(int days) async {
+    final clamped = days.clamp(-2, 2);
+    await _repository.updateHijriDayAdjustment(clamped);
+    state = state.copyWith(hijriDayAdjustment: clamped);
+  }
+
   Future<void> updateHighLatitudeRule(String rule) async {
     final normalized = HighLatitudeRuleKey.fromKey(rule).key;
     await _repository.updateHighLatitudeRule(normalized);
