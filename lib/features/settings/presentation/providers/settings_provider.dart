@@ -39,7 +39,17 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
 
   Future<void> updateCalculationMethod(String method) async {
     await _repository.updateCalculationMethod(method);
+    if (!mounted) return;
     state = state.copyWith(calculationMethod: method);
+    // Choosing a method yourself answers the country suggestion too.
+    await dismissMethodSuggestion();
+  }
+
+  Future<void> dismissMethodSuggestion() async {
+    if (state.methodSuggestionDismissed) return;
+    await _repository.dismissMethodSuggestion();
+    if (!mounted) return;
+    state = state.copyWith(methodSuggestionDismissed: true);
   }
 
   Future<void> updateHijriDayAdjustment(int days) async {

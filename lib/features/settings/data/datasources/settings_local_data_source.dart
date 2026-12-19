@@ -12,6 +12,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateAsrMadhab(String madhab);
   Future<void> updateHighLatitudeRule(String rule);
   Future<void> updateHijriDayAdjustment(int days);
+  Future<void> dismissMethodSuggestion();
   Future<void> completeOnboarding();
   Future<void> updatePrayerOffsets(Map<String, int> offsets);
   Future<void> dismissIhtiyatNotice();
@@ -55,6 +56,9 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
       final rawHijri = HiveService.getSetting('hijri_day_adjustment');
       final hijriDayAdjustment = rawHijri is int ? rawHijri.clamp(-2, 2) : 0;
 
+      final methodSuggestionDismissed =
+          HiveService.getSetting(_methodSuggestionKey) == true;
+
       final rawOnboarding = HiveService.getSetting(
         'onboarding_completed',
         defaultValue: false,
@@ -96,6 +100,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         asrMadhab: asrMadhab,
         highLatitudeRule: highLatitudeRule,
         hijriDayAdjustment: hijriDayAdjustment,
+        methodSuggestionDismissed: methodSuggestionDismissed,
         onboardingCompleted: onboarding,
         prayerOffsets: offsets,
         adhanNotificationsEnabled: adhanNotificationsEnabled,
@@ -204,6 +209,12 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   }
 
   static const _ihtiyatNoticeKey = 'ihtiyat_notice_dismissed';
+  static const _methodSuggestionKey = 'method_suggestion_dismissed';
+
+  @override
+  Future<void> dismissMethodSuggestion() async {
+    await HiveService.saveSetting(_methodSuggestionKey, true);
+  }
 
   @override
   Future<void> dismissIhtiyatNotice() async {

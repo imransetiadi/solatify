@@ -1,0 +1,76 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
+
+void main() {
+  test('well-established countries get a suggestion', () {
+    const expected = {
+      'Jawa Timur, Indonesia': 'Kemenag',
+      'Singapore': 'Singapore',
+      'Riyadh, Saudi Arabia': 'Makkah',
+      'Dubai, United Arab Emirates': 'Dubai',
+      'Doha, Qatar': 'Qatar',
+      'Kuwait City, Kuwait': 'Kuwait',
+      'Cairo, Egypt': 'Egypt',
+      'Istanbul, Turkey': 'Turkey',
+      'Tehran, Iran': 'Tehran',
+      'Lahore, Pakistan': 'Karachi',
+      'Dhaka, Bangladesh': 'Karachi',
+      'Houston, United States': 'ISNA',
+      'Toronto, Canada': 'ISNA',
+      'London, United Kingdom': 'MWL',
+      'Paris, France': 'MWL',
+      'Berlin, Jerman': 'MWL',
+    };
+    expected.forEach((country, method) {
+      expect(suggestCalculationMethod(country), method, reason: country);
+    });
+  });
+
+  test('uncertain or unlisted countries get no suggestion', () {
+    for (final country in [
+      'Lagos, Nigeria',
+      'Nairobi, Kenya',
+      'Unknown',
+      'Somewhere, Narnia',
+      '',
+    ]) {
+      expect(suggestCalculationMethod(country), isNull, reason: country);
+    }
+  });
+
+  test('names that merely contain a listed word do not match', () {
+    // "Oman" is not listed, but check word boundaries on the ones that are.
+    expect(suggestCalculationMethod('Dindia, Nowhere'), isNull);
+    expect(suggestCalculationMethod('Kuwaitian Hills'), isNull);
+  });
+
+  test('every suggested method exists in the picker and the engine', () {
+    for (final country in [
+      'Indonesia',
+      'Singapore',
+      'Saudi Arabia',
+      'United Arab Emirates',
+      'Qatar',
+      'Kuwait',
+      'Egypt',
+      'Turkey',
+      'Iran',
+      'Pakistan',
+      'United States',
+      'United Kingdom',
+    ]) {
+      final method = suggestCalculationMethod(country)!;
+      expect(
+        calculationMethodLabels.containsKey(method),
+        isTrue,
+        reason: method,
+      );
+      expect(
+        () => PrayerCalculationService.getParameters(method),
+        returnsNormally,
+      );
+    }
+  });
+}

@@ -292,6 +292,12 @@ class AppLocalizations {
   String setPrayerOffset(String prayerName) =>
       isEnglish ? 'Adjust $prayerName time' : 'Atur koreksi waktu $prayerName';
 
+  String methodSuggestionTitle(String country, String method) => isEnglish
+      ? 'Many people in $country use $method. Use it for your times?'
+      : 'Banyak orang di $country memakai $method. Pakai untuk jadwalmu?';
+  String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
+  String get methodSuggestionKeep =>
+      isEnglish ? 'Keep current' : 'Tetap yang sekarang';
   String get sunrise => isEnglish ? 'Sunrise' : 'Terbit';
   String get sunriseNote => isEnglish
       ? 'End of Fajr time. Not a prayer time.'

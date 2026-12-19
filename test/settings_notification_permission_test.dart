@@ -87,6 +87,11 @@ class _FakeSettingsRepository implements SettingsRepository {
   }
 
   @override
+  Future<void> dismissMethodSuggestion() async {
+    _settings = _settings.copyWith(methodSuggestionDismissed: true);
+  }
+
+  @override
   Future<void> updateHijriDayAdjustment(int days) async {
     _settings = _settings.copyWith(hijriDayAdjustment: days);
   }
