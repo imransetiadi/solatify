@@ -10,6 +10,7 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
@@ -23,23 +24,6 @@ export 'package:solatify/features/settings/presentation/widgets/prayer_offset_di
     show normalizePrayerOffsetInput, prayerOffsetInputFormatter;
 
 enum PrayerOffsetType { subuh, dzuhur, ashar, magrib, isya }
-
-/// Calculation methods offered in the picker (stored key -> display name).
-const Map<String, String> _calculationMethods = {
-  'Kemenag': 'Kemenag RI',
-  'MWL': 'Muslim World League',
-  'ISNA': 'ISNA (North America)',
-  'Egypt': 'Egyptian General Authority',
-  'Makkah': 'Umm al-Qura University, Makkah',
-  'Singapore': 'MUIS Singapore',
-  'Karachi': 'University of Islamic Sciences, Karachi',
-  'Turkey': 'Diyanet (Turkey)',
-  'Qatar': 'Qatar',
-  'Kuwait': 'Kuwait',
-  'Dubai': 'Gulf Region (Dubai)',
-  'MoonsightingCommittee': 'Moonsighting Committee',
-  'Tehran': 'Institute of Geophysics, University of Tehran',
-};
 
 class _NotificationV2Controls extends StatelessWidget {
   const _NotificationV2Controls({
@@ -328,7 +312,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       title: l.calculationMethod,
       selected: currentMethod,
       choices: [
-        for (final entry in _calculationMethods.entries)
+        for (final entry in calculationMethodLabels.entries)
           SettingsChoice(value: entry.key, label: entry.value),
       ],
     );
@@ -452,7 +436,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final l = AppLocalizations.of(context);
 
     final displayMethod =
-        _calculationMethods[settings.calculationMethod] ??
+        calculationMethodLabels[settings.calculationMethod] ??
         settings.calculationMethod;
     final displayLang = l.languageLabel(settings.language);
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;

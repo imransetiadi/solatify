@@ -12,6 +12,8 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
@@ -525,6 +527,22 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                   ),
                 ),
 
+                if (_methodSuggestion(settings, location.country)
+                    case final suggested?)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: pagePadding.copyWith(
+                        top: ResponsiveLayout.itemGap,
+                        bottom: 0,
+                      ),
+                      child: _buildMethodSuggestion(
+                        l,
+                        location.country,
+                        suggested,
+                      ),
+                    ),
+                  ),
+
                 // Prayer times checklist card
                 SliverToBoxAdapter(
                   child: Padding(
@@ -624,6 +642,78 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
         ),
       ),
     ];
+  }
+
+  /// A method to suggest, or null: only before the user has chosen one, only
+  /// where the country has a well-established method, and never the method
+  /// already in use.
+  String? _methodSuggestion(SettingsState settings, String country) {
+    if (settings.methodSuggestionDismissed) return null;
+    final suggested = suggestCalculationMethod(country);
+    if (suggested == null || suggested == settings.calculationMethod) {
+      return null;
+    }
+    return suggested;
+  }
+
+  Widget _buildMethodSuggestion(
+    AppLocalizations l,
+    String country,
+    String method,
+  ) {
+    final notifier = ref.read(settingsProvider.notifier);
+    final countryName = country.contains(',')
+        ? country.split(',').last.trim()
+        : country;
+    return GlassContainer(
+      borderRadius: SolatifyRadius.lg,
+      padding: ResponsiveLayout.cardPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l.methodSuggestionTitle(
+                countryName,
+                calculationMethodLabels[method] ?? method,
+              ),
+              style: TextStyle(
+                color: SolatifyColors.text(context),
+                fontSize: SolatifyType.body,
+                height: 1.4,
+              ),
+            ),
+          ),
+          const SizedBox(height: SolatifySpacing.sm),
+          Wrap(
+            spacing: SolatifySpacing.sm,
+            children: [
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, SolatifyTapTarget.min),
+                ),
+                onPressed: () {
+                  SolatifyHaptics.selection();
+                  notifier.updateCalculationMethod(method);
+                },
+                child: Text(l.methodSuggestionUse),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, SolatifyTapTarget.min),
+                ),
+                onPressed: () {
+                  SolatifyHaptics.selection();
+                  notifier.dismissMethodSuggestion();
+                },
+                child: Text(l.methodSuggestionKeep),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   /// Sunrise sits right after Fajr as a quiet informational row: it is the

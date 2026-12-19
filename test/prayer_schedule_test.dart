@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 void main() {
   late Directory tempDir;
@@ -63,6 +64,72 @@ void main() {
     expect(find.text('Bekasi'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  Future<void> seedIstanbul() =>
+      Hive.box<dynamic>('location_cache').put('current', <String, dynamic>{
+        'latitude': 41.0082,
+        'longitude': 28.9784,
+        'city': 'Istanbul',
+        'country': 'Turkey',
+      });
+
+  testWidgets('no method suggestion for the Indonesian default', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: PrayerScheduleScreen())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pakai'), findsNothing);
+  });
+
+  testWidgets('suggests the method common in the chosen country', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(seedIstanbul);
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: PrayerScheduleScreen())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Diyanet (Turkey)'), findsOneWidget);
+    expect(find.text('Pakai'), findsOneWidget);
+  });
+
+  test('choosing a method applies it and answers the suggestion', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final notifier = container.read(settingsProvider.notifier);
+    expect(container.read(settingsProvider).methodSuggestionDismissed, false);
+
+    await notifier.updateCalculationMethod('Turkey');
+
+    final state = container.read(settingsProvider);
+    expect(state.calculationMethod, 'Turkey');
+    expect(state.methodSuggestionDismissed, true);
+    expect(
+      Hive.box<dynamic>('settings').get('method_suggestion_dismissed'),
+      true,
+    );
+  });
+
+  test(
+    'keeping the current method dismisses the suggestion for good',
+    () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(settingsProvider.notifier).dismissMethodSuggestion();
+
+      expect(container.read(settingsProvider).methodSuggestionDismissed, true);
+      expect(container.read(settingsProvider).calculationMethod, 'Kemenag');
+      expect(
+        Hive.box<dynamic>('settings').get('method_suggestion_dismissed'),
+        true,
+      );
+    },
+  );
 
   testWidgets('dark mode selected date uses dark accent color', (
     WidgetTester tester,

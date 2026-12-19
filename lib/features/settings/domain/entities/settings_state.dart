@@ -8,6 +8,7 @@ class SettingsState {
     this.asrMadhab = 'standard',
     this.highLatitudeRule = 'middle',
     this.hijriDayAdjustment = 0,
+    this.methodSuggestionDismissed = false,
     required this.onboardingCompleted,
     required this.prayerOffsets,
     required this.adhanNotificationsEnabled,
@@ -40,6 +41,10 @@ class SettingsState {
 
   /// Shift applied to Hijri event dates, -2 to 2 days.
   final int hijriDayAdjustment;
+
+  /// The one-time "use the method common in your country" card was
+  /// answered, or the user chose a method themselves.
+  final bool methodSuggestionDismissed;
   final bool onboardingCompleted;
   final Map<String, int> prayerOffsets;
   final bool adhanNotificationsEnabled;
@@ -58,6 +63,7 @@ class SettingsState {
     String? asrMadhab,
     String? highLatitudeRule,
     int? hijriDayAdjustment,
+    bool? methodSuggestionDismissed,
     bool? onboardingCompleted,
     Map<String, int>? prayerOffsets,
     bool? adhanNotificationsEnabled,
@@ -73,6 +79,8 @@ class SettingsState {
       asrMadhab: asrMadhab ?? this.asrMadhab,
       highLatitudeRule: highLatitudeRule ?? this.highLatitudeRule,
       hijriDayAdjustment: hijriDayAdjustment ?? this.hijriDayAdjustment,
+      methodSuggestionDismissed:
+          methodSuggestionDismissed ?? this.methodSuggestionDismissed,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       prayerOffsets: prayerOffsets ?? this.prayerOffsets,
       adhanNotificationsEnabled:

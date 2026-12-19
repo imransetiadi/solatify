@@ -24,6 +24,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
+  Future<void> dismissMethodSuggestion() {
+    return localDataSource.dismissMethodSuggestion();
+  }
+
+  @override
   Future<void> updateHijriDayAdjustment(int days) {
     return localDataSource.updateHijriDayAdjustment(days);
   }
