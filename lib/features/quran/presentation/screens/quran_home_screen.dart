@@ -157,11 +157,13 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                           onTap: (_) => SolatifyHaptics.selection(),
                           tabs: [
                             Tab(
+                              height: SolatifyTapTarget.min,
                               text: _l.isEnglish
                                   ? 'Surah List'
                                   : 'Daftar Surah',
                             ),
                             Tab(
+                              height: SolatifyTapTarget.min,
                               text: _l.isEnglish
                                   ? 'Saved Verses'
                                   : 'Tandai & Simpan',
@@ -691,10 +693,10 @@ class _SliverTabHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
 
   @override
-  double get minExtent => 50.0;
+  double get minExtent => 56.0; // 48dp tabs + 4dp padding each side
 
   @override
-  double get maxExtent => 50.0;
+  double get maxExtent => 56.0;
 
   @override
   Widget build(
