@@ -11,7 +11,8 @@ import 'package:timezone/timezone.dart' as tz;
 ///   WLY01, JHR02, PNG01, SBH07, SWK08. Coordinates are each zone's main
 ///   city; JAKIM uses its own zone reference point, hence the 2-minute
 ///   tolerance.
-/// - Diyanet (namazvakitleri.diyanet.gov.tr), Istanbul.
+/// - Diyanet (namazvakitleri.diyanet.gov.tr): Istanbul, Ankara, Izmir and
+///   Erzurum, every 7th day of 2026 (test/fixtures/diyanet_2026.txt).
 /// - MUIS, Singapore: the whole 2026 timetable from data.gov.sg
 ///   (test/fixtures/muis_2026.txt).
 const _prayers = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
@@ -168,5 +169,41 @@ void main() {
     expect(checks, 365 * 5);
     // Nearly always within a minute; the rare 2s are rounding.
     expect(withinOne / checks, greaterThan(0.98));
+  });
+
+  test('Diyanet: four Turkish cities through 2026 are within 2 minutes', () {
+    const cities = {
+      'istanbul': (41.0082, 28.9784),
+      'ankara': (39.9334, 32.8597),
+      'izmir': (38.4237, 27.1428),
+      'erzurum': (39.9043, 41.2679),
+    };
+    final lines = File('test/fixtures/diyanet_2026.txt')
+        .readAsLinesSync()
+        .where((line) => line.isNotEmpty && !line.startsWith('#'));
+    var withinOne = 0;
+    var checks = 0;
+    for (final line in lines) {
+      final parts = line.split(' ');
+      final (lat, lng) = cities[parts[0]]!;
+      _expectClose(
+        label: '${parts[0]} ${parts[1]}',
+        latitude: lat,
+        longitude: lng,
+        method: 'Turkey',
+        timezoneName: 'Europe/Istanbul',
+        day: DateTime.parse(parts[1]),
+        official: parts.skip(2).join(' '),
+        toleranceMinutes: 2,
+        onDifference: (difference) {
+          checks++;
+          if (difference.abs() <= 1) withinOne++;
+        },
+      );
+    }
+    expect(checks, 4 * 53 * 5);
+    // Asr, Maghrib and Isha drift about a minute each way with the season
+    // (Diyanet's own solar tables); Fajr and Dhuhr are nearly exact.
+    expect(withinOne / checks, greaterThan(0.9));
   });
 }
