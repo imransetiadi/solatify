@@ -304,6 +304,13 @@ class AppLocalizations {
       : 'Sahur berakhir saat Subuh: $time';
   String ramadanIftar(String time) =>
       isEnglish ? 'Iftar at Maghrib: $time' : 'Berbuka saat Magrib: $time';
+
+  /// Prayer name for a time on a given day: on Friday, Dhuhr is also
+  /// Jumu'ah.
+  String prayerNameOn(String key, DateTime when) =>
+      key == 'dzuhur' && when.weekday == DateTime.friday
+      ? dhuhrOnFriday
+      : prayerName(key);
   String get dhuhrOnFriday => isEnglish ? 'Dhuhr (Jumu\'ah)' : 'Dzuhur (Jumat)';
   String get sunrise => isEnglish ? 'Sunrise' : 'Terbit';
   String get sunriseNote => isEnglish
