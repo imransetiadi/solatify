@@ -13,8 +13,12 @@ class QuranRepository {
     http.Client? client,
     BundledQuran? bundled,
     bool offlineFallback = true,
+    Duration requestTimeout = const Duration(seconds: 15),
+    Duration fallbackTimeout = const Duration(seconds: 6),
   }) : _client = client ?? http.Client(),
-       _bundled = offlineFallback ? (bundled ?? BundledQuran()) : null;
+       _bundled = offlineFallback ? (bundled ?? BundledQuran()) : null,
+       _requestTimeout = requestTimeout,
+       _fallbackTimeout = fallbackTimeout;
   final http.Client _client;
 
   /// Bundled Tanzil text, used only when the network fails and nothing is
@@ -23,7 +27,12 @@ class QuranRepository {
 
   /// Without a timeout a captive portal or weak signal could keep the
   /// loading spinner up for minutes before the retry button appears.
-  static const Duration _requestTimeout = Duration(seconds: 15);
+  final Duration _requestTimeout;
+
+  /// When there is something to show instead (a cached copy or the bundled
+  /// text), a weak signal should not hold the reader for the full
+  /// [_requestTimeout]: give up sooner and show that.
+  final Duration _fallbackTimeout;
 
   static const String _baseUrl = 'https://quran-api-id.vercel.app';
 
@@ -62,9 +71,10 @@ class QuranRepository {
     if (cacheIsCurrent) return cached!;
 
     try {
-      final response = await _client
-          .get(Uri.parse('$_baseUrl/surah'))
-          .timeout(_requestTimeout);
+      final response = await _get(
+        Uri.parse('$_baseUrl/surah'),
+        hasFallback: _bundled != null || (cached?.isNotEmpty ?? false),
+      );
       if (response.statusCode != 200) {
         throw QuranLoadException(
           QuranLoadFailure.server,
@@ -118,6 +128,17 @@ class QuranRepository {
     }
   }
 
+  /// A server that does not answer at all (captive portal, dead signal)
+  /// gives up after [_fallbackTimeout] when there is something else to
+  /// show; once it answers, a slow but working download of a long surah
+  /// still gets the full [_requestTimeout].
+  Future<http.Response> _get(Uri uri, {required bool hasFallback}) async {
+    final streamed = await _client
+        .send(http.Request('GET', uri))
+        .timeout(hasFallback ? _fallbackTimeout : _requestTimeout);
+    return http.Response.fromStream(streamed).timeout(_requestTimeout);
+  }
+
   Future<T?> _bundledOrNull<T>(Future<T> Function(BundledQuran) load) async {
     final bundled = _bundled;
     if (bundled == null) return null;
@@ -160,9 +181,10 @@ class QuranRepository {
     if (cacheIsCurrent) return cached!;
 
     try {
-      final response = await _client
-          .get(Uri.parse('$_baseUrl/surah/$number'))
-          .timeout(_requestTimeout);
+      final response = await _get(
+        Uri.parse('$_baseUrl/surah/$number'),
+        hasFallback: _bundled != null || cached != null,
+      );
       if (response.statusCode != 200) {
         throw QuranLoadException(
           QuranLoadFailure.server,
