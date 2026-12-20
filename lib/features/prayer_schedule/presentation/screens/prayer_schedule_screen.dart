@@ -580,7 +580,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                 height: 20,
                               ),
                             _buildPrayerTimeRow(
-                              l.prayerName(_prayerKeys[i]),
+                              _prayerKeys[i] == 'dzuhur' &&
+                                      _selectedDate.weekday == DateTime.friday
+                                  ? l.dhuhrOnFriday
+                                  : l.prayerName(_prayerKeys[i]),
                               computedTimes[_prayerKeys[i]]!,
                               _prayerIcons[_prayerKeys[i]]!,
                               isNext: nextPrayerKey == _prayerKeys[i],

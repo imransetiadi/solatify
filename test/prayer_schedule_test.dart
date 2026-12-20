@@ -126,6 +126,34 @@ void main() {
     expect(find.textContaining('Berbuka saat Magrib'), findsNothing);
   });
 
+  testWidgets('labels Dhuhr as Jumuah on Fridays only', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: PrayerScheduleScreen(initialDate: DateTime(2027, 1, 1)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dzuhur (Jumat)'), findsOneWidget);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: PrayerScheduleScreen(
+            key: const ValueKey('saturday'),
+            initialDate: DateTime(2027, 1, 2),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dzuhur (Jumat)'), findsNothing);
+    expect(find.text('Dzuhur'), findsWidgets);
+  });
+
   test('choosing a method applies it and answers the suggestion', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
