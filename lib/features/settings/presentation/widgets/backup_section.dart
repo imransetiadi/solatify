@@ -10,8 +10,29 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
+
+/// Reloads every provider that caches data a restore replaces (settings,
+/// location, tracker, custom habits, Qur'an bookmarks and reader
+/// preferences), so the restored data shows without reopening the app.
+/// Notifications reschedule on their own when settings and location change.
+void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
+  for (final provider in <ProviderOrFamily>[
+    settingsProvider,
+    locationProvider,
+    trackerProvider,
+    trackerWeeklyStatsProvider,
+    customHabitProvider,
+    customHabitTargetProvider,
+    quranBookmarksProvider,
+    quranReaderPreferencesProvider,
+  ]) {
+    invalidate(provider);
+  }
+}
 
 /// Settings section to back up the user's data to a file and restore it,
 /// e.g. when moving to a new phone.
@@ -95,8 +116,7 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
       );
       if (picked == null) return;
       await widget.service.restore(await picked.readAsString());
-      ref.invalidate(settingsProvider);
-      ref.invalidate(locationProvider);
+      refreshRestoredData(ref.invalidate);
       _snack(l.restoreDone);
     } on BackupException catch (error) {
       _snack(l.restoreError(error.error));
