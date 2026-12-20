@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/prayer_guide/presentation/prayer_guide_english.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
@@ -228,7 +229,7 @@ class _SummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            summary.title,
+            AppLocalizations.of(context).guide(summary.title),
             style: TextStyle(
               color: textColor,
               fontSize: 16,
@@ -246,7 +247,7 @@ class _SummaryCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      item,
+                      AppLocalizations.of(context).guide(item),
                       style: TextStyle(
                         color: mutedColor,
                         fontSize: 13,
@@ -306,7 +307,7 @@ class _PrayerStepCard extends StatelessWidget {
                     Semantics(
                       header: true,
                       child: Text(
-                        step.title,
+                        AppLocalizations.of(context).guide(step.title),
                         style: TextStyle(
                           color: textColor,
                           fontSize: 17,
@@ -316,7 +317,7 @@ class _PrayerStepCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      step.description,
+                      AppLocalizations.of(context).guide(step.description),
                       style: TextStyle(
                         color: mutedColor,
                         fontSize: 13,
@@ -342,11 +343,15 @@ class _PrayerStepCard extends StatelessWidget {
             italic: true,
           ),
           const SizedBox(height: 8),
-          _LabelText(label: 'Arti', value: step.meaning, color: textColor),
+          _LabelText(
+            label: 'Arti',
+            value: AppLocalizations.of(context).guide(step.meaning),
+            color: textColor,
+          ),
           if (step.note.isNotEmpty) ...[
             const SizedBox(height: 12),
             _NoteBox(
-              text: step.note,
+              text: AppLocalizations.of(context).guide(step.note),
               color: primaryColor,
               textColor: mutedColor,
             ),
@@ -381,7 +386,7 @@ class _DhikrCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  dhikr.title,
+                  AppLocalizations.of(context).guide(dhikr.title),
                   style: TextStyle(
                     color: textColor,
                     fontSize: 16,
@@ -423,7 +428,11 @@ class _DhikrCard extends StatelessWidget {
             italic: true,
           ),
           const SizedBox(height: 8),
-          _LabelText(label: 'Arti', value: dhikr.meaning, color: textColor),
+          _LabelText(
+            label: 'Arti',
+            value: AppLocalizations.of(context).guide(dhikr.meaning),
+            color: textColor,
+          ),
         ],
       ),
     );
