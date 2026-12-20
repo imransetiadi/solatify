@@ -29,7 +29,7 @@ class AppTheme {
   static const Color successDark = Color(0xFF6FCF97);
 
   /// Cautionary state (warnings, pending actions).
-  static const Color warning = Color(0xFFB26A00);
+  static const Color warning = Color(0xFF9A5B00);
   static const Color warningDark = Color(0xFFF2B35B);
 
   static Color readableAccent(BuildContext context) {
