@@ -144,5 +144,6 @@ class SolatifyIconSize {
 
 /// Minimum interactive size per Material/HIG accessibility guidance.
 class SolatifyTapTarget {
-  static const double min = 44;
+  /// Material's 48dp minimum; it also covers Apple's 44pt.
+  static const double min = 48;
 }
