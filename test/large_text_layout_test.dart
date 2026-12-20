@@ -11,6 +11,7 @@ import 'package:solatify/features/asmaul_husna/presentation/screens/asmaul_husna
 import 'package:solatify/features/dhikr/presentation/screens/dhikr_screen.dart';
 import 'package:solatify/features/duas/presentation/screens/duas_screen.dart';
 import 'package:solatify/features/hijri_calendar/presentation/screens/hijri_calendar_screen.dart';
+import 'package:solatify/features/home/presentation/screens/home_screen.dart';
 import 'package:solatify/features/islamic_tips/presentation/screens/islamic_tips_screen.dart';
 import 'package:solatify/features/prayer_guide/presentation/screens/prayer_guide_screen.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
@@ -32,11 +33,14 @@ void main() {
     Hive.init(tempDir.path);
     await initializeDateFormatting('id_ID', null);
     await initializeDateFormatting('en_US', null);
+    // The prayer-schedule cache box stays closed: Home writes today's
+    // schedule into it, and that real file write never finishes under the
+    // widget test's fake clock, which would hang Hive.close() in tearDown.
+    // The cache does not affect layout.
     for (final name in [
       HiveService.settingsBoxName,
       HiveService.trackerBoxName,
       HiveService.locationBoxName,
-      HiveService.scheduleBoxName,
       HiveService.quranIndexBoxName,
       HiveService.quranDetailBoxName,
       HiveService.quranBookmarksBoxName,
@@ -51,6 +55,7 @@ void main() {
   });
 
   final screens = <String, Widget Function()>{
+    'Home': () => const HomeScreen(),
     'Schedule': () => const PrayerScheduleScreen(),
     'Schedule on a Ramadan Friday': () =>
         PrayerScheduleScreen(initialDate: DateTime(2027, 2, 19)),
@@ -67,31 +72,39 @@ void main() {
     'Notification health': () => const NotificationHealthScreen(),
   };
 
-  for (final entry in screens.entries) {
-    testWidgets('${entry.key} fits at the largest text size', (tester) async {
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  for (final language in ['id', 'en'])
+    for (final entry in screens.entries) {
+      testWidgets('${entry.key} fits at the largest text size ($language)', (
+        tester,
+      ) async {
+        await tester.runAsync(
+          () => Hive.box<dynamic>(
+            HiveService.settingsBoxName,
+          ).put('language', language),
+        );
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: AppTheme.lightTheme,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(_maxAppTextScale)),
-              child: child!,
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: const TextScaler.linear(_maxAppTextScale),
+                ),
+                child: child!,
+              ),
+              home: entry.value(),
             ),
-            home: entry.value(),
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
 
-      expect(tester.takeException(), isNull);
-    });
-  }
+        expect(tester.takeException(), isNull);
+      });
+    }
 }
