@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
@@ -66,11 +68,29 @@ class HomeScreen extends ConsumerWidget {
     final pagePadding = ResponsiveLayout.pagePadding(context);
 
     String? nextPrayerTime;
+    DateTime? nextPrayerAt;
     for (final item in prayerList) {
       if (item.key == countdownMarkers.nextPrayerKey) {
         nextPrayerTime = DateFormat('HH:mm').format(item.time);
+        nextPrayerAt = item.time;
       }
     }
+    final hijriDayAdjustment = ref.watch(
+      settingsProvider.select((s) => s.hijriDayAdjustment),
+    );
+    DateTime? timeOf(String key) {
+      for (final item in prayerList) {
+        if (item.key == key) return item.time;
+      }
+      return null;
+    }
+
+    final subuh = timeOf('subuh');
+    final magrib = timeOf('magrib');
+    final showRamadan =
+        subuh != null &&
+        magrib != null &&
+        RamadanCard.shows(subuh, hijriDayAdjustment: hijriDayAdjustment);
 
     return Scaffold(
       body: IslamicBackground(
@@ -106,11 +126,22 @@ class HomeScreen extends ConsumerWidget {
                         return _PrayerCountdownCard(
                           countdown: countdown,
                           nextPrayerTime: nextPrayerTime,
+                          nextPrayerAt: nextPrayerAt,
                         );
                       },
                     ),
                   ),
                 ),
+                if (showRamadan)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: pagePadding.copyWith(
+                        top: SolatifySpacing.md,
+                        bottom: 0,
+                      ),
+                      child: RamadanCard(subuh: subuh, magrib: magrib),
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: pagePadding.copyWith(
@@ -482,7 +513,7 @@ class _PrayerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final accent = SolatifyColors.accent(context);
-    final name = l.prayerName(item.key);
+    final name = l.prayerNameOn(item.key, item.time);
     final formattedTime = DateFormat('HH:mm').format(item.time);
     final highlighted = isActive || isNext;
 
@@ -616,10 +647,19 @@ class _StatusBadge extends StatelessWidget {
 }
 
 class _PrayerCountdownCard extends StatelessWidget {
-  const _PrayerCountdownCard({required this.countdown, this.nextPrayerTime});
+  const _PrayerCountdownCard({
+    required this.countdown,
+    this.nextPrayerTime,
+    this.nextPrayerAt,
+  });
 
   final CountdownState countdown;
   final String? nextPrayerTime;
+  final DateTime? nextPrayerAt;
+
+  String _nextName(AppLocalizations l) => nextPrayerAt == null
+      ? l.prayerName(countdown.nextPrayerName)
+      : l.prayerNameOn(countdown.nextPrayerKey, nextPrayerAt!);
 
   String _spokenRemaining(AppLocalizations l) {
     final d = countdown.remainingDuration;
@@ -630,12 +670,12 @@ class _PrayerCountdownCard extends StatelessWidget {
       if (hours > 0) parts.add('$hours ${hours == 1 ? 'hour' : 'hours'}');
       parts.add('$minutes ${minutes == 1 ? 'minute' : 'minutes'}');
       return '${parts.join(' ')} left until '
-          '${l.prayerName(countdown.nextPrayerName)}';
+          '${_nextName(l)}';
     }
     if (hours > 0) parts.add('$hours jam');
     parts.add('$minutes menit');
     return 'Sisa ${parts.join(' ')} menuju '
-        '${l.prayerName(countdown.nextPrayerName)}';
+        '${_nextName(l)}';
   }
 
   @override
@@ -679,9 +719,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                     Text(
                       isWaitingForSchedule
                           ? l.preparingPrayerSchedule
-                          : l.headingToPrayer(
-                              l.prayerName(countdown.nextPrayerName),
-                            ),
+                          : l.headingToPrayer(_nextName(l)),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

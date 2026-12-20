@@ -12,6 +12,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
@@ -546,10 +547,9 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                     ),
                   ),
 
-                if (PrayerCalculationService.isRamadan(
-                  _selectedDate.add(
-                    Duration(days: settings.hijriDayAdjustment),
-                  ),
+                if (RamadanCard.shows(
+                  _selectedDate,
+                  hijriDayAdjustment: settings.hijriDayAdjustment,
                 ))
                   SliverToBoxAdapter(
                     child: Padding(
@@ -557,7 +557,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                         top: ResponsiveLayout.itemGap,
                         bottom: 0,
                       ),
-                      child: _buildRamadanCard(l, computedTimes),
+                      child: RamadanCard(
+                        subuh: computedTimes['subuh']!,
+                        magrib: computedTimes['magrib']!,
+                      ),
                     ),
                   ),
 
@@ -580,10 +583,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                 height: 20,
                               ),
                             _buildPrayerTimeRow(
-                              _prayerKeys[i] == 'dzuhur' &&
-                                      _selectedDate.weekday == DateTime.friday
-                                  ? l.dhuhrOnFriday
-                                  : l.prayerName(_prayerKeys[i]),
+                              l.prayerNameOn(_prayerKeys[i], _selectedDate),
                               computedTimes[_prayerKeys[i]]!,
                               _prayerIcons[_prayerKeys[i]]!,
                               isNext: nextPrayerKey == _prayerKeys[i],
@@ -675,39 +675,6 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       return null;
     }
     return suggested;
-  }
-
-  /// Ramadan card: the two times a fasting person plans the day around.
-  /// Both come straight from the calculated Fajr and Maghrib, so they follow
-  /// the chosen method and corrections like the list below.
-  Widget _buildRamadanCard(AppLocalizations l, Map<String, DateTime> times) {
-    final fmt = DateFormat('HH:mm');
-    final style = TextStyle(
-      color: SolatifyColors.text(context),
-      fontSize: SolatifyType.body,
-      height: 1.5,
-    );
-    return GlassContainer(
-      borderRadius: SolatifyRadius.lg,
-      padding: ResponsiveLayout.cardPadding,
-      child: Semantics(
-        container: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l.ramadanTitle,
-              style: style.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              l.ramadanSuhoorEnds(fmt.format(times['subuh']!)),
-              style: style,
-            ),
-            Text(l.ramadanIftar(fmt.format(times['magrib']!)), style: style),
-          ],
-        ),
-      ),
-    );
   }
 
   Widget _buildMethodSuggestion(
