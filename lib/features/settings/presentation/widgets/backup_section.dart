@@ -1,0 +1,150 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:solatify/core/backup/backup_service.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/widgets/responsive_layout.dart';
+import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
+
+/// Settings section to back up the user's data to a file and restore it,
+/// e.g. when moving to a new phone.
+class BackupSection extends ConsumerStatefulWidget {
+  const BackupSection({super.key, this.service = const BackupService()});
+
+  final BackupService service;
+
+  @override
+  ConsumerState<BackupSection> createState() => _BackupSectionState();
+}
+
+class _BackupSectionState extends ConsumerState<BackupSection> {
+  bool _busy = false;
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _backUp() async {
+    final l = AppLocalizations.of(context);
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    setState(() => _busy = true);
+    try {
+      final json = await widget.service.export();
+      final dir = await getTemporaryDirectory();
+      final stamp = DateTime.now().toIso8601String().substring(0, 10);
+      final file = File('${dir.path}/solatify-backup-$stamp.json');
+      await file.writeAsString(json);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/json')],
+          title: l.backupData,
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Backup failed: $error');
+      _snack(l.backupFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restore() async {
+    final l = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.restoreData),
+        content: Text(l.restoreConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.restoreAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final picked = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'JSON',
+            extensions: ['json'],
+            mimeTypes: ['application/json'],
+            uniformTypeIdentifiers: ['public.json'],
+          ),
+        ],
+      );
+      if (picked == null) return;
+      await widget.service.restore(await picked.readAsString());
+      ref.invalidate(settingsProvider);
+      ref.invalidate(locationProvider);
+      _snack(l.restoreDone);
+    } on BackupException catch (error) {
+      _snack(l.restoreError(error.error));
+    } catch (error) {
+      debugPrint('Restore failed: $error');
+      _snack(l.restoreError(BackupError.notJson));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SettingsSectionHeader(
+          title: l.dataBackup,
+          icon: Icons.backup_outlined,
+          description: l.dataBackupNote,
+        ),
+        const SizedBox(height: ResponsiveLayout.itemGap),
+        SettingsGroup(
+          children: [
+            SettingsTile(
+              icon: Icons.upload_file_outlined,
+              title: l.backupData,
+              onTap: _busy
+                  ? null
+                  : () {
+                      SolatifyHaptics.selection();
+                      _backUp();
+                    },
+            ),
+            SettingsTile(
+              icon: Icons.settings_backup_restore_rounded,
+              title: l.restoreData,
+              onTap: _busy
+                  ? null
+                  : () {
+                      SolatifyHaptics.selection();
+                      _restore();
+                    },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

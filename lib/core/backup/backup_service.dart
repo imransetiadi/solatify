@@ -1,0 +1,116 @@
+import 'dart:convert';
+
+import 'package:hive/hive.dart';
+import 'package:solatify/core/database/hive_constants.dart';
+
+/// Why a backup file could not be restored.
+enum BackupError { notJson, notSolatify, newerVersion }
+
+class BackupException implements Exception {
+  const BackupException(this.error);
+  final BackupError error;
+
+  @override
+  String toString() => 'BackupException(${error.name})';
+}
+
+/// Copies the user's own data (settings, prayer tracker, saved location,
+/// Qur'an bookmarks) to and from a JSON document, so it survives a new
+/// phone or a reinstall. Caches are left out: they rebuild themselves.
+class BackupService {
+  const BackupService();
+
+  static const String appTag = 'solatify';
+  static const int formatVersion = 1;
+
+  static const List<String> boxNames = [
+    HiveConstants.settingsBox,
+    HiveConstants.trackerBox,
+    HiveConstants.locationBox,
+    HiveConstants.quranBookmarksBox,
+  ];
+
+  Future<Box<dynamic>> _open(String name) async =>
+      Hive.isBoxOpen(name) ? Hive.box<dynamic>(name) : Hive.openBox(name);
+
+  /// The backup as pretty-printed JSON. Entries that are not plain JSON
+  /// data are skipped rather than failing the whole backup.
+  Future<String> export({DateTime? now}) async {
+    final boxes = <String, Map<String, dynamic>>{};
+    for (final name in boxNames) {
+      final box = await _open(name);
+      final entries = <String, dynamic>{};
+      for (final key in box.keys) {
+        final value = _toJson(box.get(key));
+        if (value != _skip) entries[key.toString()] = value;
+      }
+      boxes[name] = entries;
+    }
+    return const JsonEncoder.withIndent('  ').convert({
+      'app': appTag,
+      'version': formatVersion,
+      'createdAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
+      'boxes': boxes,
+    });
+  }
+
+  /// Replaces the data in each box the backup contains. Boxes the backup
+  /// does not mention are left alone. Returns how many entries were
+  /// restored. Throws [BackupException] before touching anything when the
+  /// document is not a Solatify backup this version can read.
+  Future<int> restore(String json) async {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(json);
+    } on FormatException {
+      throw const BackupException(BackupError.notJson);
+    }
+    if (decoded is! Map || decoded['app'] != appTag) {
+      throw const BackupException(BackupError.notSolatify);
+    }
+    final version = decoded['version'];
+    if (version is! int || version > formatVersion) {
+      throw const BackupException(BackupError.newerVersion);
+    }
+    final boxes = decoded['boxes'];
+    if (boxes is! Map) throw const BackupException(BackupError.notSolatify);
+
+    var restored = 0;
+    for (final name in boxNames) {
+      final entries = boxes[name];
+      if (entries is! Map) continue;
+      final box = await _open(name);
+      await box.clear();
+      await box.putAll(Map<dynamic, dynamic>.from(entries));
+      restored += entries.length;
+    }
+    return restored;
+  }
+
+  static const Object _skip = Object();
+
+  static Object? _toJson(Object? value) {
+    if (value == null || value is bool || value is num || value is String) {
+      return value;
+    }
+    if (value is List) {
+      final out = <Object?>[];
+      for (final item in value) {
+        final converted = _toJson(item);
+        if (converted == _skip) return _skip;
+        out.add(converted);
+      }
+      return out;
+    }
+    if (value is Map) {
+      final out = <String, Object?>{};
+      for (final entry in value.entries) {
+        final converted = _toJson(entry.value);
+        if (converted == _skip) return _skip;
+        out[entry.key.toString()] = converted;
+      }
+      return out;
+    }
+    return _skip;
+  }
+}

@@ -16,6 +16,7 @@ import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_choice_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
@@ -678,6 +679,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       ),
                     ),
                   ],
+                  const SizedBox(height: ResponsiveLayout.sectionGap),
+                  const BackupSection(),
                   const SizedBox(height: ResponsiveLayout.bottomSafeGap),
                 ],
               ),
