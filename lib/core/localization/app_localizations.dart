@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/core/backup/backup_service.dart';
 
 class AppLocalizations {
   const AppLocalizations(this.locale);
@@ -305,6 +306,38 @@ class AppLocalizations {
   String ramadanIftar(String time) =>
       isEnglish ? 'Iftar at Maghrib: $time' : 'Berbuka saat Magrib: $time';
   String get dhuhrOnFriday => isEnglish ? 'Dhuhr (Jumu\'ah)' : 'Dzuhur (Jumat)';
+  String get dataBackup => isEnglish ? 'Backup' : 'Cadangan data';
+  String get dataBackupNote => isEnglish
+      ? 'Settings, prayer tracker, location and Qur\'an bookmarks, for a new phone or a reinstall.'
+      : 'Pengaturan, tracker ibadah, lokasi, dan penanda Al-Qur\'an, untuk HP baru atau instal ulang.';
+  String get backupData =>
+      isEnglish ? 'Back up to a file' : 'Cadangkan ke file';
+  String get backupFailed => isEnglish
+      ? 'Could not create the backup.'
+      : 'Cadangan belum bisa dibuat.';
+  String get restoreData =>
+      isEnglish ? 'Restore from a file' : 'Pulihkan dari file';
+  String get restoreConfirm => isEnglish
+      ? 'Your current settings, tracker, location and bookmarks will be replaced by the ones in the backup.'
+      : 'Pengaturan, tracker, lokasi, dan penanda saat ini akan diganti dengan isi cadangan.';
+  String get restoreAction => isEnglish ? 'Choose file' : 'Pilih file';
+  String get restoreDone => isEnglish
+      ? 'Data restored. Reopen the app if anything still looks old.'
+      : 'Data dipulihkan. Buka ulang aplikasi bila ada yang belum berubah.';
+  String restoreError(BackupError error) => switch (error) {
+    BackupError.notJson =>
+      isEnglish
+          ? 'That file could not be read.'
+          : 'File itu tidak bisa dibaca.',
+    BackupError.notSolatify =>
+      isEnglish
+          ? 'That file is not a Solatify backup.'
+          : 'File itu bukan cadangan Solatify.',
+    BackupError.newerVersion =>
+      isEnglish
+          ? 'That backup is from a newer Solatify. Update the app first.'
+          : 'Cadangan itu dari Solatify versi lebih baru. Perbarui aplikasi dulu.',
+  };
   String get sunrise => isEnglish ? 'Sunrise' : 'Terbit';
   String get sunriseNote => isEnglish
       ? 'End of Fajr time. Not a prayer time.'

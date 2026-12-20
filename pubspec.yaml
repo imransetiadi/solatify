@@ -55,6 +55,7 @@ dependencies:
   hijri: ^3.0.1
   just_audio_background: ^0.0.1-beta.17
   flutter_timezone: ^5.1.1
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:
