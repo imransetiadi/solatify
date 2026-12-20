@@ -328,9 +328,7 @@ class AppLocalizations {
       ? 'Your current settings, tracker, location and bookmarks will be replaced by the ones in the backup.'
       : 'Pengaturan, tracker, lokasi, dan penanda saat ini akan diganti dengan isi cadangan.';
   String get restoreAction => isEnglish ? 'Choose file' : 'Pilih file';
-  String get restoreDone => isEnglish
-      ? 'Data restored. Reopen the app if anything still looks old.'
-      : 'Data dipulihkan. Buka ulang aplikasi bila ada yang belum berubah.';
+  String get restoreDone => isEnglish ? 'Data restored.' : 'Data dipulihkan.';
   String restoreError(BackupError error) => switch (error) {
     BackupError.notJson =>
       isEnglish
