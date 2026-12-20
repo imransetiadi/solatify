@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/notifications/presentation/notification_readiness_text.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -347,7 +348,9 @@ class _NotificationHealthScreenState
                               ),
                               const SizedBox(height: SolatifySpacing.xs),
                               Text(
-                                readiness?.title ?? l.notificationHealthUnknown,
+                                readiness == null
+                                    ? l.notificationHealthUnknown
+                                    : l.readinessTitle(readiness),
                                 style: TextStyle(
                                   color: SolatifyColors.text(context),
                                   fontSize: SolatifyType.sectionTitle,
@@ -356,8 +359,9 @@ class _NotificationHealthScreenState
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                readiness?.message ??
-                                    l.notificationHealthUnknownMessage,
+                                readiness == null
+                                    ? l.notificationHealthUnknownMessage
+                                    : l.readinessMessage(readiness),
                                 style: TextStyle(
                                   color: SolatifyColors.muted(context),
                                   fontSize: SolatifyType.caption,
