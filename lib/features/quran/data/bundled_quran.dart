@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 
@@ -32,14 +33,37 @@ class BundledQuran {
     ];
   }
 
+  /// Both texts parsed once per bundle, off the UI isolate: they are 2.5 MB
+  /// together, and scanning them on every surah open caused a visible
+  /// stall on slower phones.
+  static final Expando<Future<_ParsedText>> _parsed = Expando();
+
+  Future<_ParsedText> _text() {
+    final cached = _parsed[_bundle];
+    if (cached != null) return cached;
+    final loading = () async {
+      final arabic = await _bundle.loadString(arabicAsset, cache: false);
+      final translation = await _bundle.loadString(
+        translationAsset,
+        cache: false,
+      );
+      return compute(_ParsedText.parse, (arabic, translation));
+    }();
+    _parsed[_bundle] = loading;
+    // A failed load is not kept, so the next open tries again.
+    loading.catchError((Object _) {
+      _parsed[_bundle] = null;
+      return const _ParsedText({}, {});
+    });
+    return loading;
+  }
+
   Future<Surah> surah(int number) async {
     final index = await surahList();
     final meta = index.firstWhere((s) => s.number == number);
-    final arabic = _parse(await _bundle.loadString(arabicAsset), number);
-    final translation = _parse(
-      await _bundle.loadString(translationAsset),
-      number,
-    );
+    final text = await _text();
+    final arabic = text.arabic[number] ?? const <int, String>{};
+    final translation = text.translation[number] ?? const <int, String>{};
     if (arabic.isEmpty || arabic.length != meta.numberOfVerses) {
       throw StateError('Bundled surah $number is incomplete');
     }
@@ -64,22 +88,6 @@ class BundledQuran {
     );
   }
 
-  /// `surah|verse|text` lines; `#` lines and blanks are Tanzil's notice.
-  static Map<int, String> _parse(String source, int surah) {
-    final verses = <int, String>{};
-    for (final line in const LineSplitter().convert(source)) {
-      if (line.isEmpty || line.startsWith('#')) continue;
-      final first = line.indexOf('|');
-      final second = line.indexOf('|', first + 1);
-      if (first < 0 || second < 0) continue;
-      if (int.tryParse(line.substring(0, first)) != surah) continue;
-      final verse = int.tryParse(line.substring(first + 1, second));
-      if (verse == null) continue;
-      verses[verse] = line.substring(second + 1);
-    }
-    return verses;
-  }
-
   static Surah _metaToSurah(Map<String, dynamic> m) => Surah(
     number: m['number'] as int,
     name: m['name'] as String,
@@ -88,4 +96,32 @@ class BundledQuran {
     numberOfVerses: m['numberOfVerses'] as int,
     revelation: m['revelation'] as String,
   );
+}
+
+/// Every verse of the bundled Arabic text and translation, by surah then
+/// verse number.
+class _ParsedText {
+  const _ParsedText(this.arabic, this.translation);
+
+  final Map<int, Map<int, String>> arabic;
+  final Map<int, Map<int, String>> translation;
+
+  static _ParsedText parse((String, String) sources) =>
+      _ParsedText(_parseAll(sources.$1), _parseAll(sources.$2));
+
+  /// `surah|verse|text` lines; `#` lines and blanks are Tanzil's notice.
+  static Map<int, Map<int, String>> _parseAll(String source) {
+    final surahs = <int, Map<int, String>>{};
+    for (final line in const LineSplitter().convert(source)) {
+      if (line.isEmpty || line.startsWith('#')) continue;
+      final first = line.indexOf('|');
+      final second = line.indexOf('|', first + 1);
+      if (first < 0 || second < 0) continue;
+      final surah = int.tryParse(line.substring(0, first));
+      final verse = int.tryParse(line.substring(first + 1, second));
+      if (surah == null || verse == null) continue;
+      (surahs[surah] ??= <int, String>{})[verse] = line.substring(second + 1);
+    }
+    return surahs;
+  }
 }
