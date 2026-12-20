@@ -169,6 +169,12 @@ class AppLocalizations {
       isEnglish ? 'Morning & Evening Dhikr' : 'Dzikir Pagi & Petang';
   String get morningDhikr => isEnglish ? 'Morning Dhikr' : 'Dzikir Pagi';
   String get eveningDhikr => isEnglish ? 'Evening Dhikr' : 'Dzikir Petang';
+  String get pageNotFoundTitle =>
+      isEnglish ? 'Page not found' : 'Halaman tidak ditemukan';
+  String get pageNotFoundMessage => isEnglish
+      ? 'This link no longer leads anywhere in Solatify.'
+      : 'Tautan ini tidak mengarah ke halaman mana pun di Solatify.';
+  String get backToHome => isEnglish ? 'Back to Home' : 'Kembali ke Beranda';
   String get appErrorTitle =>
       isEnglish ? 'Something went wrong' : 'Terjadi sedikit kendala';
   String get appErrorMessage => isEnglish

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
+import 'package:solatify/core/navigation/not_found_screen.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -74,6 +75,7 @@ final goRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   navigatorKey: rootNavigatorKey,
   debugLogDiagnostics: false,
+  errorBuilder: (context, state) => const NotFoundScreen(),
   routes: [
     GoRoute(
       path: AppRoutes.splash,
@@ -91,8 +93,10 @@ final goRouter = GoRouter(
       path: '${AppRoutes.quran}/surah/:id',
       parentNavigatorKey: rootNavigatorKey,
       pageBuilder: (context, state) {
-        final idStr = state.pathParameters['id'] ?? '1';
-        final surahId = int.tryParse(idStr) ?? 1;
+        final surahId = int.tryParse(state.pathParameters['id'] ?? '');
+        if (surahId == null || surahId < 1 || surahId > 114) {
+          return _buildSeamlessPage(state, const NotFoundScreen());
+        }
 
         final scrollToStr = state.uri.queryParameters['scroll_to'];
         final scrollTo = scrollToStr != null ? int.tryParse(scrollToStr) : null;

@@ -306,7 +306,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                 if (widget.initialScrollVerse != null &&
                     !_hasScrolled &&
                     verses.isNotEmpty) {
-                  _scheduleInitialScroll(widget.initialScrollVerse!);
+                  // A link to a verse past the end (an old bookmark, a
+                  // mistyped link) opens at the last verse instead.
+                  _scheduleInitialScroll(
+                    widget.initialScrollVerse!.clamp(1, verses.length),
+                  );
                 }
 
                 if (verses.isEmpty) {
