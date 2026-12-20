@@ -178,7 +178,7 @@ const List<IslamicTipDto> _tipsData = [
     id: 22,
     title: 'Bersyukur',
     content:
-        'Syukur membuat nikmat terasa cukup and mengundang tambahan kebaikan.',
+        'Syukur membuat nikmat terasa cukup dan mengundang tambahan kebaikan.',
     reference: 'QS. Ibrahim: 7',
     category: 'Akhlaq',
   ),
