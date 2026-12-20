@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter/foundation.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
@@ -103,13 +105,7 @@ class PrayerWidgetSlot {
   final String timeLabel;
 }
 
-const _slotConfig = [
-  ('Subuh', 'Fajr', 'subuh'),
-  ('Dzuhur', 'Dhuhr', 'dzuhur'),
-  ('Ashar', 'Asr', 'ashar'),
-  ('Magrib', 'Maghrib', 'magrib'),
-  ('Isya', 'Isha', 'isya'),
-];
+const _slotKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
 /// Today's and tomorrow's prayers, plus [laterDays], in chronological order.
 List<PrayerWidgetSlot> buildPrayerWidgetSlots({
@@ -119,16 +115,18 @@ List<PrayerWidgetSlot> buildPrayerWidgetSlots({
   bool isEnglish = false,
 }) {
   final timeFormat = DateFormat.Hm();
+  final l = AppLocalizations(Locale(isEnglish ? 'en' : 'id'));
   final slots = <PrayerWidgetSlot>[
     for (final day in <Map<String, DateTime?>>[
       todayTimes,
       tomorrowTimes,
       ...laterDays,
     ])
-      for (final (idName, enName, key) in _slotConfig)
+      for (final key in _slotKeys)
         if (day[key] case final time?)
           PrayerWidgetSlot(
-            name: isEnglish ? enName : idName,
+            // Same names as the app, so Friday's Dhuhr reads Jumu'ah too.
+            name: l.prayerNameOn(key, time),
             time: time,
             timeLabel: timeFormat.format(time),
           ),
