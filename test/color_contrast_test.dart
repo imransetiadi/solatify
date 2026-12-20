@@ -48,8 +48,8 @@ void main() {
         'muted': SolatifyColors.muted(ctx),
         'success': SolatifyColors.success(ctx),
         'warning': SolatifyColors.warning(ctx),
-        if (!dark) 'accent': SolatifyColors.accent(ctx),
-        if (!dark) 'error': SolatifyColors.error(ctx),
+        'accent': SolatifyColors.accent(ctx),
+        'error': SolatifyColors.error(ctx),
       };
 
       final failures = <String>[];
@@ -73,14 +73,12 @@ void main() {
           _decorativeMinimum,
         );
       }
-      if (!dark) {
-        check(
-          'onAccent on accent',
-          SolatifyColors.onAccent(ctx),
-          SolatifyColors.accent(ctx),
-          _textMinimum,
-        );
-      }
+      check(
+        'onAccent on accent',
+        SolatifyColors.onAccent(ctx),
+        SolatifyColors.accent(ctx),
+        _textMinimum,
+      );
 
       expect(failures, isEmpty);
     });
