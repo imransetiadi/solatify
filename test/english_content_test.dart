@@ -4,6 +4,8 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/features/prayer_guide/data/datasources/prayer_guide_local_data_source.dart';
+import 'package:solatify/features/prayer_guide/presentation/prayer_guide_english.dart';
 import 'package:solatify/features/duas/data/datasources/dua_local_data_source.dart';
 import 'package:solatify/features/islamic_tips/data/datasources/islamic_tip_local_data_source.dart';
 
@@ -47,5 +49,26 @@ void main() {
       expect(d.titleFor(english: false), d.title);
       expect(d.meaningFor(english: true), d.meaningEn);
     }
+  });
+
+  test('every prayer guide text has English', () {
+    const source = PrayerGuideLocalDataSource();
+    final texts = <String>[
+      for (final s in source.getSummaries()) ...[s.title, ...s.items],
+      for (final s in source.getPrayerSteps()) ...[
+        s.title,
+        s.description,
+        s.meaning,
+        if (s.note.isNotEmpty) s.note,
+      ],
+      for (final d in source.getPostPrayerDhikr()) ...[d.title, d.meaning],
+    ];
+    final missing = [
+      for (final t in texts.toSet())
+        if (!prayerGuideEnglish.containsKey(t)) t,
+    ];
+    expect(missing, isEmpty, reason: missing.join('\n'));
+    expect(en.guide('Ruku'), 'Bowing (Ruku’)');
+    expect(const AppLocalizations(Locale('id')).guide('Ruku'), 'Ruku');
   });
 }
