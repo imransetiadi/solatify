@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 
@@ -67,4 +68,27 @@ void main() {
     expect(translation, contains('Indonesian Ministry of Religious Affairs'));
     expect(translation, contains('Source: Tanzil.net'));
   });
+
+  test('the big text files are read once, not on every surah open', () async {
+    final counting = _CountingBundle();
+    final fresh = BundledQuran(bundle: counting);
+    for (var n = 1; n <= 114; n++) {
+      await fresh.surah(n);
+    }
+    expect(counting.loads[BundledQuran.arabicAsset], 1);
+    expect(counting.loads[BundledQuran.translationAsset], 1);
+  });
+}
+
+class _CountingBundle extends CachingAssetBundle {
+  final loads = <String, int>{};
+
+  @override
+  Future<ByteData> load(String key) => rootBundle.load(key);
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) {
+    loads[key] = (loads[key] ?? 0) + 1;
+    return rootBundle.loadString(key, cache: cache);
+  }
 }
