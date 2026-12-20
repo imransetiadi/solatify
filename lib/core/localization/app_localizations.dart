@@ -319,6 +319,11 @@ class AppLocalizations {
       : 'Pengaturan, tracker ibadah, lokasi, dan penanda Al-Qur\'an, untuk HP baru atau instal ulang.';
   String get backupData =>
       isEnglish ? 'Back up to a file' : 'Cadangkan ke file';
+  String get neverBackedUp => isEnglish
+      ? 'No backup yet. Back up before changing phones.'
+      : 'Belum pernah dicadangkan. Cadangkan sebelum ganti HP.';
+  String lastBackup(String date) =>
+      isEnglish ? 'Last backup: $date' : 'Terakhir dicadangkan: $date';
   String get backupFailed => isEnglish
       ? 'Could not create the backup.'
       : 'Cadangan belum bisa dibuat.';

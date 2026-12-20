@@ -90,4 +90,16 @@ void main() {
       expect(settings.get('calculation_method'), 'MWL');
     },
   );
+
+  test('remembers when the user last backed up', () async {
+    await Hive.openBox<dynamic>('settings');
+    expect(await service.lastBackupAt(), isNull);
+    expect(BackupService.isStale(null, DateTime(2026, 12, 20)), isTrue);
+
+    await service.recordBackup(now: DateTime.utc(2026, 12, 1));
+    final last = await service.lastBackupAt();
+    expect(last!.toUtc(), DateTime.utc(2026, 12, 1));
+    expect(BackupService.isStale(last, DateTime.utc(2026, 12, 20)), isFalse);
+    expect(BackupService.isStale(last, DateTime.utc(2027, 1, 5)), isTrue);
+  });
 }
