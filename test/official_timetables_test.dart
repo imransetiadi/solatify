@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
@@ -10,6 +12,8 @@ import 'package:timezone/timezone.dart' as tz;
 ///   city; JAKIM uses its own zone reference point, hence the 2-minute
 ///   tolerance.
 /// - Diyanet (namazvakitleri.diyanet.gov.tr), Istanbul.
+/// - MUIS, Singapore: the whole 2026 timetable from data.gov.sg
+///   (test/fixtures/muis_2026.txt).
 const _prayers = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
 int _minutes(String hhmm) {
@@ -26,6 +30,7 @@ void _expectClose({
   required DateTime day,
   required String official, // subuh dzuhur ashar magrib isya
   required int toleranceMinutes,
+  void Function(int difference)? onDifference,
 }) {
   final times = PrayerCalculationService.calculatePrayerTimes(
     latitude: latitude,
@@ -40,6 +45,7 @@ void _expectClose({
   for (var i = 0; i < _prayers.length; i++) {
     final local = tz.TZDateTime.from(times[_prayers[i]]!, location);
     final ours = local.hour * 60 + local.minute;
+    onDifference?.call(expected[i] - ours);
     expect(
       (ours - expected[i]).abs(),
       lessThanOrEqualTo(toleranceMinutes),
@@ -133,5 +139,34 @@ void main() {
       official: '06:45 13:06 15:25 17:45 19:12',
       toleranceMinutes: 1,
     );
+  });
+
+  test('MUIS: every day of 2026 in Singapore is within 2 minutes', () {
+    final lines = File('test/fixtures/muis_2026.txt').readAsLinesSync().where(
+      (line) => line.isNotEmpty && !line.startsWith('#'),
+    );
+    var withinOne = 0;
+    var checks = 0;
+    for (final line in lines) {
+      final parts = line.split(' ');
+      final day = DateTime.parse(parts.first);
+      _expectClose(
+        label: 'Singapore ${parts.first}',
+        latitude: 1.3521,
+        longitude: 103.8198,
+        method: 'Singapore',
+        timezoneName: 'Asia/Singapore',
+        day: day,
+        official: parts.skip(1).join(' '),
+        toleranceMinutes: 2,
+        onDifference: (difference) {
+          checks++;
+          if (difference.abs() <= 1) withinOne++;
+        },
+      );
+    }
+    expect(checks, 365 * 5);
+    // Nearly always within a minute; the rare 2s are rounding.
+    expect(withinOne / checks, greaterThan(0.98));
   });
 }
