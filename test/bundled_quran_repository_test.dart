@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -55,5 +56,37 @@ void main() {
     );
     final surah = await repository.getSurahDetail(112);
     expect(surah.bundled, isFalse);
+  });
+
+  test('a server that never answers falls back quickly', () async {
+    final repository = QuranRepository(
+      client: MockClient(
+        (_) => Completer<http.Response>().future, // never answers
+      ),
+      fallbackTimeout: const Duration(milliseconds: 50),
+      requestTimeout: const Duration(seconds: 30),
+    );
+    final watch = Stopwatch()..start();
+    final surah = await repository.getSurahDetail(112);
+    expect(surah.bundled, isTrue);
+    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+  });
+
+  test('without a fallback, the full timeout applies', () async {
+    final repository = QuranRepository(
+      offlineFallback: false,
+      client: MockClient((_) => Completer<http.Response>().future),
+      fallbackTimeout: const Duration(milliseconds: 50),
+      requestTimeout: const Duration(milliseconds: 400),
+    );
+    final watch = Stopwatch()..start();
+    await expectLater(
+      repository.getSurahDetail(112),
+      throwsA(isA<QuranLoadException>()),
+    );
+    expect(
+      watch.elapsed,
+      greaterThanOrEqualTo(const Duration(milliseconds: 350)),
+    );
   });
 }
