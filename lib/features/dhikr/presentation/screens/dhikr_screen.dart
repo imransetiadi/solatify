@@ -575,6 +575,7 @@ class _DhikrCounter extends StatelessWidget {
                             ),
                             const SizedBox(width: SolatifySpacing.sm),
                             Expanded(
+                              flex: 3,
                               child: Text(
                                 hint,
                                 maxLines: 1,
@@ -586,32 +587,43 @@ class _DhikrCounter extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            AnimatedSwitcher(
-                              duration: SolatifyMotion.of(
-                                context,
-                                SolatifyMotion.fast,
-                              ),
-                              transitionBuilder: (child, animation) =>
-                                  ScaleTransition(
-                                    scale: Tween<double>(
-                                      begin: 0.85,
-                                      end: 1,
-                                    ).animate(animation),
-                                    child: FadeTransition(
-                                      opacity: animation,
-                                      child: child,
+                            // Large text: shrink the count instead of
+                            // pushing the row past the card edge.
+                            Flexible(
+                              flex: 2,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: AnimatedSwitcher(
+                                    duration: SolatifyMotion.of(
+                                      context,
+                                      SolatifyMotion.fast,
+                                    ),
+                                    transitionBuilder: (child, animation) =>
+                                        ScaleTransition(
+                                          scale: Tween<double>(
+                                            begin: 0.85,
+                                            end: 1,
+                                          ).animate(animation),
+                                          child: FadeTransition(
+                                            opacity: animation,
+                                            child: child,
+                                          ),
+                                        ),
+                                    child: Text(
+                                      '$count / $target',
+                                      key: ValueKey<int>(count),
+                                      style: TextStyle(
+                                        color: SolatifyColors.text(context),
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: SolatifyType.heroTitle,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                              child: Text(
-                                '$count / $target',
-                                key: ValueKey<int>(count),
-                                style: TextStyle(
-                                  color: SolatifyColors.text(context),
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: SolatifyType.heroTitle,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
                                 ),
                               ),
                             ),
