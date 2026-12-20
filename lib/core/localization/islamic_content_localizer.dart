@@ -151,4 +151,100 @@ const Map<String, String> _translations = {
   'Membaca Al-Quran': 'Reading the Qur\'an',
   'Setiap huruf Al-Quran bernilai kebaikan yang dilipatgandakan.':
       'Every letter of the Qur\'an brings multiplied reward.',
+  // Duas (continued)
+  'Doa-Doa Harian': 'Daily Duas',
+  'Doa Kesusahan': 'Dua in Distress',
+  'Doa Lupa': 'Dua When Forgetting',
+  'Doa Sebelum Belajar': 'Dua Before Studying',
+  'Doa Mensyukuri Nikmat': 'Dua of Gratitude for Blessings',
+  'Doa Marah': 'Dua When Angry',
+  'Doa Rumah': 'Dua Entering the Home',
+  'Doa Kebaikan': 'Dua for Goodness',
+  'Maha Suci Dia yang menundukkan kendaraan ini.':
+      'Glory be to Him who has subjected this [vehicle] to us.',
+  'Tidak ada tuhan selain Engkau, Maha Suci.':
+      'There is no god but You, glory be to You.',
+  'Wahai Yang Hidup, dengan rahmat-Mu aku minta.':
+      'O Ever-Living, by Your mercy I ask.',
+  'Ya Allah, aku meminta pemahaman agama.':
+      'O Allah, I ask You for understanding of the religion.',
+  'Pujian bagi Allah, pujian yang banyak.':
+      'Praise be to Allah, abundant praise.',
+  'Aku berlindung kepada Allah dari setan.':
+      'I seek refuge in Allah from Satan.',
+  'Dengan nama Allah kami masuk.': 'In the name of Allah we enter.',
+  'Ya Allah, aku meminta petunjuk dan takwa.':
+      'O Allah, I ask You for guidance and piety.',
+
+  // Tips (continued)
+  'Dzikir': 'Dhikr',
+  'Puasa Sunnah': 'Voluntary Fasting',
+  'Puasa sunnah melatih kesabaran, keikhlasan, dan pengendalian diri.':
+      'Voluntary fasting trains patience, sincerity and self-control.',
+  'Adab Berbicara': 'Etiquette of Speech',
+  'Ucapkan perkataan baik atau pilih diam bila tidak membawa manfaat.':
+      'Speak good words, or stay silent when speech brings no benefit.',
+  'Pentingnya Sedekah': 'The Importance of Charity',
+  'Sedekah tidak mengurangi harta, justru membuka pintu keberkahan.':
+      'Charity does not decrease wealth; it opens the door to blessings.',
+  'Menjaga Pandangan': 'Lowering the Gaze',
+  'Menjaga pandangan membantu menjaga hati dari hal yang melemahkan iman.':
+      'Lowering the gaze helps guard the heart from what weakens faith.',
+  'Keutamaan Dzikir': 'The Virtue of Dhikr',
+  'Dengan mengingat Allah, hati menjadi tenang.':
+      'In the remembrance of Allah, hearts find rest.',
+  'Waktu Mustajab': 'Times When Duas Are Answered',
+  'Berdoalah pada sepertiga malam terakhir, saat hujan, dan antara adzan-iqamah.':
+      'Make dua in the last third of the night, when it rains, and between the adhan and the iqamah.',
+  'Berbakti Orang Tua': 'Honouring Parents',
+  'Berbakti kepada orang tua termasuk amalan paling dicintai Allah.':
+      'Honouring your parents is among the deeds most beloved to Allah.',
+  'Sabar Dalam Cobaan': 'Patience in Hardship',
+  'Bersama kesulitan ada kemudahan, dan Allah tidak membebani di luar kemampuan.':
+      'With hardship comes ease, and Allah does not burden a soul beyond what it can bear.',
+  'Shalat Berjamaah': 'Praying in Congregation',
+  'Shalat berjamaah lebih utama daripada shalat sendiri.':
+      'Praying in congregation is more virtuous than praying alone.',
+  'Menjaga Kebersihan': 'Keeping Clean',
+  'Kebersihan diri dan lingkungan adalah bagian penting dari akhlaq seorang Muslim.':
+      'Keeping yourself and your surroundings clean is an important part of a Muslim\'s character.',
+  'Istighfar': 'Seeking Forgiveness',
+  'Perbanyak istighfar untuk membersihkan hati dan membuka pintu rezeki.':
+      'Seek Allah\'s forgiveness often to cleanse the heart and open the doors of provision.',
+  'Husnuzan': 'Thinking Well of Allah',
+  'Berprasangka baik kepada Allah membuat hati lebih tenang dalam ujian.':
+      'Thinking well of Allah brings the heart calm in times of trial.',
+  'Menjaga Lisan': 'Guarding the Tongue',
+  'Lisan yang terjaga menyelamatkan banyak hubungan dan amal.':
+      'A guarded tongue saves many relationships and deeds.',
+  'Menuntut Ilmu': 'Seeking Knowledge',
+  'Ilmu agama menuntun ibadah agar benar dan bermakna.':
+      'Religious knowledge guides worship so it is correct and meaningful.',
+  'Bersyukur': 'Gratitude',
+  'Syukur membuat nikmat terasa cukup dan mengundang tambahan kebaikan.':
+      'Gratitude makes blessings feel sufficient and invites more good.',
+  'Memuliakan Tamu': 'Honouring Guests',
+  'Memuliakan tamu adalah tanda keimanan dan kemuliaan akhlaq.':
+      'Honouring guests is a sign of faith and noble character.',
+  'Silaturahim': 'Keeping Family Ties',
+  'Silaturahim menguatkan keluarga, melapangkan rezeki, dan mempererat umat.':
+      'Keeping family ties strengthens families, widens provision and binds the community together.',
+  'Surat Al-Kahfi': 'Surah Al-Kahf',
+  'Bacalah Al-Kahfi pada hari Jumat sebagai pengingat dan cahaya kebaikan.':
+      'Read Surah Al-Kahf on Friday as a reminder and a light of goodness.',
+  'Wudhu Sebelum Tidur': 'Wudu Before Sleep',
+  'Tidur dalam keadaan suci membantu menutup hari dengan dzikir dan ketenangan.':
+      'Sleeping in a state of purity helps you close the day with dhikr and calm.',
+  'Puasa Arafah': 'Fasting on the Day of Arafah',
+  'Puasa Arafah adalah kesempatan besar untuk meraih ampunan Allah.':
+      'Fasting on the Day of Arafah is a great opportunity to gain Allah\'s forgiveness.',
+  'Memaafkan': 'Forgiving Others',
+  'Memaafkan bukan tanda lemah, tetapi tanda luasnya hati dan iman.':
+      'Forgiving is not a sign of weakness but of a generous heart and faith.',
+  'Amanah': 'Trustworthiness',
+  'Tunaikan amanah sekecil apa pun karena amanah adalah bagian dari iman.':
+      'Fulfil every trust, however small, because trustworthiness is part of faith.',
+  'Niat Ikhlas': 'Sincere Intention',
+  'Perbaiki niat sebelum beramal agar usaha kecil bernilai besar di sisi Allah.':
+      'Set your intention right before acting, so small efforts carry great worth with Allah.',
 };

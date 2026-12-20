@@ -111,7 +111,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     _update(() => counts.remove(dhikr.id));
     _showUndo(
       message: AppLocalizations.of(context).isEnglish
-          ? '${dhikr.title} counter reset'
+          ? '${dhikr.titleFor(english: true)} counter reset'
           : 'Hitungan ${dhikr.title} direset',
       onUndo: () => _update(() => counts[dhikr.id] = previous),
     );
@@ -385,7 +385,7 @@ class _DhikrCard extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  dhikr.title,
+                  dhikr.titleFor(english: l.isEnglish),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: SolatifyType.sectionTitle,
@@ -447,14 +447,14 @@ class _DhikrCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            dhikr.meaning,
+            dhikr.meaningFor(english: l.isEnglish),
             style: TextStyle(
               color: textColor,
               fontSize: SolatifyType.body,
               height: 1.5,
             ),
           ),
-          if (dhikr.note.isNotEmpty) ...[
+          if (dhikr.noteFor(english: l.isEnglish).isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -475,7 +475,7 @@ class _DhikrCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      dhikr.note,
+                      dhikr.noteFor(english: l.isEnglish),
                       style: TextStyle(
                         fontSize: SolatifyType.caption,
                         height: 1.45,
@@ -489,7 +489,7 @@ class _DhikrCard extends StatelessWidget {
           ],
           const SizedBox(height: 14),
           _DhikrCounter(
-            title: dhikr.title,
+            title: dhikr.titleFor(english: l.isEnglish),
             count: count,
             target: target,
             onIncrement: onIncrement,
