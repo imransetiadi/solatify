@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:solatify/core/backup/backup_service.dart';
@@ -47,6 +48,22 @@ class BackupSection extends ConsumerStatefulWidget {
 
 class _BackupSectionState extends ConsumerState<BackupSection> {
   bool _busy = false;
+  DateTime? _lastBackup;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLastBackup();
+  }
+
+  Future<void> _loadLastBackup() async {
+    try {
+      final last = await widget.service.lastBackupAt();
+      if (mounted) setState(() => _lastBackup = last);
+    } catch (error) {
+      debugPrint('Could not read last backup date: $error');
+    }
+  }
 
   void _snack(String text) {
     if (!mounted) return;
@@ -66,13 +83,18 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
       final stamp = DateTime.now().toIso8601String().substring(0, 10);
       final file = File('${dir.path}/solatify-backup-$stamp.json');
       await file.writeAsString(json);
-      await SharePlus.instance.share(
+      final result = await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'application/json')],
           title: l.backupData,
           sharePositionOrigin: origin,
         ),
       );
+      // Dismissing the share sheet saves nothing; anything else may have.
+      if (result.status != ShareResultStatus.dismissed) {
+        await widget.service.recordBackup();
+        await _loadLastBackup();
+      }
     } catch (error) {
       debugPrint('Backup failed: $error');
       _snack(l.backupFailed);
@@ -145,6 +167,17 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
             SettingsTile(
               icon: Icons.upload_file_outlined,
               title: l.backupData,
+              value: _lastBackup == null
+                  ? l.neverBackedUp
+                  : l.lastBackup(
+                      DateFormat.yMMMd(
+                        l.isEnglish ? 'en_US' : 'id_ID',
+                      ).format(_lastBackup!),
+                    ),
+              highlightValue: BackupService.isStale(
+                _lastBackup,
+                DateTime.now(),
+              ),
               onTap: _busy
                   ? null
                   : () {

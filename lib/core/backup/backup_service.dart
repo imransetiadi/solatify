@@ -30,6 +30,28 @@ class BackupService {
     HiveConstants.quranBookmarksBox,
   ];
 
+  /// Settings key holding when the user last shared a backup (UTC ISO).
+  static const String lastBackupKey = 'last_backup_at';
+
+  /// After this long without a backup, the settings row asks for one.
+  static const Duration staleAfter = Duration(days: 30);
+
+  /// When the user last shared a backup, or null if never.
+  Future<DateTime?> lastBackupAt() async {
+    final value = (await _open(HiveConstants.settingsBox)).get(lastBackupKey);
+    return value is String ? DateTime.tryParse(value)?.toLocal() : null;
+  }
+
+  Future<void> recordBackup({DateTime? now}) async {
+    await (await _open(
+      HiveConstants.settingsBox,
+    )).put(lastBackupKey, (now ?? DateTime.now()).toUtc().toIso8601String());
+  }
+
+  /// Whether to nudge for a backup: never made, or older than [staleAfter].
+  static bool isStale(DateTime? lastBackup, DateTime now) =>
+      lastBackup == null || now.difference(lastBackup) > staleAfter;
+
   Future<Box<dynamic>> _open(String name) async =>
       Hive.isBoxOpen(name) ? Hive.box<dynamic>(name) : Hive.openBox(name);
 
