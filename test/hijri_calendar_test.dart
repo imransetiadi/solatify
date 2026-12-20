@@ -25,6 +25,25 @@ void main() {
       expect(dateOf(1448, 1, 1), DateTime(2026, 6, 16)); // 1 Muharram 1448
     });
 
+    test('Arafah and Tasua fall the day before Idul Adha and Asyura', () {
+      final events = buildHijriEvents(DateTime(2026, 3, 1));
+      DateTime dateOf(int year, int month, int day) => events
+          .firstWhere(
+            (e) =>
+                e.hijriYear == year &&
+                e.hijriMonth == month &&
+                e.hijriDay == day,
+          )
+          .gregorianDate;
+
+      expect(dateOf(1447, 12, 9), DateTime(2026, 5, 26));
+      expect(
+        dateOf(1447, 12, 9).add(const Duration(days: 1)),
+        DateTime(2026, 5, 27),
+      );
+      expect(dateOf(1448, 1, 10).difference(dateOf(1448, 1, 9)).inDays, 1);
+    });
+
     test('the upcoming list never runs out', () {
       // Previously the hard-coded list was empty after July 2027.
       for (final today in [

@@ -125,6 +125,24 @@ const List<_HijriEventTemplate> _templates = [
     description:
         'Malam yang mulia ketika Al-Quran pertama kali diturunkan kepada Nabi Muhammad SAW.',
   ),
+  _HijriEventTemplate(
+    id: 9,
+    nameAr: 'تاسوعاء',
+    nameId: 'Tasua (9 Muharram)',
+    hijriMonth: 1,
+    hijriDay: 9,
+    description:
+        'Hari ke-9 Muharram, sehari sebelum Asyura. Banyak umat Islam berpuasa Tasua dan Asyura.',
+  ),
+  _HijriEventTemplate(
+    id: 10,
+    nameAr: 'يوم عرفة',
+    nameId: 'Hari Arafah (9 Dzulhijjah)',
+    hijriMonth: 12,
+    hijriDay: 9,
+    description:
+        'Hari ke-9 Dzulhijjah, hari wukuf di Arafah bagi jamaah haji. Bagi yang tidak berhaji, puasa Arafah sangat dianjurkan.',
+  ),
 ];
 
 /// Builds events for the Hijri year of [today] and the next one.
