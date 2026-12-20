@@ -7,7 +7,7 @@ class AppTheme {
   static const Color brown = Color(0xFF9A6A3A);
   static const Color brownDark = Color(0xFF21160F);
   static const Color redAccent = Color(0xFFC0392B);
-  static const Color redAccentDark = Color(0xFFE85D4F);
+  static const Color redAccentDark = Color(0xFFF57F72);
   static const Color islamicGreen = Color(0xFF0E4D31);
   static const Color islamicGreenLight = Color(0xFF1B5E20);
   static const Color lightBg = Color(0xFFF3FBF6);
@@ -61,7 +61,8 @@ class AppTheme {
       muted: textMutedOnDark,
       border: Color(0xFF2A5A43),
       outline: Color(0xFF49372A),
-      onAccent: Color(0xFFFFFBF7),
+      // Dark text: white on the lighter red is only 2.5:1.
+      onAccent: darkBg,
     ),
   );
 
