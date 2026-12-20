@@ -25,6 +25,7 @@ class _Suggestion {
 const List<_Suggestion> _suggestions = [
   _Suggestion('Kemenag', ['indonesia']),
   _Suggestion('Singapore', ['singapore', 'singapura']),
+  _Suggestion('JAKIM', ['malaysia']),
   _Suggestion('Makkah', ['saudi']),
   _Suggestion('Dubai', ['united arab emirates', 'uni emirat arab']),
   _Suggestion('Qatar', ['qatar']),
