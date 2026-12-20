@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -20,9 +22,15 @@ import 'package:solatify/features/quran/presentation/screens/quran_home_screen.d
 import 'package:solatify/features/settings/presentation/screens/notification_health_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
+import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:solatify/features/onboarding/presentation/screens/get_started_screen.dart';
+import 'package:solatify/features/mosque/presentation/screens/nearby_mosque_screen.dart';
+import 'package:solatify/features/islamic_content/presentation/screens/islamic_content_screen.dart';
+import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 
 /// The largest text the app allows (main.dart clamps the system setting to
-/// 1.5x) on a small phone: every screen must lay out without overflow.
+/// 1.5x), in both languages and themes, on a small phone, a phone in
+/// landscape and a tablet: every screen must lay out without overflow.
 const double _maxAppTextScale = 1.5;
 
 void main() {
@@ -70,41 +78,66 @@ void main() {
     'Islamic tips': () => const IslamicTipsScreen(),
     'Prayer guide': () => const PrayerGuideScreen(),
     'Notification health': () => const NotificationHealthScreen(),
+    'Onboarding': () => const OnboardingScreen(),
+    'Get started': () => const GetStartedScreen(),
+    'Mosque': () => const NearbyMosqueScreen(),
+    'Islamic content': () => const IslamicContentScreen(),
+    'Surah': () => const SurahDetailScreen(surahId: 1),
+  };
+
+  // A small phone, a phone on its side and a tablet.
+  const sizes = {
+    'small phone': Size(320, 640),
+    'landscape': Size(740, 360),
+    'tablet': Size(1024, 1366),
   };
 
   for (final language in ['id', 'en'])
-    for (final entry in screens.entries) {
-      testWidgets('${entry.key} fits at the largest text size ($language)', (
-        tester,
-      ) async {
-        await tester.runAsync(
-          () => Hive.box<dynamic>(
-            HiveService.settingsBoxName,
-          ).put('language', language),
-        );
-        tester.view.physicalSize = const Size(320, 640);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+    for (final dark in [false, true])
+      for (final size in sizes.entries)
+        for (final entry in screens.entries) {
+          testWidgets('${entry.key} fits at the largest text size '
+              '($language, ${dark ? 'dark' : 'light'}, ${size.key})', (
+            tester,
+          ) async {
+            await tester.runAsync(
+              () => Hive.box<dynamic>(
+                HiveService.settingsBoxName,
+              ).put('language', language),
+            );
+            tester.view.physicalSize = size.value;
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
 
-        await tester.pumpWidget(
-          ProviderScope(
-            child: MaterialApp(
-              theme: AppTheme.lightTheme,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  textScaler: const TextScaler.linear(_maxAppTextScale),
+            await tester.pumpWidget(
+              ProviderScope(
+                child: MaterialApp(
+                  // The app's own localisations, so English really is English
+                  // (without them AppLocalizations.of falls back to Indonesian).
+                  locale: Locale(language),
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates: const [
+                    AppLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
+                    GlobalWidgetsLocalizations.delegate,
+                    GlobalCupertinoLocalizations.delegate,
+                  ],
+                  theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: const TextScaler.linear(_maxAppTextScale),
+                    ),
+                    child: child!,
+                  ),
+                  home: entry.value(),
                 ),
-                child: child!,
               ),
-              home: entry.value(),
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
+            );
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 500));
 
-        expect(tester.takeException(), isNull);
-      });
-    }
+            expect(tester.takeException(), isNull);
+          });
+        }
 }
