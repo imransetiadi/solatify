@@ -13,8 +13,10 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/onboarding/presentation/widgets/onboarding_step_indicator.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -682,6 +684,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Widget _buildSummarySlide(LocationEntity location, bool isShort) {
+    final settings = ref.watch(settingsProvider);
+    final method = settings.calculationMethod;
+    final suggested = MethodSuggestionCard.pendingFor(
+      settings,
+      location.country,
+    );
     return OnboardingSlideFrame(
       padding: _slidePadding(),
       child: _slideCard(
@@ -720,12 +728,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 const Divider(height: SolatifySpacing.xl),
                 _buildSummaryRow(
                   _t('Metode Kalkulasi', 'Calculation Method'),
-                  'Kemenag RI',
+                  calculationMethodLabels[method] ?? method,
                   SolatifyColors.accent(context),
                 ),
               ],
             ),
           ),
+          if (suggested != null) ...[
+            const SizedBox(height: SolatifySpacing.md),
+            MethodSuggestionCard(country: location.country, method: suggested),
+          ],
           const SizedBox(height: SolatifySpacing.lg),
           _slideBody(
             _t(
