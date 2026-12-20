@@ -525,6 +525,17 @@ class NotificationService {
     }
   }
 
+  /// Whether [time] falls on a Friday in the prayer location's time zone,
+  /// falling back to the device's own calendar.
+  static bool _isFridayIn(DateTime time, String timezoneName) {
+    try {
+      return tz.TZDateTime.from(time, tz.getLocation(timezoneName)).weekday ==
+          DateTime.friday;
+    } catch (_) {
+      return time.weekday == DateTime.friday;
+    }
+  }
+
   static String getPrayerNameInIndonesian(String prayerKey) {
     switch (prayerKey) {
       case 'subuh':
@@ -542,7 +553,16 @@ class NotificationService {
     }
   }
 
-  static String _prayerDisplayName(String prayerKey, bool isEnglish) {
+  static String _prayerDisplayName(
+    String prayerKey,
+    bool isEnglish, {
+    bool isFriday = false,
+  }) {
+    // On Friday the Dhuhr time is also when Jumu'ah is prayed; Dhuhr stays
+    // in the name because many (travellers, women, the sick) pray Dhuhr.
+    if (isFriday && prayerKey == 'dzuhur') {
+      return isEnglish ? 'Dhuhr (Jumu\'ah)' : 'Dzuhur (Jumat)';
+    }
     if (!isEnglish) return getPrayerNameInIndonesian(prayerKey);
     switch (prayerKey) {
       case 'subuh':
@@ -567,8 +587,13 @@ class NotificationService {
     String location, {
     bool isEnglish = false,
     int? reminderMinutes,
+    bool isFriday = false,
   }) {
-    final prayerName = _prayerDisplayName(prayerKey, isEnglish);
+    final prayerName = _prayerDisplayName(
+      prayerKey,
+      isEnglish,
+      isFriday: isFriday,
+    );
     if (reminderMinutes != null) {
       return isEnglish
           ? '$prayerName in $reminderMinutes min - $location'
@@ -585,13 +610,23 @@ class NotificationService {
     String prayerTime, {
     bool isEnglish = false,
     int? reminderMinutes,
+    bool isFriday = false,
   }) {
-    final prayerName = _prayerDisplayName(prayerKey, isEnglish);
+    final prayerName = _prayerDisplayName(
+      prayerKey,
+      isEnglish,
+      isFriday: isFriday,
+    );
     if (reminderMinutes != null) {
       // Before the prayer time: must not say the time has started.
       return isEnglish
           ? '$prayerName in $location begins at $prayerTime. Get ready to pray.'
           : 'Waktu salat $prayerName di wilayah $location masuk pukul $prayerTime. Bersiaplah untuk salat.';
+    }
+    if (isFriday && prayerKey == 'dzuhur') {
+      return isEnglish
+          ? 'It is now Dhuhr time in $location ($prayerTime). Today is Friday: time for Jumu\'ah for those who attend it.'
+          : 'Telah masuk waktu Dzuhur di wilayah $location pada pukul $prayerTime. Hari ini Jumat: waktu salat Jumat bagi yang menunaikannya.';
     }
     if (isEnglish) {
       switch (prayerKey) {
@@ -714,11 +749,13 @@ class NotificationService {
           ? reminderMinutes ??
                 _minutesBeforePrayer(prayerTime, notificationTime)
           : null;
+      final isFriday = _isFridayIn(notificationTime, timezoneName);
       final title = getNotificationTitle(
         prayerKey,
         location,
         isEnglish: isEnglish,
         reminderMinutes: minutesBefore,
+        isFriday: isFriday,
       );
       final body = getNotificationMessage(
         prayerKey,
@@ -726,6 +763,7 @@ class NotificationService {
         prayerTime,
         isEnglish: isEnglish,
         reminderMinutes: minutesBefore,
+        isFriday: isFriday,
       );
       final notificationDetails = _prayerNotificationDetails(
         soundMode,

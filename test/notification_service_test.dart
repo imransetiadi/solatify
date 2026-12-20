@@ -753,6 +753,36 @@ void main() {
       expect(body, contains('11:36'));
     });
 
+    test('on Friday the Dhuhr notification also names Jumuah', () {
+      expect(
+        NotificationService.getNotificationTitle(
+          'dzuhur',
+          'Bekasi',
+          isFriday: true,
+        ),
+        'Waktu Dzuhur (Jumat) - Bekasi',
+      );
+      expect(
+        NotificationService.getNotificationMessage(
+          'dzuhur',
+          'Bekasi',
+          '11:50',
+          isFriday: true,
+          isEnglish: true,
+        ),
+        contains('Jumu\'ah'),
+      );
+      // Other prayers on a Friday are unchanged.
+      expect(
+        NotificationService.getNotificationTitle(
+          'ashar',
+          'Bekasi',
+          isFriday: true,
+        ),
+        'Waktu Ashar - Bekasi',
+      );
+    });
+
     test('English users get English text', () {
       expect(
         NotificationService.getNotificationTitle(
