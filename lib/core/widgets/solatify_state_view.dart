@@ -83,77 +83,80 @@ class SolatifyStateView extends StatelessWidget {
     final mutedColor = SolatifyColors.muted(context);
     final accentColor = _accentColor(context);
 
+    // Scrolls rather than overflows when a short box meets large text.
     return Center(
-      child: Semantics(
-        liveRegion: variant == SolatifyStateVariant.loading,
-        container: true,
-        child: GlassContainer(
-          borderRadius: SolatifyRadius.md,
-          borderColor: accentColor.withValues(alpha: 0.12),
-          fillColor: theme.colorScheme.surface.withValues(
-            alpha: isDark ? 0.88 : 0.96,
-          ),
-          padding: compact
-              ? ResponsiveLayout.listCardPadding
-              : const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (variant == SolatifyStateVariant.loading)
-                SizedBox(
-                  width: 34,
-                  height: 34,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    color: accentColor,
+      child: SingleChildScrollView(
+        child: Semantics(
+          liveRegion: variant == SolatifyStateVariant.loading,
+          container: true,
+          child: GlassContainer(
+            borderRadius: SolatifyRadius.md,
+            borderColor: accentColor.withValues(alpha: 0.12),
+            fillColor: theme.colorScheme.surface.withValues(
+              alpha: isDark ? 0.88 : 0.96,
+            ),
+            padding: compact
+                ? ResponsiveLayout.listCardPadding
+                : const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (variant == SolatifyStateVariant.loading)
+                  SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: accentColor,
+                    ),
+                  )
+                else
+                  Container(
+                    width: SolatifyIconSize.heroBox,
+                    height: SolatifyIconSize.heroBox,
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      borderRadius: SolatifyRadius.icon,
+                    ),
+                    child: Icon(
+                      icon,
+                      color: accentColor,
+                      size: SolatifyIconSize.heroIcon,
+                    ),
                   ),
-                )
-              else
-                Container(
-                  width: SolatifyIconSize.heroBox,
-                  height: SolatifyIconSize.heroBox,
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.12),
-                    borderRadius: SolatifyRadius.icon,
-                  ),
-                  child: Icon(
-                    icon,
-                    color: accentColor,
-                    size: SolatifyIconSize.heroIcon,
-                  ),
-                ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: SolatifyType.cardTitle,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                description,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: mutedColor,
-                  fontSize: SolatifyType.caption,
-                  height: 1.4,
-                ),
-              ),
-              if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 14),
-                FilledButton.icon(
-                  onPressed: onAction,
-                  icon: Icon(
-                    actionIcon ?? _defaultActionIcon,
-                    size: SolatifyIconSize.inline,
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: SolatifyType.cardTitle,
+                    fontWeight: FontWeight.w800,
                   ),
-                  label: Text(actionLabel!),
                 ),
+                const SizedBox(height: 6),
+                Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: mutedColor,
+                    fontSize: SolatifyType.caption,
+                    height: 1.4,
+                  ),
+                ),
+                if (actionLabel != null && onAction != null) ...[
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: onAction,
+                    icon: Icon(
+                      actionIcon ?? _defaultActionIcon,
+                      size: SolatifyIconSize.inline,
+                    ),
+                    label: Text(actionLabel!),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
