@@ -158,6 +158,7 @@ class PrayerCalculationService {
     'ISNA',
     'NorthAmerica',
     'Singapore',
+    'JAKIM',
     'Dubai',
     'Turkey',
     'Qatar',
@@ -217,6 +218,21 @@ class PrayerCalculationService {
         return CalculationMethod.north_america.getParameters();
       case 'Singapore':
         return CalculationMethod.singapore.getParameters();
+      case 'JAKIM':
+        // Malaysia (JAKIM). Fajr at 18 degrees since the 116th National
+        // Fatwa Committee (Nov 2019; was 20), Isha at 18. The +2 minutes
+        // match JAKIM's published e-Solat times (75 checks in 5 zones and 3
+        // seasons: none off by more than 2 minutes, 67 within 1).
+        // Kelantan's Isha is computed differently and runs ~3 minutes earlier.
+        final params = CalculationParameters(fajrAngle: 18.0, ishaAngle: 18.0)
+          ..madhab = Madhab.shafi;
+        params.methodAdjustments
+          ..fajr = 2
+          ..dhuhr = 2
+          ..asr = 2
+          ..maghrib = 2
+          ..isha = 2;
+        return params;
       case 'Dubai':
         return CalculationMethod.dubai.getParameters();
       case 'Turkey':

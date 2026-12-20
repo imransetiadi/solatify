@@ -6,6 +6,7 @@ const Map<String, String> calculationMethodLabels = {
   'Egypt': 'Egyptian General Authority',
   'Makkah': 'Umm al-Qura University, Makkah',
   'Singapore': 'MUIS Singapore',
+  'JAKIM': 'JAKIM (Malaysia)',
   'Karachi': 'University of Islamic Sciences, Karachi',
   'Turkey': 'Diyanet (Turkey)',
   'Qatar': 'Qatar',
