@@ -60,6 +60,22 @@ final List<Dhikr> _morningDhikr = [
         'O Allah, You are my Lord; there is no god but You. You created me and I am Your servant. I keep Your covenant and Your promise as far as I am able. I seek refuge in You from the evil of what I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins but You.',
     noteEn: 'The best way of seeking forgiveness.',
   ),
+  // Id 6 keeps saved counts of the other entries valid; Hisnul Muslim
+  // lists this dhikr for both morning and evening (Abu Dawud 5088).
+  Dhikr(
+    id: 6,
+    title: 'Memohon Perlindungan Diri',
+    arabicText:
+        'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
+    latinText:
+        'Bismillahil-ladzi la yadhurru ma\'asmihi syai-un fil-ardhi wa la fis-sama-i wa huwas-sami\'ul-\'alim',
+    meaning:
+        'Dengan nama Allah yang bila disebut, segala sesuatu di bumi dan langit tidak akan berbahaya, Dia-lah Yang Maha Mendengar lagi Maha Mengetahui.',
+    count: 3,
+    titleEn: 'Seeking Protection',
+    meaningEn:
+        'In the name of Allah, with whose name nothing on earth or in the heavens can cause harm, and He is the All-Hearing, the All-Knowing.',
+  ),
   Dhikr(
     id: 4,
     title: 'Memohon Ilmu, Rezeki & Amal',
