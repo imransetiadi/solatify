@@ -137,7 +137,7 @@ const Map<String, String> _translations = {
   'Hari Raya Idul Adha': 'Eid al-Adha',
   'Tahun Baru Hijriah (1 Muharram)': 'Hijri New Year (1 Muharram)',
   'Isra dan Miraj (27 Rajab)': 'Isra and Mi\'raj (27 Rajab)',
-  'Lailatul Qadr (27 Ramadhan)': 'Laylat al-Qadr (27 Ramadan)',
+  '10 Malam Terakhir Ramadhan': 'The Last Ten Nights of Ramadan',
   'Tasua (9 Muharram)': 'Tasu\'a (9 Muharram)',
   'Hari Arafah (9 Dzulhijjah)': 'Day of Arafah (9 Dhul Hijjah)',
   'Hari ke-9 Muharram, sehari sebelum Asyura. Banyak umat Islam berpuasa Tasua dan Asyura.':
@@ -146,8 +146,8 @@ const Map<String, String> _translations = {
       'The 9th of Dhul Hijjah, the day of standing at Arafah for pilgrims. For those not performing Hajj, fasting on this day is highly recommended.',
   'Hari ke-10 Muharram adalah hari bersejarah dalam Islam. Musa as. dan pengikutnya diselamatkan dari Firaun pada hari ini.':
       'The 10th of Muharram is a historic day in Islam: Prophet Musa and his followers were saved from Pharaoh on this day.',
-  'Perayaan kelahiran Nabi Muhammad SAW, didahului dengan ceramah-ceramah Islami dan sholawat.':
-      'Commemoration of Prophet Muhammad\'s birth, often marked with Islamic talks and salawat.',
+  'Peringatan kelahiran Nabi Muhammad SAW. Tanggal 12 Rabiul Awal adalah pendapat yang masyhur.':
+      'Commemoration of the birth of Prophet Muhammad. 12 Rabi al-Awwal is the widely held date.',
   'Bulan suci Ramadhan, bulan puasa dan ibadah yang sangat utama dalam Islam.':
       'The holy month of Ramadan, a month of fasting and major worship in Islam.',
   'Perayaan akhir bulan Ramadhan dengan sholat Id dan berkumpul bersama keluarga.':
@@ -156,10 +156,10 @@ const Map<String, String> _translations = {
       'The day of sacrifice commemorating Prophet Ibrahim\'s willingness to sacrifice his son.',
   'Pergantian tahun Hijriah, peringatan dari hijrah Nabi Muhammad dari Makkah ke Madinah.':
       'The beginning of the Hijri year, remembering the Prophet\'s migration from Makkah to Madinah.',
-  'Peristiwa perjalanan malam Nabi Muhammad dari Masjidil Haram ke Masjidil Aqsa dan naik ke langit.':
-      'The night journey of Prophet Muhammad from Masjid al-Haram to Masjid al-Aqsa and ascension to the heavens.',
-  'Malam yang mulia ketika Al-Quran pertama kali diturunkan kepada Nabi Muhammad SAW.':
-      'The noble night when the Qur\'an was first revealed to Prophet Muhammad.',
+  'Peristiwa perjalanan malam Nabi Muhammad dari Masjidil Haram ke Masjidil Aqsa (QS. Al-Isra: 1) dan naik ke langit. Tanggal 27 Rajab adalah pendapat yang masyhur; para ulama berbeda pendapat tentang tanggal pastinya.':
+      'The night journey of Prophet Muhammad from Masjid al-Haram to Masjid al-Aqsa (Qur\'an 17:1) and his ascension to the heavens. 27 Rajab is the widely held date; scholars differ on the exact date.',
+  'Sepuluh malam terakhir Ramadhan dimulai sejak Magrib hari ini. Lailatul Qadr, malam diturunkannya Al-Qur\'an (QS. Al-Qadr: 1), dicari pada malam-malam ganjilnya (HR. Al-Bukhari 2017). Tanggal pastinya tidak ditetapkan.':
+      'The last ten nights of Ramadan begin at Maghrib today. Laylat al-Qadr, the night the Qur\'an was revealed (Qur\'an 97:1), is sought in their odd nights (Sahih al-Bukhari 2017). Its exact date is not fixed.',
 
   // Tips
   'Keutamaan Shalat Dhuha': 'The Virtue of Duha Prayer',

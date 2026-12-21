@@ -6,6 +6,7 @@ import 'package:solatify/features/dhikr/presentation/providers/dhikr_provider.da
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/prayer_guide/data/datasources/prayer_guide_local_data_source.dart';
 import 'package:solatify/features/prayer_guide/presentation/prayer_guide_english.dart';
+import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar_local_data_source.dart';
 import 'package:solatify/features/duas/data/datasources/dua_local_data_source.dart';
 import 'package:solatify/features/islamic_tips/data/datasources/islamic_tip_local_data_source.dart';
 
@@ -71,4 +72,21 @@ void main() {
     expect(en.guide('Ruku'), 'Bowing (Ruku’)');
     expect(const AppLocalizations(Locale('id')).guide('Ruku'), 'Ruku');
   });
+
+  test(
+    'every Hijri event has English, and no fixed date for Laylat al-Qadr',
+    () {
+      final events = buildHijriEvents(DateTime(2027, 1, 1));
+      final missing = untranslated([
+        for (final e in events) ...[e.nameId, e.description],
+      ]);
+      expect(missing, isEmpty, reason: missing.join('\n'));
+
+      final lastTen = events.firstWhere(
+        (e) => e.hijriMonth == 9 && e.hijriDay == 20,
+      );
+      expect(lastTen.description, contains('malam-malam ganjil'));
+      expect(events.any((e) => e.nameId.contains('27 Ramadhan')), isFalse);
+    },
+  );
 }
