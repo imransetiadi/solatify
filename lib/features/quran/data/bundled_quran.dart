@@ -67,6 +67,10 @@ class BundledQuran {
     if (arabic.isEmpty || arabic.length != meta.numberOfVerses) {
       throw StateError('Bundled surah $number is incomplete');
     }
+    // Recitation files are numbered through the whole Qur'an (1..6236).
+    final versesBefore = index
+        .where((s) => s.number < number)
+        .fold(0, (total, s) => total + s.numberOfVerses);
     return Surah(
       number: meta.number,
       name: meta.name,
@@ -82,7 +86,7 @@ class BundledQuran {
             arabic: entry.value,
             latin: '',
             translation: translation[entry.key] ?? '',
-            audioUrl: '',
+            audioUrl: Verse.recitationUrl(versesBefore + entry.key),
           ),
       ],
     );
