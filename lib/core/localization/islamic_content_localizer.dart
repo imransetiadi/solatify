@@ -54,47 +54,79 @@ const Map<String, String> _translations = {
   'Al-Quran': 'Qur\'an',
   'pagi': 'morning',
   'malam': 'night',
-  'sebelum_makan': 'before eating',
-  'sesudah_makan': 'after eating',
-  'sebelum_tidur': 'before sleep',
-  'bangun_tidur': 'after waking up',
   'kamar_mandi': 'bathroom',
   'ketakutan': 'fear',
   'sakit': 'illness',
 
-  // Duas
+  // Duas (lib/features/duas/data/datasources/dua_local_data_source.dart)
+  'Doa-Doa Harian': 'Daily Duas',
+  'petang': 'evening',
+  'makan': 'meals',
+  'tidur': 'sleep',
+  'rezeki': 'provision',
+  'perjalanan': 'travel',
+  'kesusahan': 'hardship',
+  'belajar': 'study',
+  'syukur': 'gratitude',
+  'marah': 'anger',
+  'rumah': 'home',
+  'umum': 'general',
   'Doa Pagi': 'Morning Dua',
-  'Doa Malam': 'Evening Dua',
+  'Ya Allah, dengan-Mu kami memasuki pagi, dengan-Mu kami memasuki petang, dengan-Mu kami hidup, dengan-Mu kami mati, dan kepada-Mu kebangkitan.':
+      'O Allah, by You we enter the morning and by You we enter the evening, by You we live and by You we die, and to You is the resurrection.',
+  'Doa Petang': 'Evening Dua',
+  'Ya Allah, dengan-Mu kami memasuki petang, dengan-Mu kami hidup, dengan-Mu kami mati, dan kepada-Mu kebangkitan.':
+      'O Allah, by You we enter the evening, by You we live and by You we die, and to You is the resurrection.',
   'Doa Sebelum Makan': 'Dua Before Eating',
+  'Dengan nama Allah. (Jika lupa di awal, ucapkan: Bismillahi awwalahu wa akhirahu, "dengan nama Allah di awal dan akhirnya".)':
+      'In the name of Allah. (If you forgot at the start, say: Bismillahi awwalahu wa akhirahu, "in the name of Allah at its beginning and its end".)',
   'Doa Sesudah Makan': 'Dua After Eating',
+  'Segala puji bagi Allah yang telah memberiku makanan ini dan menganugerahkannya kepadaku tanpa daya dan kekuatan dariku.':
+      'All praise is for Allah who fed me this and provided it for me without any might or power on my part.',
   'Doa Sebelum Tidur': 'Dua Before Sleep',
-  'Doa Bangun dari Tidur': 'Dua After Waking Up',
-  'Doa Masuk Kamar Mandi': 'Dua Entering the Bathroom',
-  'Doa Keluar Kamar Mandi': 'Dua Leaving the Bathroom',
-  'Doa Ketika Takut': 'Dua When Afraid',
-  'Doa Ketika Sakit': 'Dua When Sick',
-  'Doa Rezeki': 'Dua for Sustenance',
-  'Doa Perjalanan': 'Travel Dua',
-  'Kami memasuki pagi dan segala kerajaan milik Allah.':
-      'We enter the morning and all dominion belongs to Allah.',
-  'Kami memasuki malam dan segala kerajaan milik Allah.':
-      'We enter the evening and all dominion belongs to Allah.',
-  'Dengan nama Allah dan atas berkah Allah.':
-      'In the name of Allah and with Allah\'s blessing.',
-  'Segala puji bagi Allah yang telah memberi kami makan.':
-      'All praise is for Allah who has fed us.',
-  'Ya Allah, dengan nama-Mu aku mati dan hidup.':
-      'O Allah, in Your name I die and live.',
-  'Segala puji bagi Allah yang telah menghidupkan kami.':
-      'All praise is for Allah who gave us life again.',
-  'Ya Allah, aku berlindung dari jin kotor.':
-      'O Allah, I seek refuge in You from impure jinn.',
-  'Aku memohon ampunan-Mu.': 'I seek Your forgiveness.',
-  'Tidak ada tuhan selain Allah.': 'There is no god but Allah.',
-  'Hilangkanlah penyakit, Tuhan manusia.':
-      'Remove the illness, Lord of mankind.',
-  'Ya Allah, aku meminta petunjuk.': 'O Allah, I ask You for guidance.',
-
+  'Dengan nama-Mu, ya Allah, aku mati dan aku hidup.':
+      'In Your name, O Allah, I die and I live.',
+  'Doa Bangun Tidur': 'Dua After Waking Up',
+  'Segala puji bagi Allah yang telah menghidupkan kami setelah mematikan kami, dan kepada-Nya kebangkitan.':
+      'All praise is for Allah who gave us life after causing us to die, and to Him is the resurrection.',
+  'Doa Masuk Kamar Mandi': 'Dua Entering the Restroom',
+  'Ya Allah, aku berlindung kepada-Mu dari setan laki-laki dan setan perempuan.':
+      'O Allah, I seek refuge in You from the male and female devils.',
+  'Doa Keluar Kamar Mandi': 'Dua Leaving the Restroom',
+  'Aku memohon ampunan-Mu.': 'I ask for Your forgiveness.',
+  'Doa Saat Terbangun Ketakutan': 'Dua When Waking in Fear',
+  'Aku berlindung dengan kalimat-kalimat Allah yang sempurna dari murka dan siksa-Nya, dari kejahatan hamba-hamba-Nya, dari bisikan setan, dan dari kehadiran mereka.':
+      'I seek refuge in the perfect words of Allah from His anger and His punishment, from the evil of His servants, from the whisperings of the devils, and from their presence.',
+  'Doa untuk Orang Sakit': 'Dua for Someone Who Is Ill',
+  'Hilangkanlah penyakit, wahai Tuhan manusia. Sembuhkanlah, Engkaulah Yang Maha Menyembuhkan. Tidak ada kesembuhan selain kesembuhan dari-Mu, kesembuhan yang tidak meninggalkan penyakit.':
+      'Remove the harm, O Lord of mankind. Heal, for You are the Healer. There is no healing but Your healing, a healing that leaves no illness behind.',
+  'Doa Dicukupkan Rezeki Halal': 'Dua for Lawful Sufficiency',
+  'Ya Allah, cukupkanlah aku dengan yang halal dari-Mu sehingga terhindar dari yang haram, dan cukupkanlah aku dengan karunia-Mu sehingga tidak bergantung kepada selain-Mu.':
+      'O Allah, suffice me with what You have made lawful against what You have made unlawful, and by Your bounty make me independent of all besides You.',
+  'Doa Naik Kendaraan': 'Dua When Riding a Vehicle',
+  'Maha Suci Allah yang telah menundukkan kendaraan ini untuk kami, padahal sebelumnya kami tidak mampu menguasainya, dan sesungguhnya kami akan kembali kepada Tuhan kami.':
+      'Glory be to Him who has subjected this to us, and we could not have done it ourselves, and to our Lord we will surely return.',
+  'Doa Nabi Yunus': 'The Dua of Prophet Yunus',
+  'Tidak ada tuhan selain Engkau. Maha Suci Engkau, sungguh aku termasuk orang-orang yang zalim.':
+      'There is no god but You. Glory be to You; indeed I have been among the wrongdoers.',
+  'Doa Memohon Pertolongan': 'Dua for Help',
+  'Wahai Yang Maha Hidup, wahai Yang terus-menerus mengurus makhluk-Nya, dengan rahmat-Mu aku memohon pertolongan.':
+      'O Ever-Living, O Sustainer of all, by Your mercy I seek help.',
+  'Doa Memohon Tambahan Ilmu': 'Dua for More Knowledge',
+  'Ya Tuhanku, tambahkanlah ilmu kepadaku.':
+      'My Lord, increase me in knowledge.',
+  'Doa Mensyukuri Nikmat': 'Dua of Gratitude for Blessings',
+  'Ya Tuhanku, anugerahkanlah aku ilham untuk tetap mensyukuri nikmat-Mu yang telah Engkau anugerahkan kepadaku dan kepada kedua orang tuaku, dan agar aku mengerjakan kebajikan yang Engkau ridai.':
+      'My Lord, enable me to be grateful for Your favour which You have bestowed upon me and upon my parents, and to do righteousness of which You approve.',
+  'Doa Ketika Marah': 'Dua When Angry',
+  'Aku berlindung kepada Allah dari setan yang terkutuk.':
+      'I seek refuge in Allah from Satan, the accursed.',
+  'Doa Masuk Rumah': 'Dua Entering the Home',
+  'Dengan nama Allah kami masuk, dengan nama Allah kami keluar, dan kepada Allah, Tuhan kami, kami bertawakal. (Lalu ucapkan salam kepada keluarga.)':
+      'In the name of Allah we enter, in the name of Allah we leave, and upon Allah our Lord we rely. (Then greet your family with salam.)',
+  'Doa Memohon Petunjuk dan Takwa': 'Dua for Guidance and Piety',
+  'Ya Allah, aku memohon kepada-Mu petunjuk, ketakwaan, kesucian diri, dan kecukupan.':
+      'O Allah, I ask You for guidance, piety, chastity and sufficiency.',
   // Hijri events
   // Keys must match the event data exactly (hijri_calendar_local_data_source).
   'Asyura (10 Muharram)': 'Ashura (10 Muharram)',
@@ -151,31 +183,6 @@ const Map<String, String> _translations = {
   'Membaca Al-Quran': 'Reading the Qur\'an',
   'Setiap huruf Al-Quran bernilai kebaikan yang dilipatgandakan.':
       'Every letter of the Qur\'an brings multiplied reward.',
-  // Duas (continued)
-  'Doa-Doa Harian': 'Daily Duas',
-  'Doa Kesusahan': 'Dua in Distress',
-  'Doa Lupa': 'Dua When Forgetting',
-  'Doa Sebelum Belajar': 'Dua Before Studying',
-  'Doa Mensyukuri Nikmat': 'Dua of Gratitude for Blessings',
-  'Doa Marah': 'Dua When Angry',
-  'Doa Rumah': 'Dua Entering the Home',
-  'Doa Kebaikan': 'Dua for Goodness',
-  'Maha Suci Dia yang menundukkan kendaraan ini.':
-      'Glory be to Him who has subjected this [vehicle] to us.',
-  'Tidak ada tuhan selain Engkau, Maha Suci.':
-      'There is no god but You, glory be to You.',
-  'Wahai Yang Hidup, dengan rahmat-Mu aku minta.':
-      'O Ever-Living, by Your mercy I ask.',
-  'Ya Allah, aku meminta pemahaman agama.':
-      'O Allah, I ask You for understanding of the religion.',
-  'Pujian bagi Allah, pujian yang banyak.':
-      'Praise be to Allah, abundant praise.',
-  'Aku berlindung kepada Allah dari setan.':
-      'I seek refuge in Allah from Satan.',
-  'Dengan nama Allah kami masuk.': 'In the name of Allah we enter.',
-  'Ya Allah, aku meminta petunjuk dan takwa.':
-      'O Allah, I ask You for guidance and piety.',
-
   // Tips (continued)
   'Dzikir': 'Dhikr',
   'Puasa Sunnah': 'Voluntary Fasting',
