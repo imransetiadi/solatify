@@ -13,69 +13,87 @@ class DuaLocalDataSourceImpl implements DuaLocalDataSource {
   }
 }
 
+/// Every Arabic text below was checked against the source it cites: the
+/// hadith collections (Arabic, via the hadith-api editions of the six
+/// books) and Hisnul Muslim, or the Qur'an for the verses. Numbers follow
+/// the common numbering of each collection; Muslim is cited by name only.
 const List<DuaDto> _duasData = [
   DuaDto(
     id: 1,
     title: 'Doa Pagi',
     category: 'pagi',
-    arabicText: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ',
-    latinText: 'Asbahna wa asbahul-mulku lillahi',
-    meaning: 'Kami memasuki pagi dan segala kerajaan milik Allah.',
-    source: 'Sunan At-Tirmidzi',
+    arabicText:
+        'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',
+    latinText:
+        'Allahumma bika ashbahna, wa bika amsaina, wa bika nahya, wa bika namutu, wa ilaikan-nusyur',
+    meaning:
+        'Ya Allah, dengan-Mu kami memasuki pagi, dengan-Mu kami memasuki petang, dengan-Mu kami hidup, dengan-Mu kami mati, dan kepada-Mu kebangkitan.',
+    source: 'HR. Abu Dawud 5068',
   ),
   DuaDto(
     id: 2,
-    title: 'Doa Malam',
-    category: 'malam',
-    arabicText: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ',
-    latinText: 'Amsaina wa amsyal-mulku lillahi',
-    meaning: 'Kami memasuki malam dan segala kerajaan milik Allah.',
-    source: 'Sunan At-Tirmidzi',
+    title: 'Doa Petang',
+    category: 'petang',
+    arabicText:
+        'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ',
+    latinText:
+        'Allahumma bika amsaina, wa bika nahya, wa bika namutu, wa ilaikan-nusyur',
+    meaning:
+        'Ya Allah, dengan-Mu kami memasuki petang, dengan-Mu kami hidup, dengan-Mu kami mati, dan kepada-Mu kebangkitan.',
+    source: 'HR. Abu Dawud 5068',
   ),
   DuaDto(
     id: 3,
     title: 'Doa Sebelum Makan',
-    category: 'sebelum_makan',
-    arabicText: 'بِسْمِ اللَّهِ وَعَلَى بَرَكَةِ اللَّهِ',
-    latinText: 'Bismillahi wa ala barakatillah',
-    meaning: 'Dengan nama Allah dan atas berkah Allah.',
-    source: 'Hadits Riwayat Ibnu Majah',
+    category: 'makan',
+    arabicText: 'بِسْمِ اللَّهِ',
+    latinText: 'Bismillah',
+    meaning:
+        'Dengan nama Allah. (Jika lupa di awal, ucapkan: Bismillahi awwalahu wa akhirahu, "dengan nama Allah di awal dan akhirnya".)',
+    source: 'HR. Abu Dawud 3767',
   ),
   DuaDto(
     id: 4,
     title: 'Doa Sesudah Makan',
-    category: 'sesudah_makan',
-    arabicText: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا',
-    latinText: 'Alhamdu lilahi l-ladzi athaamana',
-    meaning: 'Segala puji bagi Allah yang telah memberi kami makan.',
-    source: 'Sunan At-Tirmidzi',
+    category: 'makan',
+    arabicText:
+        'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ، مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ',
+    latinText:
+        'Alhamdulillahil-ladzi ath\'amani hadza, wa razaqanihi, min ghairi haulin minni wa la quwwah',
+    meaning:
+        'Segala puji bagi Allah yang telah memberiku makanan ini dan menganugerahkannya kepadaku tanpa daya dan kekuatan dariku.',
+    source: 'HR. At-Tirmidzi 3458, Ibnu Majah 3285',
   ),
   DuaDto(
     id: 5,
     title: 'Doa Sebelum Tidur',
-    category: 'sebelum_tidur',
-    arabicText: 'اللَّهُمَّ بِاسْمِكَ أَمُوتُ وَأَحْيَا',
-    latinText: 'Allahumma bismika amutu wa ahya',
-    meaning: 'Ya Allah, dengan nama-Mu aku mati dan hidup.',
-    source: 'Sahih Al-Bukhari',
+    category: 'tidur',
+    arabicText: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
+    latinText: 'Bismika Allahumma amutu wa ahya',
+    meaning: 'Dengan nama-Mu, ya Allah, aku mati dan aku hidup.',
+    source: 'HR. Al-Bukhari 6324',
   ),
   DuaDto(
     id: 6,
-    title: 'Doa Bangun dari Tidur',
-    category: 'bangun_tidur',
-    arabicText: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا',
-    latinText: 'Alhamdu lilahi l-ladzi ahyana',
-    meaning: 'Segala puji bagi Allah yang telah menghidupkan kami.',
-    source: 'HR. Al-Bukhari',
+    title: 'Doa Bangun Tidur',
+    category: 'tidur',
+    arabicText:
+        'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا، وَإِلَيْهِ النُّشُورُ',
+    latinText:
+        'Alhamdulillahil-ladzi ahyana ba\'da ma amatana wa ilaihin-nusyur',
+    meaning:
+        'Segala puji bagi Allah yang telah menghidupkan kami setelah mematikan kami, dan kepada-Nya kebangkitan.',
+    source: 'HR. Al-Bukhari 6324',
   ),
   DuaDto(
     id: 7,
     title: 'Doa Masuk Kamar Mandi',
     category: 'kamar_mandi',
-    arabicText: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبْثِ',
-    latinText: 'Allahumma inni audzu bika minal-khubsi',
-    meaning: 'Ya Allah, aku berlindung dari jin kotor.',
-    source: 'Sunan At-Tirmidzi',
+    arabicText: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ',
+    latinText: 'Allahumma inni a\'udzu bika minal-khubutsi wal-khaba\'its',
+    meaning:
+        'Ya Allah, aku berlindung kepada-Mu dari setan laki-laki dan setan perempuan.',
+    source: 'HR. Al-Bukhari 142, Muslim',
   ),
   DuaDto(
     id: 8,
@@ -84,105 +102,128 @@ const List<DuaDto> _duasData = [
     arabicText: 'غُفْرَانَكَ',
     latinText: 'Ghufranaka',
     meaning: 'Aku memohon ampunan-Mu.',
-    source: 'Sunan At-Tirmidzi',
+    source: 'HR. Abu Dawud 30, At-Tirmidzi 7',
   ),
   DuaDto(
     id: 9,
-    title: 'Doa Ketika Takut',
+    title: 'Doa Saat Terbangun Ketakutan',
     category: 'ketakutan',
-    arabicText: 'لَا إِلَهَ إِلَّا اللَّهُ',
-    latinText: 'La ilaha illallahu',
-    meaning: 'Tidak ada tuhan selain Allah.',
-    source: 'HR. Abu Dawud',
+    arabicText:
+        'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّةِ مِنْ غَضَبِهِ وَعِقَابِهِ، وَشَرِّ عِبَادِهِ، وَمِنْ هَمَزَاتِ الشَّيَاطِينِ وَأَنْ يَحْضُرُونِ',
+    latinText:
+        'A\'udzu bikalimatillahit-tammati min ghadhabihi wa \'iqabihi, wa syarri \'ibadihi, wa min hamazatisy-syayathini wa an yahdhurun',
+    meaning:
+        'Aku berlindung dengan kalimat-kalimat Allah yang sempurna dari murka dan siksa-Nya, dari kejahatan hamba-hamba-Nya, dari bisikan setan, dan dari kehadiran mereka.',
+    source: 'HR. At-Tirmidzi 3528',
   ),
   DuaDto(
     id: 10,
-    title: 'Doa Ketika Sakit',
+    title: 'Doa untuk Orang Sakit',
     category: 'sakit',
-    arabicText: 'أَذْهِبِ الْبَاسَ رَبَّ النَّاسِ',
-    latinText: 'Adhhib al-basa rabbi n-nasi',
-    meaning: 'Hilangkanlah penyakit, Tuhan manusia.',
-    source: 'Sahih Al-Bukhari',
+    arabicText:
+        'أَذْهِبِ الْبَأْسَ رَبَّ النَّاسِ، اشْفِ وَأَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا',
+    latinText:
+        'Adzhibil-ba\'sa Rabban-nas, isyfi wa antasy-syafi, la syifa\'a illa syifa\'uka, syifa\'an la yughadiru saqama',
+    meaning:
+        'Hilangkanlah penyakit, wahai Tuhan manusia. Sembuhkanlah, Engkaulah Yang Maha Menyembuhkan. Tidak ada kesembuhan selain kesembuhan dari-Mu, kesembuhan yang tidak meninggalkan penyakit.',
+    source: 'HR. Al-Bukhari 5675, Muslim',
   ),
   DuaDto(
     id: 11,
-    title: 'Doa Rezeki',
-    category: 'pagi',
-    arabicText: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى',
-    latinText: 'Allahumma inni asaluka al-huda',
-    meaning: 'Ya Allah, aku meminta petunjuk.',
-    source: 'Sunan Abu Dawud',
+    title: 'Doa Dicukupkan Rezeki Halal',
+    category: 'rezeki',
+    arabicText:
+        'اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ',
+    latinText:
+        'Allahummakfini bihalalika \'an haramika, wa aghnini bifadhlika \'amman siwak',
+    meaning:
+        'Ya Allah, cukupkanlah aku dengan yang halal dari-Mu sehingga terhindar dari yang haram, dan cukupkanlah aku dengan karunia-Mu sehingga tidak bergantung kepada selain-Mu.',
+    source: 'HR. At-Tirmidzi 3563',
   ),
   DuaDto(
     id: 12,
-    title: 'Doa Perjalanan',
-    category: 'pagi',
-    arabicText: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا',
-    latinText: 'Subhana l-ladzi sakhkhara lana hadza',
-    meaning: 'Maha Suci Dia yang menundukkan kendaraan ini.',
-    source: 'Surah Az-Zukhruf 13',
+    title: 'Doa Naik Kendaraan',
+    category: 'perjalanan',
+    arabicText:
+        'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ',
+    latinText:
+        'Subhanalladzi sakhkhara lana hadza wa ma kunna lahu muqrinin, wa inna ila Rabbina lamunqalibun',
+    meaning:
+        'Maha Suci Allah yang telah menundukkan kendaraan ini untuk kami, padahal sebelumnya kami tidak mampu menguasainya, dan sesungguhnya kami akan kembali kepada Tuhan kami.',
+    source: 'QS. Az-Zukhruf 13-14; HR. Abu Dawud 2602, At-Tirmidzi 3446',
   ),
   DuaDto(
     id: 13,
-    title: 'Doa Kesusahan',
-    category: 'ketakutan',
-    arabicText: 'لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ',
-    latinText: 'La ilaha illa anta subhanaka',
-    meaning: 'Tidak ada tuhan selain Engkau, Maha Suci.',
-    source: 'Surah Al-Anbiyaa 87',
+    title: 'Doa Nabi Yunus',
+    category: 'kesusahan',
+    arabicText:
+        'لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
+    latinText: 'La ilaha illa anta subhanaka inni kuntu minazh-zhalimin',
+    meaning:
+        'Tidak ada tuhan selain Engkau. Maha Suci Engkau, sungguh aku termasuk orang-orang yang zalim.',
+    source: 'QS. Al-Anbiya 87; HR. At-Tirmidzi 3505',
   ),
   DuaDto(
     id: 14,
-    title: 'Doa Lupa',
-    category: 'pagi',
-    arabicText: 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ',
-    latinText: 'Ya Hayyu ya Qayyum bi rahmatika',
-    meaning: 'Wahai Yang Hidup, dengan rahmat-Mu aku minta.',
-    source: 'Jami At-Tirmidzi',
+    title: 'Doa Memohon Pertolongan',
+    category: 'kesusahan',
+    arabicText: 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ',
+    latinText: 'Ya Hayyu ya Qayyum, birahmatika astaghits',
+    meaning:
+        'Wahai Yang Maha Hidup, wahai Yang terus-menerus mengurus makhluk-Nya, dengan rahmat-Mu aku memohon pertolongan.',
+    source: 'HR. At-Tirmidzi 3524',
   ),
   DuaDto(
     id: 15,
-    title: 'Doa Sebelum Belajar',
-    category: 'pagi',
-    arabicText: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ فَهْماً',
-    latinText: 'Allahumma inni asaluka fahman',
-    meaning: 'Ya Allah, aku meminta pemahaman agama.',
-    source: 'Sunan An-Nasai',
+    title: 'Doa Memohon Tambahan Ilmu',
+    category: 'belajar',
+    arabicText: 'رَبِّ زِدْنِي عِلْمًا',
+    latinText: 'Rabbi zidni \'ilma',
+    meaning: 'Ya Tuhanku, tambahkanlah ilmu kepadaku.',
+    source: 'QS. Taha 114',
   ),
   DuaDto(
     id: 16,
     title: 'Doa Mensyukuri Nikmat',
-    category: 'sesudah_makan',
-    arabicText: 'الْحَمْدُ لِلَّهِ حَمْداً كَثِيراً',
-    latinText: 'Alhamdu lilahi hamdan kathira',
-    meaning: 'Pujian bagi Allah, pujian yang banyak.',
-    source: 'Sahih Al-Bukhari',
+    category: 'syukur',
+    arabicText:
+        'رَبِّ أَوْزِعْنِي أَنْ أَشْكُرَ نِعْمَتَكَ الَّتِي أَنْعَمْتَ عَلَيَّ وَعَلَى وَالِدَيَّ وَأَنْ أَعْمَلَ صَالِحًا تَرْضَاهُ',
+    latinText:
+        'Rabbi auzi\'ni an asykura ni\'matakallati an\'amta \'alayya wa \'ala walidayya wa an a\'mala shalihan tardhah',
+    meaning:
+        'Ya Tuhanku, anugerahkanlah aku ilham untuk tetap mensyukuri nikmat-Mu yang telah Engkau anugerahkan kepadaku dan kepada kedua orang tuaku, dan agar aku mengerjakan kebajikan yang Engkau ridai.',
+    source: 'QS. An-Naml 19',
   ),
   DuaDto(
     id: 17,
-    title: 'Doa Marah',
-    category: 'ketakutan',
-    arabicText: 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ',
-    latinText: 'Audzu billahi min ash-shaythan',
-    meaning: 'Aku berlindung kepada Allah dari setan.',
-    source: 'Surah An-Nahl 98',
+    title: 'Doa Ketika Marah',
+    category: 'marah',
+    arabicText: 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ',
+    latinText: 'A\'udzu billahi minasy-syaithanir-rajim',
+    meaning: 'Aku berlindung kepada Allah dari setan yang terkutuk.',
+    source: 'HR. Al-Bukhari 6115, Muslim',
   ),
   DuaDto(
     id: 18,
-    title: 'Doa Rumah',
-    category: 'pagi',
-    arabicText: 'بِسْمِ اللَّهِ وَلَجْنَا',
-    latinText: 'Bismillahi walajna',
-    meaning: 'Dengan nama Allah kami masuk.',
-    source: 'Sunan At-Tirmidzi',
+    title: 'Doa Masuk Rumah',
+    category: 'rumah',
+    arabicText:
+        'بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',
+    latinText:
+        'Bismillahi walajna, wa bismillahi kharajna, wa \'alallahi Rabbina tawakkalna',
+    meaning:
+        'Dengan nama Allah kami masuk, dengan nama Allah kami keluar, dan kepada Allah, Tuhan kami, kami bertawakal. (Lalu ucapkan salam kepada keluarga.)',
+    source: 'HR. Abu Dawud 5096',
   ),
   DuaDto(
     id: 19,
-    title: 'Doa Kebaikan',
-    category: 'pagi',
-    arabicText: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى',
-    latinText: 'Allahumma inni asaluka al-huda',
-    meaning: 'Ya Allah, aku meminta petunjuk dan takwa.',
-    source: 'Sahih Muslim',
+    title: 'Doa Memohon Petunjuk dan Takwa',
+    category: 'umum',
+    arabicText:
+        'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى، وَالْعَفَافَ وَالْغِنَى',
+    latinText: 'Allahumma inni as\'alukal-huda wat-tuqa, wal-\'afafa wal-ghina',
+    meaning:
+        'Ya Allah, aku memohon kepada-Mu petunjuk, ketakwaan, kesucian diri, dan kecukupan.',
+    source: 'HR. Muslim; At-Tirmidzi 3489',
   ),
 ];
