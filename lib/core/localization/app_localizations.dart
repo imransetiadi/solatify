@@ -148,6 +148,9 @@ class AppLocalizations {
   String currentPrayerTime(String prayerName) => isEnglish
       ? 'Current prayer time: $prayerName'
       : 'Saat ini waktu $prayerName';
+  String fajrEndedAtSunrise(String time) => isEnglish
+      ? 'Fajr ended at sunrise, $time'
+      : 'Waktu Subuh berakhir saat Terbit, $time';
   String get remainingTime => isEnglish ? 'Remaining time' : 'Sisa waktu';
   String prayerTimeLabel(String prayerName) =>
       isEnglish ? '$prayerName time' : 'Waktu $prayerName';
