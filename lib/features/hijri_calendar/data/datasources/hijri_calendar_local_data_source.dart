@@ -69,7 +69,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriMonth: 3,
     hijriDay: 12,
     description:
-        'Perayaan kelahiran Nabi Muhammad SAW, didahului dengan ceramah-ceramah Islami dan sholawat.',
+        'Peringatan kelahiran Nabi Muhammad SAW. Tanggal 12 Rabiul Awal adalah pendapat yang masyhur.',
   ),
   _HijriEventTemplate(
     id: 3,
@@ -114,16 +114,17 @@ const List<_HijriEventTemplate> _templates = [
     hijriMonth: 7,
     hijriDay: 27,
     description:
-        'Peristiwa perjalanan malam Nabi Muhammad dari Masjidil Haram ke Masjidil Aqsa dan naik ke langit.',
+        'Peristiwa perjalanan malam Nabi Muhammad dari Masjidil Haram ke Masjidil Aqsa (QS. Al-Isra: 1) dan naik ke langit. Tanggal 27 Rajab adalah pendapat yang masyhur; para ulama berbeda pendapat tentang tanggal pastinya.',
   ),
   _HijriEventTemplate(
     id: 8,
-    nameAr: 'ليلة القدر',
-    nameId: 'Lailatul Qadr (27 Ramadhan)',
+    nameAr: 'العشر الأواخر',
+    // The first of the last ten nights begins at Maghrib on 20 Ramadan.
+    nameId: '10 Malam Terakhir Ramadhan',
     hijriMonth: 9,
-    hijriDay: 27,
+    hijriDay: 20,
     description:
-        'Malam yang mulia ketika Al-Quran pertama kali diturunkan kepada Nabi Muhammad SAW.',
+        'Sepuluh malam terakhir Ramadhan dimulai sejak Magrib hari ini. Lailatul Qadr, malam diturunkannya Al-Qur\'an (QS. Al-Qadr: 1), dicari pada malam-malam ganjilnya (HR. Al-Bukhari 2017). Tanggal pastinya tidak ditetapkan.',
   ),
   _HijriEventTemplate(
     id: 9,
