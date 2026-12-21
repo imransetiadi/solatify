@@ -127,6 +127,7 @@ class HomeScreen extends ConsumerWidget {
                           countdown: countdown,
                           nextPrayerTime: nextPrayerTime,
                           nextPrayerAt: nextPrayerAt,
+                          sunrise: ref.watch(todaySunriseProvider),
                         );
                       },
                     ),
@@ -651,11 +652,15 @@ class _PrayerCountdownCard extends StatelessWidget {
     required this.countdown,
     this.nextPrayerTime,
     this.nextPrayerAt,
+    this.sunrise,
   });
 
   final CountdownState countdown;
   final String? nextPrayerTime;
   final DateTime? nextPrayerAt;
+
+  /// Shown once Fajr has ended and no prayer is in progress.
+  final DateTime? sunrise;
 
   String _nextName(AppLocalizations l) => nextPrayerAt == null
       ? l.prayerName(countdown.nextPrayerName)
@@ -732,6 +737,11 @@ class _PrayerCountdownCard extends StatelessWidget {
                     Text(
                       isWaitingForSchedule
                           ? l.countdownWaiting
+                          : countdown.activePrayerName.isEmpty &&
+                                sunrise != null
+                          ? l.fajrEndedAtSunrise(
+                              DateFormat('HH:mm').format(sunrise!),
+                            )
                           : l.currentPrayerTime(
                               l.prayerName(countdown.activePrayerName),
                             ),

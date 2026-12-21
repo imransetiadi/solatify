@@ -24,11 +24,53 @@ class CountdownState {
     required this.formattedTime,
   });
 
+  /// The prayer whose time it is now, or empty between sunrise and Dhuhr,
+  /// when no obligatory prayer is current.
   final String activePrayerName;
   final String nextPrayerName;
   final String nextPrayerKey;
   final Duration remainingDuration;
   final String formattedTime; // HH:mm:ss
+}
+
+/// The prayer in progress at [now] and the one that follows. `active` is empty
+/// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr.
+@visibleForTesting
+({String active, String next, String nextKey, DateTime nextTime})
+resolvePrayerSlot({
+  required DateTime now,
+  required Map<String, DateTime> today,
+  required DateTime tomorrowSubuh,
+  DateTime? sunrise,
+}) {
+  const names = {
+    'subuh': 'Subuh',
+    'dzuhur': 'Dzuhur',
+    'ashar': 'Ashar',
+    'magrib': 'Magrib',
+    'isya': 'Isya',
+  };
+  var active = 'Isya';
+  for (final MapEntry(key: key, value: name) in names.entries) {
+    final time = today[key]!;
+    if (now.isBefore(time)) {
+      final fajrEnded =
+          key == 'dzuhur' && sunrise != null && !now.isBefore(sunrise);
+      return (
+        active: fajrEnded ? '' : active,
+        next: name,
+        nextKey: key,
+        nextTime: time,
+      );
+    }
+    active = name;
+  }
+  return (
+    active: active,
+    next: 'Subuh',
+    nextKey: 'subuh',
+    nextTime: tomorrowSubuh,
+  );
 }
 
 class CountdownNotifier extends StateNotifier<CountdownState>
@@ -88,52 +130,14 @@ class CountdownNotifier extends StateNotifier<CountdownState>
       return;
     }
 
-    // Extract prayer times (already TZDateTime)
-    final subuh = today['subuh']!;
-    final dzuhur = today['dzuhur']!;
-    final ashar = today['ashar']!;
-    final magrib = today['magrib']!;
-    final isya = today['isya']!;
-    final esokSubuh = tomorrow['subuh']!;
+    final slot = resolvePrayerSlot(
+      now: now,
+      today: today,
+      tomorrowSubuh: tomorrow['subuh']!,
+      sunrise: _ref.read(todaySunriseProvider),
+    );
 
-    String activeName = '';
-    String nextName = '';
-    String nextKey = '';
-    DateTime nextTime;
-
-    if (now.isBefore(subuh)) {
-      activeName = 'Isya';
-      nextName = 'Subuh';
-      nextKey = 'subuh';
-      nextTime = subuh;
-    } else if (now.isBefore(dzuhur)) {
-      activeName = 'Subuh';
-      nextName = 'Dzuhur';
-      nextKey = 'dzuhur';
-      nextTime = dzuhur;
-    } else if (now.isBefore(ashar)) {
-      activeName = 'Dzuhur';
-      nextName = 'Ashar';
-      nextKey = 'ashar';
-      nextTime = ashar;
-    } else if (now.isBefore(magrib)) {
-      activeName = 'Ashar';
-      nextName = 'Magrib';
-      nextKey = 'magrib';
-      nextTime = magrib;
-    } else if (now.isBefore(isya)) {
-      activeName = 'Magrib';
-      nextName = 'Isya';
-      nextKey = 'isya';
-      nextTime = isya;
-    } else {
-      activeName = 'Isya';
-      nextName = 'Subuh';
-      nextKey = 'subuh';
-      nextTime = esokSubuh; // Tomorrow Fajr
-    }
-
-    final rawDiff = nextTime.difference(now);
+    final rawDiff = slot.nextTime.difference(now);
     final diff = rawDiff.isNegative ? Duration.zero : rawDiff;
 
     // Format duration
@@ -142,9 +146,9 @@ class CountdownNotifier extends StateNotifier<CountdownState>
     final seconds = (diff.inSeconds % 60).toString().padLeft(2, '0');
 
     state = CountdownState(
-      activePrayerName: activeName,
-      nextPrayerName: nextName,
-      nextPrayerKey: nextKey,
+      activePrayerName: slot.active,
+      nextPrayerName: slot.next,
+      nextPrayerKey: slot.nextKey,
       remainingDuration: diff,
       formattedTime: '$hours:$minutes:$seconds',
     );
