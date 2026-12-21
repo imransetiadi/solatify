@@ -58,7 +58,7 @@ const List<IslamicTipDto> _tipsData = [
     title: 'Pentingnya Shalat Malam',
     content:
         'Shalat malam adalah kebiasaan orang saleh dan sarana mendekat kepada Allah.',
-    reference: 'HR. Muslim',
+    reference: 'HR. At-Tirmidzi 3549',
     category: 'Ibadah',
   ),
   IslamicTipDto(
@@ -126,7 +126,7 @@ const List<IslamicTipDto> _tipsData = [
     title: 'Sabar Dalam Cobaan',
     content:
         'Bersama kesulitan ada kemudahan, dan Allah tidak membebani di luar kemampuan.',
-    reference: 'QS. Al-Insyirah: 5-6',
+    reference: 'QS. Al-Insyirah: 5-6; QS. Al-Baqarah: 286',
     category: 'Akhlaq',
   ),
   IslamicTipDto(
@@ -149,7 +149,7 @@ const List<IslamicTipDto> _tipsData = [
     title: 'Istighfar',
     content:
         'Perbanyak istighfar untuk membersihkan hati dan membuka pintu rezeki.',
-    reference: 'HR. Abu Dawud',
+    reference: 'QS. Nuh: 10-12',
     category: 'Dzikir',
   ),
   IslamicTipDto(
@@ -157,7 +157,7 @@ const List<IslamicTipDto> _tipsData = [
     title: 'Husnuzan',
     content:
         'Berprasangka baik kepada Allah membuat hati lebih tenang dalam ujian.',
-    reference: 'QS. Al-Hujurat: 12',
+    reference: 'HR. Bukhari 7405 & Muslim',
     category: 'Akhlaq',
   ),
   IslamicTipDto(
@@ -210,7 +210,7 @@ const List<IslamicTipDto> _tipsData = [
     title: 'Wudhu Sebelum Tidur',
     content:
         'Tidur dalam keadaan suci membantu menutup hari dengan dzikir dan ketenangan.',
-    reference: 'HR. Ibnu Hibban',
+    reference: 'HR. Bukhari 247 & Muslim',
     category: 'Ibadah',
   ),
   IslamicTipDto(
