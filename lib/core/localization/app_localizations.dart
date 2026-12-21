@@ -148,6 +148,12 @@ class AppLocalizations {
   String currentPrayerTime(String prayerName) => isEnglish
       ? 'Current prayer time: $prayerName'
       : 'Saat ini waktu $prayerName';
+  String trackerPrayerNotYet(String key, String from) => isEnglish
+      ? 'It is not time for ${prayerName(key)} yet. You can check it from $from.'
+      : '${prayerName(key)} belum masuk waktu. Bisa ditandai mulai $from.';
+  String get trackerIshaLastNight => isEnglish
+      ? 'For last night\'s Isha, choose Yesterday above.'
+      : 'Untuk Isya semalam, pilih Kemarin di atas.';
   String get remainingTime => isEnglish ? 'Remaining time' : 'Sisa waktu';
   String prayerTimeLabel(String prayerName) =>
       isEnglish ? '$prayerName time' : 'Waktu $prayerName';

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -7,6 +9,7 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 import 'package:solatify/features/tracker/domain/entities/weekly_stats_entity.dart';
+import 'package:solatify/features/tracker/domain/prayer_check_window.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_date_selector.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_section.dart';
@@ -185,6 +188,39 @@ class TrackerScreen extends ConsumerWidget {
     final previousStatus = log.getPrayerStatus(prayer);
     final logDate = log.date;
     final label = trackerPrayerLabels[prayer] ?? prayer;
+
+    if (!wasDone) {
+      final now = DateTime.now();
+      final todayTimes = ref.read(trackerTodayTimesProvider);
+      final opensAt = prayerOpensAt(
+        prayerKey: prayer,
+        logDate: logDate,
+        todayTimes: todayTimes,
+        now: now,
+      );
+      if (opensAt != null) {
+        SolatifyHaptics.light();
+        // Before Subuh the last Isya still belongs to yesterday's page.
+        final subuh = todayTimes['subuh'];
+        final lastNight =
+            prayer == 'isya' && subuh != null && now.isBefore(subuh);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                lastNight
+                    ? AppLocalizations.of(context).trackerIshaLastNight
+                    : AppLocalizations.of(context).trackerPrayerNotYet(
+                        prayer,
+                        DateFormat('HH:mm').format(opensAt),
+                      ),
+              ),
+            ),
+          );
+        return;
+      }
+    }
 
     if (wasDone) {
       SolatifyHaptics.light();
