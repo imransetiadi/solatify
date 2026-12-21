@@ -22,6 +22,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Pengasih',
     description:
         'Allah memiliki kasih sayang yang luas bagi seluruh makhluk-Nya.',
+    meaningEn: 'The Most Gracious',
+    descriptionEn: 'Allah\'s mercy is vast and embraces all of His creation.',
   ),
   AsmaulHusnaDto(
     number: 2,
@@ -30,6 +32,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Penyayang',
     description:
         'Allah memiliki kasih sayang yang khusus bagi orang-orang beriman.',
+    meaningEn: 'The Most Merciful',
+    descriptionEn: 'Allah has a special mercy for the believers.',
   ),
   AsmaulHusnaDto(
     number: 3,
@@ -37,6 +41,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الملك',
     meaning: 'Yang Maha Raja',
     description: 'Allah adalah penguasa mutlak atas seluruh alam semesta.',
+    meaningEn: 'The King',
+    descriptionEn: 'Allah is the absolute Sovereign over the whole universe.',
   ),
   AsmaulHusnaDto(
     number: 4,
@@ -44,6 +50,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'القدوس',
     meaning: 'Yang Maha Suci',
     description: 'Allah suci dari segala kekurangan dan cela.',
+    meaningEn: 'The Most Holy',
+    descriptionEn: 'Allah is free of every deficiency and flaw.',
   ),
   AsmaulHusnaDto(
     number: 5,
@@ -51,6 +59,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'السلام',
     meaning: 'Yang Maha Memberi Kesejahteraan',
     description: 'Allah adalah sumber kedamaian dan keselamatan.',
+    meaningEn: 'The Source of Peace',
+    descriptionEn: 'Allah is the source of peace and safety.',
   ),
   AsmaulHusnaDto(
     number: 6,
@@ -58,6 +68,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المؤمن',
     meaning: 'Yang Maha Memberi Keamanan',
     description: 'Allah memberikan rasa aman kepada hamba-hamba-Nya.',
+    meaningEn: 'The Giver of Security',
+    descriptionEn: 'Allah grants a sense of security to His servants.',
   ),
   AsmaulHusnaDto(
     number: 7,
@@ -65,6 +77,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المهيمن',
     meaning: 'Yang Maha Memelihara',
     description: 'Allah memelihara dan mengawasi segala sesuatu.',
+    meaningEn: 'The Guardian',
+    descriptionEn: 'Allah preserves and watches over all things.',
   ),
   AsmaulHusnaDto(
     number: 8,
@@ -72,6 +86,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'العزيز',
     meaning: 'Yang Maha Perkasa',
     description: 'Allah memiliki kekuatan yang mengalahkan segalanya.',
+    meaningEn: 'The Almighty',
+    descriptionEn: 'Allah\'s might overcomes everything.',
   ),
   AsmaulHusnaDto(
     number: 9,
@@ -80,6 +96,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Berkuasa',
     description:
         'Allah memiliki kehendak yang harus dipenuhi oleh makhluk-Nya.',
+    meaningEn: 'The Compeller',
+    descriptionEn: 'Allah\'s will is the one His creation must fulfil.',
   ),
   AsmaulHusnaDto(
     number: 10,
@@ -87,6 +105,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المتكبر',
     meaning: 'Yang Maha Megah',
     description: 'Allah memiliki kebesaran dan kemuliaan yang tiada tara.',
+    meaningEn: 'The Supreme in Greatness',
+    descriptionEn: 'Allah\'s greatness and glory are beyond compare.',
   ),
   AsmaulHusnaDto(
     number: 11,
@@ -94,6 +114,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الخالق',
     meaning: 'Yang Maha Pencipta',
     description: 'Allah menciptakan segala sesuatu dari ketiadaan.',
+    meaningEn: 'The Creator',
+    descriptionEn: 'Allah creates all things from nothing.',
   ),
   AsmaulHusnaDto(
     number: 12,
@@ -101,6 +123,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'البارئ',
     meaning: 'Yang Maha Melepaskan',
     description: 'Allah membentuk dan merencanakan penciptaan dengan sempurna.',
+    meaningEn: 'The Originator',
+    descriptionEn: 'Allah shapes and plans creation perfectly.',
   ),
   AsmaulHusnaDto(
     number: 13,
@@ -109,6 +133,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Membentuk Rupa',
     description:
         'Allah memberikan bentuk dan rupa yang berbeda-beda pada makhluk-Nya.',
+    meaningEn: 'The Fashioner of Forms',
+    descriptionEn:
+        'Allah gives His creatures their many different shapes and forms.',
   ),
   AsmaulHusnaDto(
     number: 14,
@@ -116,6 +143,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الغفار',
     meaning: 'Yang Maha Pengampun',
     description: 'Allah berulang kali mengampuni dosa-dosa hamba-Nya.',
+    meaningEn: 'The Ever-Forgiving',
+    descriptionEn: 'Allah forgives the sins of His servants again and again.',
   ),
   AsmaulHusnaDto(
     number: 15,
@@ -123,6 +152,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'القهار',
     meaning: 'Yang Maha Menundukkan',
     description: 'Allah menundukkan segala sesuatu di bawah kekuasaan-Nya.',
+    meaningEn: 'The Subduer',
+    descriptionEn: 'Allah subdues everything under His power.',
   ),
   AsmaulHusnaDto(
     number: 16,
@@ -130,6 +161,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الوهاب',
     meaning: 'Yang Maha Pemberi Karunia',
     description: 'Allah memberi tanpa mengharap imbalan.',
+    meaningEn: 'The Bestower',
+    descriptionEn: 'Allah gives without expecting anything in return.',
   ),
   AsmaulHusnaDto(
     number: 17,
@@ -137,6 +170,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الرزاق',
     meaning: 'Yang Maha Pemberi Rezeki',
     description: 'Allah menjamin rezeki bagi seluruh makhluk-Nya.',
+    meaningEn: 'The Provider',
+    descriptionEn: 'Allah guarantees provision for all His creatures.',
   ),
   AsmaulHusnaDto(
     number: 18,
@@ -144,6 +179,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الفتاح',
     meaning: 'Yang Maha Pembuka Rahmat',
     description: 'Allah membuka pintu-pintu rahmat dan solusi.',
+    meaningEn: 'The Opener',
+    descriptionEn: 'Allah opens the doors of mercy and of solutions.',
   ),
   AsmaulHusnaDto(
     number: 19,
@@ -151,6 +188,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'العليم',
     meaning: 'Yang Maha Mengetahui',
     description: 'Ilmu Allah meliputi segala sesuatu yang nyata maupun gaib.',
+    meaningEn: 'The All-Knowing',
+    descriptionEn:
+        'Allah\'s knowledge encompasses everything, seen and unseen.',
   ),
   AsmaulHusnaDto(
     number: 20,
@@ -158,6 +198,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'القابض',
     meaning: 'Yang Maha Menyempitkan',
     description: 'Allah menyempitkan rezeki atau perasaan sesuai hikmah-Nya.',
+    meaningEn: 'The Withholder',
+    descriptionEn:
+        'Allah constrains provision or the heart according to His wisdom.',
   ),
   AsmaulHusnaDto(
     number: 21,
@@ -165,6 +208,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الباسط',
     meaning: 'Yang Maha Melapangkan',
     description: 'Allah melapangkan rezeki atau perasaan sesuai rahmat-Nya.',
+    meaningEn: 'The Extender',
+    descriptionEn:
+        'Allah expands provision or the heart according to His mercy.',
   ),
   AsmaulHusnaDto(
     number: 22,
@@ -172,6 +218,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الخافض',
     meaning: 'Yang Maha Merendahkan',
     description: 'Allah merendahkan derajat orang yang sombong.',
+    meaningEn: 'The Abaser',
+    descriptionEn: 'Allah lowers the rank of the arrogant.',
   ),
   AsmaulHusnaDto(
     number: 23,
@@ -179,6 +227,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الرافع',
     meaning: 'Yang Maha Meninggikan',
     description: 'Allah meninggikan derajat hamba-Nya yang beriman.',
+    meaningEn: 'The Exalter',
+    descriptionEn: 'Allah raises the rank of His believing servants.',
   ),
   AsmaulHusnaDto(
     number: 24,
@@ -186,6 +236,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المعز',
     meaning: 'Yang Maha Memuliakan',
     description: 'Allah memuliakan siapa saja yang dikehendaki-Nya.',
+    meaningEn: 'The Giver of Honour',
+    descriptionEn: 'Allah honours whomever He wills.',
   ),
   AsmaulHusnaDto(
     number: 25,
@@ -193,6 +245,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المذل',
     meaning: 'Yang Maha Menghinakan',
     description: 'Allah menghinakan siapa saja yang menentang-Nya.',
+    meaningEn: 'The Giver of Dishonour',
+    descriptionEn: 'Allah humiliates whoever opposes Him.',
   ),
   AsmaulHusnaDto(
     number: 26,
@@ -200,6 +254,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'السميع',
     meaning: 'Yang Maha Mendengar',
     description: 'Pendengaran Allah meliputi segala sesuatu.',
+    meaningEn: 'The All-Hearing',
+    descriptionEn: 'Allah\'s hearing encompasses everything.',
   ),
   AsmaulHusnaDto(
     number: 27,
@@ -208,6 +264,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Melihat',
     description:
         'Penglihatan Allah meliputi segala yang terlihat maupun tersembunyi.',
+    meaningEn: 'The All-Seeing',
+    descriptionEn: 'Allah\'s sight encompasses all that is visible and hidden.',
   ),
   AsmaulHusnaDto(
     number: 28,
@@ -215,6 +273,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الحكم',
     meaning: 'Yang Maha Menetapkan Hukum',
     description: 'Allah adalah hakim yang paling adil.',
+    meaningEn: 'The Judge',
+    descriptionEn: 'Allah is the most just of judges.',
   ),
   AsmaulHusnaDto(
     number: 29,
@@ -222,6 +282,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'العدل',
     meaning: 'Yang Maha Adil',
     description: 'Keadilan Allah sempurna dan tidak ada yang dirugikan.',
+    meaningEn: 'The Utterly Just',
+    descriptionEn: 'Allah\'s justice is perfect and no one is wronged.',
   ),
   AsmaulHusnaDto(
     number: 30,
@@ -229,6 +291,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'اللطيف',
     meaning: 'Yang Maha Lembut',
     description: 'Allah Maha Lembut dalam perbuatan dan takdir-Nya.',
+    meaningEn: 'The Subtle One',
+    descriptionEn: 'Allah is gentle in His actions and His decree.',
   ),
   AsmaulHusnaDto(
     number: 31,
@@ -236,6 +300,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الخبير',
     meaning: 'Yang Maha Mengenal',
     description: 'Allah mengetahui segala sesuatu secara detail.',
+    meaningEn: 'The All-Aware',
+    descriptionEn: 'Allah knows everything in full detail.',
   ),
   AsmaulHusnaDto(
     number: 32,
@@ -244,6 +310,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Penyantun',
     description:
         'Allah tidak terburu-buru menghukum hamba-Nya yang berbuat dosa.',
+    meaningEn: 'The Forbearing',
+    descriptionEn: 'Allah does not hasten to punish His servants who sin.',
   ),
   AsmaulHusnaDto(
     number: 33,
@@ -251,6 +319,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'العظيم',
     meaning: 'Yang Maha Agung',
     description: 'Keagungan Allah tidak dapat ditandingi oleh apapun.',
+    meaningEn: 'The Magnificent',
+    descriptionEn: 'Nothing can rival Allah\'s magnificence.',
   ),
   AsmaulHusnaDto(
     number: 34,
@@ -258,6 +328,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الغفور',
     meaning: 'Yang Maha Pengampun',
     description: 'Allah senantiasa menutupi dosa hamba-Nya yang bertaubat.',
+    meaningEn: 'The All-Forgiving',
+    descriptionEn: 'Allah always covers the sins of His servants who repent.',
   ),
   AsmaulHusnaDto(
     number: 35,
@@ -265,6 +337,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الشكور',
     meaning: 'Yang Maha Menerima Syukur',
     description: 'Allah memberi pahala besar atas amal kebaikan yang kecil.',
+    meaningEn: 'The Appreciative',
+    descriptionEn: 'Allah gives great reward for small good deeds.',
   ),
   AsmaulHusnaDto(
     number: 36,
@@ -272,6 +346,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'العلى',
     meaning: 'Yang Maha Tinggi',
     description: 'Derajat dan kedudukan Allah melampaui semua makhluk-Nya.',
+    meaningEn: 'The Most High',
+    descriptionEn: 'Allah\'s rank and station are above all His creation.',
   ),
   AsmaulHusnaDto(
     number: 37,
@@ -279,6 +355,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الكبير',
     meaning: 'Yang Maha Besar',
     description: 'Kebesaran Allah tidak terjangkau oleh pikiran manusia.',
+    meaningEn: 'The Most Great',
+    descriptionEn: 'Allah\'s greatness is beyond the reach of the human mind.',
   ),
   AsmaulHusnaDto(
     number: 38,
@@ -286,6 +364,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الحفيظ',
     meaning: 'Yang Maha Memelihara',
     description: 'Allah melindungi segala ciptaan-Nya dari kerusakan.',
+    meaningEn: 'The Preserver',
+    descriptionEn: 'Allah protects all His creation from ruin.',
   ),
   AsmaulHusnaDto(
     number: 39,
@@ -293,6 +373,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المقيت',
     meaning: 'Yang Maha Pemberi Kecukupan',
     description: 'Allah mencukupi rezeki hamba-Nya dan menakar semuanya.',
+    meaningEn: 'The Sustainer',
+    descriptionEn:
+        'Allah suffices His servants\' provision and measures out all things.',
   ),
   AsmaulHusnaDto(
     number: 40,
@@ -300,6 +383,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الحسيب',
     meaning: 'Yang Maha Pembuat Perhitungan',
     description: 'Allah mencukupi dan menghitung amal manusia dengan teliti.',
+    meaningEn: 'The Reckoner',
+    descriptionEn:
+        'Allah suffices and takes precise account of people\'s deeds.',
   ),
   AsmaulHusnaDto(
     number: 41,
@@ -308,6 +394,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Luhur',
     description:
         'Allah memiliki keindahan, keagungan, dan kesempurnaan mutlak.',
+    meaningEn: 'The Majestic',
+    descriptionEn: 'Allah possesses absolute beauty, majesty and perfection.',
   ),
   AsmaulHusnaDto(
     number: 42,
@@ -316,6 +404,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Mulia',
     description:
         'Allah sangat pemurah dalam memberikan anugerah kepada hamba-Nya.',
+    meaningEn: 'The Most Generous',
+    descriptionEn: 'Allah is most generous in His gifts to His servants.',
   ),
   AsmaulHusnaDto(
     number: 43,
@@ -324,6 +414,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Mengawasi',
     description:
         'Allah selalu mengawasi segala gerak-gerik hamba-Nya tanpa henti.',
+    meaningEn: 'The Watchful',
+    descriptionEn:
+        'Allah watches every movement of His servants without pause.',
   ),
   AsmaulHusnaDto(
     number: 44,
@@ -331,6 +424,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المجيب',
     meaning: 'Yang Maha Mengabulkan',
     description: 'Allah mengabulkan doa dan permohonan hamba-Nya.',
+    meaningEn: 'The Responsive',
+    descriptionEn: 'Allah answers the prayers and requests of His servants.',
   ),
   AsmaulHusnaDto(
     number: 45,
@@ -339,6 +434,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Luas',
     description:
         'Ilmu, kasih sayang, dan rahmat Allah meliputi segala sesuatu.',
+    meaningEn: 'The All-Encompassing',
+    descriptionEn: 'Allah\'s knowledge, love and mercy encompass all things.',
   ),
   AsmaulHusnaDto(
     number: 46,
@@ -347,6 +444,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Bijaksana',
     description:
         'Segala ketetapan dan penciptaan Allah mengandung hikmah mendalam.',
+    meaningEn: 'The All-Wise',
+    descriptionEn: 'All of Allah\'s decrees and creation hold deep wisdom.',
   ),
   AsmaulHusnaDto(
     number: 47,
@@ -354,6 +453,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الودود',
     meaning: 'Yang Maha Mengasihi',
     description: 'Allah sangat mencintai hamba-hamba-Nya yang taat.',
+    meaningEn: 'The Most Loving',
+    descriptionEn: 'Allah greatly loves His obedient servants.',
   ),
   AsmaulHusnaDto(
     number: 48,
@@ -361,6 +462,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المجيد',
     meaning: 'Yang Maha Mulia',
     description: 'Kemuliaan Allah tak memiliki batas atau tandingan.',
+    meaningEn: 'The Most Glorious',
+    descriptionEn: 'Allah\'s glory has no limit and no equal.',
   ),
   AsmaulHusnaDto(
     number: 49,
@@ -368,6 +471,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الباعث',
     meaning: 'Yang Maha Membangkitkan',
     description: 'Allah membangkitkan manusia dari kematian pada hari kiamat.',
+    meaningEn: 'The Resurrector',
+    descriptionEn: 'Allah raises people from death on the Day of Resurrection.',
   ),
   AsmaulHusnaDto(
     number: 50,
@@ -375,6 +480,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الشهيد',
     meaning: 'Yang Maha Menyaksikan',
     description: 'Allah adalah saksi atas segala sesuatu di alam semesta.',
+    meaningEn: 'The Witness',
+    descriptionEn: 'Allah is witness over everything in the universe.',
   ),
   AsmaulHusnaDto(
     number: 51,
@@ -382,6 +489,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الحق',
     meaning: 'Yang Maha Benar',
     description: 'Allah adalah kebenaran sejati dan tiada keraguan pada-Nya.',
+    meaningEn: 'The Truth',
+    descriptionEn:
+        'Allah is the true reality, and there is no doubt about Him.',
   ),
   AsmaulHusnaDto(
     number: 52,
@@ -389,6 +499,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الوكيل',
     meaning: 'Yang Maha Memelihara',
     description: 'Allah adalah sebaik-baik penolong dan tempat bergantung.',
+    meaningEn: 'The Trustee',
+    descriptionEn: 'Allah is the best helper and the One to rely on.',
   ),
   AsmaulHusnaDto(
     number: 53,
@@ -396,6 +508,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'القوى',
     meaning: 'Yang Maha Kuat',
     description: 'Kekuatan Allah tak terkalahkan oleh apapun.',
+    meaningEn: 'The All-Strong',
+    descriptionEn: 'Nothing can overcome Allah\'s strength.',
   ),
   AsmaulHusnaDto(
     number: 54,
@@ -403,6 +517,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المتين',
     meaning: 'Yang Maha Kokoh',
     description: 'Kekuasaan Allah tidak akan pernah goyah atau berkurang.',
+    meaningEn: 'The Firm',
+    descriptionEn: 'Allah\'s power never wavers or diminishes.',
   ),
   AsmaulHusnaDto(
     number: 55,
@@ -410,6 +526,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الولى',
     meaning: 'Yang Maha Melindungi',
     description: 'Allah menjadi pelindung setia bagi orang-orang mukmin.',
+    meaningEn: 'The Protecting Friend',
+    descriptionEn: 'Allah is the faithful protector of the believers.',
   ),
   AsmaulHusnaDto(
     number: 56,
@@ -417,6 +535,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الحميد',
     meaning: 'Yang Maha Terpuji',
     description: 'Segala puji hanya milik Allah baik di dunia maupun akhirat.',
+    meaningEn: 'The Praiseworthy',
+    descriptionEn:
+        'All praise belongs to Allah alone, in this world and the next.',
   ),
   AsmaulHusnaDto(
     number: 57,
@@ -424,6 +545,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المحصى',
     meaning: 'Yang Maha Menghitung',
     description: 'Allah mengetahui jumlah pasti dari setiap benda yang ada.',
+    meaningEn: 'The Accounter',
+    descriptionEn: 'Allah knows the exact number of every thing that exists.',
   ),
   AsmaulHusnaDto(
     number: 58,
@@ -432,6 +555,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Memulai',
     description:
         'Allah yang memulai penciptaan makhluk dari tiada menjadi ada.',
+    meaningEn: 'The Initiator',
+    descriptionEn: 'Allah begins the creation of beings from nothing.',
   ),
   AsmaulHusnaDto(
     number: 59,
@@ -439,6 +564,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المعيد',
     meaning: 'Yang Maha Mengembalikan Kehidupan',
     description: 'Allah menghidupkan kembali makhluk yang telah mati.',
+    meaningEn: 'The Restorer',
+    descriptionEn: 'Allah brings the dead back to life.',
   ),
   AsmaulHusnaDto(
     number: 60,
@@ -446,6 +573,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المحيى',
     meaning: 'Yang Maha Menghidupkan',
     description: 'Allah adalah sumber kehidupan seluruh alam semesta.',
+    meaningEn: 'The Giver of Life',
+    descriptionEn: 'Allah is the source of life for the whole universe.',
   ),
   AsmaulHusnaDto(
     number: 61,
@@ -453,6 +582,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المميت',
     meaning: 'Yang Maha Mematikan',
     description: 'Allah memiliki kuasa untuk mematikan makhluk-Nya.',
+    meaningEn: 'The Bringer of Death',
+    descriptionEn: 'Allah has the power to cause His creatures to die.',
   ),
   AsmaulHusnaDto(
     number: 62,
@@ -460,6 +591,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الحي',
     meaning: 'Yang Maha Hidup',
     description: 'Allah Maha Hidup dan tidak akan pernah mati.',
+    meaningEn: 'The Ever-Living',
+    descriptionEn: 'Allah is ever-living and will never die.',
   ),
   AsmaulHusnaDto(
     number: 63,
@@ -468,6 +601,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Mandiri',
     description:
         'Allah berdiri sendiri tanpa memerlukan bantuan dari siapapun.',
+    meaningEn: 'The Self-Subsisting',
+    descriptionEn: 'Allah stands by Himself and needs help from no one.',
   ),
   AsmaulHusnaDto(
     number: 64,
@@ -475,6 +610,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الواجد',
     meaning: 'Yang Maha Penemu',
     description: 'Allah Maha Kaya dan tidak pernah kekurangan apa pun.',
+    meaningEn: 'The Finder',
+    descriptionEn: 'Allah is rich and never lacks anything.',
   ),
   AsmaulHusnaDto(
     number: 65,
@@ -482,6 +619,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الماجد',
     meaning: 'Yang Maha Mulia',
     description: 'Kemuliaan Allah tak tertandingi oleh makhluk manapun.',
+    meaningEn: 'The Noble',
+    descriptionEn: 'No creature can match Allah\'s nobility.',
   ),
   AsmaulHusnaDto(
     number: 66,
@@ -489,6 +628,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الواحد',
     meaning: 'Yang Maha Esa',
     description: 'Tidak ada sekutu bagi Allah dalam kekuasaan-Nya.',
+    meaningEn: 'The One',
+    descriptionEn: 'Allah has no partner in His dominion.',
   ),
   AsmaulHusnaDto(
     number: 67,
@@ -496,6 +637,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الاحد',
     meaning: 'Yang Maha Tunggal',
     description: 'Allah adalah satu-satunya Tuhan yang berhak disembah.',
+    meaningEn: 'The Unique',
+    descriptionEn: 'Allah is the only God worthy of worship.',
   ),
   AsmaulHusnaDto(
     number: 68,
@@ -503,6 +646,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الصمد',
     meaning: 'Yang Maha Dibutuhkan',
     description: 'Seluruh makhluk memohon kebutuhan hanya kepada Allah.',
+    meaningEn: 'The Eternal Refuge',
+    descriptionEn: 'All creatures turn to Allah alone for their needs.',
   ),
   AsmaulHusnaDto(
     number: 69,
@@ -510,6 +655,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'القادر',
     meaning: 'Yang Maha Menentukan',
     description: 'Allah berkuasa untuk melakukan segala sesuatu.',
+    meaningEn: 'The All-Capable',
+    descriptionEn: 'Allah has power to do all things.',
   ),
   AsmaulHusnaDto(
     number: 70,
@@ -517,6 +664,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المقتدر',
     meaning: 'Yang Maha Berkuasa',
     description: 'Kekuasaan Allah mutlak dan sempurna di atas Segalanya.',
+    meaningEn: 'The All-Powerful',
+    descriptionEn: 'Allah\'s power is absolute and perfect over everything.',
   ),
   AsmaulHusnaDto(
     number: 71,
@@ -524,6 +673,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المقدم',
     meaning: 'Yang Maha Mendahulukan',
     description: 'Allah mendahulukan apa yang Dia kehendaki untuk terjadi.',
+    meaningEn: 'The Expediter',
+    descriptionEn: 'Allah brings forward whatever He wills to happen.',
   ),
   AsmaulHusnaDto(
     number: 72,
@@ -531,6 +682,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المؤخر',
     meaning: 'Yang Maha Mengakhirkan',
     description: 'Allah menangguhkan sesuatu sesuai dengan hikmah-Nya.',
+    meaningEn: 'The Delayer',
+    descriptionEn: 'Allah defers things according to His wisdom.',
   ),
   AsmaulHusnaDto(
     number: 73,
@@ -538,6 +691,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الأول',
     meaning: 'Yang Maha Awal',
     description: 'Allah sudah ada sebelum segala sesuatu diciptakan.',
+    meaningEn: 'The First',
+    descriptionEn: 'Allah existed before anything was created.',
   ),
   AsmaulHusnaDto(
     number: 74,
@@ -545,6 +700,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الأخر',
     meaning: 'Yang Maha Akhir',
     description: 'Allah akan tetap kekal setelah semua makhluk hancur.',
+    meaningEn: 'The Last',
+    descriptionEn: 'Allah will remain after all creatures perish.',
   ),
   AsmaulHusnaDto(
     number: 75,
@@ -552,6 +709,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الظاهر',
     meaning: 'Yang Maha Nyata',
     description: 'Keberadaan Allah sangat jelas melalui tanda kebesaran-Nya.',
+    meaningEn: 'The Manifest',
+    descriptionEn:
+        'Allah\'s existence is clear through the signs of His greatness.',
   ),
   AsmaulHusnaDto(
     number: 76,
@@ -559,6 +719,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الباطن',
     meaning: 'Yang Maha Gaib',
     description: 'Allah tidak dapat dilihat oleh mata manusia di dunia.',
+    meaningEn: 'The Hidden',
+    descriptionEn: 'Allah cannot be seen by human eyes in this world.',
   ),
   AsmaulHusnaDto(
     number: 77,
@@ -566,6 +728,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الوالي',
     meaning: 'Yang Maha Memerintah',
     description: 'Allah mengatur dan mengurus seluruh alam.',
+    meaningEn: 'The Governor',
+    descriptionEn: 'Allah directs and manages the whole universe.',
   ),
   AsmaulHusnaDto(
     number: 78,
@@ -573,6 +737,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المتعالي',
     meaning: 'Yang Maha Tinggi',
     description: 'Allah Maha Suci dari sifat-sifat makhluk.',
+    meaningEn: 'The Most Exalted',
+    descriptionEn: 'Allah is far above the attributes of His creatures.',
   ),
   AsmaulHusnaDto(
     number: 79,
@@ -580,6 +746,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'البر',
     meaning: 'Yang Maha Pelimpah Kebaikan',
     description: 'Kebaikan Allah sangat melimpah kepada hamba-Nya.',
+    meaningEn: 'The Source of Goodness',
+    descriptionEn: 'Allah\'s goodness to His servants is abundant.',
   ),
   AsmaulHusnaDto(
     number: 80,
@@ -587,6 +755,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'التواب',
     meaning: 'Yang Maha Penerima Tobat',
     description: 'Allah selalu menerima tobat hamba-Nya.',
+    meaningEn: 'The Accepter of Repentance',
+    descriptionEn: 'Allah always accepts the repentance of His servants.',
   ),
   AsmaulHusnaDto(
     number: 81,
@@ -594,6 +764,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المنتقم',
     meaning: 'Yang Maha Pemberi Balasan',
     description: 'Allah memberikan balasan yang setimpal atas perbuatan.',
+    meaningEn: 'The Avenger',
+    descriptionEn: 'Allah gives a fitting recompense for deeds.',
   ),
   AsmaulHusnaDto(
     number: 82,
@@ -601,6 +773,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'العفو',
     meaning: 'Yang Maha Pemaaf',
     description: 'Allah menghapus dosa-dosa hamba-Nya.',
+    meaningEn: 'The Pardoner',
+    descriptionEn: 'Allah erases the sins of His servants.',
   ),
   AsmaulHusnaDto(
     number: 83,
@@ -608,6 +782,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الرؤوف',
     meaning: 'Yang Maha Pengasih',
     description: 'Kasih sayang Allah sangat besar dan mendalam.',
+    meaningEn: 'The Most Kind',
+    descriptionEn: 'Allah\'s compassion is immense and deep.',
   ),
   AsmaulHusnaDto(
     number: 84,
@@ -615,6 +791,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'مالك الملك',
     meaning: 'Yang Maha Penguasa Kerajaan',
     description: 'Allah memiliki seluruh kerajaan dan kekuasaan.',
+    meaningEn: 'The Owner of All Sovereignty',
+    descriptionEn: 'Allah owns every kingdom and all authority.',
   ),
   AsmaulHusnaDto(
     number: 85,
@@ -622,6 +800,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'ذو الجلال والإكرام',
     meaning: 'Yang Maha Memiliki Kebesaran dan Kemuliaan',
     description: 'Allah memiliki keagungan dan kemuliaan yang tak terhingga.',
+    meaningEn: 'The Lord of Majesty and Honour',
+    descriptionEn: 'Allah possesses boundless majesty and honour.',
   ),
   AsmaulHusnaDto(
     number: 86,
@@ -629,6 +809,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المقسط',
     meaning: 'Yang Maha Pemberi Keadilan',
     description: 'Allah memberikan keadilan kepada semua makhluk-Nya.',
+    meaningEn: 'The Equitable',
+    descriptionEn: 'Allah grants justice to all His creatures.',
   ),
   AsmaulHusnaDto(
     number: 87,
@@ -636,6 +818,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الجامع',
     meaning: 'Yang Maha Mengumpulkan',
     description: 'Allah mengumpulkan seluruh makhluk pada Hari Kiamat.',
+    meaningEn: 'The Gatherer',
+    descriptionEn: 'Allah gathers all creatures on the Day of Resurrection.',
   ),
   AsmaulHusnaDto(
     number: 88,
@@ -643,6 +827,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الغنى',
     meaning: 'Yang Maha Kaya',
     description: 'Kekayaan Allah tidak ada batasnya.',
+    meaningEn: 'The Self-Sufficient',
+    descriptionEn: 'Allah\'s richness has no limit.',
   ),
   AsmaulHusnaDto(
     number: 89,
@@ -650,6 +836,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المغنى',
     meaning: 'Yang Maha Pemberi Kekayaan',
     description: 'Allah memberikan kekayaan kepada siapa yang Dia kehendaki.',
+    meaningEn: 'The Enricher',
+    descriptionEn: 'Allah enriches whomever He wills.',
   ),
   AsmaulHusnaDto(
     number: 90,
@@ -657,6 +845,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'المانع',
     meaning: 'Yang Maha Mencegah',
     description: 'Allah mencegah sesuatu terjadi jika Dia tidak menghendaki.',
+    meaningEn: 'The Preventer',
+    descriptionEn: 'Allah prevents what He does not will from happening.',
   ),
   AsmaulHusnaDto(
     number: 91,
@@ -664,6 +854,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الضار',
     meaning: 'Yang Maha Pemberi Bahaya',
     description: 'Allah bisa memberikan bahaya jika ada hikmah di baliknya.',
+    meaningEn: 'The Bringer of Harm',
+    descriptionEn: 'Allah may allow harm when there is wisdom behind it.',
   ),
   AsmaulHusnaDto(
     number: 92,
@@ -671,6 +863,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'النافع',
     meaning: 'Yang Maha Pemberi Manfaat',
     description: 'Allah memberikan manfaat kepada siapa yang Dia kehendaki.',
+    meaningEn: 'The Bringer of Benefit',
+    descriptionEn: 'Allah grants benefit to whomever He wills.',
   ),
   AsmaulHusnaDto(
     number: 93,
@@ -678,13 +872,17 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'النور',
     meaning: 'Yang Maha Bercahaya',
     description: 'Allah adalah cahaya yang menerangi alam semesta.',
+    meaningEn: 'The Light',
+    descriptionEn: 'Allah is the light that illuminates the universe.',
   ),
   AsmaulHusnaDto(
     number: 94,
     latinName: 'Al Haadi',
-    arabicName: 'الهادئ',
+    arabicName: 'الهادي',
     meaning: 'Yang Maha Pemberi Petunjuk',
     description: 'Allah memberikan petunjuk kepada siapa yang Dia kehendaki.',
+    meaningEn: 'The Guide',
+    descriptionEn: 'Allah guides whomever He wills.',
   ),
   AsmaulHusnaDto(
     number: 95,
@@ -692,6 +890,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'البديع',
     meaning: 'Yang Maha Pencipta Tiada Banding',
     description: 'Allah menciptakan segala sesuatu dengan sangat indah.',
+    meaningEn: 'The Incomparable Originator',
+    descriptionEn: 'Allah creates all things with great beauty.',
   ),
   AsmaulHusnaDto(
     number: 96,
@@ -699,6 +899,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الباقي',
     meaning: 'Yang Maha Kekal',
     description: 'Keberadaan Allah abadi dan tidak akan musnah.',
+    meaningEn: 'The Everlasting',
+    descriptionEn: 'Allah\'s existence is eternal and will never end.',
   ),
   AsmaulHusnaDto(
     number: 97,
@@ -707,6 +909,9 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Pewaris',
     description:
         'Allah adalah pewaris seluruh alam setelah makhluk-Nya binasa.',
+    meaningEn: 'The Inheritor',
+    descriptionEn:
+        'Allah inherits the whole universe after His creatures perish.',
   ),
   AsmaulHusnaDto(
     number: 98,
@@ -714,6 +919,8 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     arabicName: 'الرشيد',
     meaning: 'Yang Maha Pandai',
     description: 'Allah adalah sumber segala kebijaksanaan dan petunjuk.',
+    meaningEn: 'The Guide to the Right Path',
+    descriptionEn: 'Allah is the source of all wisdom and guidance.',
   ),
   AsmaulHusnaDto(
     number: 99,
@@ -722,5 +929,7 @@ const List<AsmaulHusnaDto> _asmaulHusnaData = [
     meaning: 'Yang Maha Sabar',
     description:
         'Allah tidak tergesa-gesa dalam menghukum dan memberikan rahmat.',
+    meaningEn: 'The Most Patient',
+    descriptionEn: 'Allah does not hasten to punish His servants.',
   ),
 ];

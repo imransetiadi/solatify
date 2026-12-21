@@ -7,6 +7,8 @@ class AsmaulHusnaDto extends AsmaulHusna {
     required super.latinName,
     required super.meaning,
     required super.description,
+    super.meaningEn,
+    super.descriptionEn,
   });
 
   factory AsmaulHusnaDto.fromJson(Map<String, dynamic> json) {
@@ -16,6 +18,8 @@ class AsmaulHusnaDto extends AsmaulHusna {
       latinName: json['latinName'] as String,
       meaning: json['meaning'] as String,
       description: json['description'] as String,
+      meaningEn: json['meaningEn'] as String? ?? '',
+      descriptionEn: json['descriptionEn'] as String? ?? '',
     );
   }
 
@@ -26,6 +30,8 @@ class AsmaulHusnaDto extends AsmaulHusna {
       'latinName': latinName,
       'meaning': meaning,
       'description': description,
+      'meaningEn': meaningEn,
+      'descriptionEn': descriptionEn,
     };
   }
 }

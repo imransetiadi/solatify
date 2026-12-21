@@ -89,6 +89,7 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
                 final filteredList = allAsmaulHusna.where((name) {
                   return name.latinName.toLowerCase().contains(_searchQuery) ||
                       name.meaning.toLowerCase().contains(_searchQuery) ||
+                      name.meaningEn.toLowerCase().contains(_searchQuery) ||
                       name.arabicName.contains(_searchQuery);
                 }).toList();
 
@@ -143,8 +144,10 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
                             number: name.number,
                             latinName: name.latinName,
                             arabicName: name.arabicName,
-                            meaning: name.meaning,
-                            description: name.description,
+                            meaning: name.meaningFor(english: l.isEnglish),
+                            description: name.descriptionFor(
+                              english: l.isEnglish,
+                            ),
                           );
                         },
                       ),
