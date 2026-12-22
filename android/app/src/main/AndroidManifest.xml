@@ -65,6 +65,7 @@
         <service
             android:name=".service.AdhanPlaybackService"
             android:enabled="true"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <!-- Not exported: only this app (and system broadcasts such as
@@ -90,15 +91,22 @@
                 <action android:name="com.dexterous.flutterlocalnotifications.action.NOTIFICATION_DISMISSED" />
             </intent-filter>
         </receiver>
+        <!-- directBootAware: the adhan also sounds when the phone restarted
+             and has not been unlocked yet, for example at Fajr after an
+             update in the night. -->
         <receiver
             android:name=".notifications.PrayerAlarmReceiver"
             android:enabled="true"
+            android:directBootAware="true"
             android:exported="false" />
         <receiver
             android:name=".notifications.PrayerAlarmBootReceiver"
             android:enabled="true"
+            android:directBootAware="true"
             android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />

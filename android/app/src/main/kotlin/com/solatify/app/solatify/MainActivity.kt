@@ -14,14 +14,16 @@ import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 // AudioServiceActivity (a FlutterActivity) lets just_audio_background keep
 // Quran recitation playing in the background with media controls.
 class MainActivity : AudioServiceActivity() {
     /**
-     * The widget and the notifications open a page with a "route" extra. Flutter itself ignores that extra when the intent does not come
-     * from an activity of this app, because any app could send it. So only
-     * the pages that are meant to be opened this way are accepted.
+     * The widget and the notifications open a page with a "route" extra.
+     * Flutter itself ignores that extra when the intent does not come from an
+     * activity of this app, because any app could send it. So only the pages
+     * that are meant to be opened this way are accepted.
      */
     private fun routeOf(intent: Intent?): String? =
         intent?.getStringExtra("route")?.takeIf { it in PrayerAlarmScheduler.OPENABLE_ROUTES }
@@ -64,34 +66,22 @@ class MainActivity : AudioServiceActivity() {
                 }
 
                 "schedulePrayerAlarm" -> {
-                    val id = call.argument<Int>("id")
-                    val prayerKey = call.argument<String>("prayerKey")
-                    val title = call.argument<String>("title")
-                    val body = call.argument<String>("body")
-                    val scheduledAtMillis = call.argument<Long>("scheduledAtMillis")
-                    val isReminder = call.argument<Boolean>("isReminder") ?: false
-                    val soundMode = call.argument<String>("soundMode") ?: "adhan"
-                    val language = call.argument<String>("language")
-
-                    if (id == null || prayerKey == null || title == null || body == null || scheduledAtMillis == null) {
+                    val alarm = prayerAlarmOf(call.arguments)
+                    if (alarm == null) {
                         result.error("invalid_arguments", "Missing prayer alarm fields", null)
                         return@setMethodCallHandler
                     }
+                    answerLater(result) { scheduler.schedule(alarm) }
+                }
 
-                    result.success(
-                        scheduler.schedule(
-                            PrayerAlarm(
-                                id = id,
-                                prayerKey = prayerKey,
-                                title = title,
-                                body = body,
-                                scheduledAtMillis = scheduledAtMillis,
-                                isReminder = isReminder,
-                                soundMode = soundMode,
-                                language = language,
-                            ),
-                        ),
-                    )
+                "syncPrayerAlarms" -> {
+                    val cancelIds = call.argument<List<Int>>("cancelIds").orEmpty()
+                    val alarms = call.argument<List<Any?>>("alarms").orEmpty().map(::prayerAlarmOf)
+                    if (alarms.any { it == null }) {
+                        result.error("invalid_arguments", "Missing prayer alarm fields", null)
+                        return@setMethodCallHandler
+                    }
+                    answerLater(result) { scheduler.sync(cancelIds, alarms.filterNotNull()) }
                 }
 
                 "cancelPrayerAlarm" -> {
@@ -100,18 +90,18 @@ class MainActivity : AudioServiceActivity() {
                         result.error("invalid_arguments", "Missing alarm id", null)
                         return@setMethodCallHandler
                     }
-                    scheduler.cancel(id)
-                    result.success(null)
+                    answerLater(result) {
+                        scheduler.cancel(id)
+                        null
+                    }
                 }
 
-                "cancelAllPrayerAlarms" -> {
+                "cancelAllPrayerAlarms" -> answerLater(result) {
                     scheduler.cancelAll()
-                    result.success(null)
+                    null
                 }
 
-                "getPendingPrayerAlarmIds" -> {
-                    result.success(scheduler.getPendingIds())
-                }
+                "getPendingPrayerAlarmIds" -> answerLater(result) { scheduler.getPendingIds() }
 
                 "canScheduleExactAlarms" -> {
                     result.success(scheduler.canScheduleExactAlarms())
@@ -177,6 +167,33 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    /** Works on the list of alarms one call after the other, off the main
+     *  thread, which also draws the app. */
+    private fun answerLater(result: MethodChannel.Result, work: () -> Any?) {
+        alarmExecutor.execute {
+            try {
+                val answer = work()
+                runOnUiThread { result.success(answer) }
+            } catch (exception: Exception) {
+                runOnUiThread { result.error("prayer_alarms_failed", exception.message, null) }
+            }
+        }
+    }
+
+    private fun prayerAlarmOf(arguments: Any?): PrayerAlarm? {
+        val fields = arguments as? Map<*, *> ?: return null
+        return PrayerAlarm(
+            id = fields["id"] as? Int ?: return null,
+            prayerKey = fields["prayerKey"] as? String ?: return null,
+            title = fields["title"] as? String ?: return null,
+            body = fields["body"] as? String ?: return null,
+            scheduledAtMillis = fields["scheduledAtMillis"] as? Long ?: return null,
+            isReminder = fields["isReminder"] as? Boolean ?: false,
+            soundMode = fields["soundMode"] as? String ?: "adhan",
+            language = fields["language"] as? String,
+        )
+    }
+
     private fun isIgnoringBatteryOptimizations(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -224,5 +241,11 @@ class MainActivity : AudioServiceActivity() {
             startActivity(fallback)
             true
         }
+    }
+
+    private companion object {
+        /** Lives as long as the process: the alarms still have to be written
+         *  when the activity is closed right after a change. */
+        val alarmExecutor = Executors.newSingleThreadExecutor()
     }
 }

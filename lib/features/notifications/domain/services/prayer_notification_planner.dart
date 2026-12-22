@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
@@ -6,15 +7,20 @@ import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
-/// Number of days (today included) scheduled ahead, so prayers keep firing
-/// even if the app is not opened for several days. 6 days × 5 prayers × 2
-/// (adhan + reminder) = 60, under [maxPendingNotifications].
-const int prayerNotificationHorizonDays = 6;
+bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
-/// iOS keeps at most this many pending notifications and silently drops the
-/// rest. Reached with the suhoor or other reminders on top of everything else;
-/// the ones furthest ahead are then left out.
-const int maxPendingNotifications = 64;
+const int _androidHorizonDays = 30;
+
+/// Number of days (today included) scheduled ahead, so prayers keep firing
+/// even if the app is not opened for a while. 5 prayers with an adhan and a
+/// reminder are 10 a day, within [maxPendingNotifications].
+int get prayerNotificationHorizonDays => _isAndroid ? _androidHorizonDays : 6;
+
+/// iOS keeps at most 64 pending notifications and silently drops the rest;
+/// Android refuses more than 500 alarms. Reached with the suhoor or other
+/// reminders on top of everything else; the ones furthest ahead are then left
+/// out.
+int get maxPendingNotifications => _isAndroid ? 450 : 64;
 
 /// Stands in for a prayer key in suhoor reminders.
 const String suhoorNotificationKey = 'sahur';
@@ -52,7 +58,7 @@ const Set<int> _legacyPrayerNotificationIds = {
 
 /// Every notification ID this app may have scheduled for prayers.
 final Set<int> managedPrayerNotificationIds = {
-  for (var day = 0; day < prayerNotificationHorizonDays; day++) ...[
+  for (var day = 0; day < _androidHorizonDays; day++) ...[
     suhoorNotificationId(day),
     for (final reminder in ExtraReminder.values)
       extraReminderNotificationId(day, reminder),

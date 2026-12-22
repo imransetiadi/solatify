@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
@@ -93,6 +94,8 @@ void main() {
   });
 
   test('with everything on, the nearest ones fit the limit of iOS', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final requests = _requests(
       DateTime(2027, 2, 20),
       preNotificationMinutes: 10,

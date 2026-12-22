@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
+import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
@@ -241,13 +242,25 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         '${readiness.status.name} - ${readiness.title}',
       );
 
-      for (final notificationId in plan.notificationIdsToCancel) {
-        await NotificationService().cancelNotification(notificationId);
-        _scheduledNotificationKeysById.remove(notificationId);
+      final generation = _cancelGeneration;
+      final isEnglish = settings.language == 'en';
+      final notSetAtOnce = await NotificationService().syncAndroidPrayerAlarms(
+        cancelIds: plan.notificationIdsToCancel,
+        requests: plan.requestsToSchedule,
+        location: locationStr,
+        timezoneName: timezoneName,
+        soundMode: settings.notificationSoundMode,
+        isEnglish: isEnglish,
+        khatamPartOf: (request) => _khatamPartOf(request, isEnglish: isEnglish),
+      );
+      if (notSetAtOnce == null) {
+        for (final notificationId in plan.notificationIdsToCancel) {
+          await NotificationService().cancelNotification(notificationId);
+          _scheduledNotificationKeysById.remove(notificationId);
+        }
       }
 
-      final generation = _cancelGeneration;
-      for (final request in plan.requestsToSchedule) {
+      for (final request in notSetAtOnce ?? plan.requestsToSchedule) {
         // Adhan turned off (cancelAllNotifications) while this sync was
         // running: stop instead of scheduling the rest of the plan.
         if (generation != _cancelGeneration) return;
@@ -259,9 +272,9 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           timezoneName: timezoneName,
           notificationId: request.notificationId,
           isReminder: request.isReminder,
-          khatamPart: request.khatamPart,
+          khatamPart: _khatamPartOf(request, isEnglish: isEnglish),
           soundMode: settings.notificationSoundMode,
-          isEnglish: settings.language == 'en',
+          isEnglish: isEnglish,
         );
         // Track progress so a failure part-way through does not forget what
         // was already scheduled.
@@ -330,6 +343,19 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     return days;
   }
 
+  String? _khatamPartOf(
+    PrayerNotificationRequest request, {
+    required bool isEnglish,
+  }) {
+    final part = request.khatamPart;
+    if (part == null) return null;
+    return khatamPartText(
+      AppLocalizations(Locale(isEnglish ? 'en' : 'id')),
+      part,
+      request.notificationTime,
+    );
+  }
+
   Future<void> _scheduleNotification({
     required String prayerKey,
     required DateTime prayerTime,
@@ -338,7 +364,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     required String timezoneName,
     required int notificationId,
     required bool isReminder,
-    required KhatamPart? khatamPart,
+    required String? khatamPart,
     required String soundMode,
     required bool isEnglish,
   }) async {
@@ -355,13 +381,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         timezoneName: timezoneName,
         notificationId: notificationId,
         isReminder: isReminder,
-        khatamPart: khatamPart == null
-            ? null
-            : khatamPartText(
-                AppLocalizations(Locale(isEnglish ? 'en' : 'id')),
-                khatamPart,
-                notificationTime,
-              ),
+        khatamPart: khatamPart,
         soundMode: soundMode,
         isEnglish: isEnglish,
         reminderMinutes: isReminder
@@ -369,7 +389,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
             : null,
         refreshExactAlarmCapability: false,
         // Permission was already checked once for this sync; asking again
-        // for each of up to 60 notifications is redundant.
+        // for each notification is redundant.
         requestIosPermission: false,
       );
 

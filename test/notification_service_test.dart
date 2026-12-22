@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
+import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -256,8 +257,8 @@ void main() {
       'android/app/src/main/kotlin/com/solatify/app/solatify/notifications/PrayerAlarmReceiver.kt',
     ).readAsStringSync();
 
-    expect(mainActivity, contains('call.argument<Boolean>("isReminder")'));
-    expect(mainActivity, contains('call.argument<String>("soundMode")'));
+    expect(mainActivity, contains('fields["isReminder"] as? Boolean'));
+    expect(mainActivity, contains('fields["soundMode"] as? String'));
     expect(scheduler, contains('EXTRA_IS_REMINDER'));
     expect(scheduler, contains('EXTRA_SOUND_MODE'));
     expect(scheduler, contains('.put("isReminder", isReminder)'));
@@ -342,6 +343,85 @@ void main() {
       );
     },
   );
+
+  group('a whole plan for Android', () {
+    final prayerTime = tz.TZDateTime(
+      tz.getLocation('Asia/Jakarta'),
+      2027,
+      1,
+      7,
+      11,
+      55,
+    );
+    PrayerNotificationRequest request(int id, {int? minutesBefore}) =>
+        PrayerNotificationRequest(
+          prayerKey: 'dzuhur',
+          prayerTime: prayerTime,
+          notificationTime: prayerTime.subtract(
+            Duration(minutes: minutesBefore ?? 0),
+          ),
+          notificationId: id,
+          isReminder: minutesBefore != null,
+        );
+
+    Future<List<PrayerNotificationRequest>?> sync(Object? answer) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(androidPrayerAlarmChannel, (call) async {
+            capturedNativeAlarmMethods.add(call);
+            return answer;
+          });
+      await service.init();
+      return service.syncAndroidPrayerAlarms(
+        cancelIds: [1, 1003],
+        requests: [request(1002), request(5002, minutesBefore: 10)],
+        location: 'Jakarta',
+        timezoneName: 'Asia/Jakarta',
+        soundMode: 'adhan',
+        isEnglish: false,
+        khatamPartOf: (_) => null,
+      );
+    }
+
+    test('goes there in one call', () async {
+      expect(await sync(<int>[]), isEmpty);
+
+      final call = capturedNativeAlarmMethods.single;
+      expect(call.method, 'syncPrayerAlarms');
+      expect(call.arguments['cancelIds'], [1, 1003]);
+      final [adhan, reminder] = call.arguments['alarms'] as List;
+      expect(adhan, {
+        'id': 1002,
+        'prayerKey': 'dzuhur',
+        'title': 'Waktu Dzuhur - Jakarta',
+        'body': adhan['body'],
+        'scheduledAtMillis': prayerTime.millisecondsSinceEpoch,
+        'isReminder': false,
+        'soundMode': 'adhan',
+        'language': 'id',
+      });
+      expect(adhan['body'], contains('11:55'));
+      expect(reminder['isReminder'], isTrue);
+      expect(reminder['title'], contains('10 menit'));
+    });
+
+    test('clears what the plugin still has of it, and nothing else', () async {
+      await sync(<int>[]);
+      // The plugin holds the ids 1 and 2.
+      final cancelled = capturedMethods.where((c) => c.method == 'cancel');
+      expect(cancelled.single.arguments['id'], 1);
+    });
+
+    test('names the ones Android did not take', () async {
+      final left = await sync(<int>[5002]);
+      expect(left!.single.notificationId, 5002);
+    });
+
+    test('is scheduled one by one without the native side', () async {
+      expect(await sync(null), isNull);
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(await sync(<int>[]), isNull);
+    });
+  });
 
   test(
     'passes sound mode and reminder metadata to native Android scheduler',
