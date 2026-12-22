@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 
@@ -32,7 +33,7 @@ String trackerHistoryLabel(
   bool isEnglish = false,
 }) {
   if (trackerIsSameDay(date, today)) return isEnglish ? 'Today' : 'Hari ini';
-  if (trackerIsSameDay(date, today.subtract(const Duration(days: 1)))) {
+  if (calendarDaysBetween(date, today) == 1) {
     return isEnglish ? 'Yesterday' : 'Kemarin';
   }
   return '${date.day}/${date.month}';
