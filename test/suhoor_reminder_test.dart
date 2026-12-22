@@ -64,7 +64,7 @@ void main() {
 
   test('it follows the Hijri day adjustment', () {
     final nights = _suhoor(
-      _requests(DateTime(2027, 2, 5, 9), hijriDayAdjustment: -1),
+      _requests(DateTime(2027, 2, 5, 9), hijriDayAdjustment: 1),
     );
     expect(nights.first, DateTime(2027, 2, 9, 3, 53));
   });
