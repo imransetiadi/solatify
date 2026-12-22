@@ -16,7 +16,7 @@ class TrackerHabitTemplate {
   bool get hasTarget => target != null;
 }
 
-const trackerHabitTemplates = [
+const _templatesId = [
   TrackerHabitTemplate(name: 'Shalawat 100x', target: 100, unit: 'kali'),
   TrackerHabitTemplate(name: 'Baca Al-Kahfi'),
   TrackerHabitTemplate(name: 'Sedekah Harian'),
@@ -24,6 +24,24 @@ const trackerHabitTemplates = [
   TrackerHabitTemplate(name: 'Tilawah 2 halaman', target: 2, unit: 'halaman'),
   TrackerHabitTemplate(name: 'Murojaah 15 menit', target: 15, unit: 'menit'),
 ];
+
+const _templatesEn = [
+  TrackerHabitTemplate(name: 'Salawat 100x', target: 100, unit: 'times'),
+  TrackerHabitTemplate(name: 'Read Al-Kahf'),
+  TrackerHabitTemplate(name: 'Daily charity'),
+  TrackerHabitTemplate(name: 'Morning dhikr'),
+  TrackerHabitTemplate(name: 'Recite 2 pages', target: 2, unit: 'pages'),
+  TrackerHabitTemplate(
+    name: 'Qur\'an revision 15 min',
+    target: 15,
+    unit: 'minutes',
+  ),
+];
+
+/// Ready-made habits in the app language. Once added, a habit keeps the name
+/// it was added with.
+List<TrackerHabitTemplate> trackerHabitTemplates({required bool isEnglish}) =>
+    isEnglish ? _templatesEn : _templatesId;
 
 typedef TrackerAddHabit =
     void Function(String habitName, int? target, String unit);
@@ -161,7 +179,15 @@ class _AddHabitSheet extends StatefulWidget {
 class _AddHabitSheetState extends State<_AddHabitSheet> {
   final _nameController = TextEditingController();
   final _targetController = TextEditingController();
-  final _unitController = TextEditingController(text: 'kali');
+  final _unitController = TextEditingController();
+
+  String get _defaultUnit => trackerText(context, 'kali', 'times');
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_unitController.text.isEmpty) _unitController.text = _defaultUnit;
+  }
 
   @override
   void dispose() {
@@ -174,7 +200,7 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
   void _applyTemplate(TrackerHabitTemplate template) {
     _nameController.text = template.name;
     _targetController.text = template.target?.toString() ?? '';
-    _unitController.text = template.unit;
+    _unitController.text = template.hasTarget ? template.unit : _defaultUnit;
   }
 
   void _submit() {
@@ -182,7 +208,7 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
     if (habitName.isEmpty) return;
     final target = int.tryParse(_targetController.text.trim());
     final unit = _unitController.text.trim().isEmpty
-        ? 'kali'
+        ? _defaultUnit
         : _unitController.text.trim();
     Navigator.of(context).pop();
     widget.onAddHabit(
@@ -211,7 +237,7 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
         Wrap(
           spacing: SolatifySpacing.xs + 2,
           runSpacing: SolatifySpacing.xs + 2,
-          children: trackerHabitTemplates.map((template) {
+          children: trackerHabitTemplates(isEnglish: isEnglish).map((template) {
             final alreadyExists = widget.customHabits.contains(template.name);
             return ActionChip(
               label: Text(template.name),

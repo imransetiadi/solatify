@@ -3,14 +3,9 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 
-/// Prayer keys (stored in Hive) mapped to their display labels.
-const trackerPrayerLabels = {
-  'subuh': 'Subuh',
-  'dzuhur': 'Dzuhur',
-  'ashar': 'Ashar',
-  'magrib': 'Magrib',
-  'isya': 'Isya',
-};
+/// The five daily prayers, by the key stored in Hive, in order. Shown with
+/// [AppLocalizations.prayerName].
+const trackerPrayerKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
 bool trackerIsEnglish(BuildContext context) =>
     AppLocalizations.of(context).isEnglish;
@@ -18,6 +13,9 @@ bool trackerIsEnglish(BuildContext context) =>
 /// Picks the Indonesian or English copy for the current locale.
 String trackerText(BuildContext context, String id, String en) =>
     trackerIsEnglish(context) ? en : id;
+
+String trackerPrayerLabel(BuildContext context, String key) =>
+    AppLocalizations.of(context).prayerName(key);
 
 DateTime trackerDateOnly(DateTime date) =>
     DateTime(date.year, date.month, date.day);

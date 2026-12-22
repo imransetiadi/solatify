@@ -187,7 +187,7 @@ class TrackerScreen extends ConsumerWidget {
     final wasDone = log.isPrayerDone(prayer);
     final previousStatus = log.getPrayerStatus(prayer);
     final logDate = log.date;
-    final label = trackerPrayerLabels[prayer] ?? prayer;
+    final label = trackerPrayerLabel(context, prayer);
 
     if (!wasDone) {
       final now = DateTime.now();
@@ -311,7 +311,7 @@ class _TrackerContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final completedCount = trackerPrayerLabels.keys
+    final completedCount = trackerPrayerKeys
         .where((key) => log.prayers[key] ?? false)
         .length;
     final gap = ResponsiveLayout.itemGapFor(context) + 4;
@@ -332,7 +332,7 @@ class _TrackerContent extends StatelessWidget {
         SizedBox(height: gap),
         TrackerProgressCard(
           completedCount: completedCount,
-          totalCount: trackerPrayerLabels.length,
+          totalCount: trackerPrayerKeys.length,
           isToday: trackerIsSameDay(selectedDate, DateTime.now()),
         ),
         SizedBox(height: gap),

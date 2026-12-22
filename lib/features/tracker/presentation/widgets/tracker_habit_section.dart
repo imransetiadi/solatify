@@ -20,13 +20,14 @@ class TrackerHabitSection extends StatelessWidget {
     required this.onUpdateHabitProgress,
   });
 
-  static const habitLabels = {
-    'tahajud': 'Tahajud',
-    'dhuha': 'Dhuha',
-    'shalawat': 'Shalawat',
-    'sedekah': 'Sedekah',
-    'puasa_sunnah': 'Puasa Sunnah',
-    'murojaah': 'Murojaah',
+  /// Built-in habits by the key stored in Hive: Indonesian, English.
+  static const _habitLabels = {
+    'tahajud': ('Tahajud', 'Tahajjud'),
+    'dhuha': ('Dhuha', 'Duha'),
+    'shalawat': ('Shalawat', 'Salawat'),
+    'sedekah': ('Sedekah', 'Charity'),
+    'puasa_sunnah': ('Puasa Sunnah', 'Sunnah fasting'),
+    'murojaah': ('Murojaah', 'Qur\'an revision'),
   };
 
   final Map<String, bool> habits;
@@ -44,7 +45,8 @@ class TrackerHabitSection extends StatelessWidget {
     final isEnglish = trackerIsEnglish(context);
     final mutedColor = SolatifyColors.muted(context);
     final allHabits = <String, String>{
-      ...habitLabels,
+      for (final MapEntry(:key, value: (id, en)) in _habitLabels.entries)
+        key: isEnglish ? en : id,
       for (final habit in customHabits) 'custom:$habit': habit,
     };
     final completedCount = allHabits.keys

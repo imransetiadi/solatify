@@ -60,20 +60,20 @@ class TrackerPrayerChecklist extends StatelessWidget {
             ],
           ),
           const SizedBox(height: SolatifySpacing.md),
-          for (final entry in trackerPrayerLabels.entries) ...[
+          for (final key in trackerPrayerKeys) ...[
             _PrayerRow(
-              label: entry.value,
-              isDone: log.prayers[entry.key] ?? false,
-              status: log.getPrayerStatus(entry.key),
-              onToggle: () => onTogglePrayer(entry.key),
+              label: trackerPrayerLabel(context, key),
+              isDone: log.prayers[key] ?? false,
+              status: log.getPrayerStatus(key),
+              onToggle: () => onTogglePrayer(key),
               onEditStatus: () => _showStatusSheet(
                 context,
-                entry.key,
-                entry.value,
-                log.getPrayerStatus(entry.key),
+                key,
+                trackerPrayerLabel(context, key),
+                log.getPrayerStatus(key),
               ),
             ),
-            if (entry.key != trackerPrayerLabels.keys.last)
+            if (key != trackerPrayerKeys.last)
               const SizedBox(height: SolatifySpacing.xs + 2),
           ],
         ],
