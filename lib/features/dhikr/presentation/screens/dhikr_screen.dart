@@ -12,13 +12,17 @@ import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/dhikr/domain/models/dhikr_model.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
 /// Morning & evening dhikr reader with an in-session tap counter per item.
 ///
 /// Counter progress is kept in this screen's state (not persisted) so it
 /// survives tab switches and list scrolling while the screen is open.
 class DhikrScreen extends ConsumerStatefulWidget {
-  const DhikrScreen({super.key});
+  const DhikrScreen({super.key, this.startWithEvening});
+
+  /// Which tab opens first; by default the evening one from Ashar on.
+  final bool? startWithEvening;
 
   @override
   ConsumerState<DhikrScreen> createState() => _DhikrScreenState();
@@ -39,10 +43,18 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     return '$_storagePrefix${now.year}-$month-$day';
   }
 
+  late final bool _startWithEvening;
+
   @override
   void initState() {
     super.initState();
+    _startWithEvening = widget.startWithEvening ?? _isAfterAshar();
     _restoreCounts();
+  }
+
+  bool _isAfterAshar() {
+    final ashar = ref.read(prayerTimesProvider).todayTimes['ashar'];
+    return ashar != null && !DateTime.now().isBefore(ashar);
   }
 
   void _restoreCounts() {
@@ -159,6 +171,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     final l = AppLocalizations.of(context);
     return DefaultTabController(
       length: 2,
+      initialIndex: _startWithEvening ? 1 : 0,
       child: SolatifyScreenScaffold(
         title: l.morningEveningDhikr,
         backRoute: AppRoutes.islamicContent,
@@ -584,7 +597,7 @@ class _DhikrCounter extends StatelessWidget {
                               flex: 3,
                               child: Text(
                                 hint,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: color,

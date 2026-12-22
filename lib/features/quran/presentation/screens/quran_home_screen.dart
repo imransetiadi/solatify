@@ -76,14 +76,10 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   Widget build(BuildContext context) {
     final searchListAsync = ref.watch(filteredSurahListProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final appBarColor = Theme.of(
-      context,
-    ).colorScheme.surface.withValues(alpha: isDark ? 0.96 : 0.94);
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: appBarColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         foregroundColor: _textColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,

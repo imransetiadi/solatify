@@ -16,7 +16,7 @@ void main() {
     ],
     ('dzuhur', false, false, null): [
       'Waktu Dzuhur - Bekasi',
-      'Telah masuk waktu salat Dzuhur di wilayah Bekasi pada pukul 12:00. Segera menunaikan ibadah Dzuhur Anda.',
+      'Telah masuk waktu salat Dzuhur di wilayah Bekasi pada pukul 12:00. Segera tunaikan salat Dzuhur.',
     ],
     ('ashar', false, false, null): [
       'Waktu Ashar - Bekasi',

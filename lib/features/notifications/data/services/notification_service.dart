@@ -648,7 +648,7 @@ class NotificationService {
       case 'subuh':
         return 'Telah masuk waktu salat Subuh di wilayah $location pada pukul $prayerTime. Mulailah persiapan untuk menunaikan ibadah Subuh.';
       case 'dzuhur':
-        return 'Telah masuk waktu salat Dzuhur di wilayah $location pada pukul $prayerTime. Segera menunaikan ibadah Dzuhur Anda.';
+        return 'Telah masuk waktu salat Dzuhur di wilayah $location pada pukul $prayerTime. Segera tunaikan salat Dzuhur.';
       case 'ashar':
         return 'Telah masuk waktu salat Ashar di wilayah $location pada pukul $prayerTime. Jangan lewatkan waktu salat Ashar.';
       case 'magrib':

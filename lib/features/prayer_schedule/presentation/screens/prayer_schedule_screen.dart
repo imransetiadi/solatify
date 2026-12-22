@@ -693,7 +693,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
             Expanded(
               child: Text(
                 '${l.sunrise} · ${l.sunriseNote}',
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: muted,
