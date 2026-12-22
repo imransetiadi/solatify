@@ -39,7 +39,9 @@ dependencies:
   go_router: ^17.3.0
   geolocator: ^14.0.2
   geocoding: ^4.0.0
-  adhan: ^2.0.0+1
+  # With one correction, see packages/adhan/README_SOLATIFY.md.
+  adhan:
+    path: packages/adhan
   just_audio: ^0.10.5
   audio_session: ^0.2.3
   intl: ^0.20.2
