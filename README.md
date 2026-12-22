@@ -8,7 +8,7 @@
 </p>
 <p align="center">
   <a href="https://solatify.my.id">solatify.my.id</a> ·
-  <a href="https://github.com/imransetiadi/solatify/releases/tag/v1.1.1">Unduh APK Android (1.1.1)</a>
+  <a href="https://github.com/imransetiadi/solatify/releases/tag/v1.2.0">Unduh APK Android (1.2.0)</a>
 </p>
 
 ---
@@ -19,10 +19,10 @@
 
 | Platform | Status |
 |---|---|
-| Android | APK versi `1.1.1` tersedia di [GitHub Releases](https://github.com/imransetiadi/solatify/releases/tag/v1.1.1) |
+| Android | APK versi `1.2.0` tersedia di [GitHub Releases](https://github.com/imransetiadi/solatify/releases/tag/v1.2.0) |
 | iOS | Segera hadir |
 
-> **Catatan 1.1.1:** mulai versi ini, APK ditandatangani dengan kunci rilis tetap, bukan lagi debug key. Karena itu 1.1.1 **tidak bisa dipasang di atas v1.0.0-rc5 atau versi sebelumnya**: hapus dulu versi lama, dan data di dalamnya ikut terhapus. Versi setelah 1.1.1 bisa dipasang langsung di atasnya. Lihat [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) untuk signing rilis.
+> **Catatan 1.2.0:** mulai versi ini, APK ditandatangani dengan kunci rilis tetap, bukan lagi debug key. Karena itu 1.2.0 **tidak bisa dipasang di atas v1.0.0-rc5 atau versi sebelumnya**: hapus dulu versi lama, dan data di dalamnya ikut terhapus. Versi setelah 1.2.0 bisa dipasang langsung di atasnya. Lihat [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) untuk signing rilis.
 
 ## ✨ Fitur Utama
 
@@ -83,10 +83,10 @@ Untuk Android, notifikasi salat memakai channel "Waktu salat dengan adzan" (`pra
 
 ## ✅ QA & Kesiapan Build
 
-Status `main` untuk rilis `v1.1.1`:
+Status `main` untuk rilis `v1.2.0`:
 
 - `flutter analyze`: no issues.
-- `flutter test`: 1.175 tests passed.
+- `flutter test`: 1.264 tests passed.
 - `flutter build apk --release` dan `flutter build appbundle --release` berhasil, ditandatangani dengan kunci rilis, dan APK-nya dicoba di emulator Android 11 dan 14, termasuk adzan pada menitnya.
 - Belum dibangun ulang untuk iOS, dan belum dicoba di HP sungguhan.
 - Jadwal metode Kemenag dibandingkan dengan jadwal resmi Kemenag di 7 kota pada 4 tanggal: 121 dari 140 waktu sama persis, sisanya selisih 1 menit, dan Magrib tidak pernah lebih awal ([detail](docs/prayer-time-corrections.md)).
