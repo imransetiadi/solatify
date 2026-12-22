@@ -1,7 +1,7 @@
 export type Locale = "en" | "id";
 
 export const storeLinks = {
-  android: "https://github.com/imransetiadi/solatify/releases/download/v1.1.0/solatify-1.1.0.apk"
+  android: "https://github.com/imransetiadi/solatify/releases/download/v1.1.1/solatify-1.1.1.apk"
 };
 
 export const languages: Record<Locale, string> = {
@@ -159,7 +159,7 @@ export const localizedContent = {
       eyebrow: "Prayer Notifications",
       title: "Know exactly when prayer time arrives.",
       copy:
-        "Enable Solatify notifications to get an alert as each prayer time begins. Alerts are scheduled six days ahead, so they keep arriving even when you do not open the app. Add a reminder 5, 10, or 15 minutes before; it uses a short sound and says how long is left, so it never sounds like the adhan.",
+        "Enable Solatify notifications to get an alert as each prayer time begins. Alerts are scheduled 30 days ahead on Android (six on iPhone), so they keep arriving even when you do not open the app. Add a reminder 5, 10, or 15 minutes before; it uses a short sound and says how long is left, so it never sounds like the adhan.",
       examplesLabel: "Prayer notification examples",
       primaryTime: "Now",
       primaryTitle: "It is time for Dhuhr",
@@ -177,7 +177,7 @@ export const localizedContent = {
     cta: {
       eyebrow: "Install Solatify",
       title: "Download Solatify.",
-      copy: "Version 1.1.0 is available now as an Android APK. iOS coming soon."
+      copy: "Version 1.1.1 is available now as an Android APK. iOS coming soon."
     },
     faqSection: {
       eyebrow: "FAQ",
@@ -194,7 +194,7 @@ export const localizedContent = {
         icon: "🔔",
         title: "Prayer time notifications",
         description:
-          "Alerts at each prayer time, scheduled six days ahead, with an optional adhan you switch on or off yourself."
+          "Alerts at each prayer time, scheduled up to 30 days ahead, with an optional adhan you switch on or off yourself."
       },
       {
         icon: "🎧",
@@ -329,7 +329,7 @@ export const localizedContent = {
       {
         question: "How do I install the Android APK?",
         answer:
-          "Download the APK from the button on this page and allow installs from your browser when Android asks. This is version 1.1.0, shared for testing ahead of the store release. Already have an older version (1.0.0)? Uninstall it first, which also deletes its data. 1.1.0 is signed with the permanent release key, so later versions install right over it."
+          "Download the APK from the button on this page and allow installs from your browser when Android asks. This is version 1.1.1, shared for testing ahead of the store release. Already have an older version (1.0.0)? Uninstall it first, which also deletes its data. 1.1.1 is signed with the permanent release key, so later versions install right over it."
       }
     ]
   },
@@ -482,7 +482,7 @@ export const localizedContent = {
       eyebrow: "Notifikasi Salat",
       title: "Tahu tepat saat waktu salat tiba.",
       copy:
-        "Aktifkan notifikasi Solatify untuk menerima pemberitahuan saat setiap waktu salat dimulai. Notifikasi dijadwalkan enam hari ke depan, jadi tetap datang walau aplikasi tidak dibuka. Tambahkan pengingat 5, 10, atau 15 menit sebelumnya; pengingat memakai bunyi singkat dan menyebut sisa waktunya, jadi tidak terdengar seperti adzan.",
+        "Aktifkan notifikasi Solatify untuk menerima pemberitahuan saat setiap waktu salat dimulai. Notifikasi dijadwalkan 30 hari ke depan di Android (enam hari di iPhone), jadi tetap datang walau aplikasi tidak dibuka. Tambahkan pengingat 5, 10, atau 15 menit sebelumnya; pengingat memakai bunyi singkat dan menyebut sisa waktunya, jadi tidak terdengar seperti adzan.",
       examplesLabel: "Contoh notifikasi salat",
       primaryTime: "Sekarang",
       primaryTitle: "Waktu Dzuhur telah tiba",
@@ -500,7 +500,7 @@ export const localizedContent = {
     cta: {
       eyebrow: "Install Solatify",
       title: "Download Solatify.",
-      copy: "Versi 1.1.0 sudah tersedia sebagai APK Android. iOS segera hadir."
+      copy: "Versi 1.1.1 sudah tersedia sebagai APK Android. iOS segera hadir."
     },
     faqSection: {
       eyebrow: "FAQ",
@@ -517,7 +517,7 @@ export const localizedContent = {
         icon: "🔔",
         title: "Notifikasi waktu salat",
         description:
-          "Pengingat di setiap waktu salat, dijadwalkan enam hari ke depan, dengan adzan opsional yang bisa kamu nyalakan atau matikan sendiri."
+          "Pengingat di setiap waktu salat, dijadwalkan sampai 30 hari ke depan, dengan adzan opsional yang bisa kamu nyalakan atau matikan sendiri."
       },
       {
         icon: "🎧",
@@ -653,7 +653,7 @@ export const localizedContent = {
       {
         question: "Bagaimana cara memasang APK Android?",
         answer:
-          "Unduh APK dari tombol di halaman ini, lalu izinkan pemasangan dari browser saat Android memintanya. Ini versi 1.1.0 yang dibagikan untuk uji coba sebelum rilis di store. Sudah pasang versi lama (1.0.0)? Hapus dulu, dan datanya ikut terhapus. 1.1.0 memakai kunci rilis tetap, jadi versi berikutnya bisa langsung dipasang di atasnya."
+          "Unduh APK dari tombol di halaman ini, lalu izinkan pemasangan dari browser saat Android memintanya. Ini versi 1.1.1 yang dibagikan untuk uji coba sebelum rilis di store. Sudah pasang versi lama (1.0.0)? Hapus dulu, dan datanya ikut terhapus. 1.1.1 memakai kunci rilis tetap, jadi versi berikutnya bisa langsung dipasang di atasnya."
       }
     ]
   }
