@@ -134,11 +134,13 @@ final goRouter = GoRouter(
           path: AppRoutes.schedule,
           pageBuilder: (context, state) =>
               _buildSeamlessPage(state, const PrayerScheduleScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.monthSchedule,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const MonthScheduleScreen()),
+          routes: [
+            _childRoute(
+              AppRoutes.schedule,
+              AppRoutes.monthSchedule,
+              const MonthScheduleScreen(),
+            ),
+          ],
         ),
         GoRoute(
           path: AppRoutes.quran,
