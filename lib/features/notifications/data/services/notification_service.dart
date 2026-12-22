@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
+import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -122,18 +124,15 @@ class NotificationService {
     try {
       final scheduled = await _androidPrayerAlarmChannel.invokeMethod<bool>(
         'schedulePrayerAlarm',
-        <String, Object?>{
-          'id': notificationId,
-          'prayerKey': prayerKey,
-          'title': title,
-          'body': body,
-          'scheduledAtMillis': scheduledAt.millisecondsSinceEpoch,
-          'isReminder': isReminder,
-          'soundMode': soundMode,
-          // With a language, title and body are final (localised, reminder
-          // copy included) and the native side uses them as they are.
-          'language': ?language,
-        },
+        _androidPrayerAlarm(
+          prayerKey: prayerKey,
+          text: (title: title, body: body),
+          scheduledAt: scheduledAt,
+          notificationId: notificationId,
+          isReminder: isReminder,
+          soundMode: soundMode,
+          language: language,
+        ),
       );
       return scheduled ?? false;
     } catch (e, stack) {
@@ -141,6 +140,99 @@ class NotificationService {
       return false;
     }
   }
+
+  /// Cancels [cancelIds] and sets the alarms for [requests] in one call, which
+  /// Android works through in the background. Returns the requests that still
+  /// have to be scheduled one by one: normally none, or null when that goes
+  /// for the whole plan, [cancelIds] included, as on iOS.
+  Future<List<PrayerNotificationRequest>?> syncAndroidPrayerAlarms({
+    required List<int> cancelIds,
+    required List<PrayerNotificationRequest> requests,
+    required String location,
+    required String timezoneName,
+    required String soundMode,
+    required bool isEnglish,
+    required String? Function(PrayerNotificationRequest request) khatamPartOf,
+  }) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
+
+    try {
+      await _ensureInitialized();
+      final timeFormat = DateFormat('HH:mm');
+      final alarms = [
+        for (final request in requests)
+          _androidPrayerAlarm(
+            prayerKey: request.prayerKey,
+            text: _prayerNotificationText(
+              prayerKey: request.prayerKey,
+              location: location,
+              prayerTime: timeFormat.format(request.prayerTime),
+              notificationTime: request.notificationTime,
+              timezoneName: timezoneName,
+              isEnglish: isEnglish,
+              reminderMinutes: request.isReminder
+                  ? request.prayerTime
+                        .difference(request.notificationTime)
+                        .inMinutes
+                  : null,
+              khatamPart: khatamPartOf(request),
+            ),
+            scheduledAt: request.notificationTime,
+            notificationId: request.notificationId,
+            isReminder: request.isReminder,
+            soundMode: soundMode,
+            language: isEnglish ? 'en' : 'id',
+          ),
+      ];
+      final failedIds = await _androidPrayerAlarmChannel
+          .invokeMethod<List<dynamic>>('syncPrayerAlarms', {
+            'cancelIds': cancelIds,
+            'alarms': alarms,
+          });
+      if (failedIds == null) return null;
+
+      // Left by a time when the native alarms were not available.
+      final doneIds = {
+        ...cancelIds,
+        for (final request in requests) request.notificationId,
+      }..removeAll(failedIds);
+      for (final pending
+          in await _flutterLocalNotificationsPlugin
+              .pendingNotificationRequests()) {
+        if (doneIds.contains(pending.id)) {
+          await _flutterLocalNotificationsPlugin.cancel(id: pending.id);
+        }
+      }
+      return [
+        for (final request in requests)
+          if (failedIds.contains(request.notificationId)) request,
+      ];
+    } catch (e, stack) {
+      debugPrint('Error syncing native Android prayer alarms: $e\n$stack');
+      return null;
+    }
+  }
+
+  static Map<String, Object?> _androidPrayerAlarm({
+    required String prayerKey,
+    required ({String title, String body}) text,
+    required DateTime scheduledAt,
+    required int notificationId,
+    required bool isReminder,
+    required String soundMode,
+    required String? language,
+  }) => {
+    'id': notificationId,
+    'prayerKey': prayerKey,
+    'title': text.title,
+    'body': text.body,
+    'scheduledAtMillis': scheduledAt.millisecondsSinceEpoch,
+    'isReminder': isReminder,
+    'soundMode': soundMode,
+    // With a language, title and body are final (localised, reminder copy
+    // included) and the native side uses them as they are.
+    'language': ?language,
+  };
 
   Future<void> cancelAllAndroidPrayerAlarms() async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
@@ -832,21 +924,14 @@ class NotificationService {
           ? reminderMinutes ??
                 _minutesBeforePrayer(prayerTime, notificationTime)
           : null;
-      final isFriday = _isFridayIn(notificationTime, timezoneName);
-      final title = getNotificationTitle(
-        prayerKey,
-        location,
+      final (:title, :body) = _prayerNotificationText(
+        prayerKey: prayerKey,
+        location: location,
+        prayerTime: prayerTime,
+        notificationTime: notificationTime,
+        timezoneName: timezoneName,
         isEnglish: isEnglish,
         reminderMinutes: minutesBefore,
-        isFriday: isFriday,
-      );
-      final body = getNotificationMessage(
-        prayerKey,
-        location,
-        prayerTime,
-        isEnglish: isEnglish,
-        reminderMinutes: minutesBefore,
-        isFriday: isFriday,
         khatamPart: khatamPart,
       );
       final notificationDetails = _prayerNotificationDetails(
@@ -929,6 +1014,38 @@ class NotificationService {
       debugPrint('Error scheduling prayer notification: $e\n$stack');
       rethrow;
     }
+  }
+
+  /// [reminderMinutes] is null for the adhan itself.
+  ({String title, String body}) _prayerNotificationText({
+    required String prayerKey,
+    required String location,
+    required String prayerTime,
+    required DateTime notificationTime,
+    required String timezoneName,
+    required bool isEnglish,
+    required int? reminderMinutes,
+    required String? khatamPart,
+  }) {
+    final isFriday = _isFridayIn(notificationTime, timezoneName);
+    return (
+      title: getNotificationTitle(
+        prayerKey,
+        location,
+        isEnglish: isEnglish,
+        reminderMinutes: reminderMinutes,
+        isFriday: isFriday,
+      ),
+      body: getNotificationMessage(
+        prayerKey,
+        location,
+        prayerTime,
+        isEnglish: isEnglish,
+        reminderMinutes: reminderMinutes,
+        isFriday: isFriday,
+        khatamPart: khatamPart,
+      ),
+    );
   }
 
   /// Minutes from [notificationTime] to the prayer at [prayerTime] ("HH:mm").

@@ -45,8 +45,9 @@ class _PrayerCalcCache {
   ) {
     final key = _cacheKey(lat, lng, date, method, timezoneName, offsets);
     _cache[key] = times;
-    // Keep cache size reasonable (max 30 entries = ~30 days)
-    if (_cache.length > 30) {
+    // Room for the days that notifications and the widget look ahead, plus
+    // the days browsed on the schedule page.
+    if (_cache.length > 60) {
       _cache.remove(_cache.keys.first);
     }
   }
