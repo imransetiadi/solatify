@@ -50,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
       countdownProvider.select(
         (state) => (
           nextPrayerKey: state.nextPrayerKey,
+          nextPrayerAt: state.nextPrayerAt,
           activePrayerName: state.activePrayerName,
         ),
       ),
@@ -57,14 +58,6 @@ class HomeScreen extends ConsumerWidget {
     final prayerList = ref.watch(prayerListProvider);
     final pagePadding = ResponsiveLayout.pagePadding(context);
 
-    String? nextPrayerTime;
-    DateTime? nextPrayerAt;
-    for (final item in prayerList) {
-      if (item.key == countdownMarkers.nextPrayerKey) {
-        nextPrayerTime = DateFormat('HH:mm').format(item.time);
-        nextPrayerAt = item.time;
-      }
-    }
     final ramadan = ref.watch(ramadanMomentProvider);
 
     return Scaffold(
@@ -100,8 +93,6 @@ class HomeScreen extends ConsumerWidget {
                         final countdown = ref.watch(countdownProvider);
                         return _PrayerCountdownCard(
                           countdown: countdown,
-                          nextPrayerTime: nextPrayerTime,
-                          nextPrayerAt: nextPrayerAt,
                           sunrise: ref.watch(todaySunriseProvider),
                         );
                       },
@@ -180,8 +171,10 @@ class HomeScreen extends ConsumerWidget {
                               ),
                               child: _PrayerRow(
                                 item: item,
-                                isNext:
-                                    countdownMarkers.nextPrayerKey == item.key,
+                                nextAt:
+                                    countdownMarkers.nextPrayerKey == item.key
+                                    ? countdownMarkers.nextPrayerAt
+                                    : null,
                                 isActive:
                                     countdownMarkers.activePrayerName ==
                                     item.name,
@@ -486,12 +479,14 @@ class _QuickAccessTile extends StatelessWidget {
 class _PrayerRow extends StatelessWidget {
   const _PrayerRow({
     required this.item,
-    required this.isNext,
+    required this.nextAt,
     required this.isActive,
   });
 
   final PrayerItemEntity item;
-  final bool isNext;
+
+  /// When this prayer is the next one: its time, after Isha that of tomorrow.
+  final DateTime? nextAt;
   final bool isActive;
 
   @override
@@ -499,11 +494,15 @@ class _PrayerRow extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final accent = SolatifyColors.accent(context);
     final name = l.prayerNameOn(item.key, item.time);
-    final formattedTime = DateFormat('HH:mm').format(item.time);
+    final isNext = nextAt != null;
+    final isTomorrow = nextAt?.isAfter(item.time) ?? false;
+    final formattedTime = DateFormat('HH:mm').format(nextAt ?? item.time);
     final highlighted = isActive || isNext;
 
     final String? badge = isActive
         ? (l.isEnglish ? 'Now' : 'Sekarang')
+        : isTomorrow
+        ? (l.isEnglish ? 'Tomorrow' : 'Besok')
         : isNext
         ? (l.isEnglish ? 'Next' : 'Berikutnya')
         : null;
@@ -633,23 +632,17 @@ class _StatusBadge extends StatelessWidget {
 }
 
 class _PrayerCountdownCard extends StatelessWidget {
-  const _PrayerCountdownCard({
-    required this.countdown,
-    this.nextPrayerTime,
-    this.nextPrayerAt,
-    this.sunrise,
-  });
+  const _PrayerCountdownCard({required this.countdown, this.sunrise});
 
   final CountdownState countdown;
-  final String? nextPrayerTime;
-  final DateTime? nextPrayerAt;
 
   /// Shown once Fajr has ended and no prayer is in progress.
   final DateTime? sunrise;
 
-  String _nextName(AppLocalizations l) => nextPrayerAt == null
-      ? l.prayerName(countdown.nextPrayerName)
-      : l.prayerNameOn(countdown.nextPrayerKey, nextPrayerAt!);
+  String _nextName(AppLocalizations l) => switch (countdown.nextPrayerAt) {
+    null => l.prayerName(countdown.nextPrayerName),
+    final at => l.prayerNameOn(countdown.nextPrayerKey, at),
+  };
 
   String _spokenRemaining(AppLocalizations l) {
     final d = countdown.remainingDuration;
@@ -740,7 +733,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!isWaitingForSchedule && nextPrayerTime != null) ...[
+              if (countdown.nextPrayerAt case final nextPrayerAt?) ...[
                 const SizedBox(width: SolatifySpacing.sm),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -752,7 +745,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    nextPrayerTime!,
+                    DateFormat('HH:mm').format(nextPrayerAt),
                     style: TextStyle(
                       color: accent,
                       fontSize: SolatifyType.caption,

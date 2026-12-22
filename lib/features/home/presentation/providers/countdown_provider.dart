@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
 class CountdownState {
@@ -22,6 +23,7 @@ class CountdownState {
     required this.nextPrayerKey,
     required this.remainingDuration,
     required this.formattedTime,
+    this.nextPrayerAt,
   });
 
   /// The prayer whose time it is now, or empty between sunrise and Dhuhr,
@@ -29,12 +31,17 @@ class CountdownState {
   final String activePrayerName;
   final String nextPrayerName;
   final String nextPrayerKey;
+
+  /// After Isha this is tomorrow's Fajr, not the one in today's times.
+  final DateTime? nextPrayerAt;
   final Duration remainingDuration;
   final String formattedTime; // HH:mm:ss
 }
 
 /// The prayer in progress at [now] and the one that follows. `active` is empty
-/// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr.
+/// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr. Until
+/// [lateIsha], the Isha of yesterday that begins after midnight, it is still
+/// Maghrib.
 @visibleForTesting
 ({String active, String next, String nextKey, DateTime nextTime})
 resolvePrayerSlot({
@@ -42,7 +49,19 @@ resolvePrayerSlot({
   required Map<String, DateTime> today,
   required DateTime tomorrowSubuh,
   DateTime? sunrise,
+  DateTime? lateIsha,
 }) {
+  final subuh = today['subuh']!;
+  if (lateIsha != null && now.isBefore(lateIsha) && now.isBefore(subuh)) {
+    // Where the twilight lasts all night, the two begin together.
+    final ishaComes = !lateIsha.isAfter(subuh);
+    return (
+      active: 'Magrib',
+      next: ishaComes ? 'Isya' : 'Subuh',
+      nextKey: ishaComes ? 'isya' : 'subuh',
+      nextTime: ishaComes ? lateIsha : subuh,
+    );
+  }
   const names = {
     'subuh': 'Subuh',
     'dzuhur': 'Dzuhur',
@@ -120,7 +139,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
 
     // Prayer times are absolute instants (TZDateTime compares by instant), so
     // the device clock is enough here — no timezone database work per tick.
-    final now = DateTime.now();
+    final now = _ref.read(clockProvider)();
 
     // The schedule is out of date (e.g. the app slept past midnight and the
     // rollover timer was delayed). Ask for a fresh one instead of showing a
@@ -135,6 +154,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
       today: today,
       tomorrowSubuh: tomorrow['subuh']!,
       sunrise: _ref.read(todaySunriseProvider),
+      lateIsha: timesState.lateIsha,
     );
 
     final rawDiff = slot.nextTime.difference(now);
@@ -149,6 +169,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
       activePrayerName: slot.active,
       nextPrayerName: slot.next,
       nextPrayerKey: slot.nextKey,
+      nextPrayerAt: slot.nextTime,
       remainingDuration: diff,
       formattedTime: '$hours:$minutes:$seconds',
     );
