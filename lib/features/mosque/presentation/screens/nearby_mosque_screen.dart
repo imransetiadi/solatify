@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +18,7 @@ import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/mosque/data/mosque_local_data_source.dart';
 import 'package:solatify/features/mosque/data/mosque_remote_data_source.dart';
 import 'package:solatify/features/mosque/data/mosque_search_utils.dart';
+import 'package:solatify/features/mosque/presentation/widgets/mosque_area_map.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -419,7 +419,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
                       _buildLocationIssueState(isEnglish),
                     ],
                     const SizedBox(height: SolatifySpacing.lg),
-                    _AreaMapCard(
+                    MosqueAreaMapCard(
                       latitude: _gpsLatitude,
                       longitude: _gpsLongitude,
                       mosques: _mosques,
@@ -700,231 +700,6 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
         ),
       ),
     );
-  }
-}
-
-class _AreaMapCard extends StatelessWidget {
-  const _AreaMapCard({
-    required this.latitude,
-    required this.longitude,
-    required this.mosques,
-    required this.primary,
-    required this.textColor,
-    required this.mutedColor,
-    required this.isEnglish,
-  });
-
-  final double? latitude;
-  final double? longitude;
-  final List<MosqueItem> mosques;
-  final Color primary;
-  final Color textColor;
-  final Color mutedColor;
-  final bool isEnglish;
-
-  @override
-  Widget build(BuildContext context) {
-    final visibleMosques = mosques.take(12).toList(growable: false);
-    final waiting = latitude == null || longitude == null;
-
-    return GlassContainer(
-      borderRadius: SolatifyRadius.lg,
-      padding: SolatifySpacing.compactCard,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.map_outlined, color: primary, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isEnglish ? 'Area Map' : 'Peta Area',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: textColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: SolatifyType.cardTitle,
-                  ),
-                ),
-              ),
-              Text(
-                isEnglish
-                    ? '${visibleMosques.length} pins'
-                    : '${visibleMosques.length} titik',
-                style: TextStyle(
-                  color: mutedColor,
-                  fontSize: SolatifyType.caption,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: _tabularFigures,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Semantics(
-            image: true,
-            label: waiting
-                ? (isEnglish ? 'Waiting for location' : 'Menunggu lokasi')
-                : (isEnglish
-                      ? 'Area map with ${visibleMosques.length} nearby mosques around your location'
-                      : 'Peta area dengan ${visibleMosques.length} masjid di sekitar lokasi Anda'),
-            child: ExcludeSemantics(
-              child: SizedBox(
-                height: 150,
-                width: double.infinity,
-                child: ClipRRect(
-                  borderRadius: SolatifyRadius.compactCard,
-                  child: CustomPaint(
-                    painter: _AreaMapPainter(
-                      latitude: latitude,
-                      longitude: longitude,
-                      mosques: visibleMosques,
-                      primary: primary,
-                      muted: mutedColor,
-                      userColor: SolatifyColors.accent(context),
-                      ringColor: SolatifyColors.softSurface(context),
-                    ),
-                    child: Align(
-                      alignment: Alignment.bottomLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Text(
-                          waiting
-                              ? (isEnglish
-                                    ? 'Waiting for location...'
-                                    : 'Menunggu lokasi...')
-                              : (isEnglish
-                                    ? 'Area around your location'
-                                    : 'Radius sekitar lokasi Anda'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: textColor,
-                            fontSize: SolatifyType.eyebrow,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AreaMapPainter extends CustomPainter {
-  const _AreaMapPainter({
-    required this.latitude,
-    required this.longitude,
-    required this.mosques,
-    required this.primary,
-    required this.muted,
-    required this.userColor,
-    required this.ringColor,
-  });
-
-  final double? latitude;
-  final double? longitude;
-  final List<MosqueItem> mosques;
-  final Color primary;
-  final Color muted;
-  final Color userColor;
-  final Color ringColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final backgroundPaint = Paint()..color = primary.withValues(alpha: 0.08);
-    final gridPaint = Paint()
-      ..color = muted.withValues(alpha: 0.16)
-      ..strokeWidth = 1;
-    final radiusPaint = Paint()
-      ..color = primary.withValues(alpha: 0.18)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    final markerPaint = Paint()..color = primary;
-    final userPaint = Paint()..color = userColor;
-    final ringPaint = Paint()..color = ringColor;
-
-    canvas.drawRect(Offset.zero & size, backgroundPaint);
-
-    for (var i = 1; i < 4; i++) {
-      final x = size.width * i / 4;
-      final y = size.height * i / 4;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-
-    final center = Offset(size.width / 2, size.height / 2);
-    canvas.drawCircle(
-      center,
-      math.min(size.width, size.height) * 0.36,
-      radiusPaint,
-    );
-    canvas.drawCircle(
-      center,
-      math.min(size.width, size.height) * 0.24,
-      radiusPaint,
-    );
-
-    if (latitude == null || longitude == null) {
-      _drawUserMarker(canvas, center, userPaint, ringPaint);
-      return;
-    }
-
-    for (final mosque in mosques) {
-      final point = _projectMosque(mosque, size);
-      canvas.drawCircle(point, 5, ringPaint);
-      canvas.drawCircle(point, 3.5, markerPaint);
-    }
-
-    _drawUserMarker(canvas, center, userPaint, ringPaint);
-  }
-
-  Offset _projectMosque(MosqueItem mosque, Size size) {
-    const visibleMeters = 5000.0;
-    final centerLatitude = latitude!;
-    final centerLongitude = longitude!;
-    final latMeters = (mosque.latitude - centerLatitude) * 111320;
-    final lonMeters =
-        (mosque.longitude - centerLongitude) *
-        111320 *
-        math.cos(centerLatitude * math.pi / 180);
-    final x = (size.width / 2) + (lonMeters / visibleMeters) * (size.width / 2);
-    final y =
-        (size.height / 2) - (latMeters / visibleMeters) * (size.height / 2);
-
-    return Offset(
-      x.clamp(10, size.width - 10).toDouble(),
-      y.clamp(10, size.height - 10).toDouble(),
-    );
-  }
-
-  void _drawUserMarker(
-    Canvas canvas,
-    Offset center,
-    Paint userPaint,
-    Paint ringPaint,
-  ) {
-    canvas.drawCircle(center, 8, ringPaint);
-    canvas.drawCircle(center, 5, userPaint);
-  }
-
-  @override
-  bool shouldRepaint(_AreaMapPainter oldDelegate) {
-    return latitude != oldDelegate.latitude ||
-        longitude != oldDelegate.longitude ||
-        mosques != oldDelegate.mosques ||
-        primary != oldDelegate.primary ||
-        muted != oldDelegate.muted ||
-        userColor != oldDelegate.userColor ||
-        ringColor != oldDelegate.ringColor;
   }
 }
 
