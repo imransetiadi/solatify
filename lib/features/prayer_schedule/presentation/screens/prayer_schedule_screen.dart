@@ -6,6 +6,8 @@ import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/services/today_provider.dart';
+import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -32,7 +34,8 @@ class PrayerScheduleScreen extends ConsumerStatefulWidget {
 }
 
 class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
-  late DateTime _selectedDate = widget.initialDate ?? DateTime.now();
+  /// The day the user picked; null follows today, also overnight.
+  late DateTime? _pickedDate = widget.initialDate;
 
   static const _prayerKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
@@ -49,10 +52,11 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
   }
 
   void _selectDate(DateTime date) {
-    if (_getFormatDate(date) == _getFormatDate(_selectedDate)) return;
+    final today = ref.read(todayProvider);
+    if (_getFormatDate(date) == _getFormatDate(_pickedDate ?? today)) return;
     SolatifyHaptics.selection();
     setState(() {
-      _selectedDate = date;
+      _pickedDate = _getFormatDate(date) == _getFormatDate(today) ? null : date;
     });
   }
 
@@ -62,6 +66,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     final location = ref.watch(locationProvider);
     final settings = ref.watch(settingsProvider);
     final localeName = settings.language == 'id' ? 'id_ID' : 'en_US';
+    final today = ref.watch(todayProvider);
+    final selectedDate = _pickedDate ?? today;
+    // Redraws when a prayer begins, so another one is marked as the next.
+    ref.watch(countdownProvider.select((state) => state.nextPrayerKey));
 
     // Calculate prayer times for selected date
     final timezoneName = PrayerTimezoneService.forLocation(location);
@@ -78,14 +86,14 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
           timezoneName: timezoneName,
           offsets: settings.prayerOffsets,
         );
-    final computedTimes = timesOn(_selectedDate);
+    final computedTimes = timesOn(selectedDate);
 
     DateTime? sunrise;
     try {
       sunrise = PrayerCalculationService.calculateSunrise(
         latitude: location.latitude,
         longitude: location.longitude,
-        date: _selectedDate,
+        date: selectedDate,
         method: settings.calculationMethod,
         highLatitudeRule: HighLatitudeRuleKey.fromKey(
           settings.highLatitudeRule,
@@ -100,7 +108,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     try {
       lastThird = lastThirdOfNight(
         maghrib: computedTimes['magrib']!,
-        nextFajr: timesOn(addCalendarDays(_selectedDate, 1))['subuh']!,
+        nextFajr: timesOn(addCalendarDays(selectedDate, 1))['subuh']!,
       );
     } catch (e) {
       debugPrint('Last third of the night unavailable: $e');
@@ -109,23 +117,23 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     final String displayDate = DateFormat(
       'EEEE, d MMMM yyyy',
       localeName,
-    ).format(_selectedDate);
+    ).format(selectedDate);
 
     // Horizontal date strip: yesterday, today, and next 5 days
-    final today = DateTime.now();
     final List<DateTime> dateStrip = List.generate(
       7,
       (index) => addCalendarDays(today, index - 1),
     );
     final isViewingToday =
-        _getFormatDate(_selectedDate) == _getFormatDate(today);
+        _getFormatDate(selectedDate) == _getFormatDate(today);
 
     // Only meaningful when looking at today's schedule.
     String? nextPrayerKey;
     if (isViewingToday) {
+      final now = ref.read(clockProvider)();
       for (final key in _prayerKeys) {
         final time = computedTimes[key];
-        if (time != null && time.isAfter(today)) {
+        if (time != null && time.isAfter(now)) {
           nextPrayerKey = key;
           break;
         }
@@ -264,7 +272,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                         final date = dateStrip[index];
                         final isSelected =
                             _getFormatDate(date) ==
-                            _getFormatDate(_selectedDate);
+                            _getFormatDate(selectedDate);
                         final isToday =
                             _getFormatDate(date) == _getFormatDate(today);
 
@@ -419,7 +427,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                           child: isViewingToday
                               ? const SizedBox.shrink()
                               : TextButton(
-                                  onPressed: () => _selectDate(DateTime.now()),
+                                  onPressed: () => _selectDate(today),
                                   child: Text(
                                     l.isEnglish ? 'Today' : 'Hari ini',
                                   ),
@@ -446,7 +454,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                   ),
 
                 if (ramadanDay(
-                      _selectedDate,
+                      selectedDate,
                       hijriDayAdjustment: settings.hijriDayAdjustment,
                     )
                     case final day?)
@@ -483,7 +491,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                 height: 20,
                               ),
                             _buildPrayerTimeRow(
-                              l.prayerNameOn(_prayerKeys[i], _selectedDate),
+                              l.prayerNameOn(_prayerKeys[i], selectedDate),
                               computedTimes[_prayerKeys[i]]!,
                               _prayerIcons[_prayerKeys[i]]!,
                               isNext: nextPrayerKey == _prayerKeys[i],

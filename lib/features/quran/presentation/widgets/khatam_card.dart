@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
@@ -55,33 +56,17 @@ String _date(AppLocalizations l, DateTime day) =>
     DateFormat.yMMMd(l.isEnglish ? 'en_US' : 'id_ID').format(day);
 
 /// Today's part and the progress. Shows nothing without a target.
-class KhatamCard extends ConsumerStatefulWidget {
+class KhatamCard extends ConsumerWidget {
   const KhatamCard({super.key, required this.onOpenPart});
 
   /// Called with the juz of the current part, never empty.
   final ValueChanged<List<int>> onOpenPart;
 
-  @override
-  ConsumerState<KhatamCard> createState() => _KhatamCardState();
-}
-
-class _KhatamCardState extends ConsumerState<KhatamCard> {
-  /// The app may come back on another day.
-  late final AppLifecycleListener _lifecycle;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  Future<void> _remove(KhatamPlan plan) async {
+  Future<void> _remove(
+    BuildContext context,
+    WidgetRef ref,
+    KhatamPlan plan,
+  ) async {
     SolatifyHaptics.selection();
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -102,13 +87,13 @@ class _KhatamCardState extends ConsumerState<KhatamCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final plan = ref.watch(khatamPlanProvider);
     if (plan == null) return const SizedBox.shrink();
 
     final l = AppLocalizations.of(context);
     final accent = AppTheme.readableAccent(context);
-    final today = DateTime.now();
+    final today = ref.watch(todayProvider);
     final part = plan.partOn(today);
 
     final String headline;
@@ -137,7 +122,7 @@ class _KhatamCardState extends ConsumerState<KhatamCard> {
           SolatifySpacing.xs,
           SolatifySpacing.md,
         ),
-        onTap: juz.isEmpty ? null : () => widget.onOpenPart(juz),
+        onTap: juz.isEmpty ? null : () => onOpenPart(juz),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -204,7 +189,7 @@ class _KhatamCardState extends ConsumerState<KhatamCard> {
                   child: Text(plan.isComplete ? l.khatamNew : l.khatamChange),
                 ),
                 PopupMenuItem(
-                  value: () => _remove(plan),
+                  value: () => _remove(context, ref, plan),
                   child: Text(l.khatamRemove),
                 ),
               ],
