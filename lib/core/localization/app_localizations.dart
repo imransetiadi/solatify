@@ -711,6 +711,11 @@ class AppLocalizations {
   String get privacyEntryNote => isEnglish
       ? 'What stays on this phone and what leaves it'
       : 'Apa yang tetap di HP ini dan apa yang keluar';
+  String get adhanRecordingsTitle =>
+      isEnglish ? 'Adhan recordings' : 'Rekaman adzan';
+  String get adhanRecordingsEntryNote => isEnglish
+      ? 'Who calls the adhan, and where the recordings come from'
+      : 'Suara siapa dan dari mana asalnya';
   String get dataBackup => isEnglish ? 'Backup' : 'Cadangan data';
   String get dataBackupNote => isEnglish
       ? 'Settings, prayer tracker, location and Qur\'an bookmarks, for a new phone or a reinstall.'

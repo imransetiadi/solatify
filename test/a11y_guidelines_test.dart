@@ -25,6 +25,7 @@ import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_sc
 import 'package:solatify/features/qibla/presentation/screens/qibla_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/notification_health_screen.dart';
+import 'package:solatify/features/settings/presentation/screens/adhan_recordings_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/privacy_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
 import 'package:solatify/features/tracker/domain/entities/weekly_stats_entity.dart';
@@ -93,6 +94,7 @@ void main() {
     'Notification health': () => const NotificationHealthScreen(),
     'Content': () => const IslamicContentScreen(),
     'Privacy': () => const PrivacyScreen(),
+    'Adhan recordings': () => const AdhanRecordingsScreen(),
     'Get started': () => const GetStartedScreen(),
     'Onboarding': () => const OnboardingScreen(),
   };

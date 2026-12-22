@@ -819,6 +819,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         value: l.privacyEntryNote,
                         onTap: () => context.go(AppRoutes.privacy),
                       ),
+                      SettingsTile(
+                        icon: Icons.record_voice_over_outlined,
+                        title: l.adhanRecordingsTitle,
+                        value: l.adhanRecordingsEntryNote,
+                        onTap: () => context.go(AppRoutes.adhanRecordings),
+                      ),
                       const VersionTile(),
                     ],
                   ),

@@ -26,6 +26,7 @@ import 'package:solatify/features/qibla/presentation/screens/qibla_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 import 'package:solatify/features/quran/presentation/widgets/quran_mini_player.dart';
+import 'package:solatify/features/settings/presentation/screens/adhan_recordings_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/notification_health_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/privacy_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
@@ -226,6 +227,11 @@ final goRouter = GoRouter(
               AppRoutes.settings,
               AppRoutes.privacy,
               const PrivacyScreen(),
+            ),
+            _childRoute(
+              AppRoutes.settings,
+              AppRoutes.adhanRecordings,
+              const AdhanRecordingsScreen(),
             ),
           ],
         ),

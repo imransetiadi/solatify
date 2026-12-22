@@ -24,6 +24,7 @@ class AdhanPlaybackService : Service() {
     private var mediaPlayer: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
     private var isEnglish = false
+    private var prayerKey: String? = null
     private var focusRequest: AudioFocusRequest? = null
 
     private val audioManager: AudioManager?
@@ -43,6 +44,14 @@ class AdhanPlaybackService : Service() {
 
         isEnglish = intent?.getBooleanExtra(EXTRA_IS_ENGLISH, false) ?: false
         startForeground(PLAYBACK_NOTIFICATION_ID, buildPlaybackNotification())
+        // Far north Isha can begin in the same minute as Fajr. One adhan is
+        // enough then, and it must be the one with the line of Fajr.
+        val nextPrayer = intent?.getStringExtra(EXTRA_PRAYER_KEY)
+        if (mediaPlayer != null && prayerKey == FAJR_KEY && nextPrayer != FAJR_KEY) {
+            Log.d(TAG, "The adhan for Fajr goes on; none for $nextPrayer")
+            return START_NOT_STICKY
+        }
+        prayerKey = nextPrayer
         playAdhan()
         return START_NOT_STICKY
     }
@@ -132,7 +141,9 @@ class AdhanPlaybackService : Service() {
             stopSelf()
             return
         }
-        val assetFileDescriptor = resources.openRawResourceFd(R.raw.adhan)
+        // Only the adhan for Fajr says "as-salatu khayrun minan-nawm".
+        val recording = if (prayerKey == FAJR_KEY) R.raw.adhan_fajr else R.raw.adhan
+        val assetFileDescriptor = resources.openRawResourceFd(recording)
         requestAudioFocus()
         mediaPlayer = MediaPlayer().apply {
             setAudioAttributes(alarmAttributes)
@@ -153,7 +164,7 @@ class AdhanPlaybackService : Service() {
             }
             prepare()
             start()
-            Log.d(TAG, "Adhan playback started")
+            Log.d(TAG, "Adhan playback started: ${resources.getResourceEntryName(recording)}")
         }
         handler.postDelayed(stopForCall, CALL_CHECK_INTERVAL)
     }
@@ -225,6 +236,8 @@ class AdhanPlaybackService : Service() {
         }
 
         const val EXTRA_IS_ENGLISH = "isEnglish"
+        const val EXTRA_PRAYER_KEY = "prayerKey"
+        private const val FAJR_KEY = "subuh"
         private const val TAG = "AdhanPlaybackService"
         private const val ACTION_STOP_ADHAN = "com.solatify.app.solatify.STOP_ADHAN"
         private const val PLAYBACK_CHANNEL_ID = "adhan_playback_service_channel"
