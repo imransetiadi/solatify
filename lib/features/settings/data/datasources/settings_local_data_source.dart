@@ -56,8 +56,9 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
           ? 'hanafi'
           : 'standard';
 
+      final storedRule = HiveService.getSetting('high_latitude_rule');
       final highLatitudeRule = HighLatitudeRuleKey.fromKey(
-        HiveService.getSetting('high_latitude_rule')?.toString(),
+        storedRule?.toString(),
       ).key;
 
       final rawHijri = HiveService.getSetting('hijri_day_adjustment');
@@ -106,6 +107,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         calculationMethod: method,
         asrMadhab: asrMadhab,
         highLatitudeRule: highLatitudeRule,
+        highLatitudeRuleChosen: storedRule != null,
         hijriDayAdjustment: hijriDayAdjustment,
         methodSuggestionDismissed: methodSuggestionDismissed,
         onboardingCompleted: onboarding,
