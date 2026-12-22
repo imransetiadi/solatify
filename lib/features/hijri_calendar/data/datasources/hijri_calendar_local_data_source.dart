@@ -87,7 +87,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriMonth: 10,
     hijriDay: 1,
     description:
-        'Perayaan akhir bulan Ramadhan dengan sholat Id dan berkumpul bersama keluarga.',
+        'Perayaan akhir bulan Ramadhan dengan salat Id dan berkumpul bersama keluarga.',
   ),
   _HijriEventTemplate(
     id: 5,

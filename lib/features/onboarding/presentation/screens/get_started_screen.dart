@@ -31,10 +31,10 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> {
       showLogo: true,
     ),
     GetStartedPage(
-      title: isEnglish ? 'Accurate Prayer Times' : 'Jadwal Sholat Akurat',
+      title: isEnglish ? 'Accurate Prayer Times' : 'Jadwal Salat Akurat',
       description: isEnglish
           ? 'Real-time prayer times with 6 calculation methods for your location'
-          : 'Dapatkan jadwal sholat real-time dengan 6 metode kalkulasi berbeda sesuai lokasi Anda',
+          : 'Dapatkan jadwal salat real-time dengan 6 metode kalkulasi berbeda sesuai lokasi Anda',
       icon: Icons.schedule,
     ),
     GetStartedPage(

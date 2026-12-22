@@ -162,7 +162,7 @@ const Map<String, String> _translations = {
       'Commemoration of the birth of Prophet Muhammad. 12 Rabi al-Awwal is the widely held date.',
   'Bulan suci Ramadhan, bulan puasa dan ibadah yang sangat utama dalam Islam.':
       'The holy month of Ramadan, a month of fasting and major worship in Islam.',
-  'Perayaan akhir bulan Ramadhan dengan sholat Id dan berkumpul bersama keluarga.':
+  'Perayaan akhir bulan Ramadhan dengan salat Id dan berkumpul bersama keluarga.':
       'Celebration at the end of Ramadan with Eid prayer and family gatherings.',
   'Hari pesta korban untuk memperingati kesediaan Nabi Ibrahim menyembelih anaknya.':
       'The day of sacrifice commemorating Prophet Ibrahim\'s willingness to sacrifice his son.',
@@ -174,8 +174,8 @@ const Map<String, String> _translations = {
       'The last ten nights of Ramadan begin at Maghrib today. Laylat al-Qadr, the night the Qur\'an was revealed (Qur\'an 97:1), is sought in their odd nights (Sahih al-Bukhari 2017). Its exact date is not fixed.',
 
   // Tips
-  'Keutamaan Shalat Dhuha': 'The Virtue of Duha Prayer',
-  'Shalat Dhuha adalah sedekah bagi setiap persendian tubuh manusia.':
+  'Keutamaan Salat Dhuha': 'The Virtue of Duha Prayer',
+  'Salat Dhuha adalah sedekah bagi setiap persendian tubuh manusia.':
       'Duha prayer is charity for every joint of the human body.',
   'Adab Berdoa': 'Etiquette of Dua',
   'Mulailah doa dengan memuji Allah dan bersholawat kepada Nabi Muhammad SAW.':
@@ -189,8 +189,8 @@ const Map<String, String> _translations = {
   'Sedekah Tersembunyi': 'Hidden Charity',
   'Sedekah tersembunyi menjaga keikhlasan dan menguatkan hubungan dengan Allah.':
       'Hidden charity protects sincerity and strengthens your relationship with Allah.',
-  'Pentingnya Shalat Malam': 'The Importance of Night Prayer',
-  'Shalat malam adalah kebiasaan orang saleh dan sarana mendekat kepada Allah.':
+  'Pentingnya Salat Malam': 'The Importance of Night Prayer',
+  'Salat malam adalah kebiasaan orang saleh dan sarana mendekat kepada Allah.':
       'Night prayer is the habit of the righteous and a means of drawing closer to Allah.',
   'Membaca Al-Quran': 'Reading the Qur\'an',
   'Setiap huruf Al-Quran bernilai kebaikan yang dilipatgandakan.':
@@ -221,8 +221,8 @@ const Map<String, String> _translations = {
   'Sabar Dalam Cobaan': 'Patience in Hardship',
   'Bersama kesulitan ada kemudahan, dan Allah tidak membebani di luar kemampuan.':
       'With hardship comes ease, and Allah does not burden a soul beyond what it can bear.',
-  'Shalat Berjamaah': 'Praying in Congregation',
-  'Shalat berjamaah lebih utama daripada shalat sendiri.':
+  'Salat Berjamaah': 'Praying in Congregation',
+  'Salat berjamaah lebih utama daripada salat sendiri.':
       'Praying in congregation is more virtuous than praying alone.',
   'Menjaga Kebersihan': 'Keeping Clean',
   'Kebersihan diri dan lingkungan adalah bagian penting dari akhlaq seorang Muslim.':
