@@ -276,6 +276,26 @@ void main() {
     expect(receiver, contains('.setSilent(true)'));
   });
 
+  test('a prayer alarm delivered late does not call the adhan', () {
+    final receiver = File(
+      'android/app/src/main/kotlin/com/solatify/app/solatify/notifications/PrayerAlarmReceiver.kt',
+    ).readAsStringSync();
+
+    expect(receiver, contains('PrayerAlarmScheduler.EXTRA_SCHEDULED_AT'));
+    expect(receiver, contains('MAX_LATE_SOUND = 15 * MINUTE'));
+    expect(receiver, contains('MAX_LATE_NOTIFICATION = 60 * MINUTE'));
+    expect(receiver, contains('MAX_LATE_REMINDER = 5 * MINUTE'));
+    // Too late is decided before a notification or the adhan can start.
+    expect(
+      receiver.indexOf('Dropped prayer alarm'),
+      lessThan(receiver.indexOf('startAdhanPlayback(context, isEnglish)')),
+    );
+    expect(
+      receiver,
+      contains('lateMillis > MAX_LATE_SOUND -> SOUND_MODE_SILENT'),
+    );
+  });
+
   test(
     'uses native Android alarm scheduler for prayer notifications',
     () async {

@@ -21,19 +21,35 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != PrayerAlarmScheduler.ACTION_PRAYER_ALARM) return
 
+        val id = intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, 0)
+        val isReminder = intent.getBooleanExtra(PrayerAlarmScheduler.EXTRA_IS_REMINDER, false)
+        val scheduledAt = intent.getLongExtra(PrayerAlarmScheduler.EXTRA_SCHEDULED_AT, 0L)
+        val lateMillis = if (scheduledAt > 0L) System.currentTimeMillis() - scheduledAt else 0L
+
+        // Android can deliver an alarm hours late, for example when the clock
+        // is corrected after the phone was flat. Every missed prayer would
+        // then call the adhan at once, at the wrong time.
+        if (lateMillis > (if (isReminder) MAX_LATE_REMINDER else MAX_LATE_NOTIFICATION)) {
+            Log.w(TAG, "Dropped prayer alarm id=$id, ${lateMillis / 60_000} minutes late")
+            PrayerAlarmScheduler(context).cancel(id)
+            return
+        }
+
         ensureNotificationChannels(context)
 
-        val id = intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, 0)
         val baseTitle = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_TITLE) ?: "Waktu Salat"
         val baseBody = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_BODY) ?: "Telah masuk waktu salat."
         val prayerKey = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_KEY) ?: "prayer"
-        val isReminder = intent.getBooleanExtra(PrayerAlarmScheduler.EXTRA_IS_REMINDER, false)
         val requestedSoundMode =
             intent.getStringExtra(PrayerAlarmScheduler.EXTRA_SOUND_MODE) ?: SOUND_MODE_ADHAN
         // A reminder comes before the prayer time: it must never sound like
         // the adhan, so in adhan mode it uses the short notification sound.
-        val soundMode =
-            if (isReminder && requestedSoundMode == SOUND_MODE_ADHAN) SOUND_MODE_BEEP else requestedSoundMode
+        val soundMode = when {
+            // Still worth knowing, but no longer the moment for the adhan.
+            lateMillis > MAX_LATE_SOUND -> SOUND_MODE_SILENT
+            isReminder && requestedSoundMode == SOUND_MODE_ADHAN -> SOUND_MODE_BEEP
+            else -> requestedSoundMode
+        }
         val channelId = channelIdFor(soundMode)
         val language = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_LANGUAGE)
         val isEnglish = language == "en"
@@ -138,6 +154,15 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "PrayerAlarmReceiver"
         private const val CONTENT_INTENT_OFFSET = 200000
+
+        private const val MINUTE = 60_000L
+
+        /** The adhan still sounds this long after the prayer time. */
+        private const val MAX_LATE_SOUND = 15 * MINUTE
+        private const val MAX_LATE_NOTIFICATION = 60 * MINUTE
+
+        /** A reminder says how many minutes are left, so it goes stale fast. */
+        private const val MAX_LATE_REMINDER = 5 * MINUTE
     }
 }
 
