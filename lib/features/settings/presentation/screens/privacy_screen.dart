@@ -187,13 +187,15 @@ class PrivacyScreen extends StatelessWidget {
                 Icons.ios_share_outlined,
                 t('Berbagi dan file cadangan', 'Sharing and backup file'),
                 when: t(
-                  'progres dibagikan atau data dicadangkan ke file',
-                  'progress is shared or data is backed up to a file',
+                  'ayat, doa, atau progres dibagikan, atau data dicadangkan ke '
+                      'file',
+                  'a verse, dua or progress is shared, or data is backed up to '
+                      'a file',
                 ),
                 what: t(
-                  'ringkasan progres, atau file berisi pengaturan, lokasi, '
+                  'teks yang dibagikan, atau file berisi pengaturan, lokasi, '
                       'penanda, dan semua catatan ibadah',
-                  'a summary of the progress, or a file with the settings, '
+                  'the text that is shared, or a file with the settings, '
                       'location, bookmarks and all worship records',
                 ),
                 to: t(

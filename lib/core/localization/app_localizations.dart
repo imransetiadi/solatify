@@ -429,6 +429,12 @@ class AppLocalizations {
   String get khatamOptions => isEnglish ? 'Target options' : 'Opsi target';
   String khatamJuzDone(int juz) =>
       isEnglish ? 'Juz $juz is done' : 'Juz $juz selesai';
+  String get share => isEnglish ? 'Share' : 'Bagikan';
+  String get shareVerse => isEnglish ? 'Share verse' : 'Bagikan ayat';
+  String get shareDua => isEnglish ? 'Share dua' : 'Bagikan doa';
+  String get textCopied => isEnglish ? 'Text copied' : 'Teks disalin';
+  String sourceIs(String source) =>
+      isEnglish ? 'Source: $source' : 'Sumber: $source';
   String get searchQuran => isEnglish
       ? 'Search surahs or Arabic words...'
       : 'Cari surah atau isi ayat...';

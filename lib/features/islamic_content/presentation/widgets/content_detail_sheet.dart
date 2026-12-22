@@ -3,6 +3,7 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/widgets/share_text_button.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/islamic_content/presentation/providers/islamic_content_search_provider.dart';
 
@@ -52,11 +53,11 @@ class _ContentDetailSheet extends StatelessWidget {
     final source = item.sourceFor(english: english);
 
     // Summaries of the prayer guide are lists joined with bullets.
-    final lines = item.subtitleFor(english: english).split(' • ');
-    final subtitle = [
-      for (final line in lines)
-        Text(lines.length > 1 ? '•  $line' : line, style: body),
+    final parts = item.subtitleFor(english: english).split(' • ');
+    final lines = [
+      for (final part in parts) parts.length > 1 ? '•  $part' : part,
     ];
+    final subtitle = [for (final line in lines) Text(line, style: body)];
 
     final sections = <List<Widget>>[
       // What to do in a prayer step comes before what to recite.
@@ -74,7 +75,7 @@ class _ContentDetailSheet extends StatelessWidget {
       if (source.isNotEmpty)
         [
           Text(
-            english ? 'Source: $source' : 'Sumber: $source',
+            l.sourceIs(source),
             style: TextStyle(
               color: muted,
               fontSize: SolatifyType.caption,
@@ -142,15 +143,37 @@ class _ContentDetailSheet extends StatelessWidget {
             SolatifySpacing.xl,
             SolatifySpacing.lg,
           ),
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(SolatifyTapTarget.min),
-            ),
-            onPressed: onOpenList,
-            icon: Icon(item.icon, size: SolatifyIconSize.inline),
-            label: Text(
-              english ? 'See all: $category' : 'Lihat semua: $category',
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(SolatifyTapTarget.min),
+                  ),
+                  onPressed: onOpenList,
+                  icon: Icon(item.icon, size: SolatifyIconSize.inline),
+                  label: Text(
+                    english ? 'See all: $category' : 'Lihat semua: $category',
+                  ),
+                ),
+              ),
+              const SizedBox(width: SolatifySpacing.xs),
+              // The same, in the same order.
+              ShareTextButton(
+                tooltip: l.share,
+                color: accent,
+                text: [
+                  item.titleFor(english: english),
+                  if (item.count > 1) l.readCount(item.count),
+                  if (meaning.isNotEmpty) lines.join('\n'),
+                  item.arabicText,
+                  item.latinText,
+                  if (meaning.isNotEmpty) meaning else lines.join('\n'),
+                  note,
+                  if (source.isNotEmpty) l.sourceIs(source),
+                ],
+              ),
+            ],
           ),
         ),
       ],

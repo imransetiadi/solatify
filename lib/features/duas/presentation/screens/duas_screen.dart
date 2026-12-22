@@ -10,6 +10,7 @@ import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/search_text.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
+import 'package:solatify/core/widgets/share_text_button.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
@@ -407,9 +408,7 @@ class _DuaCardState extends State<_DuaCard> {
                 if (dua.source.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
-                    l.isEnglish
-                        ? 'Source: ${l.trSource(dua.source)}'
-                        : 'Sumber: ${dua.source}',
+                    l.sourceIs(l.trSource(dua.source)),
                     style: TextStyle(
                       color: muted,
                       fontSize: SolatifyType.caption,
@@ -417,24 +416,38 @@ class _DuaCardState extends State<_DuaCard> {
                     ),
                   ),
                 ],
-                if (dua.surah case final surah?)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: () => context.push(
-                        AppRoutes.quranSurah(surah, scrollTo: dua.verse),
+                Wrap(
+                  spacing: SolatifySpacing.sm,
+                  children: [
+                    if (dua.surah case final surah?)
+                      TextButton.icon(
+                        onPressed: () => context.push(
+                          AppRoutes.quranSurah(surah, scrollTo: dua.verse),
+                        ),
+                        icon: const Icon(
+                          Icons.menu_book_outlined,
+                          size: SolatifyIconSize.inline,
+                        ),
+                        label: Text(
+                          l.isEnglish
+                              ? 'Open in the Qur\'an'
+                              : 'Buka di Al-Qur\'an',
+                        ),
                       ),
-                      icon: const Icon(
-                        Icons.menu_book_outlined,
-                        size: SolatifyIconSize.inline,
-                      ),
-                      label: Text(
-                        l.isEnglish
-                            ? 'Open in the Qur\'an'
-                            : 'Buka di Al-Qur\'an',
-                      ),
+                    ShareTextButton(
+                      tooltip: l.shareDua,
+                      label: l.share,
+                      text: [
+                        l.tr(dua.title),
+                        dua.arabicText,
+                        dua.latinText,
+                        l.tr(dua.meaning),
+                        if (dua.source.isNotEmpty)
+                          l.sourceIs(l.trSource(dua.source)),
+                      ],
                     ),
-                  ),
+                  ],
+                ),
               ],
             ],
           ),
