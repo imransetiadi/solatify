@@ -22,7 +22,7 @@ void main() {
     // 2027-02-07 is 30 Syaban 1448 (Umm al-Qura); 2027-02-08 is 1 Ramadan.
     expect(ramadanDay(DateTime(2027, 2, 7)), isNull);
     expect(ramadanDay(DateTime(2027, 2, 8)), 1);
-    expect(ramadanDay(DateTime(2027, 2, 7), hijriDayAdjustment: 1), 1);
+    expect(ramadanDay(DateTime(2027, 2, 7), hijriDayAdjustment: -1), 1);
     expect(ramadanDay(DateTime(2027, 4, 20)), isNull);
   });
 

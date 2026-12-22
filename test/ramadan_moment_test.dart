@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar_local_data_source.dart';
+import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 
@@ -60,8 +62,34 @@ void main() {
   });
 
   test('it follows the Hijri day adjustment', () {
-    expect(_at(DateTime(2027, 2, 8, 12), adjustment: -1), isNull);
-    expect(_at(DateTime(2027, 2, 9, 12), adjustment: -1)!.day, 1);
+    // Starting a day later than Umm al-Qura.
+    expect(_at(DateTime(2027, 2, 8, 12), adjustment: 1), isNull);
+    expect(_at(DateTime(2027, 2, 9, 12), adjustment: 1)!.day, 1);
+    expect(_at(DateTime(2027, 2, 7, 12), adjustment: -1)!.day, 1);
+  });
+
+  test('Ramadan starts on the day the Hijri calendar and the widget '
+      'show', () {
+    for (var adjustment = -2; adjustment <= 2; adjustment++) {
+      final start = buildHijriEvents(
+        DateTime(2027, 1, 15),
+        dayAdjustment: adjustment,
+      ).firstWhere((event) => event.hijriMonth == 9 && event.hijriDay == 1);
+      final date = start.gregorianDate;
+      expect(date, DateTime(2027, 2, 8 + adjustment));
+      expect(ramadanDay(date, hijriDayAdjustment: adjustment), 1);
+      expect(
+        ramadanDay(
+          DateTime(date.year, date.month, date.day - 1),
+          hijriDayAdjustment: adjustment,
+        ),
+        isNull,
+      );
+      expect(
+        hijriLabelOfDay(date, dayAdjustment: adjustment, isEnglish: false),
+        '1 Ramadhan 1448 H',
+      );
+    }
   });
 
   test('missing times show nothing', () {

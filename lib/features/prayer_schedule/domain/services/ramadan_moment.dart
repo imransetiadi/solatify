@@ -2,10 +2,15 @@ import 'package:hijri/hijri_calendar.dart';
 
 /// The day of Ramadan (1 to 30) that [civilDate], a date in the city, is on
 /// the Umm al-Qura calendar moved by the user's [hijriDayAdjustment]. Null
-/// outside Ramadan.
+/// outside Ramadan. As on the Hijri calendar screen, +1 makes the month
+/// start one day later.
 int? ramadanDay(DateTime civilDate, {int hijriDayAdjustment = 0}) {
   final hijri = HijriCalendar.fromDate(
-    civilDate.add(Duration(days: hijriDayAdjustment)),
+    DateTime(
+      civilDate.year,
+      civilDate.month,
+      civilDate.day - hijriDayAdjustment,
+    ),
   );
   return hijri.hMonth == 9 ? hijri.hDay : null;
 }
