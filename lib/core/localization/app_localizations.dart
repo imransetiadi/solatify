@@ -135,8 +135,8 @@ class AppLocalizations {
   String get generalSettings => isEnglish ? 'GENERAL' : 'UMUM';
   String get prayerTimeCorrection =>
       isEnglish ? 'PRAYER TIME CORRECTION' : 'KOREKSI WAKTU SALAT';
+  String get chooseCity => isEnglish ? 'Choose a city' : 'Pilih kota';
   String get changeLocation => isEnglish ? 'Change Location' : 'Ubah Lokasi';
-  String get searchCity => isEnglish ? 'Search City...' : 'Cari Kota...';
   String get prayerSchedule => isEnglish ? 'Prayer Schedule' : 'Jadwal Salat';
   String get greeting => isEnglish ? 'Peace be upon you' : 'Assalamu’alaikum';
   String get preparingPrayerSchedule =>

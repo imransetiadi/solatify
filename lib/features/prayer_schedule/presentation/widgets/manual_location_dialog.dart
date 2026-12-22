@@ -9,25 +9,16 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 
-Future<void> showManualLocationDialog(BuildContext context) async {
+/// Lets the user choose a city, sets it as the location and returns it, or
+/// null when they did not choose one.
+Future<OfflineCity?> showManualLocationDialog(BuildContext context) {
   // Resolve the messenger up-front so the confirmation can still be shown
   // after the dialog route has been popped.
   final messenger = ScaffoldMessenger.maybeOf(context);
-  await showDialog<void>(
+  return showDialog<OfflineCity>(
     context: context,
     builder: (_) => _ManualLocationDialog(messenger: messenger),
   );
-}
-
-/// Size of the dialog body that never overflows on 320px screens or when the
-/// software keyboard is open.
-Size manualLocationDialogBodySize(BuildContext context) {
-  final size = MediaQuery.sizeOf(context);
-  final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-  // 20px inset on each side + 24px content padding on each side.
-  final width = math.min(560.0, math.max(0.0, size.width - 88));
-  final height = ((size.height - keyboard) * 0.55).clamp(180.0, 520.0);
-  return Size(width, height);
 }
 
 class _ManualLocationDialog extends ConsumerStatefulWidget {
@@ -41,7 +32,13 @@ class _ManualLocationDialog extends ConsumerStatefulWidget {
 }
 
 class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
+  /// Height in which the title, the field, a few cities and the button fit.
+  static const double _roomForTitle = 480;
+
   final TextEditingController _controller = TextEditingController();
+
+  /// Keeps the focus when the title above it comes and goes.
+  final GlobalKey _bodyKey = GlobalKey();
   String _query = '';
   OfflineCity? _saving;
 
@@ -62,7 +59,7 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
     }
     if (!mounted) return;
     final l = AppLocalizations.of(context);
-    Navigator.pop(context);
+    Navigator.pop(context, city);
     widget.messenger?.showSnackBar(
       SnackBar(
         content: Text(
@@ -86,47 +83,61 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
       return city.name.toLowerCase().contains(query) ||
           city.country.toLowerCase().contains(query);
     }).toList();
-    final bodySize = manualLocationDialogBodySize(context);
+    final size = MediaQuery.sizeOf(context);
+    final free =
+        size.height -
+        MediaQuery.viewInsetsOf(context).bottom -
+        MediaQuery.paddingOf(context).top;
+    // A small phone with the keyboard open: the cities found come before a
+    // title and a button of their own to close the dialog.
+    final tight = free < _roomForTitle;
 
     return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(
+      insetPadding: EdgeInsets.symmetric(
         horizontal: 20,
-        vertical: SolatifySpacing.xl,
+        vertical: tight ? SolatifySpacing.xs : SolatifySpacing.xl,
       ),
-      title: Semantics(
-        header: true,
-        child: Text(
-          l.isEnglish ? 'Change Location Manually' : 'Ubah Lokasi Manual',
-        ),
-      ),
+      semanticLabel: tight ? l.chooseCity : null,
+      contentPadding: tight
+          ? const EdgeInsets.symmetric(
+              horizontal: SolatifySpacing.md,
+              vertical: SolatifySpacing.sm,
+            )
+          : null,
+      title: tight ? null : Semantics(header: true, child: Text(l.chooseCity)),
       content: SizedBox(
-        width: bodySize.width,
-        height: bodySize.height,
+        key: _bodyKey,
+        // Never more than fits: the dialog makes it narrower and lower.
+        width: 560,
+        height: tight ? free : math.min(520, free * 0.55),
         child: Column(
           children: [
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: l.isEnglish
-                    ? 'Search city or province...'
-                    : 'Cari kota atau provinsi...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: l.isEnglish
-                            ? 'Clear search'
-                            : 'Hapus pencarian',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () {
-                          _controller.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
+            _withBackButton(
+              tight,
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: l.isEnglish
+                      ? 'Search city or province...'
+                      : 'Cari kota atau provinsi...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.isEnglish
+                              ? 'Clear search'
+                              : 'Hapus pencarian',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _controller.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
+                ),
+                onChanged: (value) => setState(() => _query = value),
               ),
-              onChanged: (value) => setState(() => _query = value),
             ),
             const SizedBox(height: SolatifySpacing.sm),
             Expanded(
@@ -218,11 +229,27 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+      actions: tight
+          ? null
+          : [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.cancel),
+              ),
+            ],
+    );
+  }
+
+  Widget _withBackButton(bool show, Widget field) {
+    return Row(
+      children: [
+        if (show)
+          IconButton(
+            tooltip: AppLocalizations.of(context).cancel,
+            icon: const BackButtonIcon(),
+            onPressed: () => Navigator.pop(context),
+          ),
+        Expanded(key: const ValueKey('field'), child: field),
       ],
     );
   }
