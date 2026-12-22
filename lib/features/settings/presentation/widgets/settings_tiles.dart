@@ -281,18 +281,22 @@ class SettingsSwitchTile extends StatelessWidget {
   final String title;
   final String? description;
   final bool value;
-  final ValueChanged<bool> onChanged;
+
+  /// Null when the switch cannot be used now.
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return SettingsTile(
+    final onChanged = this.onChanged;
+    final tile = SettingsTile(
       icon: icon,
       title: title,
       value: description,
       valueMaxLines: null,
-      onTap: () => onChanged(!value),
+      onTap: onChanged == null ? null : () => onChanged(!value),
       trailing: Switch.adaptive(value: value, onChanged: onChanged),
     );
+    return onChanged == null ? Opacity(opacity: 0.5, child: tile) : tile;
   }
 }
 

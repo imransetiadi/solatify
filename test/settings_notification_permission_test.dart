@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/domain/repositories/settings_repository.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
@@ -154,6 +155,11 @@ class _FakeSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> updateSuhoorReminderMinutes(int minutes) async {}
+
+  @override
+  Future<void> updateExtraReminders(Set<ExtraReminder> reminders) async {
+    _settings = _settings.copyWith(extraReminders: reminders);
+  }
 
   @override
   Future<void> updatePreNotificationMinutes(int minutes) async {

@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:solatify/core/database/hive_service.dart';
-import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
+import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -331,17 +331,45 @@ class NotificationService {
     if (payload == null || payload.isEmpty) return;
 
     if (_isPrayerNotificationPayload(payload)) {
-      goRouter.go(AppRoutes.schedule);
+      goRouter.go(notificationRoute(payload.toLowerCase()));
+    }
+  }
+
+  /// The page of the notification or widget that started the app, or null.
+  /// Asked once, by the splash screen: while the app runs a tap opens its
+  /// page directly.
+  Future<String?> takeLaunchRoute() async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        final route = await _androidPrayerAlarmChannel.invokeMethod<String>(
+          'takeOpenedRoute',
+        );
+        if (route != null) return route;
+      }
+      final launch = await _flutterLocalNotificationsPlugin
+          .getNotificationAppLaunchDetails();
+      final payload = launch?.notificationResponse?.payload;
+      return launch != null &&
+              launch.didNotificationLaunchApp &&
+              payload != null &&
+              _isPrayerNotificationPayload(payload)
+          ? notificationRoute(payload.toLowerCase())
+          : null;
+    } catch (e) {
+      debugPrint('Error reading the page to open: $e');
+      return null;
     }
   }
 
   bool _isPrayerNotificationPayload(String payload) {
     return const {
-      'subuh',
-      'dzuhur',
-      'ashar',
-      'magrib',
-      'isya',
+      ...prayerNotificationKeys,
+      suhoorNotificationKey,
+      morningDhikrKey,
+      eveningDhikrKey,
+      kahfKey,
+      mondayFastKey,
+      thursdayFastKey,
     }.contains(payload.toLowerCase());
   }
 
@@ -595,6 +623,18 @@ class NotificationService {
           ? 'Suhoor: Fajr in $reminderMinutes min - $location'
           : 'Sahur: Subuh $reminderMinutes menit lagi - $location';
     }
+    switch (prayerKey) {
+      case morningDhikrKey:
+        return isEnglish ? 'Morning dhikr' : 'Dzikir pagi';
+      case eveningDhikrKey:
+        return isEnglish ? 'Evening dhikr' : 'Dzikir petang';
+      case kahfKey:
+        return 'Surah Al-Kahf';
+      case mondayFastKey:
+        return isEnglish ? 'Monday fast' : 'Puasa sunnah Senin';
+      case thursdayFastKey:
+        return isEnglish ? 'Thursday fast' : 'Puasa sunnah Kamis';
+    }
     final prayerName = _prayerDisplayName(
       prayerKey,
       isEnglish,
@@ -622,6 +662,28 @@ class NotificationService {
       return isEnglish
           ? 'Suhoor in $location ends at Fajr: $prayerTime.'
           : 'Sahur di wilayah $location berakhir saat Subuh: $prayerTime.';
+    }
+    switch (prayerKey) {
+      case morningDhikrKey:
+        return isEnglish
+            ? 'Tap to open the morning dhikr.'
+            : 'Ketuk untuk membuka bacaan dzikir pagi.';
+      case eveningDhikrKey:
+        return isEnglish
+            ? 'Tap to open the evening dhikr.'
+            : 'Ketuk untuk membuka bacaan dzikir petang.';
+      case kahfKey:
+        return isEnglish
+            ? 'Today is Friday. Tap to open Surah Al-Kahf.'
+            : 'Hari ini Jumat. Ketuk untuk membuka Surah Al-Kahf.';
+      case mondayFastKey:
+        return isEnglish
+            ? 'Tomorrow is Monday. For those who wish to fast, Fajr is at $prayerTime.'
+            : 'Besok Senin. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
+      case thursdayFastKey:
+        return isEnglish
+            ? 'Tomorrow is Thursday. For those who wish to fast, Fajr is at $prayerTime.'
+            : 'Besok Kamis. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
     }
     final prayerName = _prayerDisplayName(
       prayerKey,

@@ -5,15 +5,19 @@ import 'package:hijri/hijri_calendar.dart';
 /// outside Ramadan. As on the Hijri calendar screen, +1 makes the month
 /// start one day later.
 int? ramadanDay(DateTime civilDate, {int hijriDayAdjustment = 0}) {
-  final hijri = HijriCalendar.fromDate(
-    DateTime(
-      civilDate.year,
-      civilDate.month,
-      civilDate.day - hijriDayAdjustment,
-    ),
-  );
+  final hijri = hijriDate(civilDate, hijriDayAdjustment: hijriDayAdjustment);
   return hijri.hMonth == 9 ? hijri.hDay : null;
 }
+
+/// [civilDate] on the Umm al-Qura calendar, moved by [hijriDayAdjustment].
+HijriCalendar hijriDate(DateTime civilDate, {int hijriDayAdjustment = 0}) =>
+    HijriCalendar.fromDate(
+      DateTime(
+        civilDate.year,
+        civilDate.month,
+        civilDate.day - hijriDayAdjustment,
+      ),
+    );
 
 /// What someone fasting is waiting for.
 enum RamadanGoal { suhoorEnds, iftar }

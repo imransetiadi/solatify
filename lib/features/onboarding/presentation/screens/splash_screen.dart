@@ -7,6 +7,7 @@ import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
+import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -53,12 +54,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _navigateToNext() async {
+    final launchRoute = NotificationService().takeLaunchRoute();
     await Future<void>.delayed(_splashHold);
+    final route = await launchRoute;
     if (!mounted) return;
 
     final settings = ref.read(settingsProvider);
     if (settings.onboardingCompleted) {
-      context.go(AppRoutes.home);
+      context.go(route ?? AppRoutes.home);
     } else {
       context.go(AppRoutes.onboarding);
     }

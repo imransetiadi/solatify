@@ -29,7 +29,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         // Android can deliver an alarm hours late, for example when the clock
         // is corrected after the phone was flat. Every missed prayer would
         // then call the adhan at once, at the wrong time.
-        if (lateMillis > (if (isReminder) MAX_LATE_REMINDER else MAX_LATE_NOTIFICATION)) {
+        val countsDown = isReminder &&
+            intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_KEY) in COUNTDOWN_KEYS
+        if (lateMillis > (if (countsDown) MAX_LATE_REMINDER else MAX_LATE_NOTIFICATION)) {
             Log.w(TAG, "Dropped prayer alarm id=$id, ${lateMillis / 60_000} minutes late")
             PrayerAlarmScheduler(context).cancel(id)
             return
@@ -142,7 +144,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     private fun buildContentIntent(context: Context, id: Int, prayerKey: String): PendingIntent {
         val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent().setPackage(context.packageName)
-        launchIntent.putExtra("route", "/schedule")
+        launchIntent.putExtra("route", PrayerAlarmScheduler.routeFor(prayerKey))
         launchIntent.putExtra("prayerKey", prayerKey)
         launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
 
@@ -161,7 +163,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         private const val MAX_LATE_SOUND = 15 * MINUTE
         private const val MAX_LATE_NOTIFICATION = 60 * MINUTE
 
-        /** A reminder says how many minutes are left, so it goes stale fast. */
+        /** Reminders that say how many minutes are left, so they go stale
+         *  fast. The others, such as the one for the morning dhikr, do not. */
+        private val COUNTDOWN_KEYS = setOf("subuh", "dzuhur", "ashar", "magrib", "isya", "sahur")
         private const val MAX_LATE_REMINDER = 5 * MINUTE
     }
 }

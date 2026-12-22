@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/domain/repositories/settings_repository.dart';
 
@@ -128,6 +129,15 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
         : 0;
     await _repository.updateSuhoorReminderMinutes(normalized);
     state = state.copyWith(suhoorReminderMinutes: normalized);
+  }
+
+  Future<void> setExtraReminder(ExtraReminder reminder, bool enabled) async {
+    final next = {...state.extraReminders};
+    enabled ? next.add(reminder) : next.remove(reminder);
+    // Shown first: a second switch tapped while this is being saved then
+    // starts from the new choice.
+    state = state.copyWith(extraReminders: next);
+    await _repository.updateExtraReminders(next);
   }
 
   Future<void> updateNotificationSoundMode(String mode) async {

@@ -16,6 +16,7 @@ import 'package:solatify/features/prayer_schedule/domain/entities/calculation_me
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
@@ -640,6 +641,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                           await _sendTestNotification(context, ref);
                         },
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: ResponsiveLayout.sectionGap),
+
+                  // Other reminders
+                  SettingsSectionHeader(
+                    title: l.extraRemindersTitle,
+                    icon: Icons.notifications_paused_outlined,
+                    description: settings.adhanNotificationsEnabled
+                        ? null
+                        : l.extraRemindersNeedNotifications,
+                  ),
+                  const SizedBox(height: ResponsiveLayout.itemGap),
+                  SettingsGroup(
+                    children: [
+                      for (final reminder in ExtraReminder.values)
+                        SettingsSwitchTile(
+                          icon: switch (reminder) {
+                            ExtraReminder.morningDhikr =>
+                              Icons.wb_sunny_outlined,
+                            ExtraReminder.eveningDhikr =>
+                              Icons.wb_twilight_rounded,
+                            ExtraReminder.kahf => Icons.menu_book_outlined,
+                            ExtraReminder.voluntaryFast =>
+                              Icons.nightlight_outlined,
+                          },
+                          title: l.extraReminderName(reminder),
+                          description: l.extraReminderTime(reminder),
+                          value: settings.extraReminders.contains(reminder),
+                          onChanged: !settings.adhanNotificationsEnabled
+                              ? null
+                              // The scheduler follows this on its own.
+                              : (enabled) {
+                                  SolatifyHaptics.light();
+                                  ref
+                                      .read(settingsProvider.notifier)
+                                      .setExtraReminder(reminder, enabled);
+                                },
+                        ),
                     ],
                   ),
                   const SizedBox(height: ResponsiveLayout.sectionGap),

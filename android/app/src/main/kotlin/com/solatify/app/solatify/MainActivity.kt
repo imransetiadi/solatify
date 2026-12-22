@@ -19,20 +19,29 @@ import io.flutter.plugin.common.MethodChannel
 // Quran recitation playing in the background with media controls.
 class MainActivity : AudioServiceActivity() {
     /**
-     * The widget and the prayer notification open the schedule with a "route"
-     * extra. Flutter itself ignores that extra when the intent does not come
-     * from an activity of this app, because any app could send it. So only the
-     * one screen that is meant to be opened this way is accepted.
+     * The widget and the notifications open a page with a "route" extra. Flutter itself ignores that extra when the intent does not come
+     * from an activity of this app, because any app could send it. So only
+     * the pages that are meant to be opened this way are accepted.
      */
     private fun routeOf(intent: Intent?): String? =
-        intent?.getStringExtra("route")?.takeIf { it == "/schedule" }
+        intent?.getStringExtra("route")?.takeIf { it in PrayerAlarmScheduler.OPENABLE_ROUTES }
 
     override fun getInitialRoute(): String? = routeOf(intent) ?: super.getInitialRoute()
 
-    /** The app is still running: no start, so no initial route. */
+    /**
+     * The page of the last intent that did not start this activity. Android
+     * also calls onNewIntent when it had stopped the app in the background
+     * and starts it again; Flutter is then not ready for the pushed route,
+     * so the splash screen asks for it with "takeOpenedRoute".
+     */
+    private var openedRoute: String? = null
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        routeOf(intent)?.let { flutterEngine?.navigationChannel?.pushRouteInformation(it) }
+        routeOf(intent)?.let {
+            openedRoute = it
+            flutterEngine?.navigationChannel?.pushRouteInformation(it)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -49,6 +58,11 @@ class MainActivity : AudioServiceActivity() {
             "solatify/android_prayer_alarms",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "takeOpenedRoute" -> {
+                    result.success(openedRoute)
+                    openedRoute = null
+                }
+
                 "schedulePrayerAlarm" -> {
                     val id = call.argument<Int>("id")
                     val prayerKey = call.argument<String>("prayerKey")

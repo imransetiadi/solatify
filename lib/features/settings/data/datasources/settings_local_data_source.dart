@@ -5,6 +5,7 @@ import 'package:solatify/features/prayer_schedule/data/prayer_calculation_servic
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/first_run_language.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
 abstract class SettingsLocalDataSource {
@@ -23,6 +24,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateEnabledPrayerNotifications(Map<String, bool> enabled);
   Future<void> updatePreNotificationMinutes(int minutes);
   Future<void> updateSuhoorReminderMinutes(int minutes);
+  Future<void> updateExtraReminders(Set<ExtraReminder> reminders);
   Future<void> updateNotificationSoundMode(String mode);
 }
 
@@ -111,6 +113,9 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         enabledPrayerNotifications: enabledPrayerNotifications,
         preNotificationMinutes: preNotificationMinutes,
         suhoorReminderMinutes: _readSuhoorReminderMinutes(),
+        extraReminders: ExtraReminder.fromStored(
+          HiveService.getSetting(_extraRemindersKey),
+        ),
         notificationSoundMode: notificationSoundMode,
         ihtiyatNoticeDismissed: ihtiyatNoticeDismissed,
       );
@@ -233,6 +238,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   }
 
   static const _suhoorReminderKey = 'suhoor_reminder_minutes';
+  static const _extraRemindersKey = 'extra_reminders';
   static const _ihtiyatNoticeKey = 'ihtiyat_notice_dismissed';
   static const _methodSuggestionKey = 'method_suggestion_dismissed';
 
@@ -271,6 +277,13 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   Future<void> updateSuhoorReminderMinutes(int minutes) async {
     await HiveService.saveSetting(_suhoorReminderKey, minutes);
+  }
+
+  @override
+  Future<void> updateExtraReminders(Set<ExtraReminder> reminders) async {
+    await HiveService.saveSetting(_extraRemindersKey, [
+      for (final reminder in reminders) reminder.key,
+    ]);
   }
 
   @override
