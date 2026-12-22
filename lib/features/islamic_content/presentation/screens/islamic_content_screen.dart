@@ -352,6 +352,10 @@ class _SearchResultsList extends StatelessWidget {
               padding: SolatifySpacing.listTile,
               onTap: () {
                 SolatifyHaptics.selection();
+                if (item.isPage) {
+                  context.push(item.route);
+                  return;
+                }
                 showContentDetailSheet(
                   context,
                   item: item,

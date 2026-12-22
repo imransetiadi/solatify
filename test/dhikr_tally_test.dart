@@ -72,6 +72,19 @@ void main() {
 
   final button = find.text('dari 33');
 
+  /// Every change is saved, which only real time can finish; so can what
+  /// waits for the end of an animation that the tap started.
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    Future<void> wait() =>
+        Future<void>.delayed(const Duration(milliseconds: 20));
+    await tester.runAsync(() async {
+      await tester.tap(finder);
+      await wait();
+    });
+    await tester.pumpAndSettle();
+    await tester.runAsync(wait);
+  }
+
   testWidgets('a tap counts, and the phone vibrates harder at the goal', (
     tester,
   ) async {
@@ -79,15 +92,12 @@ void main() {
     await open(tester);
     expect(find.text('31'), findsOneWidget);
 
-    await tester.tap(button);
-    await tester.pump();
+    await tap(tester, button);
     expect(find.text('32'), findsOneWidget);
-    await tester.tap(button);
-    await tester.pump();
+    await tap(tester, button);
     expect(find.text('Sasaran 33 tercapai'), findsOneWidget);
     // Counting goes on after the goal.
-    await tester.tap(find.text('Sasaran 33 tercapai'));
-    await tester.pump();
+    await tap(tester, find.text('Sasaran 33 tercapai'));
     expect(find.text('34'), findsOneWidget);
     expect(haptics, ['selectionClick', 'mediumImpact', 'selectionClick']);
   });
@@ -103,49 +113,38 @@ void main() {
 
   testWidgets('the number stays until the user starts again', (tester) async {
     await open(tester);
-    await tester.tap(button);
-    await tester.pump();
-    await tester.tap(button);
-    await tester.pump();
+    await tap(tester, button);
+    await tap(tester, button);
     await open(tester);
     expect(find.text('2'), findsOneWidget);
 
-    await tester.tap(find.text('Kurangi 1'));
-    await tester.pump();
+    await tap(tester, find.text('Kurangi 1'));
     expect(find.text('1'), findsOneWidget);
 
-    await tester.tap(find.text('Ulang dari 0'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Ulang dari 0'));
     expect(find.text('0'), findsOneWidget);
-    await tester.tap(find.text('Urungkan'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Urungkan'));
     expect(find.text('1'), findsOneWidget);
   });
 
   testWidgets('any goal can be set, or none', (tester) async {
     await open(tester);
-    await tester.tap(find.text('100'));
-    await tester.pump();
+    await tap(tester, find.text('100'));
     expect(find.text('dari 100'), findsOneWidget);
 
-    await tester.tap(find.text('Lainnya...'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Lainnya...'));
     await tester.enterText(find.byType(TextField), '500');
-    await tester.tap(find.text('Simpan'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Simpan'));
     expect(find.text('dari 500'), findsOneWidget);
     expect(find.text('Lainnya: 500'), findsOneWidget);
 
     // Nothing entered: the goal stays.
-    await tester.tap(find.text('Lainnya: 500'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Lainnya: 500'));
     await tester.enterText(find.byType(TextField), '');
-    await tester.tap(find.text('Simpan'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Simpan'));
     expect(find.text('dari 500'), findsOneWidget);
 
-    await tester.tap(find.text('Tanpa sasaran'));
-    await tester.pumpAndSettle();
+    await tap(tester, find.text('Tanpa sasaran'));
     expect(find.text('Ketuk untuk menghitung'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });

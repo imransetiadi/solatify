@@ -109,7 +109,7 @@ void main() {
     int length(IslamicContentSearchItem item) =>
         item.arabicText.length + item.latinText.length + item.subtitle.length;
     final longest = <String, IslamicContentSearchItem>{};
-    for (final item in items) {
+    for (final item in items.where((item) => !item.isPage)) {
       final current = longest[item.category];
       if (current == null || length(item) > length(current)) {
         longest[item.category] = item;

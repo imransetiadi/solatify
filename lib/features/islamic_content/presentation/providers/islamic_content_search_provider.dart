@@ -32,6 +32,7 @@ class IslamicContentSearchItem {
     this.source = '',
     this.sourceEn = '',
     this.count = 1,
+    this.isPage = false,
     this.keywords = const [],
     this.keywordsEn = const [],
   });
@@ -61,6 +62,9 @@ class IslamicContentSearchItem {
 
   /// How many times to recite it.
   final int count;
+
+  /// Whether this is a page and not a text: a tap opens it at once.
+  final bool isPage;
 
   /// Text that is searched but not shown.
   final List<String> keywords;
@@ -188,6 +192,7 @@ final islamicContentSearchIndexProvider =
           subtitle: 'Tasbih digital untuk dzikir apa pun',
           subtitleEn: 'A digital tasbih for any dhikr',
           route: AppRoutes.dhikrTally,
+          isPage: true,
           icon: Icons.touch_app_outlined,
           keywords: ['hitung', 'menghitung', 'counter'],
           keywordsEn: ['count', 'tasbeeh', 'misbaha', 'beads'],
