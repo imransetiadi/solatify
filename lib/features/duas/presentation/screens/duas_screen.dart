@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/search_text.dart';
+import 'package:solatify/core/widgets/arabic_text_block.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/share_text_button.dart';
@@ -367,25 +367,7 @@ class _DuaCardState extends State<_DuaCard> {
               ),
               if (_isExpanded) ...[
                 const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: SolatifyColors.accentSoft(context),
-                    borderRadius: SolatifyRadius.compactCard,
-                    border: Border.all(color: SolatifyColors.border(context)),
-                  ),
-                  child: Text(
-                    dua.arabicText,
-                    textAlign: TextAlign.right,
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      fontFamily: arabicFontFamily,
-                      fontSize: 24,
-                      color: textColor,
-                      height: 2.0,
-                    ),
-                  ),
-                ),
+                ArabicTextBlock(dua.arabicText),
                 const SizedBox(height: 12),
                 Text(
                   dua.latinText,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
-import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/widgets/arabic_text_block.dart';
 import 'package:solatify/core/widgets/share_text_button.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/islamic_content/presentation/providers/islamic_content_search_provider.dart';
@@ -62,7 +62,7 @@ class _ContentDetailSheet extends StatelessWidget {
     final sections = <List<Widget>>[
       // What to do in a prayer step comes before what to recite.
       if (meaning.isNotEmpty) subtitle,
-      if (item.arabicText.isNotEmpty) [_ArabicBlock(text: item.arabicText)],
+      if (item.arabicText.isNotEmpty) [ArabicTextBlock(item.arabicText)],
       if (item.latinText.isNotEmpty)
         [
           Text(
@@ -177,35 +177,6 @@ class _ContentDetailSheet extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ArabicBlock extends StatelessWidget {
-  const _ArabicBlock({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(SolatifySpacing.md),
-      decoration: BoxDecoration(
-        color: SolatifyColors.accentSoft(context),
-        borderRadius: SolatifyRadius.compactCard,
-        border: Border.all(color: SolatifyColors.border(context)),
-      ),
-      child: Text(
-        text,
-        textAlign: TextAlign.right,
-        textDirection: TextDirection.rtl,
-        style: TextStyle(
-          fontFamily: arabicFontFamily,
-          fontSize: 24,
-          height: 2,
-          color: SolatifyColors.text(context),
-        ),
-      ),
     );
   }
 }

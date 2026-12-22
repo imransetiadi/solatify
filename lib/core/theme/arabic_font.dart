@@ -11,3 +11,8 @@ const String arabicFontFamily = 'AmiriQuran';
 /// Roboto, so the engine goes straight to this list, and Amiri also has Latin
 /// letters: without it the whole interface is drawn in Amiri.
 const List<String> interfaceFontFallback = ['sans-serif', arabicFontFamily];
+
+/// Room to leave under the last line of Arabic in a box, for text drawn at
+/// [fontSize] with a line height of 2: the marks below a letter with a tail,
+/// as in the last word of the Basmalah, reach further down than the line.
+double roomBelowArabic(double fontSize) => fontSize * 0.45;

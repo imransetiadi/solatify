@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/prayer_guide/presentation/prayer_guide_english.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/widgets/arabic_text_block.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -148,10 +148,9 @@ class _OpeningReadingCard extends StatelessWidget {
             style: TextStyle(color: mutedColor, fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 12),
-          _ArabicTextBlock(
-            text: 'اَللّٰهُ أَكْبَرُ',
-            textColor: textColor,
-            primaryColor: primaryColor,
+          ArabicTextBlock(
+            'اَللّٰهُ أَكْبَرُ',
+            key: const Key('prayer_guide_arabic_text'),
           ),
           const SizedBox(height: 10),
           _LabelText(
@@ -331,10 +330,9 @@ class _PrayerStepCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          _ArabicTextBlock(
-            text: step.arabicText,
-            textColor: textColor,
-            primaryColor: primaryColor,
+          ArabicTextBlock(
+            step.arabicText,
+            key: const Key('prayer_guide_arabic_text'),
           ),
           const SizedBox(height: 12),
           _LabelText(
@@ -416,10 +414,9 @@ class _DhikrCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          _ArabicTextBlock(
-            text: dhikr.arabicText,
-            textColor: textColor,
-            primaryColor: primaryColor,
+          ArabicTextBlock(
+            dhikr.arabicText,
+            key: const Key('prayer_guide_arabic_text'),
           ),
           const SizedBox(height: 12),
           _LabelText(
@@ -481,44 +478,6 @@ class _LabelText extends StatelessWidget {
         fontSize: SolatifyType.body,
         height: 1.5,
         fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-      ),
-    );
-  }
-}
-
-class _ArabicTextBlock extends StatelessWidget {
-  const _ArabicTextBlock({
-    required this.text,
-    required this.textColor,
-    required this.primaryColor,
-  });
-
-  final String text;
-  final Color textColor;
-  final Color primaryColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('prayer_guide_arabic_text'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: SolatifyColors.accentSoft(context),
-        borderRadius: SolatifyRadius.compactCard,
-        border: Border.all(color: SolatifyColors.border(context)),
-      ),
-      child: Text(
-        text,
-        textAlign: TextAlign.right,
-        textDirection: TextDirection.rtl,
-        softWrap: true,
-        style: TextStyle(
-          fontFamily: arabicFontFamily,
-          color: textColor,
-          fontSize: 24,
-          height: 2.0,
-        ),
       ),
     );
   }

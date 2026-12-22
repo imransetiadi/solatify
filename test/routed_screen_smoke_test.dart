@@ -425,7 +425,7 @@ void main() {
     ).readAsStringSync();
 
     expect(source, contains('Tampilan Baca Qur'));
-    expect(source, contains('Ukuran Arab'));
+    expect(source, contains('ArabicSizeSlider('));
     expect(source, contains('Tampilkan transliterasi'));
     expect(source, contains('Tampilkan terjemahan'));
     expect(source, contains('Mode fokus'));

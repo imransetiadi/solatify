@@ -21,6 +21,7 @@ import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/settings/presentation/widgets/arabic_text_size_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_choice_sheet.dart';
@@ -582,6 +583,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         title: l.appTheme,
                         value: l.themeLabel(settings.themeMode),
                         onTap: () => _showThemeSheet(settings.themeMode),
+                      ),
+                      SettingsTile(
+                        icon: Icons.format_size_rounded,
+                        title: l.arabicTextSize,
+                        value: l.arabicTextSizeScope,
+                        onTap: () {
+                          SolatifyHaptics.selection();
+                          showArabicTextSizeSheet(context);
+                        },
                       ),
                       SettingsSwitchTile(
                         icon: Icons.spa_outlined,

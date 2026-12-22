@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
+import 'package:solatify/core/theme/arabic_text_size.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/theme/theme.dart';
@@ -189,7 +190,7 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
   }
 }
 
-class _AsmaulHusnaCard extends StatelessWidget {
+class _AsmaulHusnaCard extends ConsumerWidget {
   const _AsmaulHusnaCard({
     required this.number,
     required this.latinName,
@@ -205,7 +206,7 @@ class _AsmaulHusnaCard extends StatelessWidget {
   final String description;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final accent = AppTheme.readableAccent(context);
     final textColor = SolatifyColors.text(context);
     final muted = SolatifyColors.muted(context);
@@ -234,7 +235,8 @@ class _AsmaulHusnaCard extends StatelessWidget {
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
                   fontFamily: arabicFontFamily,
-                  fontSize: 28,
+                  // Short names: a little larger than running text.
+                  fontSize: ref.watch(arabicTextSizeProvider) + 4,
                   height: 1.6,
                   color: textColor,
                 ),

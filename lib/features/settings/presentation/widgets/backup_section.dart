@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:solatify/core/backup/backup_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/theme/arabic_text_size.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
@@ -26,6 +27,7 @@ import 'package:solatify/features/settings/presentation/widgets/settings_tiles.d
 void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
   for (final provider in <ProviderOrFamily>[
     settingsProvider,
+    arabicTextSizeProvider,
     locationProvider,
     trackerProvider,
     excusedDaysProvider,
