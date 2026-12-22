@@ -18,11 +18,16 @@ import 'package:solatify/features/hijri_calendar/presentation/screens/hijri_cale
 import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
 import 'package:solatify/features/islamic_tips/presentation/providers/tips_provider.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_times_state_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/repositories/location_repository.dart';
 import 'package:solatify/features/prayer_schedule/domain/usecases/calculate_prayer_times.dart';
+import 'package:solatify/features/prayer_schedule/domain/usecases/update_location.dart';
+import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 /// The app stays alive in the background for days. These tests leave a page
 /// open, move the clock and come back.
@@ -120,11 +125,11 @@ void main() {
         DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date);
 
     testWidgets('follows today', (tester) async {
-      now = DateTime(2026, 12, 22, 17, 30);
+      now = _jakarta(2026, 12, 22, 17, 30);
       await pump(tester, const PrayerScheduleScreen());
       expect(find.text(dayText(now)), findsOneWidget);
 
-      await comeBackAt(tester, DateTime(2026, 12, 23, 5, 30));
+      await comeBackAt(tester, _jakarta(2026, 12, 23, 5, 30));
 
       expect(find.text(dayText(now)), findsOneWidget);
       expect(find.text(dayText(DateTime(2026, 12, 22))), findsNothing);
@@ -133,17 +138,51 @@ void main() {
     });
 
     testWidgets('stays on another day that was picked', (tester) async {
-      now = DateTime(2026, 12, 22, 17, 30);
+      now = _jakarta(2026, 12, 22, 17, 30);
       await pump(tester, const PrayerScheduleScreen());
       await tester.tap(find.text('25'));
       await tester.pumpAndSettle();
 
-      await comeBackAt(tester, DateTime(2026, 12, 23, 5, 30));
+      await comeBackAt(tester, _jakarta(2026, 12, 23, 5, 30));
       expect(find.text(dayText(DateTime(2026, 12, 25))), findsOneWidget);
 
       await tester.tap(find.text('Hari ini'));
       await tester.pumpAndSettle();
       expect(find.text(dayText(now)), findsOneWidget);
+    });
+
+    testWidgets('shows the day and the times of a city far away', (
+      tester,
+    ) async {
+      final place = locationProvider.overrideWith(
+        (ref) => LocationNotifier(_Phoenix(), UpdateLocation(_Phoenix())),
+      );
+      Future<void> check(DateTime phone, DateTime cityDay) async {
+        now = phone;
+        await tester.pumpWidget(const SizedBox());
+        await pump(tester, const PrayerScheduleScreen(), overrides: [place]);
+        expect(find.text(dayText(cityDay)), findsOneWidget);
+        // Sunrise in Phoenix moves by a minute from day to day.
+        final sunrise = PrayerCalculationService.calculateSunrise(
+          latitude: 33.4484,
+          longitude: -112.0740,
+          date: tz.TZDateTime(
+            tz.getLocation('America/Phoenix'),
+            cityDay.year,
+            cityDay.month,
+            cityDay.day,
+            9,
+          ),
+          method: 'Kemenag',
+          timezoneName: 'America/Phoenix',
+        );
+        expect(find.text(DateFormat('HH:mm').format(sunrise)), findsOneWidget);
+      }
+
+      // 14 hours ahead: 17:30 in Jakarta is 03:30 of the same day there,
+      await check(_jakarta(2026, 12, 25, 17, 30), DateTime(2026, 12, 25));
+      // and 08:00 is still the evening before.
+      await check(_jakarta(2026, 12, 25, 8), DateTime(2026, 12, 24));
     });
 
     testWidgets('marks another prayer as the next when one begins', (
@@ -314,6 +353,41 @@ void main() {
     await comeBackAt(tester, DateTime(2026, 12, 23, 5, 30));
     expect(shown, hasLength(2));
   });
+}
+
+DateTime _jakarta(
+  int year,
+  int month,
+  int day, [
+  int hour = 0,
+  int minute = 0,
+]) => tz.TZDateTime(
+  tz.getLocation('Asia/Jakarta'),
+  year,
+  month,
+  day,
+  hour,
+  minute,
+);
+
+class _Phoenix implements LocationRepository {
+  @override
+  Future<LocationEntity> getCachedLocation() async => const LocationEntity(
+    latitude: 33.4484,
+    longitude: -112.0740,
+    city: 'Phoenix',
+    country: 'Arizona, Amerika Serikat',
+    timezoneName: 'America/Phoenix',
+  );
+
+  @override
+  Future<LocationEntity?> getCurrentLocation() async => null;
+
+  @override
+  Future<void> cacheLocation(LocationEntity location) async {}
+
+  @override
+  Future<LocationEntity?> completeName(LocationEntity location) async => null;
 }
 
 class _FixedCountdown extends CountdownNotifier {
