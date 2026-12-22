@@ -105,6 +105,7 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
   final slots = buildPrayerWidgetSlots(
     todayTimes: timesState.todayTimes,
     tomorrowTimes: timesState.tomorrowTimes,
+    lateIsha: timesState.lateIsha,
     laterDays: laterDays,
     isEnglish: settings.language == 'en',
   );
@@ -155,9 +156,11 @@ class PrayerWidgetDay {
 const _slotKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
 /// Today's and tomorrow's prayers, plus [laterDays], in chronological order.
+/// [lateIsha] is the Isha of yesterday if it begins after midnight.
 List<PrayerWidgetSlot> buildPrayerWidgetSlots({
   required Map<String, DateTime> todayTimes,
   required Map<String, DateTime> tomorrowTimes,
+  DateTime? lateIsha,
   List<Map<String, DateTime?>> laterDays = const [],
   bool isEnglish = false,
 }) {
@@ -165,6 +168,7 @@ List<PrayerWidgetSlot> buildPrayerWidgetSlots({
   final l = AppLocalizations(Locale(isEnglish ? 'en' : 'id'));
   final slots = <PrayerWidgetSlot>[
     for (final day in <Map<String, DateTime?>>[
+      {'isya': lateIsha},
       todayTimes,
       tomorrowTimes,
       ...laterDays,
