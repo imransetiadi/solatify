@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -20,10 +21,7 @@ class TrackerDateSelector extends StatelessWidget {
     final isEnglish = trackerIsEnglish(context);
     final today = trackerDateOnly(DateTime.now());
     final isToday = trackerIsSameDay(selectedDate, today);
-    final days = List.generate(
-      7,
-      (index) => today.subtract(Duration(days: index)),
-    );
+    final days = List.generate(7, (index) => addCalendarDays(today, -index));
     final selectedLabel =
         '${trackerWeekdayLong(selectedDate, isEnglish: isEnglish)}, '
         '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}';

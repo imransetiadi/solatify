@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
@@ -216,9 +217,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
 
     // Horizontal date strip: yesterday, today, and next 5 days
     final today = DateTime.now();
-    final List<DateTime> dateStrip = List.generate(7, (index) {
-      return today.subtract(const Duration(days: 1)).add(Duration(days: index));
-    });
+    final List<DateTime> dateStrip = List.generate(
+      7,
+      (index) => addCalendarDays(today, index - 1),
+    );
     final isViewingToday =
         _getFormatDate(_selectedDate) == _getFormatDate(today);
 

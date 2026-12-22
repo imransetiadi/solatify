@@ -5,6 +5,7 @@ import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
+import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -103,9 +104,10 @@ class HijriCalendarScreen extends ConsumerWidget {
                   itemCount: events.length,
                   itemBuilder: (context, index) {
                     final event = events[index];
-                    final days = DateUtils.dateOnly(
+                    final days = calendarDaysBetween(
+                      today,
                       event.gregorianDate,
-                    ).difference(today).inDays;
+                    );
                     return _HijriEventCard(
                       event: event,
                       daysUntil: days,
