@@ -43,6 +43,14 @@ int? juzStartingAt(int surah, int verse) {
   return index < 0 ? null : index + 1;
 }
 
+/// The juz (1 to 30) that a verse belongs to.
+int juzOf(int surah, int verse) =>
+    juzStarts.lastIndexWhere(
+      (start) =>
+          start.surah < surah || (start.surah == surah && start.verse <= verse),
+    ) +
+    1;
+
 /// The last verse of [juz]. [versesIn] gives the length of a surah.
 VerseRef juzEnd(int juz, int Function(int surah) versesIn) {
   if (juz == juzStarts.length) return (surah: 114, verse: versesIn(114));

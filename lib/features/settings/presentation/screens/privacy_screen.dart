@@ -99,8 +99,10 @@ class PrivacyScreen extends StatelessWidget {
                   'Qur\'an bookmarks and settings',
                 ),
                 t(
-                  'Ayat tersimpan, terakhir dibaca, dan pilihan di aplikasi.',
-                  'Saved verses, last read, and choices made in the app.',
+                  'Ayat tersimpan, terakhir dibaca, target khatam, dan '
+                      'pilihan di aplikasi.',
+                  'Saved verses, last read, the target to finish the Qur\'an, '
+                      'and choices made in the app.',
                 ),
               ),
             ],
