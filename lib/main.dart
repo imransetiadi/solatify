@@ -12,6 +12,7 @@ import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/widgets/status_bar_icons.dart';
 import 'package:solatify/features/notifications/presentation/providers/adhan_playback_provider.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
@@ -270,7 +271,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
           data: mediaQuery.copyWith(
             textScaler: TextScaler.linear(clampedScale),
           ),
-          child: child ?? const SizedBox.shrink(),
+          child: StatusBarIcons(child: child ?? const SizedBox.shrink()),
         );
       },
     );
