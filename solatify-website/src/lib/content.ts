@@ -1,7 +1,7 @@
 export type Locale = "en" | "id";
 
 export const storeLinks = {
-  android: "https://github.com/imransetiadi/solatify/releases/download/v1.0.0-rc6/solatify-1.0.0.apk"
+  android: "https://github.com/imransetiadi/solatify/releases/download/v1.1.0/solatify-1.1.0.apk"
 };
 
 export const languages: Record<Locale, string> = {
@@ -177,7 +177,7 @@ export const localizedContent = {
     cta: {
       eyebrow: "Install Solatify",
       title: "Download Solatify.",
-      copy: "Android APK is available now as release candidate v1.0.0-rc6. iOS coming soon."
+      copy: "Version 1.1.0 is available now as an Android APK. iOS coming soon."
     },
     faqSection: {
       eyebrow: "FAQ",
@@ -329,7 +329,7 @@ export const localizedContent = {
       {
         question: "How do I install the Android APK?",
         answer:
-          "Download the APK from the button on this page and allow installs from your browser when Android asks. This is release candidate v1.0.0-rc6, shared for testing ahead of the store release. Already have rc5 or older? Uninstall it first, which also deletes its data. rc6 is signed with the permanent release key, so later versions install right over it."
+          "Download the APK from the button on this page and allow installs from your browser when Android asks. This is version 1.1.0, shared for testing ahead of the store release. Already have an older version (1.0.0)? Uninstall it first, which also deletes its data. 1.1.0 is signed with the permanent release key, so later versions install right over it."
       }
     ]
   },
@@ -500,7 +500,7 @@ export const localizedContent = {
     cta: {
       eyebrow: "Install Solatify",
       title: "Download Solatify.",
-      copy: "APK Android sudah tersedia sebagai release candidate v1.0.0-rc6. iOS segera hadir."
+      copy: "Versi 1.1.0 sudah tersedia sebagai APK Android. iOS segera hadir."
     },
     faqSection: {
       eyebrow: "FAQ",
@@ -653,7 +653,7 @@ export const localizedContent = {
       {
         question: "Bagaimana cara memasang APK Android?",
         answer:
-          "Unduh APK dari tombol di halaman ini, lalu izinkan pemasangan dari browser saat Android memintanya. Ini release candidate v1.0.0-rc6 yang dibagikan untuk uji coba sebelum rilis di store. Sudah pasang rc5 atau versi sebelumnya? Hapus dulu, dan datanya ikut terhapus. rc6 memakai kunci rilis tetap, jadi versi berikutnya bisa langsung dipasang di atasnya."
+          "Unduh APK dari tombol di halaman ini, lalu izinkan pemasangan dari browser saat Android memintanya. Ini versi 1.1.0 yang dibagikan untuk uji coba sebelum rilis di store. Sudah pasang versi lama (1.0.0)? Hapus dulu, dan datanya ikut terhapus. 1.1.0 memakai kunci rilis tetap, jadi versi berikutnya bisa langsung dipasang di atasnya."
       }
     ]
   }
