@@ -16,9 +16,8 @@ class IslamicTipLocalDataSourceImpl implements IslamicTipLocalDataSource {
 const List<IslamicTipDto> _tipsData = [
   IslamicTipDto(
     id: 1,
-    title: 'Keutamaan Shalat Dhuha',
-    content:
-        'Shalat Dhuha adalah sedekah bagi setiap persendian tubuh manusia.',
+    title: 'Keutamaan Salat Dhuha',
+    content: 'Salat Dhuha adalah sedekah bagi setiap persendian tubuh manusia.',
     reference: 'HR. Muslim',
     category: 'Ibadah',
   ),
@@ -55,9 +54,9 @@ const List<IslamicTipDto> _tipsData = [
   ),
   IslamicTipDto(
     id: 6,
-    title: 'Pentingnya Shalat Malam',
+    title: 'Pentingnya Salat Malam',
     content:
-        'Shalat malam adalah kebiasaan orang saleh dan sarana mendekat kepada Allah.',
+        'Salat malam adalah kebiasaan orang saleh dan sarana mendekat kepada Allah.',
     reference: 'HR. At-Tirmidzi 3549',
     category: 'Ibadah',
   ),
@@ -131,8 +130,8 @@ const List<IslamicTipDto> _tipsData = [
   ),
   IslamicTipDto(
     id: 16,
-    title: 'Shalat Berjamaah',
-    content: 'Shalat berjamaah lebih utama daripada shalat sendiri.',
+    title: 'Salat Berjamaah',
+    content: 'Salat berjamaah lebih utama daripada salat sendiri.',
     reference: 'HR. Bukhari & Muslim',
     category: 'Ibadah',
   ),

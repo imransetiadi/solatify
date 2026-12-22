@@ -8,7 +8,7 @@ void main() {
         tips.firstWhere((tip) => tip.title == title).reference;
 
     // "Qiyam al-layl is the habit of the righteous": Tirmidzi 3549.
-    expect(refOf('Pentingnya Shalat Malam'), 'HR. At-Tirmidzi 3549');
+    expect(refOf('Pentingnya Salat Malam'), 'HR. At-Tirmidzi 3549');
     // "I am as My servant thinks of Me": Bukhari 7405, Muslim.
     expect(refOf('Husnuzan'), 'HR. Bukhari 7405 & Muslim');
     // Istighfar and provision: QS Nuh 10-12.
