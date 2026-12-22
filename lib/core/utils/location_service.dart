@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:solatify/core/utils/approximate_position.dart';
 
 class OfflineCity {
   const OfflineCity({
@@ -1004,12 +1006,15 @@ class LocationService {
   /// or null when it has no answer (no internet, no geocoder on the phone).
   static Future<({String city, String country})?> geocode(
     double latitude,
-    double longitude,
-  ) async {
+    double longitude, {
+    @visibleForTesting
+    Future<List<Placemark>> Function(double latitude, double longitude) lookUp =
+        placemarkFromCoordinates,
+  }) async {
     try {
-      final placemarks = await placemarkFromCoordinates(
-        latitude,
-        longitude,
+      final placemarks = await lookUp(
+        approximateDegrees(latitude),
+        approximateDegrees(longitude),
       ).timeout(const Duration(seconds: 10));
       if (placemarks.isEmpty) return null;
       final placemark = placemarks.first;
