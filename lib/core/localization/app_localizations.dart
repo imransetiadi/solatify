@@ -361,6 +361,37 @@ class AppLocalizations {
             'number at any time.'
       : 'Hari yang ditandai "Tidak puasa" ditambahkan ke sini. Jumlahnya '
             'bisa kamu ubah kapan saja.';
+  String get khatamTitle => isEnglish ? 'Finish the Qur\'an' : 'Target khatam';
+  String get khatamStart =>
+      isEnglish ? 'Set a target to finish' : 'Buat target khatam';
+  String get khatamStartNote => isEnglish
+      ? 'Spread the 30 juz over the days you choose.'
+      : 'Bagi 30 juz ke dalam hari yang dipilih.';
+  String get khatamWhen =>
+      isEnglish ? 'When do you want to finish?' : 'Ingin khatam kapan?';
+  String khatamDays(int days) => isEnglish ? '$days days' : '$days hari';
+  String get khatamEndOfRamadan =>
+      isEnglish ? 'By the end of Ramadan' : 'Sampai akhir Ramadan';
+  String khatamUntil(String date) => isEnglish ? 'Until $date' : 'Sampai $date';
+  String khatamToday(String juz) =>
+      isEnglish ? 'Today: juz $juz' : 'Hari ini: juz $juz';
+  String khatamPartUntil(String juz, String date) =>
+      isEnglish ? 'Juz $juz, until $date' : 'Juz $juz, sampai $date';
+  String get khatamTodayDone =>
+      isEnglish ? 'Today\'s part is done' : 'Bagian hari ini selesai';
+  String khatamLeft(int juz) => isEnglish ? '$juz juz left' : 'Sisa $juz juz';
+  String get khatamComplete =>
+      isEnglish ? 'All 30 juz are done' : '30 juz sudah selesai';
+  String khatamProgress(int done) =>
+      isEnglish ? '$done of 30 juz' : '$done dari 30 juz';
+  String get khatamChange => isEnglish ? 'Change target' : 'Ubah target';
+  String get khatamNew => isEnglish ? 'New target' : 'Target baru';
+  String get khatamRemove => isEnglish ? 'Remove target' : 'Hapus target';
+  String get khatamRemoved =>
+      isEnglish ? 'Target removed' : 'Target khatam dihapus';
+  String get khatamOptions => isEnglish ? 'Target options' : 'Opsi target';
+  String khatamJuzDone(int juz) =>
+      isEnglish ? 'Juz $juz is done' : 'Juz $juz selesai';
   String get goToVerse => isEnglish ? 'Go to verse' : 'Pindah ke ayat';
   String get verseNumber => isEnglish ? 'Verse number' : 'Nomor ayat';
   String get excusedDaysSetting =>

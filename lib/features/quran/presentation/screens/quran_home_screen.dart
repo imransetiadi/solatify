@@ -12,7 +12,9 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
+import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/widgets/khatam_card.dart';
 
 class QuranHomeScreen extends ConsumerStatefulWidget {
   const QuranHomeScreen({super.key});
@@ -77,6 +79,22 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     context.push(AppRoutes.quranSurah(surahNumber, scrollTo: scrollTo));
   }
 
+  /// Opens the part to read where the reader left off in it, or at its
+  /// start.
+  void _openPart(List<int> part) {
+    final QuranBookmarksState(:lastReadSurah, :lastReadVerse) = ref.read(
+      quranBookmarksProvider,
+    );
+    if (lastReadSurah != null &&
+        lastReadVerse != null &&
+        part.contains(juzOf(lastReadSurah, lastReadVerse))) {
+      _openSurah(lastReadSurah, scrollTo: lastReadVerse);
+    } else {
+      final start = juzStarts[part.first - 1];
+      _openSurah(start.surah, scrollTo: start.verse);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final searchListAsync = ref.watch(filteredSurahListProvider);
@@ -127,6 +145,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                                 ? _buildLastReadCard(bookmarksState)
                                 : const SizedBox.shrink(),
                           ),
+                          KhatamCard(onOpenPart: _openPart),
                         ],
                       ),
                     ),
@@ -448,13 +467,23 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       final byNumber = {for (final surah in surahs) surah.number: surah};
       String name(VerseRef ref) =>
           byNumber[ref.surah]?.name ?? 'Surah ${ref.surah}';
+      final plan = ref.watch(khatamPlanProvider);
       return ListView.builder(
         physics: const BouncingScrollPhysics(),
         padding: ResponsiveLayout.pagePadding(
           context,
         ).copyWith(top: SolatifySpacing.md, bottom: 80),
-        itemCount: juzStarts.length,
-        itemBuilder: (context, index) {
+        itemCount: juzStarts.length + 1,
+        itemBuilder: (context, position) {
+          if (position == 0) {
+            return plan == null
+                ? const Padding(
+                    padding: EdgeInsets.only(bottom: SolatifySpacing.sm),
+                    child: KhatamStartTile(),
+                  )
+                : const SizedBox.shrink();
+          }
+          final index = position - 1;
           final start = juzStarts[index];
           final end = juzEnd(
             index + 1,
@@ -470,43 +499,64 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
               padding: ResponsiveLayout.listCardPadding,
               semanticLabel: 'Juz ${index + 1}, $range',
               onTap: () => _openSurah(start.surah, scrollTo: start.verse),
-              child: ExcludeSemantics(
-                child: Row(
-                  children: [
-                    _numberBadge(index + 1),
-                    const SizedBox(width: SolatifySpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Row(
                         children: [
-                          Text(
-                            'Juz ${index + 1}',
-                            style: TextStyle(
-                              color: _textColor,
-                              fontSize: SolatifyType.cardTitle,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            range,
-                            style: TextStyle(
-                              color: _textSecondary,
-                              fontSize: SolatifyType.caption,
-                              height: 1.3,
+                          _numberBadge(index + 1),
+                          const SizedBox(width: SolatifySpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Juz ${index + 1}',
+                                  style: TextStyle(
+                                    color: _textColor,
+                                    fontSize: SolatifyType.cardTitle,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  range,
+                                  style: TextStyle(
+                                    color: _textSecondary,
+                                    fontSize: SolatifyType.caption,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: SolatifySpacing.sm),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: _accentColor,
-                      size: SolatifyIconSize.heroIcon,
+                  ),
+                  const SizedBox(width: SolatifySpacing.sm),
+                  if (plan == null)
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: _accentColor,
+                        size: SolatifyIconSize.heroIcon,
+                      ),
+                    )
+                  else
+                    Checkbox(
+                      semanticLabel: _l.khatamJuzDone(index + 1),
+                      value: plan.finished.containsKey(index + 1),
+                      activeColor: _accentColor,
+                      onChanged: (_) {
+                        SolatifyHaptics.selection();
+                        ref
+                            .read(khatamPlanProvider.notifier)
+                            .set(plan.toggle(index + 1, DateTime.now()));
+                      },
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
           );

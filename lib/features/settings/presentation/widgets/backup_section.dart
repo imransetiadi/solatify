@@ -11,6 +11,7 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
@@ -33,6 +34,7 @@ void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
     customHabitTargetProvider,
     fastingProvider,
     quranBookmarksProvider,
+    khatamPlanProvider,
     quranReaderPreferencesProvider,
   ]) {
     invalidate(provider);
