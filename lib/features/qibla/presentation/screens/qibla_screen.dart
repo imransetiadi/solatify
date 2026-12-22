@@ -69,8 +69,10 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // The compass heading is measured against the phone's portrait top
-    // edge; in landscape the dial would be off by 90°.
+    // Keeps the page from flipping while someone turns around with a flat
+    // phone. Android ignores this in split screen and on large screens, so
+    // the heading there follows the rotation of the screen. On iOS it is
+    // still measured against the portrait top edge.
     SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
     _sensorTimer = Timer(_sensorTimeout, () {
       if (!mounted) return;
