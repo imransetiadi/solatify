@@ -6,10 +6,12 @@ import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/quran/presentation/quran_error_message.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
+import 'package:solatify/core/widgets/share_text_button.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
@@ -571,14 +573,16 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     );
   }
 
+  String get _bundledSource =>
+      _l.isEnglish ? BundledQuran.attributionEn : BundledQuran.attributionId;
+
   /// Tanzil's terms require its source to be clearly indicated.
   Widget _buildBundledAttribution() {
     return Padding(
       padding: const EdgeInsets.only(top: SolatifySpacing.lg),
       child: Text(
-        _l.isEnglish
-            ? '${BundledQuran.attributionEn} Offline copy.'
-            : '${BundledQuran.attributionId} Salinan offline.',
+        '$_bundledSource '
+        '${_l.isEnglish ? 'Offline copy.' : 'Salinan offline.'}',
         textAlign: TextAlign.center,
         style: TextStyle(
           color: _textSecondary,
@@ -867,6 +871,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
         bookmarksState.lastReadVerse == verse.number;
     final isVerseLoading = isCurrentlyPlaying && audioState.isLoading;
     final isVersePlaying = isCurrentlyPlaying && audioState.isPlaying;
+    final arabic = surah.bundled && verse.number == 1
+        ? BundledQuran.splitBasmalah(surah.number, verse.arabic).verse
+        : verse.arabic;
     final verseLabel = _l.isEnglish
         ? 'Verse ${verse.number}'
         : 'Ayat ${verse.number}';
@@ -1090,6 +1097,22 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                         .toggleBookmark(surah.number, verse.number);
                   },
                 ),
+
+                // What is on the screen, and where it is from.
+                ShareTextButton(
+                  tooltip: _l.shareVerse,
+                  color: _textSecondary,
+                  text: [
+                    arabic,
+                    if (preferences.showTransliteration) verse.latin,
+                    if (preferences.showTranslation)
+                      verse.localizedTranslation(isEnglish: _l.isEnglish),
+                    [
+                      _l.verseSource(surah.name, verse.number),
+                      if (surah.bundled) _bundledSource,
+                    ].join('\n'),
+                  ],
+                ),
               ],
             ),
           ),
@@ -1099,9 +1122,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              surah.bundled && verse.number == 1
-                  ? BundledQuran.splitBasmalah(surah.number, verse.arabic).verse
-                  : verse.arabic,
+              arabic,
               textAlign: TextAlign.start,
               textDirection: TextDirection.rtl,
               locale: const Locale('ar'),

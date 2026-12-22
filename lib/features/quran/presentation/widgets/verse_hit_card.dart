@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
@@ -30,7 +31,7 @@ class VerseHitCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final accent = AppTheme.readableAccent(context);
     final showArabic = l.isEnglish || VerseSearch.isArabic(query);
-    final place = 'QS. $surahName: ${hit.verse}';
+    final place = l.verseSource(surahName, hit.verse);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: SolatifySpacing.sm),

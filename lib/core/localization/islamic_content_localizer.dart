@@ -20,6 +20,8 @@ extension IslamicContentLocalizer on AppLocalizations {
         .replaceAll('Al-Insyirah', 'Ash-Sharh');
   }
 
+  String verseSource(String surah, int verse) => trSource('QS. $surah: $verse');
+
   String versesCount(int count) => isEnglish ? '$count verses' : '$count AYAT';
   String verseLabel(int number) => isEnglish ? 'Verse $number' : 'Ayat $number';
   String readCount(int count) =>

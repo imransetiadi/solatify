@@ -273,7 +273,7 @@ void main() {
       expect(find.byType(VerseHitCard), findsNothing);
       await type(tester, 'الحي القيوم');
       expect(find.textContaining('In the verses: '), findsOneWidget);
-      expect(find.text('QS. Al-Baqarah: 255'), findsOneWidget);
+      expect(find.text('Qur\'an, Al-Baqarah: 255'), findsOneWidget);
       final verse = search.find('الحي القيوم').first;
       expect(find.text(verse.arabic), findsOneWidget);
       expect(find.textContaining(verse.translation), findsNothing);
