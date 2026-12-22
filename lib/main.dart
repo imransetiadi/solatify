@@ -17,6 +17,7 @@ import 'package:solatify/features/notifications/presentation/providers/notificat
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provider.dart';
+import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
@@ -68,9 +69,12 @@ void main() {
       // controls. Must run before the first AudioPlayer is created; if it
       // fails, recitation still works in the foreground.
       try {
+        final language = SettingsLocalDataSourceImpl().getSettings().language;
         await JustAudioBackground.init(
           androidNotificationChannelId: 'com.solatify.app.quran_audio',
-          androidNotificationChannelName: 'Murotal Al-Qur\'an',
+          androidNotificationChannelName: language == 'en'
+              ? 'Qur\'an recitation'
+              : 'Murotal Al-Qur\'an',
           androidNotificationOngoing: true,
           androidNotificationIcon: 'drawable/ic_stat_solatify',
         );

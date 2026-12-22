@@ -36,8 +36,6 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             return
         }
 
-        ensureNotificationChannels(context)
-
         val baseTitle = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_TITLE) ?: "Waktu Salat"
         val baseBody = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_BODY) ?: "Telah masuk waktu salat."
         val prayerKey = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_KEY) ?: "prayer"
@@ -54,6 +52,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val channelId = channelIdFor(soundMode)
         val language = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_LANGUAGE)
         val isEnglish = language == "en"
+        ensureNotificationChannels(context, isEnglish)
         // New alarms carry final, localised text from Dart. Alarms stored by
         // older versions (e.g. restored after a reboot before the app is
         // opened) still get the old reminder wording.
@@ -215,11 +214,10 @@ private const val SOUND_MODE_ADHAN = "adhan"
 private const val SOUND_MODE_BEEP = "beep"
 private const val SOUND_MODE_SILENT = "silent"
 
-fun ensureNotificationChannel(context: Context) {
-    ensureNotificationChannels(context)
-}
-
-fun ensureNotificationChannels(context: Context) {
+/** Creates the categories that are not there yet. The app does so at its first
+ *  start and renames them with its language, so the names here are only for the
+ *  unlikely case that an alarm comes before that. */
+fun ensureNotificationChannels(context: Context, isEnglish: Boolean) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 
     val alarmAttributes = AudioAttributes.Builder()
@@ -233,36 +231,35 @@ fun ensureNotificationChannels(context: Context) {
 
     val adhanChannel = NotificationChannel(
         CHANNEL_ID,
-        "Prayer Times Adhan",
+        if (isEnglish) "Prayer times with the adhan" else "Waktu salat dengan adzan",
         NotificationManager.IMPORTANCE_HIGH,
     ).apply {
-        description = "Adhan notifications for prayer times"
         enableVibration(true)
         setSound(adhanSoundUri(context), alarmAttributes)
     }
 
     val beepChannel = NotificationChannel(
         BEEP_CHANNEL_ID,
-        "Prayer Times Beep",
+        if (isEnglish) "Prayer times and reminders with a short sound" else "Waktu salat dan pengingat dengan bunyi singkat",
         NotificationManager.IMPORTANCE_DEFAULT,
     ).apply {
-        description = "Short sound notifications for prayer times"
         enableVibration(true)
         setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, notificationAttributes)
     }
 
     val silentChannel = NotificationChannel(
         SILENT_CHANNEL_ID,
-        "Prayer Times Silent",
+        if (isEnglish) "Prayer times without sound" else "Waktu salat tanpa suara",
         NotificationManager.IMPORTANCE_LOW,
     ).apply {
-        description = "Silent notifications for prayer times"
         enableVibration(false)
         setSound(null, null)
     }
 
     val manager = context.getSystemService(NotificationManager::class.java)
-    manager.createNotificationChannels(listOf(adhanChannel, beepChannel, silentChannel))
+    listOf(adhanChannel, beepChannel, silentChannel)
+        .filter { manager.getNotificationChannel(it.id) == null }
+        .forEach(manager::createNotificationChannel)
 }
 
 fun adhanSoundUri(context: Context): Uri {
