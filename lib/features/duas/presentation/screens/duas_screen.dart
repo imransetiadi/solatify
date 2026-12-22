@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
@@ -416,6 +417,24 @@ class _DuaCardState extends State<_DuaCard> {
                     ),
                   ),
                 ],
+                if (dua.surah case final surah?)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => context.push(
+                        AppRoutes.quranSurah(surah, scrollTo: dua.verse),
+                      ),
+                      icon: const Icon(
+                        Icons.menu_book_outlined,
+                        size: SolatifyIconSize.inline,
+                      ),
+                      label: Text(
+                        l.isEnglish
+                            ? 'Open in the Qur\'an'
+                            : 'Buka di Al-Qur\'an',
+                      ),
+                    ),
+                  ),
               ],
             ],
           ),

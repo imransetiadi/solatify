@@ -9,6 +9,8 @@ class DuaDto extends Dua {
     required super.latinText,
     required super.meaning,
     required super.source,
+    super.surah,
+    super.verse,
   });
 
   factory DuaDto.fromJson(Map<String, dynamic> json) {
@@ -20,6 +22,8 @@ class DuaDto extends Dua {
       latinText: json['latinText'] as String,
       meaning: json['meaning'] as String,
       source: json['source'] as String,
+      surah: json['surah'] as int?,
+      verse: json['verse'] as int?,
     );
   }
 
@@ -32,6 +36,8 @@ class DuaDto extends Dua {
       'latinText': latinText,
       'meaning': meaning,
       'source': source,
+      'surah': surah,
+      'verse': verse,
     };
   }
 }

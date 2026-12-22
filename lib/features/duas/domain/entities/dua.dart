@@ -7,6 +7,8 @@ class Dua {
     required this.latinText,
     required this.meaning,
     required this.source,
+    this.surah,
+    this.verse,
   });
 
   final int id;
@@ -16,4 +18,9 @@ class Dua {
   final String latinText;
   final String meaning;
   final String source;
+
+  /// Where the dua is in the Qur'an (its first verse), or null when it comes
+  /// from the hadith only.
+  final int? surah;
+  final int? verse;
 }
