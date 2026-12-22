@@ -528,7 +528,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               'Setup takes about a minute.',
             ),
           ),
+          SizedBox(height: isShort ? SolatifySpacing.lg : SolatifySpacing.xl),
+          _buildLanguageSwitch(),
         ],
+      ),
+    );
+  }
+
+  /// Each language is written in itself, so it can be found from the other.
+  Widget _buildLanguageSwitch() {
+    final l = AppLocalizations.of(context);
+    return Semantics(
+      container: true,
+      label: l.chooseLanguage,
+      child: SegmentedButton<String>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(
+          minimumSize: WidgetStatePropertyAll(Size(0, SolatifyTapTarget.min)),
+        ),
+        segments: const [
+          ButtonSegment(value: 'id', label: Text('Indonesia')),
+          ButtonSegment(value: 'en', label: Text('English')),
+        ],
+        selected: {ref.watch(settingsProvider).language},
+        onSelectionChanged: (selection) =>
+            ref.read(settingsProvider.notifier).updateLanguage(selection.first),
       ),
     );
   }

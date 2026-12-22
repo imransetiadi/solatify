@@ -1,6 +1,9 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/core/localization/first_run_language.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
@@ -23,7 +26,11 @@ abstract class SettingsLocalDataSource {
 }
 
 class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
-  const SettingsLocalDataSourceImpl();
+  const SettingsLocalDataSourceImpl({this._phoneLocale = _platformLocale});
+
+  final Locale Function() _phoneLocale;
+
+  static Locale _platformLocale() => PlatformDispatcher.instance.locale;
 
   @override
   SettingsState getSettings() {
@@ -31,10 +38,6 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
       final themeStr =
           HiveService.getSetting('theme', defaultValue: 'light')?.toString() ??
           'light';
-      final rawLang =
-          HiveService.getSetting('language', defaultValue: 'id')?.toString() ??
-          'id';
-      final lang = rawLang == 'en' ? 'en' : 'id';
       final method =
           (HiveService.getSetting(
                     'calculation_method',
@@ -95,7 +98,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
 
       return SettingsState(
         themeMode: themeMode,
-        language: lang,
+        language: _readLanguage(onboardingCompleted: onboarding),
         calculationMethod: method,
         asrMadhab: asrMadhab,
         highLatitudeRule: highLatitudeRule,
@@ -112,13 +115,24 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
     } catch (e) {
       return SettingsState(
         themeMode: ThemeMode.system,
-        language: 'id',
+        language: _phoneLanguage,
         calculationMethod: 'Kemenag',
         onboardingCompleted: false,
         prayerOffsets: {for (final key in prayerOffsetKeys) key: 0},
         adhanNotificationsEnabled: false,
       );
     }
+  }
+
+  String get _phoneLanguage => firstRunLanguage(_phoneLocale());
+
+  /// The chosen language. Without one, a new user gets the language of the
+  /// phone; anyone who finished onboarding before that existed has been
+  /// using the app in Indonesian and stays there.
+  String _readLanguage({required bool onboardingCompleted}) {
+    final saved = HiveService.getSetting('language')?.toString();
+    if (saved == null && !onboardingCompleted) return _phoneLanguage;
+    return saved == 'en' ? 'en' : 'id';
   }
 
   Map<String, bool> _readEnabledPrayerNotifications() {
@@ -205,6 +219,9 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
 
   @override
   Future<void> completeOnboarding() async {
+    // Fixes the language the user just went through onboarding in, so it no
+    // longer follows the phone.
+    await updateLanguage(_readLanguage(onboardingCompleted: false));
     await HiveService.saveSetting('onboarding_completed', true);
   }
 

@@ -40,6 +40,8 @@ void main() {
       await Hive.box<dynamic>(name).clear();
     }
 
+    await Hive.box<dynamic>(HiveService.settingsBoxName).put('language', 'id');
+
     final container = ProviderContainer();
     addTearDown(container.dispose);
     // This phone has loaded its own (empty) data.
