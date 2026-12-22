@@ -1,3 +1,5 @@
+import 'package:solatify/core/utils/calendar_days.dart';
+
 import '../entities/prayer_log_entity.dart';
 import '../entities/weekly_stats_entity.dart';
 import '../repositories/tracker_repository.dart';
@@ -43,13 +45,12 @@ class GetWeeklyStats {
     ].whereType<PrayerLogEntity>().toList();
     final weekDays = weekLogs.isEmpty
         ? 0
-        : today
-                  .difference(
-                    weekLogs
-                        .map((log) => _dateOnly(log.date))
-                        .reduce((a, b) => a.isBefore(b) ? a : b),
-                  )
-                  .inDays +
+        : calendarDaysBetween(
+                weekLogs
+                    .map((log) => log.date)
+                    .reduce((a, b) => a.isBefore(b) ? a : b),
+                today,
+              ) +
               1;
 
     for (final prayer in prayers) {
