@@ -401,7 +401,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: isDark ? darkSurface : textDark,
-        actionTextColor: isDark ? redAccentDark : const Color(0xFFFFB4A9),
+        actionTextColor: const Color(0xFFFFB4A9),
         contentTextStyle: const TextStyle(color: textLight, fontSize: 14),
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(borderRadius: smallRadius),
