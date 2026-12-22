@@ -11,8 +11,8 @@ import 'package:solatify/features/islamic_tips/presentation/providers/tips_provi
 import 'package:solatify/features/prayer_guide/presentation/prayer_guide_english.dart';
 import 'package:solatify/features/prayer_guide/presentation/providers/prayer_guide_provider.dart';
 
-/// One search hit. The Indonesian text is the original; the English fields
-/// may be empty where there is no translation.
+/// One search hit, with all of its text. The Indonesian text is the original;
+/// the English fields may be empty where there is no translation.
 class IslamicContentSearchItem {
   IslamicContentSearchItem({
     required this.category,
@@ -23,37 +23,89 @@ class IslamicContentSearchItem {
     this.categoryEn = '',
     this.titleEn = '',
     this.subtitleEn = '',
+    this.arabicText = '',
+    this.latinText = '',
+    this.meaning = '',
+    this.meaningEn = '',
+    this.note = '',
+    this.noteEn = '',
+    this.source = '',
+    this.sourceEn = '',
+    this.count = 1,
     this.keywords = const [],
     this.keywordsEn = const [],
   });
 
   final String category;
   final String title;
+
+  /// The meaning of the Arabic, or the text itself where there is none.
   final String subtitle;
+
+  /// The page that lists all items of this kind.
   final String route;
   final IconData icon;
   final String categoryEn;
   final String titleEn;
   final String subtitleEn;
+  final String arabicText;
+  final String latinText;
 
-  /// Text that is searched but not shown, such as transliteration.
+  /// Only for prayer steps, whose [subtitle] says what to do.
+  final String meaning;
+  final String meaningEn;
+  final String note;
+  final String noteEn;
+  final String source;
+  final String sourceEn;
+
+  /// How many times to recite it.
+  final int count;
+
+  /// Text that is searched but not shown.
   final List<String> keywords;
   final List<String> keywordsEn;
 
+  static String _pick(bool english, String en, String id) =>
+      english && en.isNotEmpty ? en : id;
+
   String categoryFor({required bool english}) =>
-      english && categoryEn.isNotEmpty ? categoryEn : category;
-  String titleFor({required bool english}) =>
-      english && titleEn.isNotEmpty ? titleEn : title;
+      _pick(english, categoryEn, category);
+  String titleFor({required bool english}) => _pick(english, titleEn, title);
   String subtitleFor({required bool english}) =>
-      english && subtitleEn.isNotEmpty ? subtitleEn : subtitle;
+      _pick(english, subtitleEn, subtitle);
+  String meaningFor({required bool english}) =>
+      _pick(english, meaningEn, meaning);
+  String noteFor({required bool english}) => _pick(english, noteEn, note);
+  String sourceFor({required bool english}) => _pick(english, sourceEn, source);
 
   late final SearchText _title = SearchText('$category $title');
   late final SearchText _titleEn = SearchText('$categoryEn $titleEn');
   late final SearchText _all = SearchText(
-    [category, title, subtitle, ...keywords].join(' '),
+    [
+      category,
+      title,
+      subtitle,
+      latinText,
+      arabicText,
+      meaning,
+      note,
+      source,
+      ...keywords,
+    ].join(' '),
   );
   late final SearchText _allEn = SearchText(
-    [categoryEn, titleEn, subtitleEn, ...keywordsEn].join(' '),
+    [
+      categoryEn,
+      titleEn,
+      subtitleEn,
+      latinText,
+      arabicText,
+      meaningEn,
+      noteEn,
+      sourceEn,
+      ...keywordsEn,
+    ].join(' '),
   );
 
   bool matches(SearchText query, {required bool english}) =>
@@ -89,13 +141,12 @@ final islamicContentSearchIndexProvider =
             subtitleEn: en.tr(dua.meaning),
             route: AppRoutes.duas,
             icon: Icons.volunteer_activism_outlined,
-            keywords: [dua.category, dua.latinText, dua.arabicText, dua.source],
-            keywordsEn: [
-              en.tr(dua.category),
-              dua.latinText,
-              dua.arabicText,
-              en.trSource(dua.source),
-            ],
+            arabicText: dua.arabicText,
+            latinText: dua.latinText,
+            source: dua.source,
+            sourceEn: en.trSource(dua.source),
+            keywords: [dua.category],
+            keywordsEn: [en.tr(dua.category)],
           ),
         for (final dhikr in morningDhikr)
           IslamicContentSearchItem(
@@ -107,12 +158,11 @@ final islamicContentSearchIndexProvider =
             subtitleEn: dhikr.meaningFor(english: true),
             route: AppRoutes.dhikr,
             icon: Icons.wb_twilight_outlined,
-            keywords: [dhikr.latinText, dhikr.arabicText, dhikr.note],
-            keywordsEn: [
-              dhikr.latinText,
-              dhikr.arabicText,
-              dhikr.noteFor(english: true),
-            ],
+            arabicText: dhikr.arabicText,
+            latinText: dhikr.latinText,
+            note: dhikr.note,
+            noteEn: dhikr.noteFor(english: true),
+            count: dhikr.count,
           ),
         for (final dhikr in eveningDhikr)
           IslamicContentSearchItem(
@@ -124,12 +174,11 @@ final islamicContentSearchIndexProvider =
             subtitleEn: dhikr.meaningFor(english: true),
             route: AppRoutes.dhikr,
             icon: Icons.nightlight_round,
-            keywords: [dhikr.latinText, dhikr.arabicText, dhikr.note],
-            keywordsEn: [
-              dhikr.latinText,
-              dhikr.arabicText,
-              dhikr.noteFor(english: true),
-            ],
+            arabicText: dhikr.arabicText,
+            latinText: dhikr.latinText,
+            note: dhikr.note,
+            noteEn: dhikr.noteFor(english: true),
+            count: dhikr.count,
           ),
         for (final name in asmaulHusna)
           IslamicContentSearchItem(
@@ -141,12 +190,10 @@ final islamicContentSearchIndexProvider =
             subtitleEn: name.meaningFor(english: true),
             route: AppRoutes.asmaulHusna,
             icon: Icons.font_download_outlined,
-            keywords: [name.arabicName, name.description],
-            keywordsEn: [
-              'names of Allah',
-              name.arabicName,
-              name.descriptionFor(english: true),
-            ],
+            arabicText: name.arabicName,
+            note: name.description,
+            noteEn: name.descriptionFor(english: true),
+            keywordsEn: ['names of Allah'],
           ),
         for (final tip in tips)
           IslamicContentSearchItem(
@@ -158,8 +205,10 @@ final islamicContentSearchIndexProvider =
             subtitleEn: en.tr(tip.content),
             route: AppRoutes.islamicTips,
             icon: Icons.lightbulb_outline,
-            keywords: [tip.category, tip.reference],
-            keywordsEn: [en.tr(tip.category), en.trSource(tip.reference)],
+            source: tip.reference,
+            sourceEn: en.trSource(tip.reference),
+            keywords: [tip.category],
+            keywordsEn: [en.tr(tip.category)],
           ),
         for (final summary in prayerSummaries)
           IslamicContentSearchItem(
@@ -184,14 +233,13 @@ final islamicContentSearchIndexProvider =
             subtitleEn: en.guide(step.description),
             route: AppRoutes.prayerGuide,
             icon: Icons.menu_book_outlined,
-            keywords: [step.latinText, step.meaning, step.note],
-            keywordsEn: [
-              'salah',
-              'salat',
-              step.latinText,
-              en.guide(step.meaning),
-              en.guide(step.note),
-            ],
+            arabicText: step.arabicText,
+            latinText: step.latinText,
+            meaning: step.meaning,
+            meaningEn: en.guide(step.meaning),
+            note: step.note,
+            noteEn: en.guide(step.note),
+            keywordsEn: ['salah', 'salat'],
           ),
         for (final dhikr in postPrayerDhikr)
           IslamicContentSearchItem(
@@ -203,8 +251,9 @@ final islamicContentSearchIndexProvider =
             subtitleEn: en.guide(dhikr.meaning),
             route: AppRoutes.prayerGuide,
             icon: Icons.menu_book_outlined,
-            keywords: [dhikr.latinText],
-            keywordsEn: [dhikr.latinText],
+            arabicText: dhikr.arabicText,
+            latinText: dhikr.latinText,
+            count: dhikr.count,
           ),
       ];
 
