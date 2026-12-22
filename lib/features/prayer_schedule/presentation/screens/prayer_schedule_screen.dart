@@ -1,4 +1,3 @@
-import 'package:adhan/adhan.dart' show HighLatitudeRule;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -14,13 +13,11 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
-import 'package:solatify/features/prayer_schedule/domain/services/high_latitude_night.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/no_prayer_times_notice.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
-import 'package:solatify/features/prayer_schedule/presentation/widgets/high_latitude_rule_card.dart';
-import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_question_card.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
@@ -86,14 +83,14 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
 
     // Calculate prayer times for selected date
     final rule = HighLatitudeRuleKey.fromKey(settings.highLatitudeRule);
-    Map<String, DateTime> timesOn(DateTime date, [HighLatitudeRule? other]) =>
+    Map<String, DateTime> timesOn(DateTime date) =>
         PrayerCalculationService.calculatePrayerTimes(
           latitude: location.latitude,
           longitude: location.longitude,
           date: PrayerCalculationService.noonOn(timezoneName, date),
           method: settings.calculationMethod,
           asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
-          highLatitudeRule: other ?? rule,
+          highLatitudeRule: rule,
           timezoneName: timezoneName,
           offsets: settings.prayerOffsets,
         );
@@ -118,16 +115,13 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       debugPrint('Sunrise unavailable: $e');
     }
 
-    IshaAndFajr nightUnder(HighLatitudeRule other) => (
-      isha: timesOn(selectedDate, other)['isya']!,
-      fajr: timesOn(addCalendarDays(selectedDate, 1), other)['subuh']!,
-    );
-    IshaAndFajr? night;
     DateTime? lastThird;
     if (computedTimes['magrib'] case final maghrib?) {
       try {
-        night = nightUnder(rule);
-        lastThird = lastThirdOfNight(maghrib: maghrib, nextFajr: night.fajr);
+        lastThird = lastThirdOfNight(
+          maghrib: maghrib,
+          nextFajr: timesOn(addCalendarDays(selectedDate, 1))['subuh']!,
+        );
       } catch (e) {
         debugPrint('Last third of the night unavailable: $e');
       }
@@ -452,42 +446,15 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                   ),
                 ),
 
-                if (MethodSuggestionCard.pendingFor(settings, location.country)
-                    case final suggested?)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: pagePadding.copyWith(
-                        top: ResponsiveLayout.itemGap,
-                        bottom: 0,
-                      ),
-                      child: MethodSuggestionCard(
-                        country: location.country,
-                        method: suggested,
-                      ),
-                    ),
-                  )
-                // One question at a time: the method moves these times too.
-                else if (!settings.highLatitudeRuleChosen &&
-                    night != null &&
-                    beginTogether(night))
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: pagePadding.copyWith(
-                        top: ResponsiveLayout.itemGap,
-                        bottom: 0,
-                      ),
-                      child: HighLatitudeRuleCard(
-                        current: rule,
-                        nights: {
-                          for (final other in HighLatitudeRule.values)
-                            other: nightUnder(other),
-                        },
-                        recommended: recommendedHighLatitudeRule(
-                          location.latitude,
-                        ),
-                      ),
+                SliverToBoxAdapter(
+                  child: ScheduleQuestionCard(
+                    day: selectedDate,
+                    margin: pagePadding.copyWith(
+                      top: ResponsiveLayout.itemGap,
+                      bottom: 0,
                     ),
                   ),
+                ),
 
                 if (ramadanDay(
                       selectedDate,
