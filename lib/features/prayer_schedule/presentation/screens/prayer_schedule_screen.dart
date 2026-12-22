@@ -11,6 +11,7 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
@@ -64,16 +65,20 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
 
     // Calculate prayer times for selected date
     final timezoneName = PrayerTimezoneService.forLocation(location);
-    final computedTimes = PrayerCalculationService.calculatePrayerTimes(
-      latitude: location.latitude,
-      longitude: location.longitude,
-      date: _selectedDate,
-      method: settings.calculationMethod,
-      asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
-      highLatitudeRule: HighLatitudeRuleKey.fromKey(settings.highLatitudeRule),
-      timezoneName: timezoneName,
-      offsets: settings.prayerOffsets,
-    );
+    Map<String, DateTime> timesOn(DateTime date) =>
+        PrayerCalculationService.calculatePrayerTimes(
+          latitude: location.latitude,
+          longitude: location.longitude,
+          date: date,
+          method: settings.calculationMethod,
+          asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
+          highLatitudeRule: HighLatitudeRuleKey.fromKey(
+            settings.highLatitudeRule,
+          ),
+          timezoneName: timezoneName,
+          offsets: settings.prayerOffsets,
+        );
+    final computedTimes = timesOn(_selectedDate);
 
     DateTime? sunrise;
     try {
@@ -89,6 +94,16 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       );
     } catch (e) {
       debugPrint('Sunrise unavailable: $e');
+    }
+
+    DateTime? lastThird;
+    try {
+      lastThird = lastThirdOfNight(
+        maghrib: computedTimes['magrib']!,
+        nextFajr: timesOn(addCalendarDays(_selectedDate, 1))['subuh']!,
+      );
+    } catch (e) {
+      debugPrint('Last third of the night unavailable: $e');
     }
 
     final String displayDate = DateFormat(
@@ -475,8 +490,20 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                               nextLabel: l.isEnglish ? 'Next' : 'Berikutnya',
                             ),
                             if (_prayerKeys[i] == 'subuh' && sunrise != null)
-                              _buildSunriseRow(l, sunrise),
+                              _buildQuietRow(
+                                l.sunrise,
+                                l.sunriseNote,
+                                sunrise,
+                                Icons.wb_sunny_outlined,
+                              ),
                           ],
+                          if (lastThird != null)
+                            _buildQuietRow(
+                              l.lastThirdOfNight,
+                              l.lastThirdOfNightNote,
+                              lastThird,
+                              Icons.bedtime_outlined,
+                            ),
                           ..._buildScheduleFootnote(settings),
                         ],
                       ),
@@ -550,14 +577,19 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     ];
   }
 
-  /// Sunrise sits right after Fajr as a quiet informational row: it is the
-  /// end of Fajr time, not a prayer, so it has no "next" state or reminder.
-  Widget _buildSunriseRow(AppLocalizations l, DateTime time) {
+  /// Sunrise (the end of Fajr) and the last third of the night are times to
+  /// know, not prayers, so they are quiet rows with no "next" state.
+  Widget _buildQuietRow(
+    String name,
+    String note,
+    DateTime time,
+    IconData icon,
+  ) {
     final formatted = DateFormat('HH:mm').format(time);
     final muted = SolatifyColors.muted(context);
     return Semantics(
       container: true,
-      label: '${l.sunrise}, $formatted. ${l.sunriseNote}',
+      label: '$name, $formatted. $note',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -571,7 +603,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
             SizedBox(
               width: SolatifyIconSize.cardBox,
               child: Icon(
-                Icons.wb_sunny_outlined,
+                icon,
                 color: muted,
                 size: SolatifyIconSize.cardIcon - 4,
               ),
@@ -579,9 +611,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
             const SizedBox(width: SolatifySpacing.md),
             Expanded(
               child: Text(
-                '${l.sunrise} · ${l.sunriseNote}',
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
+                '$name · $note',
                 style: TextStyle(
                   color: muted,
                   fontSize: SolatifyType.caption,
