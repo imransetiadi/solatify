@@ -3,12 +3,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:solatify/features/prayer_schedule/data/datasources/prayer_times_local_data_source.dart';
-import 'package:solatify/features/prayer_schedule/data/repositories/prayer_times_repository_impl.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_item_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_times_state_entity.dart';
-import 'package:solatify/features/prayer_schedule/domain/repositories/prayer_times_repository.dart';
 import 'package:solatify/features/prayer_schedule/domain/usecases/calculate_prayer_times.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -16,26 +13,10 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../settings/presentation/providers/settings_provider.dart';
 import 'location_provider.dart';
 
-// Data Source
-final prayerTimesLocalDataSourceProvider = Provider<PrayerTimesLocalDataSource>(
-  (ref) {
-    return const PrayerTimesLocalDataSourceImpl();
-  },
-);
-
-// Repository
-final prayerTimesRepositoryProvider = Provider<PrayerTimesRepository>((ref) {
-  final localDataSource = ref.watch(prayerTimesLocalDataSourceProvider);
-  return PrayerTimesRepositoryImpl(localDataSource: localDataSource);
-});
-
 // UseCase
-final calculatePrayerTimesUseCaseProvider = Provider<CalculatePrayerTimes>((
-  ref,
-) {
-  final repository = ref.watch(prayerTimesRepositoryProvider);
-  return CalculatePrayerTimes(repository);
-});
+final calculatePrayerTimesUseCaseProvider = Provider<CalculatePrayerTimes>(
+  (ref) => const CalculatePrayerTimes(),
+);
 
 class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
   PrayerTimesNotifier(this._ref, this._calculatePrayerTimes)
@@ -59,7 +40,7 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
         _recalculate();
       }
     });
-    _init();
+    _recalculate();
   }
 
   final Ref _ref;
@@ -68,16 +49,16 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
   ProviderSubscription<LocationEntity>? _locationSubscription;
   ProviderSubscription<SettingsState>? _settingsSubscription;
 
-  Future<void> _init() async {
-    await _recalculate();
-  }
-
-  Future<void> _recalculate() async {
+  void _recalculate() {
     try {
       final location = _ref.read(locationProvider);
+      // Until the saved place is read, [locationProvider] stands on Jakarta.
+      // Home, the widget and the adhan alarms all follow this schedule, so
+      // wait: reading the place calls this again.
+      if (location.isLoading && state.todayTimes.isEmpty) return;
       final settings = _ref.read(settingsProvider);
 
-      final newState = await _calculatePrayerTimes.execute(
+      state = _calculatePrayerTimes.execute(
         latitude: location.latitude,
         longitude: location.longitude,
         country: location.country,
@@ -90,8 +71,6 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
         ),
       );
 
-      if (!mounted) return;
-      state = newState;
       _scheduleDateRefresh();
     } catch (e) {
       // Keep the previous schedule; the next resume or tick retries.
@@ -103,9 +82,9 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
   /// prayer location. Called on app resume and when the countdown runs past
   /// tomorrow's Subuh, because Dart timers can be delayed while the device
   /// sleeps and the midnight rollover may not have fired.
-  Future<void> refreshIfStale() async {
+  void refreshIfStale() {
     if (isPrayerScheduleStale(state.todayTimes, DateTime.now())) {
-      await _recalculate();
+      _recalculate();
     }
   }
 
@@ -117,7 +96,7 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
     final delay = nextRefresh.difference(DateTime.now());
     // Never re-arm with no delay: if a recalculation still produced a stale
     // schedule, retrying immediately would spin in a tight loop (each pass
-    // writes Hive and resyncs every notification).
+    // resyncs every notification).
     _dateRefreshTimer = Timer(
       delay < _minRefreshDelay ? _minRefreshDelay : delay,
       _recalculate,

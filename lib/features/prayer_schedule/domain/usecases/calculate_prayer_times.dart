@@ -4,14 +4,13 @@ import 'package:flutter/foundation.dart';
 import '../../data/prayer_calculation_service.dart';
 import '../../data/prayer_timezone_service.dart';
 import '../entities/prayer_times_state_entity.dart';
-import '../repositories/prayer_times_repository.dart';
 
 class CalculatePrayerTimes {
-  const CalculatePrayerTimes(this.repository);
+  const CalculatePrayerTimes();
 
-  final PrayerTimesRepository repository;
-
-  Future<PrayerTimesStateEntity> execute({
+  /// Today's and tomorrow's times at the place. Worked out at once, with
+  /// nothing to wait for, so results cannot arrive out of order.
+  PrayerTimesStateEntity execute({
     required double latitude,
     required double longitude,
     required String country,
@@ -20,10 +19,9 @@ class CalculatePrayerTimes {
     required Map<String, int> offsets,
     AsrMadhab asrMadhab = AsrMadhab.standard,
     HighLatitudeRule highLatitudeRule = HighLatitudeRule.middle_of_the_night,
-  }) async {
+  }) {
     try {
       final now = DateTime.now();
-      final dateKey = _getDateKey(now);
       timezoneName ??= PrayerTimezoneService.inferTimezoneName(
         latitude: latitude,
         longitude: longitude,
@@ -52,26 +50,11 @@ class CalculatePrayerTimes {
         highLatitudeRule: highLatitudeRule,
       );
 
-      // Caching is best-effort: a failed write (box closed, disk full) must
-      // not throw away a schedule that was calculated successfully.
-      try {
-        await repository.cacheSchedule(dateKey, today);
-      } catch (e) {
-        debugPrint('Prayer schedule cache write failed: $e');
-      }
-
-      return PrayerTimesStateEntity(
-        todayTimes: today,
-        tomorrowTimes: tomorrow,
-        isOfflineCached: false,
-      );
+      return PrayerTimesStateEntity(todayTimes: today, tomorrowTimes: tomorrow);
     } catch (e) {
+      debugPrint('Prayer time calculation failed: $e');
       // Last-resort safe state — UI handles empty maps gracefully.
       return const PrayerTimesStateEntity(todayTimes: {}, tomorrowTimes: {});
     }
-  }
-
-  String _getDateKey(DateTime date) {
-    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 }

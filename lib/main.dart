@@ -217,7 +217,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
   Future<void> _refreshAfterResume() async {
     _rollTrackerOverToNewDay();
     try {
-      await ref.read(prayerTimesProvider.notifier).refreshIfStale();
+      ref.read(prayerTimesProvider.notifier).refreshIfStale();
     } catch (e) {
       debugPrint('Error refreshing prayer times on resume: $e');
     }

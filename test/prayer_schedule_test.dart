@@ -22,7 +22,6 @@ void main() {
     await Hive.openBox<dynamic>('settings');
     await Hive.openBox<dynamic>('prayer_tracker');
     await Hive.openBox<dynamic>('location_cache');
-    await Hive.openBox<dynamic>('prayer_schedules');
   });
 
   tearDown(() async {

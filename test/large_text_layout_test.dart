@@ -41,10 +41,6 @@ void main() {
     Hive.init(tempDir.path);
     await initializeDateFormatting('id_ID', null);
     await initializeDateFormatting('en_US', null);
-    // The prayer-schedule cache box stays closed: Home writes today's
-    // schedule into it, and that real file write never finishes under the
-    // widget test's fake clock, which would hang Hive.close() in tearDown.
-    // The cache does not affect layout.
     for (final name in [
       HiveService.settingsBoxName,
       HiveService.trackerBoxName,

@@ -49,7 +49,6 @@ void main() {
     tempDir = Directory.systemTemp.createTempSync('keyboard_open_test');
     Hive.init(tempDir.path);
     await initializeDateFormatting('id_ID', null);
-    // Not the prayer-schedule cache: see large_text_layout_test.
     for (final name in [
       HiveService.settingsBoxName,
       HiveService.trackerBoxName,

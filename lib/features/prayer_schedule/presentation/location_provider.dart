@@ -47,19 +47,28 @@ class LocationNotifier extends StateNotifier<LocationEntity> {
     if (named != null && mounted && identical(state, cached)) state = named;
   }
 
+  int _latestChange = 0;
+
   Future<bool> updateLocationWithGPS() async {
+    final change = ++_latestChange;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final newLocation = await _updateLocation.executeWithGPS();
+      // GPS can take many seconds. A city chosen in the meantime stays.
+      final newLocation = await _updateLocation.executeWithGPS(
+        stillWanted: () => change == _latestChange,
+      );
+      if (newLocation == null) return true;
       state = newLocation.copyWith(isLoading: false);
       return true;
     } catch (e) {
+      if (change != _latestChange) return false;
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
 
   Future<void> setManualCity(OfflineCity city) async {
+    _latestChange++;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final newLocation = await _updateLocation.executeWithManual(
