@@ -1,0 +1,205 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/quran/data/bundled_quran.dart';
+import 'package:solatify/features/quran/domain/models/quran_models.dart';
+import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
+
+class _FakeAudio extends QuranAudioNotifier {
+  _FakeAudio() : super.withoutPlayer(QuranAudioState());
+
+  void recite(int surah, int verse, {bool isPlaying = true}) =>
+      state = QuranAudioState(
+        playingSurah: surah,
+        playingSurahName: 'Surah',
+        playingVerse: verse,
+        isPlaying: isPlaying,
+      );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final surahs = <int, Surah>{};
+  setUpAll(() async {
+    final bundled = BundledQuran();
+    for (final number in [2, 112]) {
+      surahs[number] = await bundled.surah(number);
+    }
+  });
+
+  Future<_FakeAudio> open(
+    WidgetTester tester, {
+    int surah = 2,
+    int? verse,
+    bool reduceMotion = false,
+    double height = 844,
+  }) async {
+    tester.view.physicalSize = Size(390, height);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final audio = _FakeAudio();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          surahDetailProvider.overrideWith((ref, number) => surahs[number]!),
+          quranAudioProvider.overrideWith((ref) => audio),
+        ],
+        child: MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: reduceMotion),
+            child: child!,
+          ),
+          home: SurahDetailScreen(surahId: surah, initialScrollVerse: verse),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return audio;
+  }
+
+  final list = find.byType(CustomScrollView);
+
+  /// Distance from the top of the list to the number badge of [verse].
+  double topOf(WidgetTester tester, int verse) =>
+      tester.getTopLeft(find.text('$verse')).dy - tester.getTopLeft(list).dy;
+
+  double heightOf(WidgetTester tester) => tester.getSize(list).height;
+
+  testWidgets('the list goes along with the recitation', (tester) async {
+    final audio = await open(tester, verse: 250);
+    // Short verses, a page-long one (255) and the end of the surah.
+    for (var verse = 250; verse <= 286; verse++) {
+      audio.recite(2, verse);
+      await tester.pumpAndSettle();
+      expect(
+        topOf(tester, verse),
+        inInclusiveRange(0, heightOf(tester) - 170),
+        reason: 'verse $verse',
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('it stays still while the next verse can be seen whole', (
+    tester,
+  ) async {
+    final audio = await open(tester, surah: 112, height: 1400);
+    audio.recite(112, 1);
+    await tester.pumpAndSettle();
+    final before = topOf(tester, 1);
+    audio.recite(112, 2);
+    await tester.pumpAndSettle();
+    // The border of the highlighted verse moves its text half a pixel.
+    expect(topOf(tester, 1), closeTo(before, 1));
+  });
+
+  testWidgets('whoever scrolls away is left alone until they resume', (
+    tester,
+  ) async {
+    final audio = await open(tester, verse: 250);
+    audio.recite(2, 250);
+    await tester.pumpAndSettle();
+
+    await tester.drag(list, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    expect(find.text('250'), findsNothing);
+    final seen = tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)),
+        )
+        .position;
+    final offset = seen.pixels;
+
+    audio.recite(2, 251);
+    await tester.pumpAndSettle();
+    audio.recite(2, 252);
+    await tester.pumpAndSettle();
+    expect(seen.pixels, offset);
+
+    audio.recite(2, 252, isPlaying: false);
+    await tester.pumpAndSettle();
+    expect(seen.pixels, offset);
+    audio.recite(2, 252);
+    await tester.pumpAndSettle();
+    expect(topOf(tester, 252), inInclusiveRange(0, 60));
+
+    // And from here it goes along again.
+    audio.recite(2, 253);
+    await tester.pumpAndSettle();
+    audio.recite(2, 254);
+    await tester.pumpAndSettle();
+    expect(topOf(tester, 254), inInclusiveRange(0, heightOf(tester) - 170));
+  });
+
+  testWidgets('resuming inside a long verse does not go back to its start', (
+    tester,
+  ) async {
+    final audio = await open(tester, verse: 282);
+    audio.recite(2, 282);
+    await tester.pumpAndSettle();
+    await tester.drag(list, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)),
+        )
+        .position;
+    final offset = position.pixels;
+    expect(offset, greaterThan(300));
+
+    audio.recite(2, 282, isPlaying: false);
+    await tester.pumpAndSettle();
+    audio.recite(2, 282);
+    await tester.pumpAndSettle();
+    expect(position.pixels, offset);
+  });
+
+  testWidgets('verses recited with the screen off are caught up', (
+    tester,
+  ) async {
+    final audio = await open(tester, verse: 250);
+    audio.recite(2, 250);
+    await tester.pumpAndSettle();
+    // No frame is drawn between these.
+    for (var verse = 251; verse <= 275; verse++) {
+      audio.recite(2, verse);
+    }
+    await tester.pumpAndSettle();
+    expect(topOf(tester, 275), inInclusiveRange(0, 60));
+  });
+
+  testWidgets('another surah does not move this one', (tester) async {
+    final audio = await open(tester, verse: 250);
+    audio.recite(112, 1);
+    await tester.pumpAndSettle();
+    audio.recite(112, 2);
+    await tester.pumpAndSettle();
+    expect(topOf(tester, 250), inInclusiveRange(0, 60));
+  });
+
+  testWidgets('with reduced motion it jumps at once', (tester) async {
+    final audio = await open(tester, verse: 250, reduceMotion: true);
+    audio.recite(2, 250);
+    await tester.pumpAndSettle();
+    for (final verse in [251, 252, 253]) {
+      audio.recite(2, verse);
+      await tester.pump();
+      await tester.pump();
+    }
+    expect(topOf(tester, 253), inInclusiveRange(0, heightOf(tester) - 170));
+  });
+}
