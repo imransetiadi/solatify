@@ -11,6 +11,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/router.dart';
+import 'package:solatify/core/navigation/start_page.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/system_bars.dart';
 import 'package:solatify/features/notifications/presentation/providers/adhan_playback_provider.dart';
@@ -93,7 +94,20 @@ void main() {
         ], await rootBundle.loadString('assets/fonts/AmiriQuran-OFL.txt'));
       });
 
-      runApp(const ProviderScope(child: SolatifyApp()));
+      final container = ProviderContainer();
+      try {
+        await prepareStartPage(goRouter, container);
+      } catch (e) {
+        // The splash page then leads the way.
+        debugPrint('Start page error: $e');
+      }
+
+      runApp(
+        UncontrolledProviderScope(
+          container: container,
+          child: const SolatifyApp(),
+        ),
+      );
     },
     (error, stack) {
       // Last-resort handler for anything that escaped the zone.

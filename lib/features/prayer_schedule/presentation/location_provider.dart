@@ -46,9 +46,14 @@ class LocationNotifier extends StateNotifier<LocationEntity> {
   final LocationRepository _repository;
   final UpdateLocation _updateLocation;
 
+  /// Done when [state] is the place that the user chose or found last time.
+  late final Future<LocationEntity> savedPlaceRead = _readSavedPlace();
+
+  Future<LocationEntity> _readSavedPlace() async =>
+      state = await _repository.getCachedLocation();
+
   Future<void> _init() async {
-    final cached = await _repository.getCachedLocation();
-    state = cached;
+    final cached = await savedPlaceRead;
     // A place found while offline gets its name once there is internet.
     final named = await _repository.completeName(cached);
     if (named != null && mounted && identical(state, cached)) state = named;

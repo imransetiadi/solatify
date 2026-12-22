@@ -7,9 +7,10 @@ import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
-import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
+/// The first thing that new users see, before the introduction. Everybody else
+/// starts on Home without it: see `prepareStartPage`.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -19,7 +20,6 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
-  /// Kept short so the splash only covers app start-up, not the user's time.
   static const Duration _splashHold = Duration(milliseconds: 1400);
   static const Duration _fadeDuration = Duration(milliseconds: 600);
 
@@ -54,17 +54,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _navigateToNext() async {
-    final launchRoute = NotificationService().takeLaunchRoute();
     await Future<void>.delayed(_splashHold);
-    final route = await launchRoute;
     if (!mounted) return;
 
     final settings = ref.read(settingsProvider);
-    if (settings.onboardingCompleted) {
-      context.go(route ?? AppRoutes.home);
-    } else {
-      context.go(AppRoutes.onboarding);
-    }
+    context.go(
+      settings.onboardingCompleted ? AppRoutes.home : AppRoutes.onboarding,
+    );
   }
 
   @override
