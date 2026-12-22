@@ -6,7 +6,6 @@ class AppTheme {
   static const Color darkBg = Color(0xFF082E1D);
   static const Color darkCard = Color(0xFF103B28);
   static const Color darkSurface = Color(0xFF174D35);
-  static const Color brown = Color(0xFF9A6A3A);
   static const Color brownDark = Color(0xFF21160F);
   static const Color redAccent = Color(0xFFC0392B);
   static const Color redAccentDark = Color(0xFFF57F72);
@@ -112,9 +111,11 @@ class AppTheme {
     const smallRadius = BorderRadius.all(Radius.circular(14));
     const largeRadius = BorderRadius.all(Radius.circular(24));
 
+    // Material's own parts take `primary` where the app says nothing else: the
+    // label of the field one types in, the cursor, the time picker.
     final colorScheme = isDark
         ? ColorScheme.dark(
-            primary: brown,
+            primary: p.accent,
             secondary: islamicGreen,
             tertiary: p.accent,
             surface: p.card,
@@ -122,14 +123,14 @@ class AppTheme {
             outline: p.outline,
             outlineVariant: p.border,
             error: p.accent,
-            onPrimary: Colors.white,
+            onPrimary: p.onAccent,
             onSecondary: Colors.white,
             onTertiary: p.onAccent,
             onSurface: p.text,
             onSurfaceVariant: p.muted,
           )
         : ColorScheme.light(
-            primary: brown,
+            primary: p.accent,
             secondary: islamicGreen,
             tertiary: p.accent,
             surface: p.card,
@@ -137,7 +138,7 @@ class AppTheme {
             outline: p.outline,
             outlineVariant: p.border,
             error: p.accent,
-            onPrimary: Colors.white,
+            onPrimary: p.onAccent,
             onSecondary: Colors.white,
             onTertiary: p.onAccent,
             onSurface: p.text,
@@ -159,7 +160,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: p.brightness,
       scaffoldBackgroundColor: p.background,
-      primaryColor: brown,
+      primaryColor: p.accent,
       colorScheme: colorScheme,
       focusColor: p.accent.withValues(alpha: 0.16),
       highlightColor: p.accent.withValues(alpha: 0.08),
@@ -205,8 +206,6 @@ class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: p.accent,
         textColor: p.text,
-        // Else a chosen row is written in brown, 2.2:1 on a dark page.
-        selectedColor: p.accent,
         minVerticalPadding: 10,
         shape: const RoundedRectangleBorder(borderRadius: smallRadius),
         subtitleTextStyle: TextStyle(color: p.muted, fontSize: 12.5),

@@ -115,7 +115,7 @@ class SolatifyStateView extends StatelessWidget {
                     width: SolatifyIconSize.heroBox,
                     height: SolatifyIconSize.heroBox,
                     decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.12),
+                      color: SolatifyColors.labelLayer(context, accentColor),
                       borderRadius: SolatifyRadius.icon,
                     ),
                     child: Icon(

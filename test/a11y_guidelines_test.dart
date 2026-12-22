@@ -214,5 +214,52 @@ void main() {
         expect(await faintTexts(tester), isEmpty, reason: '$progress');
       }
     });
+
+    testWidgets('Material parts, $themeName: readable while in use', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 860);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  // Room above: the label climbs onto the field's edge.
+                  const SizedBox(height: 60),
+                  const TextField(
+                    decoration: InputDecoration(
+                      labelText: 'Nomor ayat',
+                      helperText: '1-286',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => showTimePicker(
+                      context: context,
+                      initialTime: const TimeOfDay(hour: 5, minute: 30),
+                    ),
+                    child: const Text('Jam'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      expect(await faintTexts(tester), isEmpty);
+
+      await tester.tap(find.text('Jam'));
+      await tester.pumpAndSettle();
+      expect(
+        await faintTexts(tester, within: find.byType(TimePickerDialog)),
+        isEmpty,
+      );
+    });
   }
 }

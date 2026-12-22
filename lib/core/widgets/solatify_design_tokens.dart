@@ -77,8 +77,8 @@ class SolatifyColors {
       ? AppTheme.accentLayerDark
       : accent(context).withValues(alpha: 0.09);
 
-  /// Behind a small label that is itself written in [color]. A stronger tint
-  /// takes the label below 4.5:1.
+  /// Behind a small label or icon that is itself in [color]. A stronger tint
+  /// takes a label below 4.5:1.
   static Color labelLayer(BuildContext context, Color color) =>
       color == accent(context)
       ? accentSoft(context)
