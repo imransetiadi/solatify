@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
 class CountdownState {
@@ -22,6 +23,7 @@ class CountdownState {
     required this.nextPrayerKey,
     required this.remainingDuration,
     required this.formattedTime,
+    this.nextPrayerAt,
   });
 
   /// The prayer whose time it is now, or empty between sunrise and Dhuhr,
@@ -29,6 +31,9 @@ class CountdownState {
   final String activePrayerName;
   final String nextPrayerName;
   final String nextPrayerKey;
+
+  /// After Isha this is tomorrow's Fajr, not the one in today's times.
+  final DateTime? nextPrayerAt;
   final Duration remainingDuration;
   final String formattedTime; // HH:mm:ss
 }
@@ -120,7 +125,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
 
     // Prayer times are absolute instants (TZDateTime compares by instant), so
     // the device clock is enough here — no timezone database work per tick.
-    final now = DateTime.now();
+    final now = _ref.read(clockProvider)();
 
     // The schedule is out of date (e.g. the app slept past midnight and the
     // rollover timer was delayed). Ask for a fresh one instead of showing a
@@ -149,6 +154,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
       activePrayerName: slot.active,
       nextPrayerName: slot.next,
       nextPrayerKey: slot.nextKey,
+      nextPrayerAt: slot.nextTime,
       remainingDuration: diff,
       formattedTime: '$hours:$minutes:$seconds',
     );
