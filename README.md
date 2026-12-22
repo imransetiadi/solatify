@@ -77,7 +77,7 @@ Untuk Android, notifikasi salat memakai channel `Prayer Times Adhan` (`prayer_ti
 
 1. Install build terbaru dan buka aplikasi minimal sekali.
 2. Berikan izin notifikasi (`POST_NOTIFICATIONS`) pada Android 13+.
-3. Aktifkan izin exact alarm jika Android menampilkan pengaturan tersebut.
+3. Izin alarm tepat waktu menyala sendiri saat aplikasi dipasang (Android 13+: `USE_EXACT_ALARM`, Android 12: `SCHEDULE_EXACT_ALARM`). Bila izin notifikasi atau alarm dimatikan di pengaturan HP, Beranda menampilkan peringatan dengan tombol untuk memperbaikinya.
 4. Pastikan channel notifikasi yang dipilih aktif di system notification settings.
 5. Tunggu waktu salat berikutnya untuk memverifikasi notifikasi real prayer-time.
 

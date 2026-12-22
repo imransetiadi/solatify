@@ -196,7 +196,10 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
         /** The adhan still sounds this long after the prayer time. */
         private const val MAX_LATE_SOUND = 15 * MINUTE
-        private const val MAX_LATE_NOTIFICATION = 60 * MINUTE
+
+        /** A little more than the hour that Android may take without the
+         *  permission for exact alarms. */
+        private const val MAX_LATE_NOTIFICATION = 65 * MINUTE
 
         /** Reminders that say how many minutes are left, so they go stale
          *  fast. The others, such as the one for the morning dhikr, do not. */

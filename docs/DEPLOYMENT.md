@@ -116,6 +116,16 @@ flutter build ipa --release
 4. Fill in release notes
 5. Review dan publish
 
+### Deklarasi izin alarm (wajib)
+Aplikasi memakai `USE_EXACT_ALARM` supaya adzan berbunyi tepat pada menitnya di
+Android 13 ke atas tanpa langkah dari pengguna. Google Play hanya mengizinkannya
+untuk aplikasi yang fungsi utamanya membutuhkan waktu yang tepat (contoh dari
+Google: alarm, timer, kalender) dan memeriksanya: isi deklarasi **Exact alarm**
+di Play Console (App content) dengan fungsi alarm adzan. Kalau ditolak, hapus
+`USE_EXACT_ALARM` dan `android:maxSdkVersion="32"` pada `SCHEDULE_EXACT_ALARM`
+di `AndroidManifest.xml`. Pengguna Android 14+ lalu harus menyalakan izinnya
+sendiri; Beranda sudah menampilkan peringatan dan tombolnya.
+
 ### Langkah Detail
 ```
 1. Google Play Console > Solatify

@@ -284,7 +284,7 @@ void main() {
 
     expect(receiver, contains('PrayerAlarmScheduler.EXTRA_SCHEDULED_AT'));
     expect(receiver, contains('MAX_LATE_SOUND = 15 * MINUTE'));
-    expect(receiver, contains('MAX_LATE_NOTIFICATION = 60 * MINUTE'));
+    expect(receiver, contains('MAX_LATE_NOTIFICATION = 65 * MINUTE'));
     expect(receiver, contains('MAX_LATE_REMINDER = 5 * MINUTE'));
     // Too late is decided before a notification or the adhan can start.
     expect(
@@ -593,13 +593,80 @@ void main() {
     },
   );
 
-  test('Android manifest declares one exact alarm permission', () {
+  group('what keeps the adhan quiet', () {
+    late bool notificationsAllowed;
+    late List<Map<String, dynamic>> categories;
+
+    setUp(() {
+      notificationsAllowed = true;
+      categories = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall call) async {
+            capturedMethods.add(call);
+            return switch (call.method) {
+              'requestNotificationsPermission' ||
+              'areNotificationsEnabled' => notificationsAllowed,
+              'requestExactAlarmsPermission' ||
+              'canScheduleExactNotifications' ||
+              'initialize' => true,
+              'getNotificationChannels' => categories,
+              _ => null,
+            };
+          });
+    });
+
+    bool askedForExactAlarms() => capturedMethods.any(
+      (call) => call.method == 'requestExactAlarmsPermission',
+    );
+
+    test('after a no to notifications no other question follows', () async {
+      notificationsAllowed = false;
+      await service.requestAndroidPermissions();
+      expect(askedForExactAlarms(), isFalse);
+
+      notificationsAllowed = true;
+      await service.requestAndroidPermissions();
+      expect(askedForExactAlarms(), isTrue);
+    });
+
+    test('only the category of the chosen sound counts', () async {
+      Map<String, dynamic> category(String id, Importance importance) => {
+        'id': id,
+        'name': id,
+        'description': null,
+        'groupId': null,
+        'showBadge': true,
+        'importance': importance.value,
+        'bypassDnd': false,
+        'playSound': true,
+        'enableLights': true,
+        'enableVibration': true,
+        'vibrationPattern': null,
+        'ledColor': 0,
+        'audioAttributesUsage': 4,
+      };
+      categories = [
+        category('prayer_times_adhan_channel', Importance.none),
+        category('prayer_times_beep_channel', Importance.max),
+      ];
+      expect(await service.isPrayerCategoryOff('adhan'), isTrue);
+      expect(await service.isPrayerCategoryOff('beep'), isFalse);
+      expect(await service.isPrayerCategoryOff('silent'), isFalse);
+    });
+  });
+
+  test('Android rings on time without a step of the user', () {
     final manifest = File(
       'android/app/src/main/AndroidManifest.xml',
     ).readAsStringSync();
 
-    expect(manifest, contains('android.permission.SCHEDULE_EXACT_ALARM'));
-    expect(manifest, isNot(contains('android.permission.USE_EXACT_ALARM')));
+    // Android 14 leaves SCHEDULE_EXACT_ALARM off on a new install; without it
+    // the adhan came an hour late and silent.
+    expect(manifest, contains('android.permission.USE_EXACT_ALARM'));
+    expect(
+      manifest,
+      contains(RegExp(r'SCHEDULE_EXACT_ALARM"\s+android:maxSdkVersion="32"')),
+    );
     // Restricted by Google Play and not needed: alarms use setAlarmClock.
     expect(
       manifest,
@@ -696,7 +763,6 @@ void main() {
     expect(settingsScreen, contains('notificationReliability'));
     expect(settingsScreen, contains('forceStopWarningMessage'));
     expect(settingsScreen, contains('openPlatformNotificationSettings'));
-    expect(settingsScreen, contains('openAndroidExactAlarmSettings'));
     expect(settingsScreen, contains('openAndroidBatteryOptimizationSettings'));
     expect(notificationService, contains('openAndroidExactAlarmSettings'));
   });
@@ -724,27 +790,11 @@ void main() {
     },
   );
 
-  test('settings verifies notification permission after returning to app', () {
-    final settingsScreen = File(
-      'lib/features/settings/presentation/screens/settings_screen.dart',
-    ).readAsStringSync();
+  test('notification health is checked again after returning to the app', () {
     final healthScreen = File(
       'lib/features/settings/presentation/screens/notification_health_screen.dart',
     ).readAsStringSync();
 
-    expect(settingsScreen, contains('didChangeAppLifecycleState'));
-    expect(settingsScreen, contains('AppLifecycleState.resumed'));
-    expect(
-      settingsScreen,
-      contains('_verifyNotificationPermissionAfterReturn'),
-    );
-    expect(settingsScreen, contains('_areAdhanNotificationsAllowed'));
-    expect(settingsScreen, contains('refreshSchedules(force: true)'));
-    expect(settingsScreen, contains('cancelAllNotifications'));
-    expect(
-      settingsScreen,
-      contains('syncAdhanNotificationsWithPermission(false)'),
-    );
     expect(healthScreen, contains('didChangeAppLifecycleState'));
     expect(healthScreen, contains('AppLifecycleState.resumed'));
     expect(healthScreen, contains('_refreshHealth'));

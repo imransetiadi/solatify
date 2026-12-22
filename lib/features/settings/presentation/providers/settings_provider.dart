@@ -159,15 +159,6 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     if (state.adhanNotificationsEnabled == granted) return;
     await updateAdhanNotificationsEnabled(granted);
   }
-
-  Future<void> syncAdhanNotificationsWithPermission(
-    bool notificationsAllowed,
-  ) async {
-    if (!state.adhanNotificationsEnabled || notificationsAllowed) return;
-
-    await _repository.updateAdhanNotificationsEnabled(false);
-    state = state.copyWith(adhanNotificationsEnabled: false);
-  }
 }
 
 // Provider

@@ -527,6 +527,9 @@ class NotificationService {
     debugPrint('Notification channel created: $_diagnosticChannelId');
   }
 
+  /// Asks for notifications and, when they are allowed, for alarms at the
+  /// exact time. The second question is a page of the Android settings; it
+  /// only comes on Android 12 after the user turned that off.
   Future<void> requestAndroidPermissions() async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
 
@@ -540,6 +543,7 @@ class NotificationService {
     final notifGranted = await androidImplementation
         .requestNotificationsPermission();
     debugPrint('Android POST_NOTIFICATIONS permission granted: $notifGranted');
+    if (notifGranted == false) return;
 
     final alarmGranted = await androidImplementation
         .requestExactAlarmsPermission();
@@ -573,6 +577,33 @@ class NotificationService {
       return true;
     } catch (e) {
       debugPrint('Error ensuring notification permission: $e');
+      return false;
+    }
+  }
+
+  /// Whether the user turned off the Android category that prayer
+  /// notifications with [soundMode] belong to. Nothing sounds or shows then.
+  Future<bool> isPrayerCategoryOff(String soundMode) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final channels = await _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.getNotificationChannels();
+      final channelId = switch (soundMode) {
+        'silent' => _prayerSilentChannelId,
+        'beep' => _prayerBeepChannelId,
+        _ => _prayerChannelId,
+      };
+      return channels?.any(
+            (channel) =>
+                channel.id == channelId &&
+                channel.importance == Importance.none,
+          ) ??
+          false;
+    } catch (e) {
+      debugPrint('Error reading notification categories: $e');
       return false;
     }
   }
