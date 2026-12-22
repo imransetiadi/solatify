@@ -65,7 +65,7 @@ class SettingsSectionHeader extends StatelessWidget {
               description!,
               style: TextStyle(
                 fontSize: SolatifyType.caption,
-                color: SolatifyColors.subtle(context),
+                color: SolatifyColors.muted(context),
                 height: 1.35,
               ),
             ),

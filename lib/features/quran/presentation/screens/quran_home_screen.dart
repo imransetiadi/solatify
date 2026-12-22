@@ -289,7 +289,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         hintText: _l.searchQuran,
         hintMaxLines: 1,
         hintStyle: TextStyle(
-          color: SolatifyColors.subtle(context),
+          color: SolatifyColors.muted(context),
           fontSize: SolatifyType.body,
         ),
         prefixIcon: Icon(Icons.search, color: _accentColor),

@@ -59,7 +59,8 @@ class SolatifyColors {
   static Color muted(BuildContext context) =>
       _isDark(context) ? AppTheme.textMutedOnDark : AppTheme.textMutedOnLight;
 
-  /// Tertiary/decorative text (hints, disabled). Use for non-essential copy.
+  /// For small icons beside a text. Too faint to write with (3.4:1 on a light
+  /// page): use [muted] for that.
   static Color subtle(BuildContext context) =>
       muted(context).withValues(alpha: 0.72);
 
@@ -72,8 +73,16 @@ class SolatifyColors {
       Theme.of(context).colorScheme.onTertiary;
 
   /// Tinted accent background for chips, icon boxes and selected rows.
-  static Color accentSoft(BuildContext context) =>
-      accent(context).withValues(alpha: _isDark(context) ? 0.16 : 0.09);
+  static Color accentSoft(BuildContext context) => _isDark(context)
+      ? AppTheme.accentLayerDark
+      : accent(context).withValues(alpha: 0.09);
+
+  /// Behind a small label that is itself written in [color]. A stronger tint
+  /// takes the label below 4.5:1.
+  static Color labelLayer(BuildContext context, Color color) =>
+      color == accent(context)
+      ? accentSoft(context)
+      : color.withValues(alpha: 0.08);
 
   static Color success(BuildContext context) =>
       _isDark(context) ? AppTheme.successDark : AppTheme.success;
