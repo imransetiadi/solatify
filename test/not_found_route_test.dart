@@ -35,6 +35,7 @@ void main() {
   });
 
   Future<void> open(WidgetTester tester, String path, String language) async {
+    goRouter.go(path);
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp.router(
@@ -50,7 +51,6 @@ void main() {
         ),
       ),
     );
-    goRouter.go(path);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
   }
