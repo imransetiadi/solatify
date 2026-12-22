@@ -3,7 +3,10 @@ enum ExtraReminder {
   morningDhikr('zikir_pagi'),
   eveningDhikr('zikir_petang'),
   kahf('al_kahf'),
-  voluntaryFast('puasa_senin_kamis');
+  voluntaryFast('puasa_senin_kamis'),
+
+  /// Only while there is a target to finish the Qur'an.
+  khatam('khatam');
 
   const ExtraReminder(this.key);
 

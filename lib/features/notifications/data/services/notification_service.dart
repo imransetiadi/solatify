@@ -370,6 +370,7 @@ class NotificationService {
       kahfKey,
       mondayFastKey,
       thursdayFastKey,
+      khatamKey,
     }.contains(payload.toLowerCase());
   }
 
@@ -634,6 +635,8 @@ class NotificationService {
         return isEnglish ? 'Monday fast' : 'Puasa sunnah Senin';
       case thursdayFastKey:
         return isEnglish ? 'Thursday fast' : 'Puasa sunnah Kamis';
+      case khatamKey:
+        return isEnglish ? 'Finish the Qur\'an' : 'Target khatam';
     }
     final prayerName = _prayerDisplayName(
       prayerKey,
@@ -650,6 +653,7 @@ class NotificationService {
         : 'Waktu $prayerName - $location';
   }
 
+  /// [khatamPart] is what to read that day, only for [khatamKey].
   static String getNotificationMessage(
     String prayerKey,
     String location,
@@ -657,6 +661,7 @@ class NotificationService {
     bool isEnglish = false,
     int? reminderMinutes,
     bool isFriday = false,
+    String? khatamPart,
   }) {
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
@@ -684,6 +689,10 @@ class NotificationService {
         return isEnglish
             ? 'Tomorrow is Thursday. For those who wish to fast, Fajr is at $prayerTime.'
             : 'Besok Kamis. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
+      case khatamKey:
+        return isEnglish
+            ? '$khatamPart. Tap to open the Qur\'an.'
+            : '$khatamPart. Ketuk untuk membuka Al-Qur\'an.';
     }
     final prayerName = _prayerDisplayName(
       prayerKey,
@@ -793,6 +802,7 @@ class NotificationService {
     required String timezoneName,
     required int notificationId,
     bool isReminder = false,
+    String? khatamPart,
     String soundMode = 'adhan',
     bool isEnglish = false,
     int? reminderMinutes,
@@ -837,6 +847,7 @@ class NotificationService {
         isEnglish: isEnglish,
         reminderMinutes: minutesBefore,
         isFriday: isFriday,
+        khatamPart: khatamPart,
       );
       final notificationDetails = _prayerNotificationDetails(
         soundMode,

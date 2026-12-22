@@ -171,6 +171,7 @@ class PrayerAlarmScheduler(private val context: Context) {
             "zikir_pagi" to "/islamic-content/dhikr",
             "zikir_petang" to "/islamic-content/dhikr",
             "al_kahf" to "/quran/surah/18",
+            "khatam" to "/quran",
         )
         val OPENABLE_ROUTES = REMINDER_ROUTES.values.toSet() + SCHEDULE_ROUTE
 

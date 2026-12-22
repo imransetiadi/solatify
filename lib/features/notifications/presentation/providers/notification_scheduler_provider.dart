@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
@@ -12,6 +14,10 @@ import 'package:solatify/features/prayer_schedule/domain/entities/location_entit
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_times_state_entity.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
+import 'package:solatify/features/quran/domain/khatam_plan.dart';
+import 'package:solatify/features/quran/presentation/khatam_provider.dart';
+import 'package:solatify/features/quran/presentation/khatam_text.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
@@ -30,6 +36,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
   ProviderSubscription<PrayerTimesStateEntity>? _prayerTimesSubscription;
   ProviderSubscription<LocationEntity>? _locationSubscription;
   ProviderSubscription<SettingsState>? _settingsSubscription;
+  ProviderSubscription<KhatamPlan?>? _khatamSubscription;
   bool _schedulingInProgress = false;
   bool _rescheduleRequested = false;
 
@@ -73,6 +80,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
       _prayerTimesSubscription?.close();
       _locationSubscription?.close();
       _settingsSubscription?.close();
+      _khatamSubscription?.close();
       _prayerTimesSubscription = _ref.listen<PrayerTimesStateEntity>(
         prayerTimesProvider,
         (previous, next) {
@@ -106,6 +114,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         if (previous != null &&
             (previous.suhoorReminderMinutes != next.suhoorReminderMinutes ||
                 !setEquals(previous.extraReminders, next.extraReminders) ||
+                previous.khatamReminderMinutes != next.khatamReminderMinutes ||
                 previous.hijriDayAdjustment != next.hijriDayAdjustment) &&
             next.adhanNotificationsEnabled) {
           _scheduleAllNotifications();
@@ -119,6 +128,19 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           refreshSchedules(force: true);
         } else {
           cancelAllNotifications();
+        }
+      });
+      // A ticked juz changes what is left for today and the days after.
+      _khatamSubscription = _ref.listen<KhatamPlan?>(khatamPlanProvider, (
+        previous,
+        next,
+      ) {
+        if (mounted &&
+            _ref
+                .read(settingsProvider)
+                .extraReminders
+                .contains(ExtraReminder.khatam)) {
+          _scheduleAllNotifications();
         }
       });
       _scheduleAllNotifications();
@@ -189,6 +211,8 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         preNotificationMinutes: settings.preNotificationMinutes,
         suhoorReminderMinutes: settings.suhoorReminderMinutes,
         extraReminders: settings.extraReminders,
+        khatamPlan: _ref.read(khatamPlanProvider),
+        khatamReminderMinutes: settings.khatamReminderMinutes,
         hijriDayAdjustment: settings.hijriDayAdjustment,
       );
 
@@ -235,6 +259,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           timezoneName: timezoneName,
           notificationId: request.notificationId,
           isReminder: request.isReminder,
+          khatamPart: request.khatamPart,
           soundMode: settings.notificationSoundMode,
           isEnglish: settings.language == 'en',
         );
@@ -313,6 +338,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     required String timezoneName,
     required int notificationId,
     required bool isReminder,
+    required KhatamPart? khatamPart,
     required String soundMode,
     required bool isEnglish,
   }) async {
@@ -329,6 +355,13 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         timezoneName: timezoneName,
         notificationId: notificationId,
         isReminder: isReminder,
+        khatamPart: khatamPart == null
+            ? null
+            : khatamPartText(
+                AppLocalizations(Locale(isEnglish ? 'en' : 'id')),
+                khatamPart,
+                notificationTime,
+              ),
         soundMode: soundMode,
         isEnglish: isEnglish,
         reminderMinutes: isReminder
@@ -381,6 +414,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     _prayerTimesSubscription?.close();
     _locationSubscription?.close();
     _settingsSubscription?.close();
+    _khatamSubscription?.close();
     super.dispose();
   }
 }

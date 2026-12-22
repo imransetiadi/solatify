@@ -140,6 +140,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     await _repository.updateExtraReminders(next);
   }
 
+  Future<void> updateKhatamReminderMinutes(int minutes) async {
+    await _repository.updateKhatamReminderMinutes(minutes);
+    state = state.copyWith(khatamReminderMinutes: minutes);
+  }
+
   Future<void> updateNotificationSoundMode(String mode) async {
     final normalized = const {'adhan', 'beep', 'silent'}.contains(mode)
         ? mode
