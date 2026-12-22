@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/core/theme/arabic_font.dart';
 
 class AppTheme {
   static const Color darkBg = Color(0xFF082E1D);
@@ -125,6 +126,8 @@ class AppTheme {
     );
 
     return ThemeData(
+      // Arabic inside ordinary text, such as surah names in a list.
+      fontFamilyFallback: const [arabicFontFamily],
       useMaterial3: true,
       brightness: p.brightness,
       scaffoldBackgroundColor: p.background,

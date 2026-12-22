@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -299,6 +300,7 @@ class _HijriEventCard extends StatelessWidget {
                 textAlign: TextAlign.right,
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
+                  fontFamily: arabicFontFamily,
                   fontSize: 22,
                   height: 1.6,
                   color: SolatifyColors.text(context),

@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -79,6 +80,12 @@ void main() {
       // Used to pick the right timezone for locations whose country name
       // (in the device language) is not recognised.
       await PrayerTimezoneService.loadDeviceTimezone();
+
+      LicenseRegistry.addLicense(() async* {
+        yield LicenseEntryWithLineBreaks(const [
+          'Amiri Quran',
+        ], await rootBundle.loadString('assets/fonts/AmiriQuran-OFL.txt'));
+      });
 
       runApp(const ProviderScope(child: SolatifyApp()));
     },
