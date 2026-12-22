@@ -47,7 +47,7 @@ Tanpa file ini, build release ditandatangani dengan debug key (hanya untuk
 uji coba lokal; Play Console akan menolaknya) dan Gradle menampilkan
 peringatan.
 
-Mulai v1.0.0-rc6 APK di GitHub Releases ditandatangani dengan kunci rilis yang
+Mulai v1.0.0-rc6, APK di GitHub Releases ditandatangani dengan kunci rilis yang
 dipegang pemilik proyek. Setiap rilis berikutnya harus memakai kunci yang sama,
 kalau tidak Android menolak memasangnya sebagai pembaruan. Sidik jari SHA-256
 sertifikatnya (cek dengan `apksigner verify --print-certs`):
