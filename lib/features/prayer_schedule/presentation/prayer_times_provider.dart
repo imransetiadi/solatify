@@ -168,6 +168,34 @@ final prayerTimesProvider =
       return PrayerTimesNotifier(ref, calculateUseCase);
     });
 
+/// Today's sunrise at the prayer location: the end of Fajr time. Null while
+/// the schedule is loading or when it does not fall between Fajr and Dhuhr
+/// (polar latitudes), so callers can simply ignore it.
+final todaySunriseProvider = Provider<DateTime?>((ref) {
+  final times = ref.watch(prayerTimesProvider).todayTimes;
+  final subuh = times['subuh'];
+  final dzuhur = times['dzuhur'];
+  if (subuh is! tz.TZDateTime || dzuhur == null) return null;
+  final location = ref.watch(locationProvider);
+  final (method, highLatitudeRule) = ref.watch(
+    settingsProvider.select((s) => (s.calculationMethod, s.highLatitudeRule)),
+  );
+  try {
+    final sunrise = PrayerCalculationService.calculateSunrise(
+      latitude: location.latitude,
+      longitude: location.longitude,
+      date: subuh,
+      method: method,
+      highLatitudeRule: HighLatitudeRuleKey.fromKey(highLatitudeRule),
+      timezoneName: subuh.location.name,
+    );
+    return sunrise.isAfter(subuh) && sunrise.isBefore(dzuhur) ? sunrise : null;
+  } catch (e) {
+    debugPrint('Sunrise unavailable: $e');
+    return null;
+  }
+});
+
 final prayerListProvider = Provider<List<PrayerItemEntity>>((ref) {
   final timesState = ref.watch(prayerTimesProvider);
   final times = timesState.todayTimes;

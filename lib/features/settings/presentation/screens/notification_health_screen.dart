@@ -11,6 +11,7 @@ import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
 
 /// Visual severity of a health row. Always rendered with an icon + text so
@@ -168,6 +169,19 @@ class _NotificationHealthScreenState
     l.notificationHealthRescheduled,
   );
 
+  void _turnOnReminders(AppLocalizations l) =>
+      _runAction(l.notificationHealthTurnOn, () async {
+        if (!await _notificationService.ensureNotificationPermission()) {
+          throw StateError('Notification permission refused');
+        }
+        await ref
+            .read(settingsProvider.notifier)
+            .updateAdhanNotificationsEnabled(true);
+        await ref
+            .read(notificationSchedulerProvider.notifier)
+            .refreshSchedules(force: true);
+      }, l.notificationHealthTurnedOn);
+
   void _sendTest(AppLocalizations l) => _runAction(
     l.notificationHealthSendTest,
     _notificationService.showTestNotification,
@@ -234,7 +248,20 @@ class _NotificationHealthScreenState
     );
   }
 
+  /// Allowed by the system, but the user has the adhan switch off: nothing
+  /// will sound, so the page must not call that healthy.
+  bool get _remindersOff {
+    final allowed = switch (_readiness?.status) {
+      NotificationReadinessStatus.ready ||
+      NotificationReadinessStatus.inexactScheduling => true,
+      _ => false,
+    };
+    return allowed &&
+        !ref.watch(settingsProvider.select((s) => s.adhanNotificationsEnabled));
+  }
+
   _HealthTone _readinessTone(NotificationReadiness? readiness) {
+    if (_remindersOff) return _HealthTone.warning;
     switch (readiness?.status) {
       case NotificationReadinessStatus.ready:
         return _HealthTone.ok;
@@ -271,7 +298,17 @@ class _NotificationHealthScreenState
     Widget? fixAction;
     if (!_isLoading && readiness != null) {
       // One clear call-to-action that fixes the detected issue.
-      if (readiness.status == NotificationReadinessStatus.inexactScheduling &&
+      if (_remindersOff) {
+        fixAction = _HealthActionButton(
+          primary: true,
+          icon: Icons.notifications_active_outlined,
+          label: l.notificationHealthTurnOn,
+          busy: _runningAction == l.notificationHealthTurnOn,
+          enabled: !_isActionRunning,
+          onPressed: () => _turnOnReminders(l),
+        );
+      } else if (readiness.status ==
+              NotificationReadinessStatus.inexactScheduling &&
           isAndroid) {
         fixAction = _HealthActionButton(
           primary: true,
@@ -350,6 +387,8 @@ class _NotificationHealthScreenState
                               Text(
                                 readiness == null
                                     ? l.notificationHealthUnknown
+                                    : _remindersOff
+                                    ? l.notificationHealthRemindersOff
                                     : l.readinessTitle(readiness),
                                 style: TextStyle(
                                   color: SolatifyColors.text(context),
@@ -361,6 +400,8 @@ class _NotificationHealthScreenState
                               Text(
                                 readiness == null
                                     ? l.notificationHealthUnknownMessage
+                                    : _remindersOff
+                                    ? l.notificationHealthRemindersOffMessage
                                     : l.readinessMessage(readiness),
                                 style: TextStyle(
                                   color: SolatifyColors.muted(context),
@@ -469,7 +510,8 @@ class _NotificationHealthScreenState
             icon: Icons.sync_rounded,
             label: l.notificationHealthReschedule,
             busy: _runningAction == l.notificationHealthReschedule,
-            enabled: !_isActionRunning,
+            // With reminders off there is nothing to schedule.
+            enabled: !_isActionRunning && !_remindersOff,
             onPressed: () => _reschedule(l),
           ),
           _HealthActionButton(

@@ -243,6 +243,11 @@ class Verse {
     return 'https://cdn.islamic.network/quran/audio/128/$reciter/$ayahNumber.mp3';
   }
 
+  /// Mishary Alafasy's recitation of the ayah numbered [globalAyah] (1..6236)
+  /// through the whole Qur'an: the same files the online surahs use.
+  static String recitationUrl(int globalAyah) =>
+      'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalAyah.mp3';
+
   final int number;
   final String arabic;
   final String latin;

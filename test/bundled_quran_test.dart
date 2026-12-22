@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
+import 'package:solatify/features/quran/domain/models/quran_models.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +59,22 @@ void main() {
       isNot(startsWith(fatihah.verses!.first.arabic)),
     );
   });
+
+  test(
+    'bundled verses can be recited, by their number in the Qur\'an',
+    () async {
+      String fileOf(Surah surah, int verse) =>
+          Uri.parse(surah.verses![verse - 1].audioUrl).pathSegments.last;
+
+      final fatihah = await bundled.surah(1);
+      expect(fileOf(fatihah, 1), '1.mp3');
+      expect(fileOf(await bundled.surah(2), 1), '8.mp3');
+      // 6222 is what the online API gives for Al-Ikhlas 1.
+      expect(fileOf(await bundled.surah(112), 1), '6222.mp3');
+      expect(fileOf(await bundled.surah(114), 6), '6236.mp3');
+      expect(fatihah.verses!.first.audioUrl, contains('ar.alafasy'));
+    },
+  );
 
   test('the Tanzil files keep their notices and terms', () {
     final arabic = File(BundledQuran.arabicAsset).readAsStringSync();
