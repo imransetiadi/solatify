@@ -17,6 +17,7 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/qibla/presentation/providers/qibla_heading_provider.dart';
+import 'package:solatify/features/qibla/presentation/widgets/qibla_without_compass.dart';
 
 /// Location access as seen by the Qibla screen. Qibla is computed from the
 /// saved location, so missing access only degrades accuracy (shown as a hint).
@@ -47,7 +48,6 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
   static const Duration _hapticDebounce = Duration(milliseconds: 1500);
   static const Duration _announceThrottle = Duration(seconds: 2);
 
-  double _simulatedHeading = 0.0;
   bool _isAligned = false;
   bool _sensorTimedOut = false;
   bool _isRequestingAccess = false;
@@ -206,6 +206,19 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
     return _announcedLabel;
   }
 
+  /// Screen-reader text for the fixed dial shown without a compass.
+  String _fixedDialLabel(AppLocalizations l, double qiblaAngle) {
+    final degrees = qiblaAngle.round() % 360;
+    final point = compassPointName(qiblaAngle, isEnglish: l.isEnglish);
+    return l.isEnglish
+        ? 'Qibla is $degrees degrees clockwise from North, towards the '
+              '$point. With the top of the phone pointing North, the needle '
+              'points to the Qibla.'
+        : 'Kiblat $degrees derajat searah jarum jam dari Utara, ke arah '
+              '$point. Bila sisi atas HP menghadap Utara, jarum menunjuk ke '
+              'kiblat.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -224,7 +237,9 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
         !hasSensor &&
         (headingState.hasError || headingState.hasValue || _sensorTimedOut);
     final isCompassLoading = !hasSensor && !sensorUnavailable;
-    final heading = sensorHeading ?? _simulatedHeading;
+    // Without a compass the phone's direction is unknown: the dial stays fixed
+    // with North at the top edge and the screen never says which way to turn.
+    final heading = sensorHeading ?? 0;
 
     // Qibla direction relative to the top of the phone
     // (Bearing to Mecca - Phone's Heading)
@@ -235,7 +250,11 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
         : qiblaRelativeAngle - 360;
 
     if (!isCompassLoading) {
-      _updateAlignment(offsetSigned.abs());
+      if (hasSensor) {
+        _updateAlignment(offsetSigned.abs());
+      } else {
+        _isAligned = false;
+      }
       _dialTurns = _nextTurns(_dialTurns, -heading);
       _needleTurns = _nextTurns(_needleTurns, qiblaRelativeAngle);
     }
@@ -289,11 +308,11 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                           ? 'Compass not available'
                           : 'Sensor kompas tidak tersedia',
                       description: l.isEnglish
-                          ? 'Qibla is ${qiblaAngle.toStringAsFixed(0)}° from '
-                                'North. Use the simulation below to preview it.'
-                          : 'Kiblat berada ${qiblaAngle.toStringAsFixed(0)}° '
-                                'dari Utara. Gunakan simulasi di bawah untuk '
-                                'melihat arahnya.',
+                          ? 'This phone cannot tell which way it is facing, '
+                                'but you can still find the Qibla from North.'
+                          : 'HP ini tidak tahu sedang menghadap ke mana, '
+                                'tetapi kiblat tetap bisa dicari dari arah '
+                                'Utara.',
                     ),
                     const SizedBox(height: SolatifySpacing.xl),
                   ],
@@ -313,20 +332,29 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                     ),
                     const SizedBox(height: SolatifySpacing.xl),
                   ],
-                  _AlignmentStatus(
-                    isAligned: _isAligned,
-                    offsetSigned: offsetSigned,
-                    isEnglish: l.isEnglish,
+                  if (hasSensor)
+                    _AlignmentStatus(
+                      isAligned: _isAligned,
+                      offsetSigned: offsetSigned,
+                      isEnglish: l.isEnglish,
+                    )
+                  else
+                    QiblaReferenceLabel(isEnglish: l.isEnglish),
+                  SizedBox(
+                    height: hasSensor
+                        ? SolatifySpacing.xxl
+                        : SolatifySpacing.md,
                   ),
-                  const SizedBox(height: SolatifySpacing.xxl),
                   Semantics(
                     container: true,
-                    liveRegion: true,
-                    label: _spokenLabel(
-                      l: l,
-                      heading: heading,
-                      offsetSigned: offsetSigned,
-                    ),
+                    liveRegion: hasSensor,
+                    label: hasSensor
+                        ? _spokenLabel(
+                            l: l,
+                            heading: heading,
+                            offsetSigned: offsetSigned,
+                          )
+                        : _fixedDialLabel(l, qiblaAngle),
                     child: ExcludeSemantics(
                       child: _Compass(
                         dialTurns: _dialTurns,
@@ -338,41 +366,35 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                   ),
                   const SizedBox(height: SolatifySpacing.xl),
                   _HeadingReadout(
-                    heading: heading,
+                    heading: sensorHeading,
                     qiblaAngle: qiblaAngle,
                     isEnglish: l.isEnglish,
                   ),
                   const SizedBox(height: SolatifySpacing.lg),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SolatifySpacing.sm,
-                    ),
-                    child: Text(
-                      hasSensor
-                          ? (l.isEnglish
-                                ? 'Hold your phone flat. Turn until the Kaaba '
-                                      'needle points straight up, ahead of you.'
-                                : 'Posisikan HP Anda mendatar. Putar hingga '
-                                      'jarum berlambang Kabah lurus tegak ke '
-                                      'arah depan Anda.')
-                          : (l.isEnglish
-                                ? 'Drag the slider to simulate your phone '
-                                      'heading.'
-                                : 'Geser slider untuk menyimulasikan arah HP '
-                                      'Anda.'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: SolatifyColors.muted(context),
-                        fontSize: SolatifyType.caption + 1,
-                        height: 1.5,
+                  if (hasSensor) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolatifySpacing.sm,
+                      ),
+                      child: Text(
+                        l.isEnglish
+                            ? 'Hold your phone flat. Turn until the Kaaba '
+                                  'needle points straight up, ahead of you.'
+                            : 'Posisikan HP Anda mendatar. Putar hingga '
+                                  'jarum berlambang Kabah lurus tegak ke '
+                                  'arah depan Anda.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: SolatifyColors.muted(context),
+                          fontSize: SolatifyType.caption + 1,
+                          height: 1.5,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: SolatifySpacing.lg),
-                  if (hasSensor)
-                    _CalibrationHint(isEnglish: l.isEnglish)
-                  else
-                    _buildSimulationPanel(l, heading, qiblaAngle),
+                    const SizedBox(height: SolatifySpacing.lg),
+                    _CalibrationHint(isEnglish: l.isEnglish),
+                  ] else
+                    QiblaWithoutCompassSteps(isEnglish: l.isEnglish),
                 ],
               ],
             ),
@@ -423,65 +445,6 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
       actionLabel: action,
       actionIcon: actionIcon,
       onAction: _isRequestingAccess ? null : _resolveLocationAccess,
-    );
-  }
-
-  Widget _buildSimulationPanel(
-    AppLocalizations l,
-    double currentVal,
-    double qiblaAngle,
-  ) {
-    final accentColor = SolatifyColors.accent(context);
-    final sliderValue = currentVal.clamp(0.0, 360.0);
-
-    return GlassContainer(
-      borderRadius: SolatifyRadius.md,
-      padding: SolatifySpacing.compactCard,
-      child: Column(
-        children: [
-          Text(
-            l.isEnglish ? 'Simulated phone heading' : 'Simulasi Heading HP (°)',
-            style: TextStyle(
-              fontSize: SolatifyType.caption,
-              fontWeight: FontWeight.bold,
-              color: SolatifyColors.muted(context),
-            ),
-          ),
-          Slider(
-            min: 0,
-            max: 360,
-            value: sliderValue,
-            activeColor: accentColor,
-            label: '${sliderValue.round()}°',
-            semanticFormatterCallback: (value) =>
-                '${value.round()} ${l.isEnglish ? 'degrees' : 'derajat'}',
-            onChanged: (val) {
-              setState(() {
-                _simulatedHeading = val;
-              });
-            },
-          ),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, SolatifyTapTarget.min),
-            ),
-            onPressed: () {
-              setState(() {
-                _simulatedHeading = qiblaAngle; // Instantly align
-              });
-            },
-            icon: const Icon(
-              Icons.center_focus_strong_outlined,
-              size: SolatifyIconSize.inline,
-            ),
-            label: Text(
-              l.isEnglish
-                  ? 'Simulate facing Qibla'
-                  : 'Simulasikan Lurus Kiblat',
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -728,27 +691,34 @@ class _HeadingReadout extends StatelessWidget {
     required this.isEnglish,
   });
 
-  final double heading;
+  /// Where the phone points, or null when there is no compass.
+  final double? heading;
   final double qiblaAngle;
   final bool isEnglish;
 
   @override
   Widget build(BuildContext context) {
-    final headingValue = ((heading % 360) + 360) % 360;
+    final heading = this.heading;
     return ExcludeSemantics(
       child: Wrap(
         alignment: WrapAlignment.center,
         spacing: SolatifySpacing.sm,
         runSpacing: SolatifySpacing.sm,
         children: [
-          _ReadoutTile(
-            label: isEnglish ? 'Phone' : 'Arah HP',
-            value: '${headingValue.round()}°',
-          ),
+          if (heading != null)
+            _ReadoutTile(
+              label: isEnglish ? 'Phone' : 'Arah HP',
+              value: '${heading.round() % 360}°',
+            ),
           _ReadoutTile(
             label: isEnglish ? 'Qibla' : 'Kiblat',
             value: '${qiblaAngle.round()}°',
           ),
+          if (heading == null)
+            _ReadoutTile(
+              label: isEnglish ? 'Direction' : 'Arah',
+              value: compassPointName(qiblaAngle, isEnglish: isEnglish),
+            ),
         ],
       ),
     );
