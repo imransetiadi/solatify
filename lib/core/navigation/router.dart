@@ -26,6 +26,7 @@ import 'package:solatify/features/quran/presentation/screens/quran_home_screen.d
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 import 'package:solatify/features/quran/presentation/widgets/quran_mini_player.dart';
 import 'package:solatify/features/settings/presentation/screens/notification_health_screen.dart';
+import 'package:solatify/features/settings/presentation/screens/privacy_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
 
@@ -188,6 +189,11 @@ final goRouter = GoRouter(
           pageBuilder: (context, state) =>
               _buildSeamlessPage(state, const NotificationHealthScreen()),
         ),
+        GoRoute(
+          path: AppRoutes.privacy,
+          pageBuilder: (context, state) =>
+              _buildSeamlessPage(state, const PrivacyScreen()),
+        ),
       ],
     ),
   ],
@@ -327,7 +333,7 @@ class MainLayoutScreen extends StatelessWidget {
     if (location.startsWith('${AppRoutes.islamicContent}/')) {
       return AppRoutes.islamicContent;
     }
-    if (location.startsWith(AppRoutes.notificationHealth)) {
+    if (location.startsWith('${AppRoutes.settings}/')) {
       return AppRoutes.settings;
     }
     return AppRoutes.home;
