@@ -62,7 +62,9 @@ class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen> {
     final theme = Theme.of(context);
     final randomTip = ref.watch(randomTipProvider);
     final searchQuery = ref.watch(islamicContentSearchQueryProvider).trim();
-    final searchResults = ref.watch(islamicContentSearchResultsProvider);
+    final searchResults = ref.watch(
+      islamicContentSearchResultsProvider(l.isEnglish),
+    );
     final motion = SolatifyMotion.of(context, SolatifyMotion.medium);
 
     return Scaffold(
@@ -365,7 +367,9 @@ class _SearchResultsList extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            l.tr(item.category).toUpperCase(),
+                            item
+                                .categoryFor(english: l.isEnglish)
+                                .toUpperCase(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -377,7 +381,7 @@ class _SearchResultsList extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            item.title,
+                            item.titleFor(english: l.isEnglish),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -388,7 +392,7 @@ class _SearchResultsList extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            item.subtitle,
+                            item.subtitleFor(english: l.isEnglish),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
