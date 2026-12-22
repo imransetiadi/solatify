@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
@@ -726,6 +728,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   ],
                   const SizedBox(height: ResponsiveLayout.sectionGap),
                   const BackupSection(),
+                  const SizedBox(height: ResponsiveLayout.sectionGap),
+                  SettingsGroup(
+                    children: [
+                      SettingsTile(
+                        icon: Icons.privacy_tip_outlined,
+                        title: l.privacyTitle,
+                        value: l.privacyEntryNote,
+                        onTap: () => context.go(AppRoutes.privacy),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: ResponsiveLayout.bottomSafeGap),
                 ],
               ),
