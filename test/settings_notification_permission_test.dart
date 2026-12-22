@@ -60,6 +60,29 @@ void main() {
       expect(repository.savedAdhanNotificationsEnabled, isNull);
     },
   );
+
+  test('saying yes to reminders in onboarding turns them on', () async {
+    SettingsState fresh({required bool on}) => SettingsState(
+      themeMode: ThemeMode.system,
+      language: 'id',
+      calculationMethod: 'Kemenag',
+      onboardingCompleted: false,
+      prayerOffsets: const {},
+      adhanNotificationsEnabled: on,
+    );
+
+    final granted = _FakeSettingsRepository(fresh(on: false));
+    final notifier = SettingsNotifier(granted);
+    await notifier.applyOnboardingReminderAnswer(granted: true);
+    expect(notifier.state.adhanNotificationsEnabled, isTrue);
+    expect(granted.savedAdhanNotificationsEnabled, isTrue);
+
+    final refused = _FakeSettingsRepository(fresh(on: true));
+    final refusedNotifier = SettingsNotifier(refused);
+    await refusedNotifier.applyOnboardingReminderAnswer(granted: false);
+    expect(refusedNotifier.state.adhanNotificationsEnabled, isFalse);
+    expect(refused.savedAdhanNotificationsEnabled, isFalse);
+  });
 }
 
 class _FakeSettingsRepository implements SettingsRepository {

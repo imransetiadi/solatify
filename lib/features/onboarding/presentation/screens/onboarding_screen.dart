@@ -84,12 +84,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await service.requestAndroidPermissions();
       await service.requestIosPermissions();
       final readiness = await service.getReadinessStatus();
-      final allowed =
-          readiness.status !=
-          NotificationReadinessStatus.needsNotificationPermission;
+      final granted =
+          readiness.status == NotificationReadinessStatus.ready ||
+          readiness.status == NotificationReadinessStatus.inexactScheduling;
       await ref
           .read(settingsProvider.notifier)
-          .syncAdhanNotificationsWithPermission(allowed);
+          .applyOnboardingReminderAnswer(granted: granted);
     } catch (e, stack) {
       debugPrint(
         'Onboarding notification permission request failed: $e\n$stack',
@@ -730,6 +730,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   _t('Metode Kalkulasi', 'Calculation Method'),
                   calculationMethodLabels[method] ?? method,
                   SolatifyColors.accent(context),
+                ),
+                const Divider(height: SolatifySpacing.xl),
+                _buildSummaryRow(
+                  _t('Pengingat Salat', 'Prayer Reminders'),
+                  settings.adhanNotificationsEnabled
+                      ? _t('Aktif', 'On')
+                      : _t('Mati', 'Off'),
+                  SolatifyColors.text(context),
                 ),
               ],
             ),
