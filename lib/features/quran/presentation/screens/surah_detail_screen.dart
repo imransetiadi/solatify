@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
@@ -31,6 +32,8 @@ class SurahDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<SurahDetailScreen> createState() => _SurahDetailScreenState();
 }
 
+typedef _Recitation = ({int? surah, int? verse, bool isPlaying});
+
 class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
@@ -40,6 +43,14 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   late int _startVerse = widget.initialScrollVerse ?? 1;
   late final ValueNotifier<int> _currentVerse = ValueNotifier(_startVerse);
   bool _progressUpdateScheduled = false;
+
+  /// The recited verse the list goes to after the next frame, see
+  /// [_followRecitation].
+  int? _followTarget;
+
+  /// Room below the last verse for the audio panel, which covers that part
+  /// of the list while a recitation is loaded.
+  static const double _audioPanelSpace = 170;
 
   @override
   void initState() {
@@ -124,6 +135,76 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     if (current != null) _currentVerse.value = current;
   }
 
+  /// Where [verse] is, measured from the top of the list, and the height of
+  /// the list that the audio panel leaves free. Null when the verse is not
+  /// laid out.
+  ({double top, double bottom, double height})? _placeOf(int verse) {
+    final list = _listKey.currentContext?.findRenderObject();
+    final box = _verseKeys[verse]?.currentContext?.findRenderObject();
+    if (list is! RenderBox || !list.hasSize) return null;
+    if (box is! RenderBox || !box.hasSize) return null;
+    final top = box.localToGlobal(Offset.zero, ancestor: list).dy;
+    return (
+      top: top,
+      bottom: top + box.size.height,
+      height: list.size.height - _audioPanelSpace,
+    );
+  }
+
+  bool _isOnScreen(int verse) {
+    final place = _placeOf(verse);
+    return place != null && place.bottom > 0 && place.top < place.height;
+  }
+
+  /// Keeps the recited verse on the screen for people who read along.
+  ///
+  /// Whoever has scrolled away from it is left alone until they start or
+  /// resume the recitation.
+  void _followRecitation(_Recitation? before, _Recitation now) {
+    final verse = now.verse;
+    if (now.surah != widget.surahId || verse == null) return;
+
+    final sameSurah = before != null && before.surah == now.surah;
+    final started = !sameSurah || (now.isPlaying && !before.isPlaying);
+    final previous = before?.verse;
+    final movedOn = sameSurah && previous != null && previous != verse;
+    final readsAlong =
+        movedOn &&
+        // No frame since the last verse: the app is in the background.
+        (_followTarget != null || (_isOnScreen(previous) && !_isDragging));
+    if (!started && !readsAlong) return;
+    // Resumed while reading further down in a long verse.
+    if (!movedOn && _isOnScreen(verse) && _placeOf(verse)!.top < 0) return;
+
+    final alreadyScheduled = _followTarget != null;
+    _followTarget = verse;
+    if (alreadyScheduled) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _followTarget;
+      _followTarget = null;
+      if (mounted && target != null) _showVerse(target);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  bool get _isDragging =>
+      _scrollController.hasClients &&
+      _scrollController.position.userScrollDirection != ScrollDirection.idle;
+
+  /// Brings [verse] to the top of the list unless all of it can be seen.
+  void _showVerse(int verse) {
+    final place = _placeOf(verse);
+    if (place == null) {
+      _goToVerse(verse);
+    } else if (place.top < 0 || place.bottom > place.height) {
+      Scrollable.ensureVisible(
+        _verseKeys[verse]!.currentContext!,
+        duration: SolatifyMotion.of(context, SolatifyMotion.medium),
+        curve: SolatifyMotion.curve,
+      );
+    }
+  }
+
   void _toggleSurahPlayback(Surah surah, QuranAudioState audioState) {
     SolatifyHaptics.selection();
     final notifier = ref.read(quranAudioProvider.notifier);
@@ -153,6 +234,16 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           failures: s.failureCount,
         ),
       ),
+    );
+    ref.listen<_Recitation>(
+      quranAudioProvider.select(
+        (s) => (
+          surah: s.playingSurah,
+          verse: s.playingVerse,
+          isPlaying: s.isPlaying,
+        ),
+      ),
+      _followRecitation,
     );
     final audioState = QuranAudioState(
       playingSurah: audioView.surah,
@@ -386,7 +477,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                                     ? topPadding
                                     : SolatifySpacing.xs,
                                 horizontal,
-                                audioState.playingSurah != null ? 170 : 80,
+                                audioState.playingSurah != null
+                                    ? _audioPanelSpace
+                                    : 80,
                               ),
                               sliver: SliverList.builder(
                                 itemCount: itemCount - firstIndex,
