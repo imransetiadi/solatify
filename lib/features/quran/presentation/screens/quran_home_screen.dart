@@ -136,6 +136,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
 
                           // Continue reading shortcut
                           AnimatedSwitcher(
+                            transitionBuilder: SolatifyMotion.fade,
                             duration: SolatifyMotion.of(
                               context,
                               SolatifyMotion.medium,

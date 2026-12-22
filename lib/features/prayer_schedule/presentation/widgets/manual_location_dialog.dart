@@ -9,16 +9,13 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 
-Future<void> showManualLocationDialog({
-  required BuildContext context,
-  required WidgetRef ref,
-}) async {
+Future<void> showManualLocationDialog(BuildContext context) async {
   // Resolve the messenger up-front so the confirmation can still be shown
   // after the dialog route has been popped.
   final messenger = ScaffoldMessenger.maybeOf(context);
   await showDialog<void>(
     context: context,
-    builder: (_) => _ManualLocationDialog(ref: ref, messenger: messenger),
+    builder: (_) => _ManualLocationDialog(messenger: messenger),
   );
 }
 
@@ -33,17 +30,17 @@ Size manualLocationDialogBodySize(BuildContext context) {
   return Size(width, height);
 }
 
-class _ManualLocationDialog extends StatefulWidget {
-  const _ManualLocationDialog({required this.ref, required this.messenger});
+class _ManualLocationDialog extends ConsumerStatefulWidget {
+  const _ManualLocationDialog({required this.messenger});
 
-  final WidgetRef ref;
   final ScaffoldMessengerState? messenger;
 
   @override
-  State<_ManualLocationDialog> createState() => _ManualLocationDialogState();
+  ConsumerState<_ManualLocationDialog> createState() =>
+      _ManualLocationDialogState();
 }
 
-class _ManualLocationDialogState extends State<_ManualLocationDialog> {
+class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
   final TextEditingController _controller = TextEditingController();
   String _query = '';
   OfflineCity? _saving;
@@ -59,7 +56,7 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
     SolatifyHaptics.selection();
     setState(() => _saving = city);
     try {
-      await widget.ref.read(locationProvider.notifier).setManualCity(city);
+      await ref.read(locationProvider.notifier).setManualCity(city);
     } catch (error) {
       debugPrint('Manual location update failed: $error');
     }
@@ -82,7 +79,7 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
     final l = AppLocalizations.of(context);
     final accent = SolatifyColors.accent(context);
     final muted = SolatifyColors.muted(context);
-    final current = widget.ref.read(locationProvider);
+    final current = ref.read(locationProvider);
     final query = _query.toLowerCase().trim();
     final cities = LocationService.defaultCities.where((city) {
       if (query.isEmpty) return true;
@@ -134,6 +131,7 @@ class _ManualLocationDialogState extends State<_ManualLocationDialog> {
             const SizedBox(height: SolatifySpacing.sm),
             Expanded(
               child: AnimatedSwitcher(
+                transitionBuilder: SolatifyMotion.fade,
                 duration: SolatifyMotion.of(context, SolatifyMotion.fast),
                 child: cities.isEmpty
                     ? SingleChildScrollView(

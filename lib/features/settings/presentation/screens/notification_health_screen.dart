@@ -353,6 +353,7 @@ class _NotificationHealthScreenState
           ),
           const SizedBox(height: SolatifySpacing.sm),
           AnimatedSwitcher(
+            transitionBuilder: SolatifyMotion.fade,
             duration: duration,
             child: _isLoading && readiness == null
                 ? Semantics(

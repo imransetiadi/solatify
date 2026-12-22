@@ -436,6 +436,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
                       const SizedBox(height: SolatifySpacing.sm),
                     ],
                     AnimatedSwitcher(
+                      transitionBuilder: SolatifyMotion.fade,
                       duration: SolatifyMotion.of(context, SolatifyMotion.fast),
                       child: _isLoading && _mosques.isNotEmpty
                           ? Padding(

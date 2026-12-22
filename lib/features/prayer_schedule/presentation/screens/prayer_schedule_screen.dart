@@ -488,6 +488,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                           child: Semantics(
                             header: true,
                             child: AnimatedSwitcher(
+                              transitionBuilder: SolatifyMotion.fade,
                               duration: SolatifyMotion.of(
                                 context,
                                 SolatifyMotion.fast,
@@ -511,6 +512,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                           ),
                         ),
                         AnimatedSwitcher(
+                          transitionBuilder: SolatifyMotion.fade,
                           duration: SolatifyMotion.of(
                             context,
                             SolatifyMotion.fast,

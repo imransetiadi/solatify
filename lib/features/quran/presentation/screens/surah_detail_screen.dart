@@ -548,6 +548,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     return IconButton(
       tooltip: tooltip,
       icon: AnimatedSwitcher(
+        transitionBuilder: SolatifyMotion.fade,
         duration: SolatifyMotion.of(context, SolatifyMotion.fast),
         child: isLoading
             ? SizedBox(

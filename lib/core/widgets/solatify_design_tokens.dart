@@ -122,6 +122,15 @@ class SolatifyMotion {
       MediaQuery.maybeDisableAnimationsOf(context) ?? false
       ? Duration.zero
       : duration;
+
+  /// The fade for every [AnimatedSwitcher] in the app.
+  ///
+  /// Flutter's default one copies the key of the child. When the child changes
+  /// back and forth faster than the fade, two children on their way out then
+  /// have the same key, which breaks the widget tree and freezes the app.
+  /// Without a key here, the switcher numbers its children itself.
+  static Widget fade(Widget child, Animation<double> animation) =>
+      FadeTransition(opacity: animation, child: child);
 }
 
 class SolatifyType {

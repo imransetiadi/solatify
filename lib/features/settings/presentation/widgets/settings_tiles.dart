@@ -212,6 +212,7 @@ class SettingsTile extends StatelessWidget {
                   if (value != null) ...[
                     const SizedBox(height: 2),
                     AnimatedSwitcher(
+                      transitionBuilder: SolatifyMotion.fade,
                       duration: duration,
                       switchInCurve: SolatifyMotion.curve,
                       layoutBuilder: (current, previous) => Stack(

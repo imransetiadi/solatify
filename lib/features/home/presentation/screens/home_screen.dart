@@ -83,7 +83,7 @@ class HomeScreen extends ConsumerWidget {
                       location: location,
                       onChangeLocation: () {
                         SolatifyHaptics.selection();
-                        showManualLocationDialog(context: context, ref: ref);
+                        showManualLocationDialog(context);
                       },
                     ),
                   ),
@@ -287,6 +287,7 @@ class _HomeHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: SolatifySpacing.sm),
                   AnimatedSwitcher(
+                    transitionBuilder: SolatifyMotion.fade,
                     duration: SolatifyMotion.of(context, SolatifyMotion.fast),
                     child: location.isLoading
                         ? SizedBox.square(
@@ -562,6 +563,7 @@ class _PrayerRow extends StatelessWidget {
                     ),
                   ),
                   AnimatedSwitcher(
+                    transitionBuilder: SolatifyMotion.fade,
                     duration: SolatifyMotion.of(context, SolatifyMotion.medium),
                     child: badge == null
                         ? const SizedBox.shrink(key: ValueKey('no-badge'))
@@ -778,6 +780,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                 ),
                 const SizedBox(height: SolatifySpacing.xs),
                 AnimatedSwitcher(
+                  transitionBuilder: SolatifyMotion.fade,
                   duration: SolatifyMotion.of(context, SolatifyMotion.medium),
                   child: isWaitingForSchedule
                       ? Padding(
