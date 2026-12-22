@@ -6,17 +6,17 @@ Panduan ini dipakai untuk internal testing Solatify tanpa Google Play Store. Tes
 
 Versi terbaru:
 
-- GitHub Release: https://github.com/imransetiadi/solatify/releases/tag/v1.2.0
-- File yang dipakai tester Android: `solatify-1.2.0.apk`
+- GitHub Release: https://github.com/imransetiadi/solatify/releases/tag/v1.3.0
+- File yang dipakai tester Android: `solatify-1.3.0.apk`
 
 Checksum SHA-256 APK tercantum di halaman GitHub Release di atas.
 
-Sudah memasang rc5 atau versi sebelumnya? Hapus dulu, baru pasang 1.2.0. Kunci tanda tangannya berganti ke kunci rilis tetap, jadi Android menolak 1.2.0 di atas versi lama. Data di aplikasi lama ikut terhapus. Ini hanya sekali: versi setelah 1.2.0 bisa dipasang langsung di atasnya.
+Sudah memasang rc5 atau versi sebelumnya? Hapus dulu, baru pasang 1.3.0. Kunci tanda tangannya berganti ke kunci rilis tetap, jadi Android menolak 1.3.0 di atas versi lama. Data di aplikasi lama ikut terhapus. Ini hanya sekali: versi setelah 1.3.0 bisa dipasang langsung di atasnya.
 
 ## Cara Install Android
 
 1. Buka link GitHub Release dari HP Android.
-2. Download `solatify-1.2.0.apk`.
+2. Download `solatify-1.3.0.apk`.
 3. Jika Android menampilkan peringatan, izinkan install dari browser/file manager yang dipakai.
 4. Install APK.
 5. Buka Solatify dari launcher.
@@ -91,7 +91,7 @@ Buka Pengaturan, gulir ke paling bawah, lalu ketuk **Versi** untuk menyalin vers
 ```text
 Device:
 Android version:
-Solatify version: 1.2.0 (7)
+Solatify version: 1.3.0 (8)
 Fitur yang dites:
 Langkah reproduksi:
 Hasil yang terjadi:
@@ -105,7 +105,7 @@ Contoh:
 ```text
 Device: Redmi Note 13
 Android version: Android 14
-Solatify version: 1.2.0 (7)
+Solatify version: 1.3.0 (8)
 Fitur yang dites: Settings > Test notification
 Langkah reproduksi:
 1. Buka Settings
@@ -120,5 +120,5 @@ Catatan tambahan: Izin notifikasi sudah aktif
 
 - Distribusi saat ini menggunakan APK GitHub Release, bukan Google Play Store.
 - Android mungkin menampilkan warning karena install manual dari APK.
-- Mulai 1.2.0, APK ditandatangani dengan kunci rilis tetap. rc5 dan sebelumnya memakai debug key, jadi harus dihapus dulu.
+- Mulai 1.3.0, APK ditandatangani dengan kunci rilis tetap. rc5 dan sebelumnya memakai debug key, jadi harus dihapus dulu.
 - Jika notifikasi tidak muncul, cek izin notifikasi Android dan pengaturan battery optimization device.
