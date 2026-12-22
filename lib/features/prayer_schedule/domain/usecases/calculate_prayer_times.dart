@@ -15,6 +15,7 @@ class CalculatePrayerTimes {
     required double latitude,
     required double longitude,
     required String country,
+    String? timezoneName,
     required String method,
     required Map<String, int> offsets,
     AsrMadhab asrMadhab = AsrMadhab.standard,
@@ -23,7 +24,7 @@ class CalculatePrayerTimes {
     try {
       final now = DateTime.now();
       final dateKey = _getDateKey(now);
-      final timezoneName = PrayerTimezoneService.inferTimezoneName(
+      timezoneName ??= PrayerTimezoneService.inferTimezoneName(
         latitude: latitude,
         longitude: longitude,
         country: country,

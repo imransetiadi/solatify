@@ -61,11 +61,7 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
   final laterDays = <Map<String, DateTime?>>[];
   final days = <PrayerWidgetDay>[];
   try {
-    final timezoneName = PrayerTimezoneService.inferTimezoneName(
-      latitude: location.latitude,
-      longitude: location.longitude,
-      country: location.country,
-    );
+    final timezoneName = PrayerTimezoneService.forLocation(location);
     final now = DateTime.now();
     for (var day = 0; day <= prayerNotificationHorizonDays; day++) {
       final start = PrayerCalculationService.cityDayStart(
@@ -113,16 +109,12 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
     isEnglish: settings.language == 'en',
   );
   final next = nextPrayerWidgetSlot(slots, DateTime.now());
-  final locationLabel = location.city.trim().isEmpty
-      ? location.country
-      : '${location.city}, ${location.country}';
-
   return PrayerWidgetPayload(
     nextPrayerName: next?.name ?? '-',
     nextPrayerTimeLabel: next?.timeLabel ?? '--:--',
     // Fallback text for widgets that cannot run a live countdown.
     countdownLabel: next?.timeLabel ?? '--:--',
-    locationLabel: locationLabel,
+    locationLabel: location.label,
     hijriLabel: settings.language == 'en'
         ? "Today's prayer times"
         : 'Jadwal salat hari ini',

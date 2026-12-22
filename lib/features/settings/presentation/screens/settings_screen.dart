@@ -213,11 +213,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         highLatitudeRule: HighLatitudeRuleKey.fromKey(
           settings.highLatitudeRule,
         ),
-        timezoneName: PrayerTimezoneService.inferTimezoneName(
-          latitude: location.latitude,
-          longitude: location.longitude,
-          country: location.country,
-        ),
+        timezoneName: PrayerTimezoneService.forLocation(location),
         offsets: const {},
       );
     } catch (e) {

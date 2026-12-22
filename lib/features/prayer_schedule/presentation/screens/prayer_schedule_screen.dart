@@ -180,11 +180,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     final localeName = settings.language == 'id' ? 'id_ID' : 'en_US';
 
     // Calculate prayer times for selected date
-    final timezoneName = PrayerTimezoneService.inferTimezoneName(
-      latitude: location.latitude,
-      longitude: location.longitude,
-      country: location.country,
-    );
+    final timezoneName = PrayerTimezoneService.forLocation(location);
     final computedTimes = PrayerCalculationService.calculatePrayerTimes(
       latitude: location.latitude,
       longitude: location.longitude,
@@ -311,7 +307,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                     const SizedBox(width: 2),
                                     Flexible(
                                       child: Text(
-                                        '${location.city}, ${location.country}',
+                                        location.label,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(

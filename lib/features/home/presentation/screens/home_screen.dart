@@ -218,7 +218,7 @@ class _HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final accent = SolatifyColors.accent(context);
-    final locationLabel = '${location.city}, ${location.country}';
+    final locationLabel = location.label;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -42,6 +42,9 @@ class LocationNotifier extends StateNotifier<LocationEntity> {
   Future<void> _init() async {
     final cached = await _repository.getCachedLocation();
     state = cached;
+    // A place found while offline gets its name once there is internet.
+    final named = await _repository.completeName(cached);
+    if (named != null && mounted && identical(state, cached)) state = named;
   }
 
   Future<bool> updateLocationWithGPS() async {

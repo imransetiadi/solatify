@@ -238,8 +238,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         SnackBar(
           content: Text(
             _t(
-              'Lokasi terdeteksi: ${loc.city}, ${loc.country}',
-              'Location detected: ${loc.city}, ${loc.country}',
+              'Lokasi terdeteksi: ${loc.label}',
+              'Location detected: ${loc.label}',
             ),
           ),
         ),
@@ -562,8 +562,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             _InfoLine(
               icon: Icons.place_outlined,
               text: _t(
-                'Lokasi saat ini: ${location.city}, ${location.country}',
-                'Current location: ${location.city}, ${location.country}',
+                'Lokasi saat ini: ${location.label}',
+                'Current location: ${location.label}',
               ),
             ),
           ],
@@ -716,7 +716,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               children: [
                 _buildSummaryRow(
                   _t('Kota Aktif', 'Active City'),
-                  '${location.city}, ${location.country}',
+                  location.label,
                   SolatifyColors.text(context),
                 ),
                 const Divider(height: SolatifySpacing.xl),
