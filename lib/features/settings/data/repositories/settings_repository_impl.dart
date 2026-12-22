@@ -85,6 +85,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
+  Future<void> updateKhatamReminderMinutes(int minutes) {
+    return localDataSource.updateKhatamReminderMinutes(minutes);
+  }
+
+  @override
   Future<void> updateNotificationSoundMode(String mode) {
     return localDataSource.updateNotificationSoundMode(mode);
   }

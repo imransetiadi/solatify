@@ -2,6 +2,7 @@ import 'package:solatify/features/notifications/domain/entities/prayer_notificat
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
@@ -79,10 +80,16 @@ String buildPrayerNotificationKey({
   required DateTime prayerTime,
   DateTime? notificationTime,
   bool isReminder = false,
+  KhatamPart? khatamPart,
 }) {
   final targetTime = notificationTime ?? prayerTime;
   final kind = isReminder ? 'reminder' : 'adhan';
-  return '${kind}_${prayerKey}_${prayerTime.toIso8601String()}_${targetTime.toIso8601String()}';
+  // The text of the notification names the part, so a new part is a new
+  // notification.
+  final part = khatamPart == null
+      ? ''
+      : ':${khatamPart.juz.join(',')}:${khatamPart.dueBy.toIso8601String()}';
+  return '${kind}_$prayerKey${part}_${prayerTime.toIso8601String()}_${targetTime.toIso8601String()}';
 }
 
 /// Requests for every enabled prayer still ahead of [now], for [today],
@@ -101,6 +108,8 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   int suhoorReminderMinutes = 0,
   Set<ExtraReminder> extraReminders = const {},
   int hijriDayAdjustment = 0,
+  KhatamPlan? khatamPlan,
+  int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
 }) {
   final days = [
     today,
@@ -112,6 +121,8 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     now: now,
     reminders: extraReminders,
     hijriDayAdjustment: hijriDayAdjustment,
+    khatamPlan: khatamPlan,
+    khatamReminderMinutes: khatamReminderMinutes,
   );
 
   for (var day = 0; day < days.length; day++) {
@@ -218,6 +229,7 @@ PrayerNotificationSyncPlan buildPrayerNotificationSyncPlan({
         prayerTime: request.prayerTime,
         notificationTime: request.notificationTime,
         isReminder: request.isReminder,
+        khatamPart: request.khatamPart,
       ),
   };
 

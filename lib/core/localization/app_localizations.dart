@@ -227,6 +227,7 @@ class AppLocalizations {
     ExtraReminder.kahf => 'Surah Al-Kahf',
     ExtraReminder.voluntaryFast =>
       isEnglish ? 'Monday and Thursday fast' : 'Puasa Senin dan Kamis',
+    ExtraReminder.khatam => khatamTitle,
   };
   String extraReminderTime(ExtraReminder reminder) => switch (reminder) {
     ExtraReminder.morningDhikr =>
@@ -241,7 +242,16 @@ class AppLocalizations {
       isEnglish
           ? 'The evening before, 30 minutes after Maghrib. Not in Ramadan, on Eid or on the days of Tashriq.'
           : 'Malam sebelumnya, 30 menit setelah Magrib. Tidak saat Ramadan, hari raya, dan hari Tasyrik.',
+    ExtraReminder.khatam =>
+      isEnglish
+          ? 'On days when that day\'s part is not ticked yet'
+          : 'Di hari yang bagiannya belum dicentang',
   };
+  String get khatamReminderNeedsTarget => isEnglish
+      ? 'Set a target to finish on the Qur\'an page first.'
+      : 'Buat target khatam dulu di halaman Qur\'an.';
+  String get khatamReminderTime =>
+      isEnglish ? 'Reminder time' : 'Jam pengingat khatam';
   String get notificationSoundMode =>
       isEnglish ? 'Notification sound' : 'Suara notifikasi';
   String get noReminder => isEnglish ? 'Off' : 'Mati';

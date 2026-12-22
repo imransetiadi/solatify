@@ -1,3 +1,5 @@
+import 'package:solatify/features/quran/domain/khatam_plan.dart';
+
 class PrayerNotificationRequest {
   const PrayerNotificationRequest({
     required this.prayerKey,
@@ -5,6 +7,7 @@ class PrayerNotificationRequest {
     required this.notificationTime,
     required this.notificationId,
     this.isReminder = false,
+    this.khatamPart,
   });
 
   final String prayerKey;
@@ -12,4 +15,8 @@ class PrayerNotificationRequest {
   final DateTime notificationTime;
   final int notificationId;
   final bool isReminder;
+
+  /// What to read that day, for the reminder of the target to finish the
+  /// Qur'an.
+  final KhatamPart? khatamPart;
 }

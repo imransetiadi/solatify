@@ -4,10 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
+import 'package:solatify/features/quran/domain/khatam_plan.dart';
+import 'package:solatify/features/quran/presentation/khatam_provider.dart';
+import 'package:solatify/features/quran/presentation/khatam_text.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
@@ -20,6 +25,8 @@ List<PrayerNotificationRequest> _requests(
   int hijriDayAdjustment = 0,
   int preNotificationMinutes = 0,
   bool prayers = false,
+  KhatamPlan? khatamPlan,
+  int khatamReminderMinutes = 20 * 60,
 }) {
   Map<String, DateTime?> day(int offset) {
     DateTime at(int hour, int minute) =>
@@ -44,6 +51,8 @@ List<PrayerNotificationRequest> _requests(
     preNotificationMinutes: preNotificationMinutes,
     extraReminders: reminders,
     hijriDayAdjustment: hijriDayAdjustment,
+    khatamPlan: khatamPlan,
+    khatamReminderMinutes: khatamReminderMinutes,
   );
 }
 
@@ -56,6 +65,11 @@ Map<String, List<DateTime>> _times(List<PrayerNotificationRequest> requests) {
 }
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID', null);
+    await initializeDateFormatting('en_US', null);
+  });
+
   // A Tuesday, 13 Rajab 1448.
   final tuesday = DateTime(2026, 12, 22);
 
@@ -119,11 +133,109 @@ void main() {
     expect(evenings(DateTime(2027, 3, 6), adjustment: 2), isEmpty);
   });
 
+  group('target to finish the Qur\'an', () {
+    // 30 juz in 30 days.
+    final plan = KhatamPlan(lastDay: DateTime(2027, 1, 20));
+    List<PrayerNotificationRequest> khatam(
+      DateTime now,
+      KhatamPlan? plan, {
+      int minutes = 20 * 60,
+    }) => _requests(
+      now,
+      {ExtraReminder.khatam},
+      khatamPlan: plan,
+      khatamReminderMinutes: minutes,
+    );
+    String text(PrayerNotificationRequest request, String language) =>
+        khatamPartText(
+          AppLocalizations(Locale(language)),
+          request.khatamPart!,
+          request.notificationTime,
+        );
+
+    test('comes at the chosen time with the part of that day', () {
+      final requests = khatam(tuesday, plan, minutes: 5 * 60 + 45);
+      expect(requests.map((request) => request.notificationTime), [
+        for (var day = 22; day < 28; day++) DateTime(2026, 12, day, 5, 45),
+      ]);
+      expect(text(requests.first, 'id'), 'Hari ini: juz 1');
+      // As if nothing is read until then: what is left, spread again.
+      expect(text(requests[1], 'en'), 'Today: juz 1, 2');
+      expect(
+        khatam(
+          tuesday.add(const Duration(hours: 21)),
+          plan,
+        ).first.notificationTime.day,
+        23,
+      );
+    });
+
+    test('a tick stops today and plans the days after again', () {
+      final now = DateTime(2026, 12, 22, 9);
+      final before = khatam(now, plan);
+      final after = khatam(now, plan.toggle(1, now));
+      expect(after.first.notificationTime.day, 23);
+      expect(text(after.first, 'id'), 'Hari ini: juz 2');
+
+      final sync = buildPrayerNotificationSyncPlan(
+        activeKeysById: buildPrayerNotificationSyncPlan(
+          activeKeysById: const {},
+          requests: before,
+        ).desiredKeysById,
+        requests: after,
+        now: now,
+      );
+      expect(
+        sync.notificationIdsToCancel,
+        contains(before.first.notificationId),
+      );
+      expect(sync.requestsToSchedule, hasLength(after.length));
+      expect(
+        prayerNotificationTargetTime(sync.desiredKeysById.values.first),
+        after.first.notificationTime,
+      );
+    });
+
+    test('a juz with several days comes every day until it is ticked', () {
+      final requests = khatam(
+        tuesday,
+        KhatamPlan(lastDay: DateTime(2027, 3, 21)),
+      );
+      expect(requests, hasLength(6));
+      expect(text(requests.first, 'id'), 'Juz 1, sampai Kamis');
+      expect(text(requests.first, 'en'), 'Juz 1, until Thursday');
+    });
+
+    test('nothing comes without a target, or when it is over', () {
+      expect(khatam(tuesday, null), isEmpty);
+      expect(
+        khatam(tuesday, KhatamPlan(lastDay: DateTime(2026, 12, 21))),
+        isEmpty,
+      );
+      expect(
+        khatam(
+          tuesday,
+          KhatamPlan(
+            lastDay: DateTime(2027, 1, 20),
+            finished: {for (var juz = 1; juz <= 30; juz++) juz: tuesday},
+          ),
+        ),
+        isEmpty,
+      );
+      // Two days left, then the target is past.
+      expect(
+        khatam(tuesday, KhatamPlan(lastDay: DateTime(2026, 12, 23))),
+        hasLength(2),
+      );
+    });
+  });
+
   test('ids are unique and can always be cancelled', () {
     final requests = _requests(
       tuesday,
       ExtraReminder.values.toSet(),
       prayers: true,
+      khatamPlan: KhatamPlan(lastDay: DateTime(2027, 1, 20)),
     );
     final ids = requests.map((request) => request.notificationId);
     expect(ids.toSet(), hasLength(requests.length));
@@ -142,6 +254,7 @@ void main() {
       ExtraReminder.values.toSet(),
       prayers: true,
       preNotificationMinutes: 10,
+      khatamPlan: KhatamPlan(lastDay: DateTime(2027, 1, 20)),
     );
     expect(requests, hasLength(maxPendingNotifications));
     // All kinds reach into the fifth day.
@@ -179,6 +292,11 @@ void main() {
       'Thursday fast | Tomorrow is Thursday. For those who wish to fast, '
       'Fajr is at 04:12.',
     );
+    expect(
+      '${NotificationService.getNotificationTitle(khatamKey, 'Jakarta')} | '
+          '${NotificationService.getNotificationMessage(khatamKey, 'Jakarta', '20:00', khatamPart: 'Hari ini: juz 5')}',
+      'Target khatam | Hari ini: juz 5. Ketuk untuk membuka Al-Qur\'an.',
+    );
     for (final key in [
       morningDhikrKey,
       eveningDhikrKey,
@@ -203,7 +321,7 @@ void main() {
         match[1]!: match[2]!,
     };
     expect(native, {
-      for (final key in [morningDhikrKey, eveningDhikrKey, kahfKey])
+      for (final key in [morningDhikrKey, eveningDhikrKey, kahfKey, khatamKey])
         key: notificationRoute(key),
     });
     expect(notificationRoute(mondayFastKey), '/schedule');
@@ -235,6 +353,12 @@ void main() {
     });
     await notifier.setExtraReminder(ExtraReminder.kahf, false);
     expect(source.getSettings().extraReminders, {ExtraReminder.eveningDhikr});
+
+    expect(source.getSettings().khatamReminderMinutes, 20 * 60);
+    await notifier.updateKhatamReminderMinutes(0);
+    expect(source.getSettings().khatamReminderMinutes, 0);
+    await box.put('khatam_reminder_minutes', 24 * 60);
+    expect(source.getSettings().khatamReminderMinutes, 20 * 60);
 
     await box.put('extra_reminders', ['al_kahf', 'something', 3]);
     expect(source.getSettings().extraReminders, {ExtraReminder.kahf});
@@ -268,6 +392,67 @@ void main() {
         if (adhanOn) ExtraReminder.morningDhikr,
       });
     });
+  }
+
+  for (final hasTarget in [true, false]) {
+    testWidgets('khatam reminder ${hasTarget ? 'with' : 'without'} a target', (
+      tester,
+    ) async {
+      final settings = _Settings(adhanOn: true);
+      final today = DateTime.now();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            settingsProvider.overrideWith((ref) => settings),
+            khatamPlanProvider.overrideWith(
+              (ref) => _Khatam(
+                hasTarget
+                    ? KhatamPlan(lastDay: today.add(const Duration(days: 20)))
+                    : null,
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: SettingsScreen()),
+        ),
+      );
+      final row = find.text('Target khatam');
+      await tester.scrollUntilVisible(
+        row,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Buat target khatam dulu di halaman Qur\'an.'),
+        hasTarget ? findsNothing : findsOneWidget,
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(
+        settings.state.extraReminders,
+        hasTarget ? {ExtraReminder.khatam} : isEmpty,
+      );
+      final time = find.text('Jam pengingat khatam');
+      if (!hasTarget) {
+        expect(time, findsNothing);
+        return;
+      }
+      expect(find.text('20:00'), findsOneWidget);
+      await tester.ensureVisible(time);
+      await tester.pumpAndSettle();
+      await tester.tap(time);
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(settings.state.khatamReminderMinutes, 20 * 60);
+    });
+  }
+}
+
+class _Khatam extends KhatamPlanNotifier {
+  _Khatam(KhatamPlan? plan) {
+    state = plan;
   }
 }
 

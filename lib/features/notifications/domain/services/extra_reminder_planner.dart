@@ -1,7 +1,9 @@
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
+import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
 /// Stand in for a prayer key, like the suhoor reminder.
 const String morningDhikrKey = 'zikir_pagi';
@@ -9,12 +11,13 @@ const String eveningDhikrKey = 'zikir_petang';
 const String kahfKey = 'al_kahf';
 const String mondayFastKey = 'puasa_senin';
 const String thursdayFastKey = 'puasa_kamis';
+const String khatamKey = 'khatam';
 
 /// Leaves time for the prayer itself.
 const Duration _afterPrayer = Duration(minutes: 30);
 const Duration _kahfBeforeDhuhr = Duration(hours: 3);
 
-/// IDs: today is 7001–7004, tomorrow 7011–7014, and so on.
+/// IDs: today is 7001–7005, tomorrow 7011–7015, and so on.
 int extraReminderNotificationId(int dayIndex, ExtraReminder reminder) =>
     7000 + dayIndex * 10 + reminder.index + 1;
 
@@ -23,6 +26,7 @@ int extraReminderNotificationId(int dayIndex, ExtraReminder reminder) =>
 String notificationRoute(String key) => switch (key) {
   morningDhikrKey || eveningDhikrKey => AppRoutes.dhikr,
   kahfKey => AppRoutes.quranSurah(18),
+  khatamKey => AppRoutes.quran,
   _ => AppRoutes.schedule,
 };
 
@@ -33,11 +37,17 @@ String notificationRoute(String key) => switch (key) {
 /// - Al-Kahf: on Friday, three hours before Dhuhr.
 /// - Monday and Thursday fast: 30 minutes after Maghrib the evening before,
 ///   except when that day is in Ramadan or a day on which one does not fast.
+/// - Target to finish the Qur'an: at [khatamReminderMinutes] after midnight
+///   on the clock of the phone, on days when [khatamPlan] has something left
+///   to read. Later days are worked out as if nothing is ticked until then;
+///   a tick plans them again.
 List<PrayerNotificationRequest> buildExtraReminderRequests({
   required List<Map<String, DateTime?>> days,
   required DateTime now,
   required Set<ExtraReminder> reminders,
   int hijriDayAdjustment = 0,
+  KhatamPlan? khatamPlan,
+  int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
 }) {
   final requests = <PrayerNotificationRequest>[];
 
@@ -47,6 +57,7 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
       String key, {
       required DateTime prayerTime,
       required DateTime at,
+      KhatamPart? khatamPart,
     }) {
       if (!at.isAfter(now)) return;
       requests.add(
@@ -56,6 +67,7 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
           notificationTime: at,
           notificationId: extraReminderNotificationId(day, reminder),
           isReminder: true,
+          khatamPart: khatamPart,
         ),
       );
     }
@@ -105,6 +117,17 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
             continue;
           }
           add(reminder, key, prayerTime: fajr, at: maghrib.add(_afterPrayer));
+        case ExtraReminder.khatam:
+          final at = DateTime(
+            now.year,
+            now.month,
+            now.day + day,
+            0,
+            khatamReminderMinutes,
+          );
+          final part = khatamPlan?.partOn(at);
+          if (part == null || part.juz.isEmpty) continue;
+          add(reminder, khatamKey, prayerTime: at, at: at, khatamPart: part);
       }
     }
   }

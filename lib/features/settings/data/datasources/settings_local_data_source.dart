@@ -25,6 +25,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updatePreNotificationMinutes(int minutes);
   Future<void> updateSuhoorReminderMinutes(int minutes);
   Future<void> updateExtraReminders(Set<ExtraReminder> reminders);
+  Future<void> updateKhatamReminderMinutes(int minutes);
   Future<void> updateNotificationSoundMode(String mode);
 }
 
@@ -116,6 +117,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         extraReminders: ExtraReminder.fromStored(
           HiveService.getSetting(_extraRemindersKey),
         ),
+        khatamReminderMinutes: _readKhatamReminderMinutes(),
         notificationSoundMode: notificationSoundMode,
         ihtiyatNoticeDismissed: ihtiyatNoticeDismissed,
       );
@@ -170,6 +172,13 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   int _readSuhoorReminderMinutes() {
     final raw = HiveService.getSetting(_suhoorReminderKey);
     return SettingsState.suhoorReminderOptions.contains(raw) ? raw as int : 0;
+  }
+
+  int _readKhatamReminderMinutes() {
+    final raw = HiveService.getSetting(_khatamReminderKey);
+    return raw is int && raw >= 0 && raw < 24 * 60
+        ? raw
+        : SettingsState.defaultKhatamReminderMinutes;
   }
 
   String _readNotificationSoundMode() {
@@ -239,6 +248,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
 
   static const _suhoorReminderKey = 'suhoor_reminder_minutes';
   static const _extraRemindersKey = 'extra_reminders';
+  static const _khatamReminderKey = 'khatam_reminder_minutes';
   static const _ihtiyatNoticeKey = 'ihtiyat_notice_dismissed';
   static const _methodSuggestionKey = 'method_suggestion_dismissed';
 
@@ -284,6 +294,11 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
     await HiveService.saveSetting(_extraRemindersKey, [
       for (final reminder in reminders) reminder.key,
     ]);
+  }
+
+  @override
+  Future<void> updateKhatamReminderMinutes(int minutes) async {
+    await HiveService.saveSetting(_khatamReminderKey, minutes);
   }
 
   @override

@@ -10,6 +10,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
+import 'package:solatify/features/quran/presentation/khatam_text.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_choice_sheet.dart';
 
@@ -117,13 +118,8 @@ class _KhatamCardState extends ConsumerState<KhatamCard> {
       headline = l.khatamLeft(plan.juzLeft);
     } else if (part.juz.isEmpty) {
       headline = l.khatamTodayDone;
-    } else if (calendarDaysBetween(today, part.dueBy) == 0) {
-      headline = l.khatamToday(juzListText(part.juz));
     } else {
-      headline = l.khatamPartUntil(
-        juzListText(part.juz),
-        DateFormat('EEEE', l.isEnglish ? 'en_US' : 'id_ID').format(part.dueBy),
-      );
+      headline = khatamPartText(l, part, today);
     }
     final progress = [
       l.khatamProgress(plan.finished.length),

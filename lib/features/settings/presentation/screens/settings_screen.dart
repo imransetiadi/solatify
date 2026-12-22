@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
@@ -16,6 +17,7 @@ import 'package:solatify/features/prayer_schedule/domain/entities/calculation_me
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
@@ -421,6 +423,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     ref.read(settingsProvider.notifier).updateLanguage(lang);
   }
 
+  Future<void> _chooseKhatamReminderTime(int current) async {
+    SolatifyHaptics.selection();
+    final chosen = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+      helpText: AppLocalizations.of(context).khatamReminderTime,
+      // Every time in the app is written this way.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (chosen == null) return;
+    // The scheduler follows this on its own.
+    await ref
+        .read(settingsProvider.notifier)
+        .updateKhatamReminderMinutes(chosen.hour * 60 + chosen.minute);
+  }
+
+  static String _clockTime(int minutes) =>
+      DateFormat('HH:mm').format(DateTime(2000, 1, 1, 0, minutes));
+
   Future<void> _showThemeSheet(ThemeMode currentMode) async {
     final l = AppLocalizations.of(context);
     SolatifyHaptics.selection();
@@ -465,6 +489,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final l = AppLocalizations.of(context);
+    final hasKhatamPart =
+        ref.watch(khatamPlanProvider)?.partOn(DateTime.now()) != null;
 
     final displayMethod =
         calculationMethodLabels[settings.calculationMethod] ??
@@ -666,11 +692,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                             ExtraReminder.kahf => Icons.menu_book_outlined,
                             ExtraReminder.voluntaryFast =>
                               Icons.nightlight_outlined,
+                            ExtraReminder.khatam => Icons.flag_outlined,
                           },
                           title: l.extraReminderName(reminder),
-                          description: l.extraReminderTime(reminder),
+                          description:
+                              reminder == ExtraReminder.khatam && !hasKhatamPart
+                              ? l.khatamReminderNeedsTarget
+                              : l.extraReminderTime(reminder),
                           value: settings.extraReminders.contains(reminder),
-                          onChanged: !settings.adhanNotificationsEnabled
+                          onChanged:
+                              !settings.adhanNotificationsEnabled ||
+                                  (reminder == ExtraReminder.khatam &&
+                                      !hasKhatamPart)
                               ? null
                               // The scheduler follows this on its own.
                               : (enabled) {
@@ -679,6 +712,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                       .read(settingsProvider.notifier)
                                       .setExtraReminder(reminder, enabled);
                                 },
+                        ),
+                      if (settings.adhanNotificationsEnabled &&
+                          hasKhatamPart &&
+                          settings.extraReminders.contains(
+                            ExtraReminder.khatam,
+                          ))
+                        SettingsTile(
+                          icon: Icons.schedule_rounded,
+                          title: l.khatamReminderTime,
+                          value: _clockTime(settings.khatamReminderMinutes),
+                          highlightValue: true,
+                          onTap: () => _chooseKhatamReminderTime(
+                            settings.khatamReminderMinutes,
+                          ),
                         ),
                     ],
                   ),
