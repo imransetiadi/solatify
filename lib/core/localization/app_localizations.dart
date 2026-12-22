@@ -429,6 +429,21 @@ class AppLocalizations {
   String get khatamOptions => isEnglish ? 'Target options' : 'Opsi target';
   String khatamJuzDone(int juz) =>
       isEnglish ? 'Juz $juz is done' : 'Juz $juz selesai';
+  String get searchQuran => isEnglish
+      ? 'Search surahs or Arabic words...'
+      : 'Cari surah atau isi ayat...';
+  String get searchingVerses =>
+      isEnglish ? 'Searching the verses...' : 'Mencari di isi ayat...';
+  String versesFound(int count) =>
+      isEnglish ? 'In the verses: $count' : 'Di isi ayat: $count hasil';
+  String get nothingFound => isEnglish ? 'Nothing found' : 'Tidak ditemukan';
+  String nothingFoundFor(String query) => isEnglish
+      ? 'Nothing matches "$query". Try a surah name, its meaning, a number '
+            '1–114, or a word of the verse in Arabic.'
+      : 'Tidak ada yang cocok dengan "$query". Coba nama surah, artinya, '
+            'nomor 1–114, atau kata lain dari isi ayat.';
+  String verseOf(String surah, int verse) =>
+      isEnglish ? 'Surah $surah, verse $verse' : 'Surah $surah, ayat $verse';
   String get goToVerse => isEnglish ? 'Go to verse' : 'Pindah ke ayat';
   String get verseNumber => isEnglish ? 'Verse number' : 'Nomor ayat';
   String get excusedDaysSetting =>

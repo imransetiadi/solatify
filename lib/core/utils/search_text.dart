@@ -4,10 +4,10 @@
 /// sholat; dzikir, zikir, dhikr; Ar-Rahman, arrahman. A word is therefore
 /// compared as typed and also with those spellings folded together.
 class SearchText {
-  SearchText(String text) : this._(_words(text));
+  SearchText(String text) : this._(words(text));
 
   SearchText._(this._plainWords)
-    : _foldedWords = _plainWords.map(_fold).toList(growable: false);
+    : _foldedWords = _plainWords.map(fold).toList(growable: false);
 
   final List<String> _plainWords;
   final List<String> _foldedWords;
@@ -45,7 +45,8 @@ class SearchText {
   static final _separators = RegExp('[^a-z0-9\u0600-\u06ff]+');
   static final _repeated = RegExp(r'(.)\1+');
 
-  static List<String> _words(String text) => text
+  /// The words of [text] in small letters, without marks and punctuation.
+  static List<String> words(String text) => text
       .toLowerCase()
       .replaceAll(_apostrophes, '')
       .replaceAll(_arabicMarks, '')
@@ -90,7 +91,8 @@ class SearchText {
     'surat': 'surah',
   };
 
-  static String _fold(String word) {
+  /// [word], one of [words], in the spelling that all others share.
+  static String fold(String word) {
     var folded = word;
     for (final MapEntry(:key, :value) in _letters.entries) {
       folded = folded.replaceAll(key, value);
