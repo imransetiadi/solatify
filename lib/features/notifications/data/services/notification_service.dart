@@ -6,6 +6,7 @@ import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
+import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 enum NotificationReadinessStatus {
@@ -589,6 +590,11 @@ class NotificationService {
     int? reminderMinutes,
     bool isFriday = false,
   }) {
+    if (prayerKey == suhoorNotificationKey) {
+      return isEnglish
+          ? 'Suhoor: Fajr in $reminderMinutes min - $location'
+          : 'Sahur: Subuh $reminderMinutes menit lagi - $location';
+    }
     final prayerName = _prayerDisplayName(
       prayerKey,
       isEnglish,
@@ -612,6 +618,11 @@ class NotificationService {
     int? reminderMinutes,
     bool isFriday = false,
   }) {
+    if (prayerKey == suhoorNotificationKey) {
+      return isEnglish
+          ? 'Suhoor in $location ends at Fajr: $prayerTime.'
+          : 'Sahur di wilayah $location berakhir saat Subuh: $prayerTime.';
+    }
     final prayerName = _prayerDisplayName(
       prayerKey,
       isEnglish,

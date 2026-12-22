@@ -102,6 +102,13 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           refreshSchedules(force: true);
           return;
         }
+        // Both decide which nights get a suhoor reminder.
+        if (previous != null &&
+            (previous.suhoorReminderMinutes != next.suhoorReminderMinutes ||
+                previous.hijriDayAdjustment != next.hijriDayAdjustment) &&
+            next.adhanNotificationsEnabled) {
+          _scheduleAllNotifications();
+        }
         if (previous?.adhanNotificationsEnabled ==
             next.adhanNotificationsEnabled) {
           return;
@@ -179,6 +186,8 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         now: now,
         enabledPrayerNotifications: settings.enabledPrayerNotifications,
         preNotificationMinutes: settings.preNotificationMinutes,
+        suhoorReminderMinutes: settings.suhoorReminderMinutes,
+        hijriDayAdjustment: settings.hijriDayAdjustment,
       );
 
       final plan = buildPrayerNotificationSyncPlan(

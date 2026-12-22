@@ -22,6 +22,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateAdhanNotificationsEnabled(bool enabled);
   Future<void> updateEnabledPrayerNotifications(Map<String, bool> enabled);
   Future<void> updatePreNotificationMinutes(int minutes);
+  Future<void> updateSuhoorReminderMinutes(int minutes);
   Future<void> updateNotificationSoundMode(String mode);
 }
 
@@ -109,6 +110,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         adhanNotificationsEnabled: adhanNotificationsEnabled,
         enabledPrayerNotifications: enabledPrayerNotifications,
         preNotificationMinutes: preNotificationMinutes,
+        suhoorReminderMinutes: _readSuhoorReminderMinutes(),
         notificationSoundMode: notificationSoundMode,
         ihtiyatNoticeDismissed: ihtiyatNoticeDismissed,
       );
@@ -158,6 +160,11 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
     );
     if (raw is int && const {0, 5, 10, 15}.contains(raw)) return raw;
     return SettingsState.defaultPreNotificationMinutes;
+  }
+
+  int _readSuhoorReminderMinutes() {
+    final raw = HiveService.getSetting(_suhoorReminderKey);
+    return SettingsState.suhoorReminderOptions.contains(raw) ? raw as int : 0;
   }
 
   String _readNotificationSoundMode() {
@@ -225,6 +232,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
     await HiveService.saveSetting('onboarding_completed', true);
   }
 
+  static const _suhoorReminderKey = 'suhoor_reminder_minutes';
   static const _ihtiyatNoticeKey = 'ihtiyat_notice_dismissed';
   static const _methodSuggestionKey = 'method_suggestion_dismissed';
 
@@ -258,6 +266,11 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   Future<void> updatePreNotificationMinutes(int minutes) async {
     await HiveService.saveSetting('pre_notification_minutes', minutes);
+  }
+
+  @override
+  Future<void> updateSuhoorReminderMinutes(int minutes) async {
+    await HiveService.saveSetting(_suhoorReminderKey, minutes);
   }
 
   @override

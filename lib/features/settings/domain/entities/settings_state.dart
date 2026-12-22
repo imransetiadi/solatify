@@ -14,6 +14,7 @@ class SettingsState {
     required this.adhanNotificationsEnabled,
     this.enabledPrayerNotifications = defaultEnabledPrayerNotifications,
     this.preNotificationMinutes = defaultPreNotificationMinutes,
+    this.suhoorReminderMinutes = 0,
     this.notificationSoundMode = defaultNotificationSoundMode,
     this.ihtiyatNoticeDismissed = false,
   });
@@ -26,6 +27,9 @@ class SettingsState {
     'isya': true,
   };
   static const int defaultPreNotificationMinutes = 0;
+
+  /// Choices for [suhoorReminderMinutes]; 0 is off.
+  static const List<int> suhoorReminderOptions = [0, 30, 45, 60, 90];
   static const String defaultNotificationSoundMode = 'adhan';
 
   final ThemeMode themeMode;
@@ -50,6 +54,9 @@ class SettingsState {
   final bool adhanNotificationsEnabled;
   final Map<String, bool> enabledPrayerNotifications;
   final int preNotificationMinutes;
+
+  /// Minutes before Fajr for the suhoor reminder on Ramadan days, or 0.
+  final int suhoorReminderMinutes;
   final String notificationSoundMode;
 
   /// The user has read that Kemenag times now include ihtiyat, which a
@@ -69,6 +76,7 @@ class SettingsState {
     bool? adhanNotificationsEnabled,
     Map<String, bool>? enabledPrayerNotifications,
     int? preNotificationMinutes,
+    int? suhoorReminderMinutes,
     String? notificationSoundMode,
     bool? ihtiyatNoticeDismissed,
   }) {
@@ -89,6 +97,8 @@ class SettingsState {
           enabledPrayerNotifications ?? this.enabledPrayerNotifications,
       preNotificationMinutes:
           preNotificationMinutes ?? this.preNotificationMinutes,
+      suhoorReminderMinutes:
+          suhoorReminderMinutes ?? this.suhoorReminderMinutes,
       notificationSoundMode:
           notificationSoundMode ?? this.notificationSoundMode,
       ihtiyatNoticeDismissed:
