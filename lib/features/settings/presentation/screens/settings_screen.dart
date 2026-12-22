@@ -848,7 +848,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       icon: icon,
       title: title,
       value: hint,
-      semanticHint: hint,
       trailing: ExcludeSemantics(
         child: Icon(
           Icons.open_in_new_rounded,

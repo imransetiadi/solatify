@@ -243,8 +243,7 @@ class _HeatmapCell extends StatelessWidget {
     final percent = (day.progress * 100).round();
     final radius = BorderRadius.circular(SolatifyRadius.sm);
     final semanticsLabel = [
-      '${trackerWeekdayLong(day.date, isEnglish: isEnglish)} '
-          '${day.date.day}/${day.date.month}',
+      trackerLongDate(day.date, isEnglish: isEnglish),
       if (isToday) isEnglish ? 'today' : 'hari ini',
       if (!day.counts)
         AppLocalizations.of(context).excusedDayTitle
@@ -257,6 +256,7 @@ class _HeatmapCell extends StatelessWidget {
       selected: isSelected,
       label: semanticsLabel,
       hint: isEnglish ? 'Open day details' : 'Buka detail hari',
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,

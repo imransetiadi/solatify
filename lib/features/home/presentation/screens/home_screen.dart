@@ -835,12 +835,15 @@ class _PrayerCountdownCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l.remainingTime,
-                  style: TextStyle(
-                    color: muted,
-                    fontSize: SolatifyType.caption,
-                    fontWeight: FontWeight.w600,
+                // Part of what is read for the countdown below.
+                ExcludeSemantics(
+                  child: Text(
+                    l.remainingTime,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: SolatifyType.caption,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: SolatifySpacing.xs),

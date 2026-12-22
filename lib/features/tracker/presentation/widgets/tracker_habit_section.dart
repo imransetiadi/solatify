@@ -85,6 +85,7 @@ class TrackerHabitSection extends StatelessWidget {
                 message: isEnglish
                     ? 'Create your own habit'
                     : 'Buat habit custom sendiri',
+                excludeFromSemantics: true,
                 child: TextButton.icon(
                   onPressed: () => showTrackerAddHabitSheet(
                     context,
@@ -103,6 +104,7 @@ class TrackerHabitSection extends StatelessWidget {
                     : (isEnglish
                           ? 'Rename or delete custom habits'
                           : 'Ubah nama atau hapus habit custom'),
+                excludeFromSemantics: true,
                 child: TextButton.icon(
                   onPressed: customHabits.isEmpty
                       ? null
@@ -113,7 +115,16 @@ class TrackerHabitSection extends StatelessWidget {
                           onDeleteHabit: onDeleteHabit,
                         ),
                   icon: const Icon(Icons.tune, size: 18),
-                  label: Text(isEnglish ? 'Manage' : 'Kelola'),
+                  label: Text(
+                    isEnglish ? 'Manage' : 'Kelola',
+                    semanticsLabel: customHabits.isEmpty
+                        ? (isEnglish
+                              ? 'Manage habits, add a custom habit first'
+                              : 'Kelola habit, tambahkan habit custom dulu')
+                        : (isEnglish
+                              ? 'Manage habits, rename or delete'
+                              : 'Kelola habit, ubah nama atau hapus'),
+                  ),
                 ),
               ),
             ],
