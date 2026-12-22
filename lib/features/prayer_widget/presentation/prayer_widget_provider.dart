@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
+import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
@@ -21,16 +21,36 @@ final iosPrayerWidgetServiceProvider = Provider<IosPrayerWidgetService>(
   (ref) => IosPrayerWidgetService(),
 );
 
-/// Widget payload. Only changes when the next prayer, the schedule or the
-/// location changes — not on every countdown tick — so the native widget is
-/// written a few times a day instead of every second. The native widgets run
-/// the live countdown themselves from [PrayerWidgetPayload.schedule].
+/// Keeps the home-screen widget up to date for as long as the app runs,
+/// whichever screen is open. It also sends once at every start, even when
+/// nothing changed, because that is what moves the days of prayer times stored
+/// in the widget forward.
+final prayerWidgetSyncProvider = Provider<void>((ref) {
+  final onboarded = ref.watch(
+    settingsProvider.select((settings) => settings.onboardingCompleted),
+  );
+  // Until then the location is only the default city.
+  if (!onboarded) return;
+
+  ref.listen(prayerWidgetPayloadProvider, (previous, next) {
+    // No times calculated yet: keep what the widget has.
+    if (previous == next || next.schedule.isEmpty) return;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      ref.read(androidPrayerWidgetServiceProvider).sync(next);
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      ref.read(iosPrayerWidgetServiceProvider).sync(next);
+    }
+  }, fireImmediately: true);
+});
+
+/// Widget payload. Only changes when the schedule, the location or a setting
+/// changes, so the native widget is written a few times a day. The native
+/// widgets find the next prayer and run the live countdown themselves from
+/// [PrayerWidgetPayload.schedule].
 final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
   ref,
 ) {
-  // Rebuild when the next prayer changes (e.g. Ashar -> Magrib) so the
-  // fallback labels move on; the countdown ticks themselves are ignored.
-  ref.watch(countdownProvider.select((state) => state.nextPrayerKey));
   final timesState = ref.watch(prayerTimesProvider);
   final location = ref.watch(locationProvider);
   final settings = ref.watch(settingsProvider);
@@ -39,6 +59,7 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
   // widgets keep moving on when the app is not opened for a while instead
   // of freezing after tomorrow's Subuh.
   final laterDays = <Map<String, DateTime?>>[];
+  final days = <PrayerWidgetDay>[];
   try {
     final timezoneName = PrayerTimezoneService.inferTimezoneName(
       latitude: location.latitude,
@@ -46,6 +67,25 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
       country: location.country,
     );
     final now = DateTime.now();
+    for (var day = 0; day <= prayerNotificationHorizonDays; day++) {
+      final start = PrayerCalculationService.cityDayStart(
+        timezoneName,
+        now,
+        day,
+      );
+      days.add(
+        PrayerWidgetDay(
+          start: start,
+          hijriLabel:
+              hijriLabelOfDay(
+                start,
+                dayAdjustment: settings.hijriDayAdjustment,
+                isEnglish: settings.language == 'en',
+              ) ??
+              '',
+        ),
+      );
+    }
     for (var day = 2; day < prayerNotificationHorizonDays; day++) {
       laterDays.add(
         PrayerCalculationService.calculatePrayerTimes(
@@ -87,6 +127,11 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
         ? "Today's prayer times"
         : 'Jadwal salat hari ini',
     schedule: encodePrayerWidgetSchedule(slots),
+    days: encodePrayerWidgetDays(days),
+    countdownFormat: settings.language == 'en' ? 'in %s' : '%s lagi',
+    expiredLabel: settings.language == 'en'
+        ? 'Open Solatify to update the times'
+        : 'Buka Solatify untuk memperbarui jadwal',
   );
 });
 
@@ -103,6 +148,16 @@ class PrayerWidgetSlot {
 
   /// Clock time in the prayer location's timezone (not the device's).
   final String timeLabel;
+}
+
+/// A calendar day in the prayer location, for the widget's Hijri date and to
+/// tell which prayers belong to the same day.
+@immutable
+class PrayerWidgetDay {
+  const PrayerWidgetDay({required this.start, required this.hijriLabel});
+
+  final DateTime start;
+  final String hijriLabel;
 }
 
 const _slotKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
@@ -146,6 +201,10 @@ PrayerWidgetSlot? nextPrayerWidgetSlot(
   }
   return null;
 }
+
+String encodePrayerWidgetDays(List<PrayerWidgetDay> days) => days
+    .map((day) => '${day.start.millisecondsSinceEpoch}|${day.hijriLabel}')
+    .join(';');
 
 String encodePrayerWidgetSchedule(List<PrayerWidgetSlot> slots) {
   return slots

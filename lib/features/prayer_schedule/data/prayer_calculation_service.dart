@@ -186,6 +186,22 @@ class PrayerCalculationService {
     );
   }
 
+  /// Midnight at the start of the day [daysAhead] calendar days after the
+  /// current day in [timezoneName].
+  static DateTime cityDayStart(
+    String timezoneName,
+    DateTime now,
+    int daysAhead,
+  ) {
+    final noon = cityNoon(timezoneName, now, daysAhead);
+    return tz.TZDateTime(
+      tz.getLocation(timezoneName),
+      noon.year,
+      noon.month,
+      noon.day,
+    );
+  }
+
   /// Umm al-Qura sets Isha a fixed 90 minutes after Maghrib. The adhan
   /// library's documentation for this method says to add 30 minutes to it
   /// during Ramadan (the method's own convention, not a user correction).

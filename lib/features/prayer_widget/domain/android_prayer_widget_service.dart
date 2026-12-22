@@ -9,6 +9,9 @@ class PrayerWidgetPayload {
     required this.locationLabel,
     required this.hijriLabel,
     this.schedule = '',
+    this.days = '',
+    this.countdownFormat = '',
+    this.expiredLabel = '',
   });
 
   factory PrayerWidgetPayload.empty() {
@@ -33,6 +36,17 @@ class PrayerWidgetPayload {
   /// does not have to push a new countdown string every second.
   final String schedule;
 
+  /// The days covered by [schedule], encoded as `startMillis|Hijri date`
+  /// entries joined by `;`. A day starts at midnight in the prayer location.
+  final String days;
+
+  /// Words around the native countdown, which replaces `%s`.
+  final String countdownFormat;
+
+  /// Shown instead of a prayer once every time in [schedule] has passed,
+  /// because the app was not opened for days.
+  final String expiredLabel;
+
   Map<String, String> toMap() {
     return {
       'nextPrayerName': nextPrayerName,
@@ -41,6 +55,9 @@ class PrayerWidgetPayload {
       'locationLabel': locationLabel,
       'hijriLabel': hijriLabel,
       'schedule': schedule,
+      'days': days,
+      'countdownFormat': countdownFormat,
+      'expiredLabel': expiredLabel,
     };
   }
 
@@ -52,7 +69,10 @@ class PrayerWidgetPayload {
         other.countdownLabel == countdownLabel &&
         other.locationLabel == locationLabel &&
         other.hijriLabel == hijriLabel &&
-        other.schedule == schedule;
+        other.schedule == schedule &&
+        other.days == days &&
+        other.countdownFormat == countdownFormat &&
+        other.expiredLabel == expiredLabel;
   }
 
   @override
@@ -63,6 +83,9 @@ class PrayerWidgetPayload {
     locationLabel,
     hijriLabel,
     schedule,
+    days,
+    countdownFormat,
+    expiredLabel,
   );
 }
 

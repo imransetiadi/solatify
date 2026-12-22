@@ -11,46 +11,15 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_event.dart';
+import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
 
-const List<String> _hijriMonthsId = [
-  'Muharram',
-  'Safar',
-  'Rabiul Awal',
-  'Rabiul Akhir',
-  'Jumadil Awal',
-  'Jumadil Akhir',
-  'Rajab',
-  'Syaban',
-  'Ramadhan',
-  'Syawal',
-  'Dzulqaidah',
-  'Dzulhijjah',
-];
-
-const List<String> _hijriMonthsEn = [
-  'Muharram',
-  'Safar',
-  'Rabi al-Awwal',
-  'Rabi al-Thani',
-  'Jumada al-Ula',
-  'Jumada al-Akhirah',
-  'Rajab',
-  'Shaban',
-  'Ramadan',
-  'Shawwal',
-  'Dhu al-Qadah',
-  'Dhu al-Hijjah',
-];
-
-String _hijriDateLabel(AppLocalizations l, HijriEvent event) {
-  final months = l.isEnglish ? _hijriMonthsEn : _hijriMonthsId;
-  final index = event.hijriMonth - 1;
-  if (index < 0 || index >= months.length) {
-    return '${event.hijriDay}/${event.hijriMonth}/${event.hijriYear} H';
-  }
-  return '${event.hijriDay} ${months[index]} ${event.hijriYear} H';
-}
+String _hijriDateLabel(AppLocalizations l, HijriEvent event) => hijriDateLabel(
+  day: event.hijriDay,
+  month: event.hijriMonth,
+  year: event.hijriYear,
+  isEnglish: l.isEnglish,
+);
 
 String _countdownLabel(AppLocalizations l, int days) {
   if (days <= 0) return l.isEnglish ? 'Today' : 'Hari ini';

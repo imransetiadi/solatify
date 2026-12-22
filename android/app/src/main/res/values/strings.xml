@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Solatify</string>
-    <string name="prayer_widget_description">Jadwal salat berikutnya dari Solatify</string>
+    <string name="prayer_widget_description">Jadwal salat, hitung mundur, dan tanggal Hijriah</string>
+    <string name="prayer_widget_empty">Buka Solatify untuk menampilkan jadwal salat</string>
 </resources>

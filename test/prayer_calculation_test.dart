@@ -38,6 +38,24 @@ void main() {
       }
     });
 
+    test('a city day starts at midnight in the city, also over DST', () {
+      tzdata.initializeTimeZones();
+      DateTime utcStart(String zone, DateTime now, int daysAhead) =>
+          PrayerCalculationService.cityDayStart(zone, now, daysAhead).toUtc();
+
+      // 23:30 UTC on 21 December is already the 22nd in Jakarta (UTC+7).
+      final now = DateTime.utc(2026, 12, 21, 23, 30);
+      expect(utcStart('Asia/Jakarta', now, 0), DateTime.utc(2026, 12, 21, 17));
+      expect(utcStart('Asia/Jakarta', now, 1), DateTime.utc(2026, 12, 22, 17));
+      // London's clocks go forward on 28 March 2027: that day has 23 hours.
+      final spring = DateTime.utc(2027, 3, 27, 12);
+      expect(utcStart('Europe/London', spring, 1), DateTime.utc(2027, 3, 28));
+      expect(
+        utcStart('Europe/London', spring, 2),
+        DateTime.utc(2027, 3, 28, 23),
+      );
+    });
+
     test('Calculate Jakarta Prayer Times using Kemenag method', () {
       final jakartaLat = -6.2088;
       final jakartaLng = 106.8456;

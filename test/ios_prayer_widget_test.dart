@@ -43,6 +43,9 @@ void main() {
         'locationLabel': 'Jakarta',
         'hijriLabel': '12 Dzulhijjah 1447 H',
         'schedule': 'Magrib|1700000000000|18:04',
+        'days': '',
+        'countdownFormat': '',
+        'expiredLabel': '',
       });
     },
   );

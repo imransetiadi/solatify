@@ -3,10 +3,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar_local_data_source.dart';
+import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
 
 void main() {
   hijriAdjustmentTests();
+
+  test('labels a calendar day with its Hijri date', () {
+    String? label(DateTime day, {int adjustment = 0, bool isEnglish = false}) =>
+        hijriLabelOfDay(day, dayAdjustment: adjustment, isEnglish: isEnglish);
+
+    expect(label(DateTime(2026, 2, 18)), '1 Ramadhan 1447 H');
+    expect(label(DateTime(2026, 2, 18), isEnglish: true), '1 Ramadan 1447 H');
+    // The user's own correction: their Ramadan starts a day later.
+    expect(label(DateTime(2026, 2, 18), adjustment: 1), '29 Syaban 1447 H');
+    expect(label(DateTime(2026, 2, 19), adjustment: 1), '1 Ramadhan 1447 H');
+    // Any time of the day gives the same date.
+    expect(label(DateTime(2026, 2, 18, 23, 59)), '1 Ramadhan 1447 H');
+  });
+
   group('Hijri events', () {
     test('Gregorian dates follow the Umm al-Qura calendar', () {
       final events = buildHijriEvents(DateTime(2026, 3, 1)); // 1447 H
