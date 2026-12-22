@@ -6,9 +6,9 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
 
-/// Whose voice calls the adhan and where the recordings come from. The
-/// licence of the one for Fajr (CC BY 4.0) asks for the name, the source, the
-/// licence and what was changed; the same is in `docs/adhan-recordings.md`.
+/// Whose voice calls the adhan and where the recordings come from. Their
+/// licence (CC BY 4.0) asks for the name, the source, the licence and what was
+/// changed; the same is in `docs/adhan-recordings.md`.
 class AdhanRecordingsScreen extends StatelessWidget {
   const AdhanRecordingsScreen({super.key});
 
@@ -35,23 +35,19 @@ class AdhanRecordingsScreen extends StatelessWidget {
         ),
         children: [
           SettingsSectionHeader(
-            title: t('ADZAN SUBUH', 'ADHAN FOR FAJR'),
-            icon: Icons.wb_twilight_rounded,
-            description: t(
-              'Dengan "Ash-shalatu khairum minan naum" dua kali.',
-              'With "As-salatu khayrun minan-nawm" twice.',
-            ),
+            title: t('SUARA', 'VOICE'),
+            icon: Icons.record_voice_over_outlined,
           ),
           const SizedBox(height: ResponsiveLayout.itemGap),
           SettingsGroup(
             children: [
               row(
-                Icons.record_voice_over_outlined,
+                Icons.person_outline_rounded,
                 'Ahmed Khalaf',
                 t(
-                  'Rekamannya sendiri, dari aplikasi Athan '
+                  'Kedua adzan adalah rekamannya sendiri, dari aplikasi Athan '
                       '(github.com/nandxorandor/Athan).',
-                  'Own recording, from the app Athan '
+                  'Both adhans are own recordings, from the app Athan '
                       '(github.com/nandxorandor/Athan).',
                 ),
               ),
@@ -61,22 +57,42 @@ class AdhanRecordingsScreen extends StatelessWidget {
                 t(
                   'creativecommons.org/licenses/by/4.0\n'
                       'Yang diubah: suaranya dikeraskan, desis dikurangi, '
-                      'serta jeda kosong di awal dan akhir dipotong.',
+                      'serta awal dan akhir rekaman dipotong.',
                   'creativecommons.org/licenses/by/4.0\n'
-                      'Changes: made louder, less hiss, and the silence at '
-                      'the beginning and the end cut.',
+                      'Changes: made louder, less hiss, and the beginning '
+                      'and the end of the recordings cut.',
                 ),
               ),
             ],
           ),
           const SizedBox(height: ResponsiveLayout.sectionGap),
           SettingsSectionHeader(
-            title: t('ADZAN SALAT LAIN', 'ADHAN FOR THE OTHER PRAYERS'),
-            icon: Icons.schedule_rounded,
+            title: t('REKAMAN', 'RECORDINGS'),
+            icon: Icons.graphic_eq_rounded,
           ),
           const SizedBox(height: ResponsiveLayout.itemGap),
           SettingsGroup(
-            children: [row(Icons.public_rounded, 'IslamCan', 'islamcan.com')],
+            children: [
+              row(
+                Icons.wb_twilight_rounded,
+                t('Subuh', 'Fajr'),
+                t(
+                  'Dengan "Ash-shalatu khairum minan naum" dua kali.',
+                  'With "As-salatu khayrun minan-nawm" twice.',
+                ),
+              ),
+              row(
+                Icons.schedule_rounded,
+                t(
+                  'Dzuhur, Ashar, Magrib, dan Isya',
+                  'Dhuhr, Asr, Maghrib and Isha',
+                ),
+                t(
+                  'Tanpa kalimat khusus Subuh itu.',
+                  'Without that line, which is for Fajr only.',
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: SolatifySpacing.lg),
         ],
