@@ -149,6 +149,19 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
+  testWidgets('a small phone shows the number and the buttons below at once', (
+    tester,
+  ) async {
+    // 360x640 without the status bar, the menu and the three buttons. Wider
+    // than a phone because letters of the test font are: the goals take two
+    // lines, as on the phone.
+    await open(tester, size: const Size(520, 508));
+
+    for (final label in ['Kurangi 1', 'Ulang dari 0']) {
+      expect(tester.getRect(find.text(label)).bottom, lessThan(508));
+    }
+  });
+
   testWidgets('fits a phone on its side: the page scrolls', (tester) async {
     await open(tester, size: const Size(640, 320));
     expect(tester.takeException(), isNull);

@@ -184,52 +184,66 @@ class _TallyButton extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 200),
-            child: Padding(
-              padding: SolatifySpacing.card,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        '${tally.count}',
-                        style: TextStyle(
-                          color: SolatifyColors.text(context),
-                          fontSize: 96,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+          child: Padding(
+            padding: SolatifySpacing.card,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // The number gives way on a short screen, so that the
+                // buttons below stay in sight. It is positioned because the
+                // page would otherwise ask for its full height.
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: 56,
+                      maxHeight: 108,
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${tally.count}',
+                              style: TextStyle(
+                                color: SolatifyColors.text(context),
+                                fontSize: 96,
+                                height: 1.1,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: SolatifySpacing.xs),
-                  Text(
-                    below,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
+                ),
+                const SizedBox(height: SolatifySpacing.xs),
+                Text(
+                  below,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: SolatifyType.sectionTitle,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (tally.goal > 0) ...[
+                  const SizedBox(height: SolatifySpacing.sm),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: tally.progress,
+                      minHeight: 8,
                       color: color,
-                      fontSize: SolatifyType.sectionTitle,
-                      fontWeight: FontWeight.w700,
+                      backgroundColor: SolatifyColors.raisedSurface(context),
                     ),
                   ),
-                  if (tally.goal > 0) ...[
-                    const SizedBox(height: SolatifySpacing.lg),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: tally.progress,
-                        minHeight: 8,
-                        color: color,
-                        backgroundColor: SolatifyColors.raisedSurface(context),
-                      ),
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
           ),
         ),
