@@ -1050,23 +1050,8 @@ class LocationService {
     return null;
   }
 
-  /// How far a built-in city may be and still lend its name to a place.
+  /// How far a built-in city may be from a place that carries its name.
   static const double _nearbyCityMeters = 50000;
-
-  /// The built-in city at or near a coordinate, or null when the closest one
-  /// is too far away to be where the user is.
-  static OfflineCity? nearbyCity(double latitude, double longitude) {
-    OfflineCity? closest;
-    var closestMeters = _nearbyCityMeters;
-    for (final city in defaultCities) {
-      final meters = _metersTo(city, latitude, longitude);
-      if (meters <= closestMeters) {
-        closestMeters = meters;
-        closest = city;
-      }
-    }
-    return closest;
-  }
 
   /// Whether a saved place carries the name of a built-in city it is not
   /// near. Versions up to 1.0.0+3 named any GPS place after the closest
