@@ -409,6 +409,25 @@ class AppLocalizations {
             'number at any time.'
       : 'Hari yang ditandai "Tidak puasa" ditambahkan ke sini. Jumlahnya '
             'bisa kamu ubah kapan saja.';
+  String get owedPrayersTitle =>
+      isEnglish ? 'Prayers to Make Up' : 'Utang Salat';
+  String get owedPrayersSubtitle => isEnglish
+      ? 'Missed prayers you still want to make up.'
+      : 'Salat terlewat yang masih ingin kamu qadha.';
+  String owedPrayers(int count) => switch (count) {
+    0 => isEnglish ? 'No prayers to make up' : 'Tidak ada utang salat',
+    1 => isEnglish ? '1 prayer to make up' : 'Utang salat: 1',
+    _ => isEnglish ? '$count prayers to make up' : 'Utang salat: $count',
+  };
+  String get madeUpOnePrayer => isEnglish ? 'Made one up' : 'Sudah qadha 1';
+  String madeUpOnePrayerDone(String prayer, int left) => isEnglish
+      ? (left == 0 ? '$prayer: all made up' : '$prayer: $left left')
+      : (left == 0 ? '$prayer: semua sudah diqadha' : '$prayer: tersisa $left');
+  String get owedPrayersNote => isEnglish
+      ? 'You set the numbers. Prayers not marked in the tracker are not added '
+            'here.'
+      : 'Jumlahnya kamu yang tentukan. Salat yang belum ditandai di tracker '
+            'tidak ditambahkan ke sini.';
   String get khatamTitle => isEnglish ? 'Finish the Qur\'an' : 'Target khatam';
   String get khatamStart =>
       isEnglish ? 'Set a target to finish' : 'Buat target khatam';
