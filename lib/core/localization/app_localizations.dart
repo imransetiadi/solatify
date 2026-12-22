@@ -326,6 +326,38 @@ class AppLocalizations {
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>
       isEnglish ? 'Keep current' : 'Tetap yang sekarang';
+  String get undo => isEnglish ? 'Undo' : 'Urungkan';
+  String get ramadanFastTitle => isEnglish ? 'Ramadan Fast' : 'Puasa Ramadan';
+  String get fasted => isEnglish ? 'Fasted' : 'Puasa';
+  String get notFasted => isEnglish ? 'Did not fast' : 'Tidak puasa';
+  String get missedFastReasonLabel =>
+      isEnglish ? 'Reason (optional)' : 'Alasan (boleh dikosongkan)';
+  String missedFastReason(String key) => switch (key) {
+    'illness' => isEnglish ? 'Illness' : 'Sakit',
+    'travel' => isEnglish ? 'Travel' : 'Perjalanan',
+    'menstruation' => isEnglish ? 'Menstruation' : 'Haid',
+    _ => isEnglish ? 'Other' : 'Lainnya',
+  };
+  String get owedFastsTitle => isEnglish ? 'Fasts to Make Up' : 'Utang Puasa';
+  String get owedFastsSubtitle => isEnglish
+      ? 'Ramadan fasts you still want to make up.'
+      : 'Puasa Ramadan yang masih ingin kamu ganti.';
+  String owedFasts(int count) => switch (count) {
+    0 => isEnglish ? 'No fasts to make up' : 'Tidak ada utang puasa',
+    1 => isEnglish ? '1 fast to make up' : 'Utang puasa: 1 hari',
+    _ => isEnglish ? '$count fasts to make up' : 'Utang puasa: $count hari',
+  };
+  String get madeUpOneFast => isEnglish ? 'Made one up' : 'Sudah ganti 1 hari';
+  String madeUpOneFastDone(int left) => isEnglish
+      ? (left == 0 ? 'All made up' : '$left left')
+      : (left == 0 ? 'Semua sudah diganti' : 'Tersisa $left hari');
+  String get setOwedFasts => isEnglish ? 'Set the number' : 'Ubah jumlah';
+  String get owedFastsField => isEnglish ? 'Number of days' : 'Jumlah hari';
+  String get owedFastsNote => isEnglish
+      ? 'Days marked "Did not fast" are added here. You can change the '
+            'number at any time.'
+      : 'Hari yang ditandai "Tidak puasa" ditambahkan ke sini. Jumlahnya '
+            'bisa kamu ubah kapan saja.';
   String ramadanTitle(int day, {bool isTomorrow = false}) => isEnglish
       ? (isTomorrow ? 'Tomorrow is Ramadan day $day' : 'Ramadan day $day')
       : (isTomorrow ? 'Besok Ramadan hari ke-$day' : 'Ramadan hari ke-$day');
