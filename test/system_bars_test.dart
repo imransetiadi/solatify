@@ -1,8 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/theme/theme.dart';
-import 'package:solatify/core/widgets/status_bar_icons.dart';
+import 'package:solatify/core/widgets/system_bars.dart';
 
 /// The colour of the phone's clock and battery icons, as last sent to it.
 Brightness? get _icons => SystemChrome.latestStyle?.statusBarIconBrightness;
@@ -11,7 +13,7 @@ Widget _app(ThemeMode mode, Widget home) => MaterialApp(
   theme: AppTheme.lightTheme,
   darkTheme: AppTheme.darkTheme,
   themeMode: mode,
-  builder: (context, child) => StatusBarIcons(child: child!),
+  builder: (context, child) => SystemBars(child: child!),
   home: home,
 );
 
@@ -51,6 +53,34 @@ void main() {
     });
   }
 
+  for (final MapEntry(key: mode, value: icons) in wanted.entries) {
+    for (final hasAppBar in [true, false]) {
+      testWidgets(
+        '${mode.name}, app bar $hasAppBar: the navigation buttons suit the app',
+        (tester) async {
+          // The phone has the other theme than the app. Android then drew a
+          // pale strip behind the buttons of a dark page.
+          tester.platformDispatcher.platformBrightnessTestValue = icons;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          await tester.pumpWidget(
+            _app(mode, Scaffold(appBar: hasAppBar ? AppBar() : null)),
+          );
+          await tester.pumpAndSettle();
+          final style = SystemChrome.latestStyle!;
+          expect(style.systemNavigationBarIconBrightness, icons);
+          expect(style.systemNavigationBarContrastEnforced, isFalse);
+          expect(
+            style.systemNavigationBarColor,
+            icons == Brightness.light ? AppTheme.darkCard : AppTheme.lightCard,
+          );
+          expect(style.statusBarIconBrightness, icons);
+        },
+      );
+    }
+  }
+
   testWidgets('the icons follow when the theme is changed', (tester) async {
     const page = Scaffold(body: Text('Settings'));
     await tester.pumpWidget(_app(ThemeMode.light, page));
@@ -68,5 +98,22 @@ void main() {
     expect(SystemChrome.latestStyle?.statusBarColor, Colors.transparent);
     // iOS names what is behind the icons instead.
     expect(SystemChrome.latestStyle?.statusBarBrightness, Brightness.light);
+  });
+
+  test('Android 15+ leaves the colour of the buttons to the app', () {
+    // As long as the activity names no colour, Android goes by the theme of
+    // the phone and forces dark buttons on a dark page.
+    final activity = File(
+      'android/app/src/main/kotlin/com/solatify/app/solatify/MainActivity.kt',
+    ).readAsStringSync();
+    expect(
+      activity,
+      matches(
+        RegExp(
+          r'VANILLA_ICE_CREAM\) \{[^}]*'
+          r'window\.navigationBarColor = Color\.TRANSPARENT',
+        ),
+      ),
+    );
   });
 }
