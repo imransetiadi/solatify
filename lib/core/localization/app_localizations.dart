@@ -86,6 +86,22 @@ class AppLocalizations {
       : 'Hanya berpengaruh di wilayah sangat utara atau selatan, saat senja '
             'berlangsung sepanjang malam. Tanyakan ke masjid setempat aturan '
             'mana yang diikuti.';
+  String get ishaFajrTogetherTitle => isEnglish
+      ? 'Isha and Fajr begin together'
+      : 'Isya dan Subuh masuk bersamaan';
+  String get ishaFajrTogetherNote => isEnglish
+      ? 'Twilight lasts all night here in this season, so a rule sets these '
+            'two times. Pick the one that comes closest to your local mosque.'
+      : 'Di musim ini senja di sini berlangsung sepanjang malam, jadi kedua '
+            'waktu itu ditentukan dengan aturan. Pilih yang paling dekat '
+            'dengan jadwal masjid setempat.';
+  String ruleInUse(String rule) =>
+      isEnglish ? '$rule (in use)' : '$rule (dipakai sekarang)';
+  String get highLatitudeRuleRecommended => isEnglish
+      ? 'Recommended above 48° latitude by Adhan, the library that works '
+            'out the times'
+      : 'Disarankan untuk lintang di atas 48° oleh Adhan, pustaka penghitung '
+            'waktunya';
   String get hijriAdjustment =>
       isEnglish ? 'Hijri Date Adjustment' : 'Penyesuaian Tanggal Hijriah';
   String hijriAdjustmentLabel(int days) => switch (days) {

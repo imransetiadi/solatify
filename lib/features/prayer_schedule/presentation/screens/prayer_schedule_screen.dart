@@ -1,3 +1,4 @@
+import 'package:adhan/adhan.dart' show HighLatitudeRule;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -13,9 +14,11 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/high_latitude_night.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/high_latitude_rule_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
@@ -80,16 +83,15 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     ref.watch(countdownProvider.select((state) => state.nextPrayerKey));
 
     // Calculate prayer times for selected date
-    Map<String, DateTime> timesOn(DateTime date) =>
+    final rule = HighLatitudeRuleKey.fromKey(settings.highLatitudeRule);
+    Map<String, DateTime> timesOn(DateTime date, [HighLatitudeRule? other]) =>
         PrayerCalculationService.calculatePrayerTimes(
           latitude: location.latitude,
           longitude: location.longitude,
           date: PrayerCalculationService.noonOn(timezoneName, date),
           method: settings.calculationMethod,
           asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
-          highLatitudeRule: HighLatitudeRuleKey.fromKey(
-            settings.highLatitudeRule,
-          ),
+          highLatitudeRule: other ?? rule,
           timezoneName: timezoneName,
           offsets: settings.prayerOffsets,
         );
@@ -102,20 +104,24 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
         longitude: location.longitude,
         date: PrayerCalculationService.noonOn(timezoneName, selectedDate),
         method: settings.calculationMethod,
-        highLatitudeRule: HighLatitudeRuleKey.fromKey(
-          settings.highLatitudeRule,
-        ),
+        highLatitudeRule: rule,
         timezoneName: timezoneName,
       );
     } catch (e) {
       debugPrint('Sunrise unavailable: $e');
     }
 
+    IshaAndFajr nightUnder(HighLatitudeRule other) => (
+      isha: timesOn(selectedDate, other)['isya']!,
+      fajr: timesOn(addCalendarDays(selectedDate, 1), other)['subuh']!,
+    );
+    final night = nightUnder(rule);
+
     DateTime? lastThird;
     try {
       lastThird = lastThirdOfNight(
         maghrib: computedTimes['magrib']!,
-        nextFajr: timesOn(addCalendarDays(selectedDate, 1))['subuh']!,
+        nextFajr: night.fajr,
       );
     } catch (e) {
       debugPrint('Last third of the night unavailable: $e');
@@ -457,6 +463,27 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                       child: MethodSuggestionCard(
                         country: location.country,
                         method: suggested,
+                      ),
+                    ),
+                  )
+                // One question at a time: the method moves these times too.
+                else if (!settings.highLatitudeRuleChosen &&
+                    beginTogether(night))
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: pagePadding.copyWith(
+                        top: ResponsiveLayout.itemGap,
+                        bottom: 0,
+                      ),
+                      child: HighLatitudeRuleCard(
+                        current: rule,
+                        nights: {
+                          for (final other in HighLatitudeRule.values)
+                            other: nightUnder(other),
+                        },
+                        recommended: recommendedHighLatitudeRule(
+                          location.latitude,
+                        ),
                       ),
                     ),
                   ),

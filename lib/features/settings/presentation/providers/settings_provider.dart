@@ -62,7 +62,10 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> updateHighLatitudeRule(String rule) async {
     final normalized = HighLatitudeRuleKey.fromKey(rule).key;
     await _repository.updateHighLatitudeRule(normalized);
-    state = state.copyWith(highLatitudeRule: normalized);
+    state = state.copyWith(
+      highLatitudeRule: normalized,
+      highLatitudeRuleChosen: true,
+    );
   }
 
   Future<void> updateAsrMadhab(String madhab) async {
