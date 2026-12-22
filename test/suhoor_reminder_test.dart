@@ -106,7 +106,8 @@ void main() {
       requests.map((r) => r.notificationId).toSet(),
       hasLength(maxPendingNotifications),
     );
-    // Dropped: the last Isha, six days from now, and its reminder.
+    // Dropped: the last Isha, six days from now, its reminder, and the adhan
+    // of the last Maghrib for the notification that the adhan ends.
     expect(requests.last.prayerKey, 'magrib');
   });
 

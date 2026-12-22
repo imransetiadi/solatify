@@ -9,6 +9,7 @@ import 'package:solatify/features/notifications/domain/entities/notification_his
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
+import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 enum NotificationReadinessStatus {
@@ -176,6 +177,7 @@ class NotificationService {
                         .inMinutes
                   : null,
               khatamPart: khatamPartOf(request),
+              soundMode: soundMode,
             ),
             scheduledAt: request.notificationTime,
             notificationId: request.notificationId,
@@ -506,6 +508,7 @@ class NotificationService {
     return const {
       ...prayerNotificationKeys,
       suhoorNotificationKey,
+      adhanEndsNotificationKey,
       morningDhikrKey,
       eveningDhikrKey,
       kahfKey,
@@ -791,7 +794,17 @@ class NotificationService {
     bool isEnglish = false,
     int? reminderMinutes,
     bool isFriday = false,
+    bool withAdhan = true,
   }) {
+    if (prayerKey == adhanEndsNotificationKey) {
+      return withAdhan
+          ? (isEnglish
+                ? 'The adhan stops tomorrow'
+                : 'Adzan akan berhenti besok')
+          : (isEnglish
+                ? 'Prayer reminders stop tomorrow'
+                : 'Pengingat salat akan berhenti besok');
+    }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
           ? 'Suhoor: Fajr in $reminderMinutes min - $location'
@@ -836,6 +849,11 @@ class NotificationService {
     bool isFriday = false,
     String? khatamPart,
   }) {
+    if (prayerKey == adhanEndsNotificationKey) {
+      return isEnglish
+          ? 'Open Solatify to keep it scheduled.'
+          : 'Buka Solatify supaya tetap dijadwalkan.';
+    }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
           ? 'Suhoor in $location ends at Fajr: $prayerTime.'
@@ -962,6 +980,7 @@ class NotificationService {
         isEnglish: isEnglish,
         reminderMinutes: minutesBefore,
         khatamPart: khatamPart,
+        soundMode: soundMode,
       );
       final notificationDetails = _prayerNotificationDetails(
         soundMode,
@@ -1055,6 +1074,7 @@ class NotificationService {
     required bool isEnglish,
     required int? reminderMinutes,
     required String? khatamPart,
+    required String soundMode,
   }) {
     final isFriday = _isFridayIn(notificationTime, timezoneName);
     return (
@@ -1064,6 +1084,7 @@ class NotificationService {
         isEnglish: isEnglish,
         reminderMinutes: reminderMinutes,
         isFriday: isFriday,
+        withAdhan: soundMode == SettingsState.defaultNotificationSoundMode,
       ),
       body: getNotificationMessage(
         prayerKey,
