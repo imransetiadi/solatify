@@ -213,7 +213,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
       final requests = buildPrayerNotificationRequests(
         today: today,
         tomorrow: tomorrow,
-        lateIsha: timesState.lateIsha,
+        lateTimes: timesState.lateTimes,
         laterDays: _calculateLaterDays(
           location: location,
           settings: settings,
