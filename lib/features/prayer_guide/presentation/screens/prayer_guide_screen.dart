@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/prayer_guide/presentation/prayer_guide_english.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -512,7 +513,12 @@ class _ArabicTextBlock extends StatelessWidget {
         textAlign: TextAlign.right,
         textDirection: TextDirection.rtl,
         softWrap: true,
-        style: TextStyle(color: textColor, fontSize: 24, height: 2.0),
+        style: TextStyle(
+          fontFamily: arabicFontFamily,
+          color: textColor,
+          fontSize: 24,
+          height: 2.0,
+        ),
       ),
     );
   }

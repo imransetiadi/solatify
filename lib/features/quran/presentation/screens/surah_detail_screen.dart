@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/quran/presentation/quran_error_message.dart';
@@ -590,10 +591,10 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                 textDirection: TextDirection.rtl,
                 locale: const Locale('ar'),
                 style: TextStyle(
+                  fontFamily: arabicFontFamily,
                   color: _textColor,
                   fontSize: 26,
                   height: 1.8,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -970,10 +971,10 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
               textDirection: TextDirection.rtl,
               locale: const Locale('ar'),
               style: TextStyle(
+                fontFamily: arabicFontFamily,
                 color: _textColor,
                 fontSize: preferences.arabicFontSize,
                 height: 2.0,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1104,10 +1105,10 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                             textAlign: TextAlign.center,
                             locale: const Locale('ar'),
                             style: TextStyle(
+                              fontFamily: arabicFontFamily,
                               color: _textColor,
                               fontSize: preferences.arabicFontSize,
                               height: 1.8,
-                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
