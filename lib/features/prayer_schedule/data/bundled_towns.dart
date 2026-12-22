@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/town.dart';
@@ -18,6 +18,23 @@ class BundledTowns {
 
   Future<TownSearch> load() async =>
       compute(parse, await _bundle.loadString(asset, cache: false));
+
+  /// See [TownSearch.nearest]. Only the towns found leave the isolate.
+  Future<List<Town>> nearest(double latitude, double longitude) async {
+    try {
+      return await compute(_nearest, (
+        await _bundle.loadString(asset, cache: false),
+        latitude,
+        longitude,
+      ));
+    } catch (e) {
+      debugPrint('Towns unavailable: $e');
+      return fallback.nearest(latitude, longitude);
+    }
+  }
+
+  static List<Town> _nearest((String, double, double) asked) =>
+      parse(asked.$1).nearest(asked.$2, asked.$3);
 
   /// The cities in the code, should the file fail to load.
   static final TownSearch fallback = TownSearch([

@@ -1,10 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
+import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
 import 'package:solatify/features/prayer_schedule/data/datasources/location_local_data_source.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/data/repositories/location_repository_impl.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/town.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/town_search.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -24,8 +29,13 @@ class _MemoryStore implements LocationLocalDataSource {
 LocationRepositoryImpl _repository({
   _MemoryStore? store,
   ({String city, String country})? place,
+  List<Town> Function(double latitude, double longitude)? towns,
+  bool isEnglish = false,
 }) => LocationRepositoryImpl(
   localDataSource: store ?? _MemoryStore(),
+  nearestTowns: (latitude, longitude) async =>
+      (towns ?? BundledTowns.fallback.nearest)(latitude, longitude),
+  isEnglish: () => isEnglish,
   geocode: (_, _) async => place,
 );
 
@@ -205,5 +215,107 @@ void main() {
     expect(location.label, 'Oslo, Norway');
     expect(PrayerTimezoneService.forLocation(location), 'Europe/Oslo');
     expect(store.data!['city'], 'Oslo');
+  });
+
+  group('without internet, with the towns of the package', () {
+    late TownSearch world;
+
+    setUpAll(
+      () => world = BundledTowns.parse(
+        File(BundledTowns.asset).readAsStringSync(),
+      ),
+    );
+
+    Future<LocationEntity> locate(
+      double latitude,
+      double longitude, {
+      required String phone,
+      bool isEnglish = false,
+    }) {
+      PrayerTimezoneService.deviceTimezone = phone;
+      return _repository(
+        towns: world.nearest,
+        isEnglish: isEnglish,
+      ).locate(latitude, longitude);
+    }
+
+    test('a place takes the name of the nearest town, and keeps its own '
+        'coordinates', () async {
+      for (final (lat, lon, zone, label) in [
+        (1.55, 110.33, 'Asia/Kuching', 'Kuching, Sarawak, Malaysia'),
+        (-8.85, 121.65, 'Asia/Makassar', 'Ende, Nusa Tenggara Timur'),
+        (24.467, 39.611, 'Asia/Riyadh', 'Madinah'),
+        (42.32, -83.18, 'America/Detroit', 'Dearborn, Michigan'),
+        (59.9139, 10.7522, 'Europe/Oslo', 'Oslo, Norwegia'),
+      ]) {
+        final location = await locate(lat, lon, phone: zone);
+        expect(location.label, startsWith(label));
+        expect((location.latitude, location.longitude), (lat, lon));
+        expect(_minutesOff(location, zone), [0, 0], reason: label);
+      }
+    });
+
+    test('the name is in the language of the app', () async {
+      final (lat, lon) = (30.05, 31.25);
+      final indonesian = await locate(lat, lon, phone: 'Africa/Cairo');
+      final english = await locate(
+        lat,
+        lon,
+        phone: 'Africa/Cairo',
+        isEnglish: true,
+      );
+      expect(indonesian.country, endsWith('Mesir'));
+      expect(english.country, endsWith('Egypt'));
+    });
+
+    test('far from every town it shows the coordinates', () async {
+      final sahara = await locate(23, 10, phone: 'Africa/Algiers');
+      expect(sahara.label, 'GPS 23.00, 10.00');
+      expect(PrayerTimezoneService.forLocation(sahara), 'Africa/Algiers');
+    });
+
+    test('near a border the times stay on the clock of the phone', () async {
+      // Valenca in Portugal and Tui in Spain, an hour apart, face each other
+      // across a river.
+      for (final phone in ['Europe/Lisbon', 'Europe/Madrid']) {
+        final location = await locate(42.03, -8.64, phone: phone);
+        expect(_minutesOff(location, phone), [0, 0], reason: phone);
+      }
+    });
+
+    test('a phone still on the zone of home gets the time of the place, '
+        'unless both are within reach', () async {
+      final perth = await locate(-31.95, 115.86, phone: 'Asia/Tokyo');
+      expect(PrayerTimezoneService.forLocation(perth), 'Australia/Perth');
+
+      // Batam, on the time of Jakarta, is 25 km from Singapore.
+      final singapore = await locate(1.29, 103.85, phone: 'Asia/Jakarta');
+      expect(singapore.label, contains('Singapura'));
+      expect(PrayerTimezoneService.forLocation(singapore), 'Asia/Jakarta');
+    });
+
+    test('a place saved without a name gets one, on the clock it was saved '
+        'with', () async {
+      final store = _MemoryStore();
+      PrayerTimezoneService.deviceTimezone = 'Asia/Jakarta';
+      final named = await _repository(store: store, towns: world.nearest)
+          .completeName(
+            const LocationEntity(
+              latitude: 59.9139,
+              longitude: 10.7522,
+              city: 'GPS 59.91, 10.75',
+              country: '',
+              timezoneName: 'Europe/Oslo',
+            ),
+          );
+      expect(named!.city, 'Oslo');
+      expect(named.timezoneName, 'Europe/Oslo');
+      expect(store.data!['city'], 'Oslo');
+    });
+
+    test('the towns are found in the package itself', () async {
+      final towns = await BundledTowns().nearest(1.55, 110.33);
+      expect(towns.first.name, 'Kuching');
+    });
   });
 }

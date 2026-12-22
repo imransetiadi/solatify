@@ -57,6 +57,25 @@ class PrayerTimezoneService {
     return _deviceZoneNear(longitude, toleranceMinutes: _gpsToleranceMinutes);
   }
 
+  /// Whether clocks in two zones show the same time, now and half a year
+  /// from now. Zones go by several names ("Asia/Calcutta").
+  static bool sameClock(String? zone, String? other) {
+    if (zone == null || other == null) return false;
+    if (zone == other) return true;
+    try {
+      TimezoneDatabase.ensureInitialized();
+      final (a, b) = (tz.getLocation(zone), tz.getLocation(other));
+      final now = DateTime.now();
+      return [now, now.add(const Duration(days: 182))].every(
+        (time) =>
+            tz.TZDateTime.from(time, a).timeZoneOffset ==
+            tz.TZDateTime.from(time, b).timeZoneOffset,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// The zone that [country] settles on its own, or null when it spans
   /// several or is not known here.
   static String? countryTimezone({

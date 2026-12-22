@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:solatify/features/prayer_schedule/domain/entities/town.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/town_key.dart';
 
@@ -31,6 +33,44 @@ class TownSearch {
       ...towns.where((town) => town.timezoneName == zone),
       ...towns.where((town) => town.timezoneName != zone),
     ];
+  }
+
+  /// How far away a town may be and still lend its name to a place.
+  static const double _nearKilometers = 50;
+
+  /// The nearest town to a coordinate in each time zone within reach, the
+  /// nearest of all first. More than one only near a border.
+  List<Town> nearest(double latitude, double longitude) {
+    // A degree of latitude is never shorter than 110 km.
+    const reach = _nearKilometers / 110;
+    final byZone = <String?, (double, Town)>{};
+    for (final town in towns) {
+      if ((town.latitude - latitude).abs() > reach) continue;
+      final away = _kilometers(town, latitude, longitude);
+      if (away > _nearKilometers) continue;
+      final closest = byZone[town.timezoneName];
+      if (closest == null || away < closest.$1) {
+        byZone[town.timezoneName] = (away, town);
+      }
+    }
+    final found = byZone.values.toList()..sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, town) in found) town];
+  }
+
+  static double _kilometers(Town town, double latitude, double longitude) {
+    const radians = math.pi / 180;
+    final up = math.sin((town.latitude - latitude) * radians / 2);
+    final across = math.sin((town.longitude - longitude) * radians / 2);
+    return 12742 *
+        math.asin(
+          math.sqrt(
+            up * up +
+                math.cos(latitude * radians) *
+                    math.cos(town.latitude * radians) *
+                    across *
+                    across,
+          ),
+        );
   }
 
   /// The towns for [query], best match first and the larger one first among

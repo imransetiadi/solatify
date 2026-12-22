@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/utils/location_service.dart';
+import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
 import 'package:solatify/features/prayer_schedule/data/datasources/location_local_data_source.dart';
 import 'package:solatify/features/prayer_schedule/data/repositories/location_repository_impl.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/repositories/location_repository.dart';
 import 'package:solatify/features/prayer_schedule/domain/usecases/update_location.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 final locationLocalDataSourceProvider = Provider<LocationLocalDataSource>((
   ref,
@@ -14,7 +16,12 @@ final locationLocalDataSourceProvider = Provider<LocationLocalDataSource>((
 
 final locationRepositoryProvider = Provider<LocationRepository>((ref) {
   final localDataSource = ref.watch(locationLocalDataSourceProvider);
-  return LocationRepositoryImpl(localDataSource: localDataSource);
+  return LocationRepositoryImpl(
+    localDataSource: localDataSource,
+    nearestTowns: (latitude, longitude) =>
+        BundledTowns().nearest(latitude, longitude),
+    isEnglish: () => ref.read(settingsProvider).language == 'en',
+  );
 });
 
 final updateLocationUseCaseProvider = Provider<UpdateLocation>((ref) {
