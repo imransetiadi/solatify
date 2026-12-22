@@ -204,7 +204,7 @@ class _PrayerRow extends StatelessWidget {
       curve: SolatifyMotion.curve,
       decoration: BoxDecoration(
         color: isDone
-            ? success.withValues(alpha: 0.10)
+            ? SolatifyColors.labelLayer(context, success)
             : SolatifyColors.raisedSurface(context),
         borderRadius: radius,
         border: Border.all(
