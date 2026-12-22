@@ -252,6 +252,8 @@ class SettingsTile extends StatelessWidget {
 
     return MergeSemantics(
       child: Semantics(
+        // A row with a switch is read as a switch.
+        button: trailing is! Switch,
         hint: semanticHint,
         child: Material(
           type: MaterialType.transparency,

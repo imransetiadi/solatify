@@ -59,10 +59,11 @@ class _ShareTextButtonState extends State<ShareTextButton> {
     if (widget.label case final label?) {
       return Tooltip(
         message: tooltip,
+        excludeFromSemantics: true,
         child: TextButton.icon(
           onPressed: _share,
           icon: icon,
-          label: Text(label),
+          label: Text(label, semanticsLabel: tooltip),
         ),
       );
     }

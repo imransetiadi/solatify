@@ -34,6 +34,7 @@ import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_she
 import 'package:solatify/features/tracker/presentation/widgets/tracker_owed_prayers_card.dart';
 
 import 'support/contrast.dart';
+import 'support/spoken.dart';
 
 /// The reader, the mosques that were found, and all that opens over a page:
 /// every text stands out from what is behind it, in both themes.
@@ -145,6 +146,7 @@ void main() {
       final part = within == null ? null : find.byType(within);
       if (part != null) expect(part, findsOneWidget);
       expect(await faintTexts(tester, within: part), isEmpty);
+      expect(spokenFaults(tester), isEmpty);
       expect(tester.takeException(), isNull);
     }
 

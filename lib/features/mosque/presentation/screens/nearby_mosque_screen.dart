@@ -869,6 +869,7 @@ class _MosqueCard extends StatelessWidget {
                   message: isEnglish
                       ? 'Show $name in maps'
                       : 'Lihat $name di peta',
+                  excludeFromSemantics: true,
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, SolatifyTapTarget.min),
@@ -878,6 +879,9 @@ class _MosqueCard extends StatelessWidget {
                     icon: const Icon(Icons.map_outlined, size: 17),
                     label: Text(
                       isEnglish ? 'View Map' : 'Lihat Peta',
+                      semanticsLabel: isEnglish
+                          ? 'View Map: $name'
+                          : 'Lihat Peta: $name',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -888,6 +892,7 @@ class _MosqueCard extends StatelessWidget {
               Expanded(
                 child: Tooltip(
                   message: isEnglish ? 'Directions to $name' : 'Rute ke $name',
+                  excludeFromSemantics: true,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, SolatifyTapTarget.min),
@@ -897,6 +902,9 @@ class _MosqueCard extends StatelessWidget {
                     icon: const Icon(Icons.navigation_rounded, size: 17),
                     label: Text(
                       isEnglish ? 'Directions' : 'Rute',
+                      semanticsLabel: isEnglish
+                          ? 'Directions to $name'
+                          : 'Rute ke $name',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

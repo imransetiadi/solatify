@@ -241,6 +241,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                           const SizedBox(width: SolatifySpacing.xs),
                           Tooltip(
                             message: l.changeLocation,
+                            excludeFromSemantics: true,
                             child: TextButton.icon(
                               style: TextButton.styleFrom(
                                 foregroundColor: SolatifyColors.accent(context),
@@ -253,7 +254,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                 Icons.edit_location_alt_outlined,
                                 size: SolatifyIconSize.inline,
                               ),
-                              label: Text(l.isEnglish ? 'Change' : 'Ubah'),
+                              label: Text(
+                                l.isEnglish ? 'Change' : 'Ubah',
+                                semanticsLabel: l.changeLocation,
+                              ),
                               onPressed: () {
                                 SolatifyHaptics.selection();
                                 showManualLocationDialog(context);

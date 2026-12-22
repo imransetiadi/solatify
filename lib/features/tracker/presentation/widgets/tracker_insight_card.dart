@@ -622,6 +622,7 @@ class _ShareProgressButtonState extends State<_ShareProgressButton> {
           : (isEnglish
                 ? 'Share this week\'s summary as text'
                 : 'Bagikan ringkasan minggu ini sebagai teks'),
+      excludeFromSemantics: true,
       child: SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
@@ -632,7 +633,16 @@ class _ShareProgressButtonState extends State<_ShareProgressButton> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.ios_share_outlined, size: 18),
-          label: Text(isEnglish ? 'Share Progress' : 'Bagikan Progress'),
+          label: Text(
+            isEnglish ? 'Share Progress' : 'Bagikan Progress',
+            semanticsLabel: widget.summary.isEmpty
+                ? (isEnglish
+                      ? 'Share Progress, available once the weekly summary is '
+                            'ready'
+                      : 'Bagikan Progress, tersedia setelah ringkasan mingguan '
+                            'siap')
+                : null,
+          ),
         ),
       ),
     );

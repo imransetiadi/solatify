@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -58,6 +59,16 @@ String trackerWeekdayLong(DateTime date, {bool isEnglish = false}) {
   ];
   return (isEnglish ? en : id)[date.weekday - 1];
 }
+
+/// "Selasa, 22 Desember": screen readers read "22/12" as "22 slash 12".
+String trackerLongDate(
+  DateTime date, {
+  bool isEnglish = false,
+  bool withYear = false,
+}) => DateFormat(
+  withYear ? 'EEEE, d MMMM yyyy' : 'EEEE, d MMMM',
+  isEnglish ? 'en_US' : 'id_ID',
+).format(date);
 
 String trackerStatusTitle(PrayerStatus status, {bool isEnglish = false}) {
   return switch (status) {
