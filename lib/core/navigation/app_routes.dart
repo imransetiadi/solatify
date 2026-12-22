@@ -21,6 +21,7 @@ class AppRoutes {
   static const settings = '/settings';
   static const notificationHealth = '/settings/notification-health';
   static const privacy = '/settings/privacy';
+  static const adhanRecordings = '/settings/adhan-recordings';
   static const more = '/more';
 
   static String quranSurah(int surahId, {int? scrollTo}) {
