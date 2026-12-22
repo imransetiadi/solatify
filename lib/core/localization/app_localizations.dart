@@ -126,7 +126,20 @@ class AppLocalizations {
   String get darkTheme => isEnglish ? 'Dark' : 'Gelap';
   String get systemTheme => isEnglish ? 'System' : 'Sistem';
   String get aboutApp => isEnglish ? 'About App' : 'Tentang Aplikasi';
-  String get appVersion => isEnglish ? 'Version 1.0.0' : 'Versi 1.0.0';
+  String appVersion(String version) =>
+      '${isEnglish ? 'Version' : 'Versi'} $version'.trim();
+  String get copyForBugReport => isEnglish
+      ? 'Tap to copy the details for a bug report, without your city'
+      : 'Ketuk untuk menyalin info laporan bug, tanpa nama kotamu';
+  String get copiedForBugReport => isEnglish
+      ? 'Copied: version, phone and prayer time settings'
+      : 'Disalin: versi, HP, dan pengaturan waktu salat';
+  String get correctionsInMinutes =>
+      isEnglish ? 'Corrections in minutes' : 'Koreksi dalam menit';
+  String get scheduleTimezone =>
+      isEnglish ? 'Time zone of the schedule' : 'Zona waktu jadwal';
+  String get phoneTimezone =>
+      isEnglish ? 'Time zone of the phone' : 'Zona waktu HP';
   String get cancel => isEnglish ? 'Cancel' : 'Batal';
   String get save => isEnglish ? 'Save' : 'Simpan';
   String get minutes => isEnglish ? 'minutes' : 'menit';
