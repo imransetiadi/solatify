@@ -17,7 +17,10 @@ import 'package:solatify/features/mosque/data/mosque_local_data_source.dart';
 import 'package:solatify/features/mosque/data/mosque_search_utils.dart';
 import 'package:solatify/features/mosque/presentation/screens/nearby_mosque_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/town_search.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
+import 'package:solatify/features/prayer_schedule/presentation/town_search_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
@@ -35,8 +38,12 @@ import 'package:solatify/features/tracker/presentation/widgets/tracker_owed_pray
 void main() {
   late Directory tempDir;
   late Surah surah;
+  late TownSearch towns;
 
-  setUpAll(() async => surah = await BundledQuran().surah(1));
+  setUpAll(() async {
+    surah = await BundledQuran().surah(1);
+    towns = await BundledTowns().load();
+  });
 
   setUp(() async {
     tempDir = Directory.systemTemp.createTempSync('keyboard_open_test');
@@ -100,6 +107,7 @@ void main() {
             ProviderScope(
               overrides: [
                 surahDetailProvider.overrideWith((ref, number) => surah),
+                townSearchProvider.overrideWith((ref) => towns),
               ],
               child: MaterialApp(
                 locale: const Locale('id'),
@@ -343,7 +351,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: OnboardingScreen())),
+      ProviderScope(
+        overrides: [townSearchProvider.overrideWith((ref) => towns)],
+        child: const MaterialApp(home: OnboardingScreen()),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FilledButton).first);
@@ -361,7 +372,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'bandung');
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.text('Bandung'));
+      await tester.tap(find.text('Bandung').first);
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pumpAndSettle();

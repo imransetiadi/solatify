@@ -35,12 +35,13 @@ class LocationRepositoryImpl implements LocationRepository {
         );
         // Saved by an older version under the name, and so the timezone, of
         // a city that may be a continent away.
-        if (LocationService.isNamedAfterDistantCity(
-          location.latitude,
-          location.longitude,
-          city: location.city,
-          country: location.country,
-        )) {
+        if (location.timezoneName == null &&
+            LocationService.isNamedAfterDistantCity(
+              location.latitude,
+              location.longitude,
+              city: location.city,
+              country: location.country,
+            )) {
           return _describe(location.latitude, location.longitude, null);
         }
         return location;

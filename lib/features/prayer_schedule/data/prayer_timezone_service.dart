@@ -14,7 +14,6 @@ import 'package:timezone/timezone.dart' as tz;
 class PrayerTimezoneService {
   /// The device's IANA timezone, loaded once at startup by
   /// [loadDeviceTimezone]. Null when unavailable (tests, desktop).
-  @visibleForTesting
   static String? deviceTimezone;
 
   static Future<void> loadDeviceTimezone() async {

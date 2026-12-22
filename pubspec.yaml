@@ -99,6 +99,7 @@ flutter:
   assets:
     - assets/images/
     - assets/quran/
+    - assets/places/towns.txt
     - assets/fonts/AmiriQuran-OFL.txt
 
   fonts:

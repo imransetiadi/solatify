@@ -67,6 +67,7 @@ class LocationNotifier extends StateNotifier<LocationEntity> {
         city.longitude,
         city.name,
         city.country,
+        timezoneName: city.timezoneName,
       );
       state = newLocation.copyWith(isLoading: false);
     } catch (e) {

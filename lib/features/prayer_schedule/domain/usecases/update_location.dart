@@ -19,13 +19,15 @@ class UpdateLocation {
     double lat,
     double lng,
     String city,
-    String country,
-  ) async {
+    String country, {
+    String? timezoneName,
+  }) async {
     final location = LocationEntity(
       latitude: lat,
       longitude: lng,
       city: city,
       country: country,
+      timezoneName: timezoneName,
     );
     await repository.cacheLocation(location);
     return location;

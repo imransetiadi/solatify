@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/town_search_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
 
 void main() {
@@ -11,7 +13,11 @@ void main() {
     // For example when a notification is tapped while the list is open.
     final showHost = ValueNotifier(true);
     addTearDown(showHost.dispose);
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        townSearchProvider.overrideWith((ref) => BundledTowns.fallback),
+      ],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(

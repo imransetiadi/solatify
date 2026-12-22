@@ -9,11 +9,15 @@ class OfflineCity {
     required this.country,
     required this.latitude,
     required this.longitude,
+    this.timezoneName,
   });
   final String name;
   final String country;
   final double latitude;
   final double longitude;
+
+  /// Null means: work it out from [country] and the coordinates.
+  final String? timezoneName;
 }
 
 class LocationService {

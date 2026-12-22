@@ -7,7 +7,9 @@ import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/location_service.dart';
+import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
+import 'package:solatify/features/prayer_schedule/presentation/town_search_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 void main() {
@@ -45,7 +47,12 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: PrayerScheduleScreen())),
+      ProviderScope(
+        overrides: [
+          townSearchProvider.overrideWith((ref) => BundledTowns.fallback),
+        ],
+        child: const MaterialApp(home: PrayerScheduleScreen()),
+      ),
     );
 
     await tester.pumpAndSettle();
