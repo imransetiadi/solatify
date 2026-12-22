@@ -368,9 +368,11 @@ class _PrayerRateChart extends StatelessWidget {
     final success = SolatifyColors.success(context);
     final textColor = SolatifyColors.text(context);
     final mutedColor = SolatifyColors.muted(context);
-    final entries = trackerPrayerLabels.entries
-        .where((entry) => rates.containsKey(entry.key))
-        .toList();
+    final entries = [
+      for (final key in trackerPrayerKeys)
+        if (rates.containsKey(key))
+          MapEntry(key, trackerPrayerLabel(context, key)),
+    ];
     final summary = entries
         .map((entry) => '${entry.value} ${(rates[entry.key] ?? 0).round()}%')
         .join(', ');

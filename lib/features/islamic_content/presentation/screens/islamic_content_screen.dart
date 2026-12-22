@@ -166,7 +166,7 @@ class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen> {
                   seeAllLabel: l.seeAllTips,
                   title: l.tr(tip.title),
                   content: l.tr(tip.content),
-                  reference: tip.reference,
+                  reference: l.trSource(tip.reference),
                   onTap: () {
                     SolatifyHaptics.selection();
                     context.go(AppRoutes.islamicTips);

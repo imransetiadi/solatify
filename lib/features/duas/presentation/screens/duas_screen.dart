@@ -209,8 +209,7 @@ class _DuasScreenState extends ConsumerState<DuasScreen> {
 }
 
 String _categoryLabel(AppLocalizations l, String category) {
-  if (l.isEnglish) return l.tr(category);
-  final words = category.replaceAll('_', ' ').trim();
+  final words = l.tr(category).replaceAll('_', ' ').trim();
   if (words.isEmpty) return category;
   return words[0].toUpperCase() + words.substring(1);
 }
@@ -403,7 +402,7 @@ class _DuaCardState extends State<_DuaCard> {
                   const SizedBox(height: 10),
                   Text(
                     l.isEnglish
-                        ? 'Source: ${dua.source}'
+                        ? 'Source: ${l.trSource(dua.source)}'
                         : 'Sumber: ${dua.source}',
                     style: TextStyle(
                       color: muted,

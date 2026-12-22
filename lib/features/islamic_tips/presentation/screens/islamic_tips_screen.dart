@@ -246,7 +246,7 @@ class _TipCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    tip.reference,
+                    l.trSource(tip.reference),
                     style: TextStyle(
                       fontStyle: FontStyle.italic,
                       color: muted,

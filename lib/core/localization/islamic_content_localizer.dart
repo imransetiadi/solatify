@@ -8,6 +8,18 @@ extension IslamicContentLocalizer on AppLocalizations {
 
   String trCategory(String text) => tr(text);
 
+  /// A dua or tip source. The data uses Indonesian short forms: "HR." for
+  /// "hadits riwayat", "QS." for a Qur'an surah, and Indonesian spellings.
+  String trSource(String source) {
+    if (!isEnglish) return source;
+    return source
+        .replaceAll('HR. ', '')
+        .replaceAll('QS. ', 'Qur\'an, ')
+        .replaceAll('Ibnu Majah', 'Ibn Majah')
+        .replaceAll('Asy-Syura', 'Ash-Shura')
+        .replaceAll('Al-Insyirah', 'Ash-Sharh');
+  }
+
   String versesCount(int count) => isEnglish ? '$count verses' : '$count AYAT';
   String verseLabel(int number) => isEnglish ? 'Verse $number' : 'Ayat $number';
   String readCount(int count) =>
