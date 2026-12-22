@@ -361,6 +361,8 @@ class AppLocalizations {
             'number at any time.'
       : 'Hari yang ditandai "Tidak puasa" ditambahkan ke sini. Jumlahnya '
             'bisa kamu ubah kapan saja.';
+  String get goToVerse => isEnglish ? 'Go to verse' : 'Pindah ke ayat';
+  String get verseNumber => isEnglish ? 'Verse number' : 'Nomor ayat';
   String get excusedDaysSetting =>
       isEnglish ? 'Menstruation and postnatal days' : 'Hari haid dan nifas';
   String get excusedDaysSettingNote => isEnglish

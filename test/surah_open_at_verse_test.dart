@@ -103,6 +103,44 @@ void main() {
     expect(shown(), lessThan(255));
   });
 
+  testWidgets('tapping the progress goes to the verse typed in', (
+    tester,
+  ) async {
+    await open(tester, 2);
+    for (final verse in [255, 3]) {
+      await tester.tap(find.textContaining(' / 286'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pindah ke ayat'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '287');
+      await tester.pump();
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byType(TextField), '$verse');
+      await tester.pump();
+      await tester.tap(find.text('Buka'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Ayat $verse / 286'), findsOneWidget);
+      expect(topOf(tester, verse), inInclusiveRange(0, 60));
+    }
+    // The rest of the surah is still there, above and below.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('286 AYAT'), findsOneWidget);
+  });
+
+  testWidgets('the start of a juz is marked', (tester) async {
+    await open(tester, 2, verse: 253);
+    expect(find.text('Juz 3'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, 2, verse: 200);
+    expect(find.textContaining('Juz'), findsNothing);
+  });
+
   testWidgets('the end of the surah counts as its last verse', (tester) async {
     await open(tester, 18, verse: 105);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -9000));

@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +11,7 @@ import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
+import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 
@@ -33,10 +34,11 @@ class SurahDetailScreen extends ConsumerStatefulWidget {
 class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
-  final GlobalKey _listKey = GlobalKey();
-  late final ValueNotifier<int> _currentVerse = ValueNotifier(
-    widget.initialScrollVerse ?? 1,
-  );
+  GlobalKey _listKey = GlobalKey();
+
+  /// The verse the list is laid out from, see [build].
+  late int _startVerse = widget.initialScrollVerse ?? 1;
+  late final ValueNotifier<int> _currentVerse = ValueNotifier(_startVerse);
   bool _progressUpdateScheduled = false;
 
   @override
@@ -67,6 +69,25 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     _scrollController.dispose();
     _currentVerse.dispose();
     super.dispose();
+  }
+
+  /// Starts a new list at [verse].
+  void _goToVerse(int verse) {
+    setState(() {
+      _startVerse = verse;
+      _listKey = GlobalKey();
+      _verseKeys.clear();
+    });
+    _currentVerse.value = verse;
+  }
+
+  Future<void> _askForVerse(int totalVerses) async {
+    SolatifyHaptics.selection();
+    final verse = await showDialog<int>(
+      context: context,
+      builder: (_) => _GoToVerseDialog(totalVerses: totalVerses),
+    );
+    if (verse != null && mounted) _goToVerse(verse);
   }
 
   /// The list has moved to its new place only after the frame.
@@ -292,7 +313,8 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                   if (index > verses.length) return _buildBundledAttribution();
 
                   final verse = verses[index - 1];
-                  return _buildVerseItem(
+                  final juz = juzStartingAt(surah.number, verse.number);
+                  final item = _buildVerseItem(
                     surah: surah,
                     verse: verse,
                     bookmarksState: bookmarksState,
@@ -305,6 +327,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                     audioState: audioState,
                     preferences: readerPreferences,
                   );
+                  if (juz == null) return item;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [_buildJuzLabel(juz), item],
+                  );
                 }
 
                 final itemCount = verses.length + 1 + (surah.bundled ? 1 : 0);
@@ -313,10 +340,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                 // starts at it instead, with the earlier ones laid out
                 // upwards. A link to a verse past the end (an old bookmark,
                 // a mistyped link) opens at the last one.
-                final target = (widget.initialScrollVerse ?? 1).clamp(
-                  1,
-                  verses.length,
-                );
+                final target = _startVerse.clamp(1, verses.length);
                 final firstIndex = target == 1 ? 0 : target;
                 final topPadding = readerPreferences.focusMode
                     ? SolatifySpacing.sm
@@ -604,10 +628,14 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       ),
       child: Semantics(
         label: '$title, $value',
+        button: true,
+        hint: _l.goToVerse,
+        onTap: () => _askForVerse(totalVerses),
         container: true,
         child: ExcludeSemantics(
           child: GlassContainer(
             borderRadius: 18,
+            onTap: () => _askForVerse(totalVerses),
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -639,6 +667,12 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                         fontSize: SolatifyType.caption,
                         fontWeight: FontWeight.w800,
                       ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.unfold_more_rounded,
+                      color: _accentColor,
+                      size: SolatifyIconSize.inline,
                     ),
                   ],
                 ),
@@ -695,6 +729,31 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Shown above the verse that a juz begins with.
+  Widget _buildJuzLabel(int juz) {
+    final line = Expanded(child: Divider(color: _dividerColor));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SolatifySpacing.sm),
+      child: Row(
+        children: [
+          line,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: SolatifySpacing.sm),
+            child: Text(
+              'Juz $juz',
+              style: TextStyle(
+                color: _accentColor,
+                fontSize: SolatifyType.caption,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          line,
         ],
       ),
     );
@@ -1307,6 +1366,71 @@ class _AudioProgressBar extends ConsumerWidget {
       minHeight: 3,
       backgroundColor: SolatifyColors.raisedSurface(context),
       valueColor: AlwaysStoppedAnimation<Color>(color),
+    );
+  }
+}
+
+class _GoToVerseDialog extends StatefulWidget {
+  const _GoToVerseDialog({required this.totalVerses});
+
+  final int totalVerses;
+
+  @override
+  State<_GoToVerseDialog> createState() => _GoToVerseDialogState();
+}
+
+class _GoToVerseDialogState extends State<_GoToVerseDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  int? get _verse {
+    final verse = int.tryParse(_controller.text);
+    return verse == null || verse < 1 || verse > widget.totalVerses
+        ? null
+        : verse;
+  }
+
+  void _submit() {
+    final verse = _verse;
+    if (verse != null) Navigator.of(context).pop(verse);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l.goToVerse),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.go,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(3),
+        ],
+        decoration: InputDecoration(
+          labelText: l.verseNumber,
+          helperText: '1–${widget.totalVerses}',
+        ),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: _verse == null ? null : _submit,
+          child: Text(l.isEnglish ? 'Go' : 'Buka'),
+        ),
+      ],
     );
   }
 }
