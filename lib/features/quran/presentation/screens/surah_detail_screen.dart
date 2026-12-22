@@ -919,7 +919,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
             padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
             decoration: BoxDecoration(
               color: isLastRead
-                  ? _accentColor.withValues(alpha: 0.12)
+                  ? SolatifyColors.labelLayer(context, _accentColor)
                   : SolatifyColors.raisedSurface(context),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
@@ -941,7 +941,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                       decoration: BoxDecoration(
                         color: isLastRead
                             ? _accentColor
-                            : _redAccent.withValues(alpha: 0.12),
+                            : SolatifyColors.accentSoft(context),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isLastRead

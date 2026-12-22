@@ -557,7 +557,7 @@ class _DailyTipCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: SolatifyType.caption,
                 fontStyle: FontStyle.italic,
-                color: SolatifyColors.subtle(context),
+                color: SolatifyColors.muted(context),
               ),
             ),
           ],

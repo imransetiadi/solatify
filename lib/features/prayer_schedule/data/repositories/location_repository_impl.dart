@@ -89,6 +89,7 @@ class LocationRepositoryImpl implements LocationRepository {
 
   @override
   Future<LocationEntity?> getCurrentLocation() async {
+    if (!await LocationService.ensureAccess()) return null;
     final pos = await LocationService.getCurrentPosition().timeout(
       const Duration(seconds: 15),
       onTimeout: () =>

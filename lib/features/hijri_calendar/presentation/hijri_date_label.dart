@@ -44,6 +44,13 @@ String hijriDateLabel({
 String hijriMonthName(int month, {required bool isEnglish}) =>
     (isEnglish ? _hijriMonthsEn : _hijriMonthsId)[month - 1];
 
+/// How far away an event is, in days on the calendar.
+String hijriCountdownLabel(int days, {required bool isEnglish}) {
+  if (days <= 0) return isEnglish ? 'Today' : 'Hari ini';
+  if (days == 1) return isEnglish ? 'Tomorrow' : 'Besok';
+  return isEnglish ? 'In $days days' : '$days hari lagi';
+}
+
 /// The Hijri date of a calendar day, as the Hijri calendar screen counts it:
 /// Umm al-Qura, moved by the user's own [dayAdjustment]. Null outside the
 /// years the Umm al-Qura table covers.

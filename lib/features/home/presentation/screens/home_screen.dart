@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_question_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/no_prayer_times_notice.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -13,6 +14,7 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
+import 'package:solatify/features/hijri_calendar/presentation/widgets/upcoming_event_card.dart';
 import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
 import 'package:solatify/features/home/presentation/providers/ramadan_moment_provider.dart';
 import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
@@ -126,6 +128,16 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (today != null)
+                  SliverToBoxAdapter(
+                    child: ScheduleQuestionCard(
+                      day: DateUtils.dateOnly(today),
+                      margin: pagePadding.copyWith(
+                        top: SolatifySpacing.md,
+                        bottom: 0,
+                      ),
+                    ),
+                  ),
                 if (ramadan != null)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -136,6 +148,14 @@ class HomeScreen extends ConsumerWidget {
                       child: RamadanCard.live(ramadan),
                     ),
                   ),
+                SliverToBoxAdapter(
+                  child: UpcomingEventCard(
+                    margin: pagePadding.copyWith(
+                      top: SolatifySpacing.md,
+                      bottom: 0,
+                    ),
+                  ),
+                ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: pagePadding.copyWith(

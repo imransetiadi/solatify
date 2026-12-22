@@ -65,7 +65,7 @@ class SettingsSectionHeader extends StatelessWidget {
               description!,
               style: TextStyle(
                 fontSize: SolatifyType.caption,
-                color: SolatifyColors.subtle(context),
+                color: SolatifyColors.muted(context),
                 height: 1.35,
               ),
             ),
@@ -119,13 +119,12 @@ class SettingsIconBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = color ?? SolatifyColors.accent(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ExcludeSemantics(
       child: Container(
         width: SolatifyIconSize.cardBox,
         height: SolatifyIconSize.cardBox,
         decoration: BoxDecoration(
-          color: tint.withValues(alpha: isDark ? 0.16 : 0.10),
+          color: SolatifyColors.labelLayer(context, tint),
           borderRadius: SolatifyRadius.icon,
         ),
         child: Icon(icon, color: tint, size: SolatifyIconSize.cardIcon),

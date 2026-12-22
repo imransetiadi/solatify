@@ -462,6 +462,9 @@ class MainLayoutScreen extends StatelessWidget {
                           _descriptionForDestination(l, destination),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: SolatifyColors.muted(context),
+                          ),
                         ),
                         trailing: Icon(
                           Icons.chevron_right_rounded,
