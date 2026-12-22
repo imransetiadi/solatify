@@ -83,6 +83,7 @@ const Map<String, String> _translations = {
   'marah': 'anger',
   'rumah': 'home',
   'umum': 'general',
+  'dari Al-Qur\'an': 'from the Qur\'an',
   'Doa Pagi': 'Morning Dua',
   'Ya Allah, dengan-Mu kami memasuki pagi, dengan-Mu kami memasuki petang, dengan-Mu kami hidup, dengan-Mu kami mati, dan kepada-Mu kebangkitan.':
       'O Allah, by You we enter the morning and by You we enter the evening, by You we live and by You we die, and to You is the resurrection.',
@@ -139,6 +140,41 @@ const Map<String, String> _translations = {
   'Doa Memohon Petunjuk dan Takwa': 'Dua for Guidance and Piety',
   'Ya Allah, aku memohon kepada-Mu petunjuk, ketakwaan, kesucian diri, dan kecukupan.':
       'O Allah, I ask You for guidance, piety, chastity and sufficiency.',
+  // Duas from the Qur'an: the meaning is the Saheeh International text.
+  'Doa Kebaikan Dunia dan Akhirat':
+      'Dua for Good in This World and the Hereafter',
+  'Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, dan lindungilah kami dari azab neraka.':
+      'Our Lord, give us in this world [that which is] good and in the Hereafter [that which is] good and protect us from the punishment of the Fire.',
+  'Doa Keteguhan Hati': 'Dua for a Steadfast Heart',
+  'Ya Tuhan kami, janganlah Engkau condongkan hati kami kepada kesesatan setelah Engkau berikan petunjuk kepada kami, dan karuniakanlah kepada kami rahmat dari sisi-Mu, sesungguhnya Engkau Maha Pemberi.':
+      'Our Lord, let not our hearts deviate after You have guided us and grant us from Yourself mercy. Indeed, You are the Bestower.',
+  'Doa Nabi Adam dan Hawa': 'The Dua of Prophet Adam and Hawwa',
+  'Ya Tuhan kami, kami telah menzalimi diri kami sendiri. Jika Engkau tidak mengampuni kami dan memberi rahmat kepada kami, niscaya kami termasuk orang-orang yang rugi.':
+      'Our Lord, we have wronged ourselves, and if You do not forgive us and have mercy upon us, we will surely be among the losers.',
+  'Doa Nabi Ibrahim agar Tetap Mendirikan Salat':
+      'The Dua of Prophet Ibrahim to Keep Up Prayer',
+  'Ya Tuhanku, jadikanlah aku dan anak cucuku orang yang tetap melaksanakan salat, ya Tuhan kami, perkenankanlah doaku.':
+      'My Lord, make me an establisher of prayer, and [many] from my descendants. Our Lord, and accept my supplication.',
+  'Doa Ampunan bagi Orang Tua dan Orang Beriman':
+      'Dua for Forgiveness for Parents and Believers',
+  'Ya Tuhan kami, ampunilah aku dan kedua ibu bapakku dan semua orang yang beriman pada hari diadakan perhitungan (hari Kiamat).':
+      'Our Lord, forgive me and my parents and the believers the Day the account is established.',
+  'Doa Kasih Sayang bagi Orang Tua': 'Dua for Mercy on Parents',
+  'Wahai Tuhanku! Sayangilah keduanya sebagaimana mereka berdua telah mendidik aku pada waktu kecil.':
+      'My Lord, have mercy upon them as they brought me up [when I was] small.',
+  'Doa Pemuda Ashabul Kahfi': 'The Dua of the Youths of the Cave',
+  'Ya Tuhan kami. Berikanlah rahmat kepada kami dari sisi-Mu dan sempurnakanlah petunjuk yang lurus bagi kami dalam urusan kami.':
+      'Our Lord, grant us from Yourself mercy and prepare for us from our affair right guidance.',
+  'Doa Nabi Musa agar Lapang Dada dan Lancar Bicara':
+      'The Dua of Prophet Musa for Ease and Clear Speech',
+  'Ya Tuhanku, lapangkanlah dadaku,\ndan mudahkanlah untukku urusanku,\ndan lepaskanlah kekakuan dari lidahku,\nagar mereka mengerti perkataanku.':
+      'My Lord, expand for me my breast [with assurance]\nAnd ease for me my task\nAnd untie the knot from my tongue\nThat they may understand my speech.',
+  'Doa Nabi Ayub': 'The Dua of Prophet Ayyub',
+  '(Ya Tuhanku), sungguh, aku telah ditimpa penyakit, padahal Engkau Tuhan Yang Maha Penyayang dari semua yang penyayang.':
+      'Indeed, adversity has touched me, and You are the Most Merciful of the merciful.',
+  'Doa bagi Pasangan dan Keturunan': 'Dua for Spouse and Children',
+  'Ya Tuhan kami, anugerahkanlah kepada kami pasangan kami dan keturunan kami sebagai penyenang hati (kami), dan jadikanlah kami pemimpin bagi orang-orang yang bertakwa.':
+      'Our Lord, grant us from among our wives and offspring comfort to our eyes and make us an example for the righteous.',
   // Hijri events
   // Keys must match the event data exactly (hijri_calendar_local_data_source).
   'Asyura (10 Muharram)': 'Ashura (10 Muharram)',

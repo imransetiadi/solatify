@@ -96,7 +96,7 @@ class PrivacyScreen extends StatelessWidget {
                 Icons.bookmark_border_rounded,
                 t(
                   'Penanda Al-Qur\'an dan pengaturan',
-                  'Quran bookmarks and settings',
+                  'Qur\'an bookmarks and settings',
                 ),
                 t(
                   'Ayat tersimpan, terakhir dibaca, dan pilihan di aplikasi.',
@@ -155,7 +155,7 @@ class PrivacyScreen extends StatelessWidget {
               ),
               leaves(
                 Icons.menu_book_outlined,
-                t('Teks Al-Qur\'an', 'Quran text'),
+                t('Teks Al-Qur\'an', 'Qur\'an text'),
                 when: t(
                   'surah dibuka pertama kali; setelah itu tersimpan di HP',
                   'a surah is opened for the first time; then it is kept on '
