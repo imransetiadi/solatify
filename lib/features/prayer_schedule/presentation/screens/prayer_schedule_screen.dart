@@ -19,6 +19,7 @@ import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_c
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
@@ -51,8 +52,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 
-  void _selectDate(DateTime date) {
-    final today = ref.read(todayProvider);
+  void _selectDate(DateTime date, {required DateTime today}) {
     if (_getFormatDate(date) == _getFormatDate(_pickedDate ?? today)) return;
     SolatifyHaptics.selection();
     setState(() {
@@ -66,18 +66,25 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     final location = ref.watch(locationProvider);
     final settings = ref.watch(settingsProvider);
     final localeName = settings.language == 'id' ? 'id_ID' : 'en_US';
-    final today = ref.watch(todayProvider);
+    final timezoneName = PrayerTimezoneService.forLocation(location);
+    // Today in the city, like on Home: a phone elsewhere may be a day ahead
+    // or behind. The schedule of Home is renewed at midnight in the city.
+    ref.watch(todayProvider);
+    ref.watch(prayerTimesProvider);
+    final now = ref.read(clockProvider)();
+    final today = DateUtils.dateOnly(
+      PrayerCalculationService.cityNoon(timezoneName, now, 0),
+    );
     final selectedDate = _pickedDate ?? today;
     // Redraws when a prayer begins, so another one is marked as the next.
     ref.watch(countdownProvider.select((state) => state.nextPrayerKey));
 
     // Calculate prayer times for selected date
-    final timezoneName = PrayerTimezoneService.forLocation(location);
     Map<String, DateTime> timesOn(DateTime date) =>
         PrayerCalculationService.calculatePrayerTimes(
           latitude: location.latitude,
           longitude: location.longitude,
-          date: date,
+          date: PrayerCalculationService.noonOn(timezoneName, date),
           method: settings.calculationMethod,
           asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
           highLatitudeRule: HighLatitudeRuleKey.fromKey(
@@ -93,7 +100,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       sunrise = PrayerCalculationService.calculateSunrise(
         latitude: location.latitude,
         longitude: location.longitude,
-        date: selectedDate,
+        date: PrayerCalculationService.noonOn(timezoneName, selectedDate),
         method: settings.calculationMethod,
         highLatitudeRule: HighLatitudeRuleKey.fromKey(
           settings.highLatitudeRule,
@@ -130,7 +137,6 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     // Only meaningful when looking at today's schedule.
     String? nextPrayerKey;
     if (isViewingToday) {
-      final now = ref.read(clockProvider)();
       for (final key in _prayerKeys) {
         final time = computedTimes[key];
         if (time != null && time.isAfter(now)) {
@@ -292,7 +298,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                           button: true,
                           selected: isSelected,
                           label: isToday ? '$fullDate, $todayLabel' : fullDate,
-                          onTap: () => _selectDate(date),
+                          onTap: () => _selectDate(date, today: today),
                           excludeSemantics: true,
                           child: AnimatedContainer(
                             duration: SolatifyMotion.of(
@@ -324,7 +330,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                               type: MaterialType.transparency,
                               child: InkWell(
                                 borderRadius: radius,
-                                onTap: () => _selectDate(date),
+                                onTap: () => _selectDate(date, today: today),
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -427,7 +433,8 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                           child: isViewingToday
                               ? const SizedBox.shrink()
                               : TextButton(
-                                  onPressed: () => _selectDate(today),
+                                  onPressed: () =>
+                                      _selectDate(today, today: today),
                                   child: Text(
                                     l.isEnglish ? 'Today' : 'Hari ini',
                                   ),
