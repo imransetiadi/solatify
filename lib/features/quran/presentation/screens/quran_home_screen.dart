@@ -10,6 +10,7 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
+import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 
@@ -39,7 +40,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     // Keep the field in sync with a query that survived navigation.
     final existingQuery = ref.read(surahSearchQueryProvider);
     if (existingQuery.isNotEmpty) {
@@ -57,6 +58,10 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
 
   void _updateQuery(String value) {
     ref.read(surahSearchQueryProvider.notifier).state = value;
+    // The results are in the surah list.
+    if (value.isNotEmpty && _tabController.index != 0) {
+      _tabController.animateTo(0);
+    }
     setState(() {});
   }
 
@@ -150,20 +155,25 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                             fontWeight: FontWeight.w600,
                             fontSize: SolatifyType.body,
                           ),
+                          labelPadding: const EdgeInsets.symmetric(
+                            horizontal: SolatifySpacing.xs,
+                          ),
                           onTap: (_) => SolatifyHaptics.selection(),
                           tabs: [
-                            Tab(
-                              height: SolatifyTapTarget.min,
-                              text: _l.isEnglish
-                                  ? 'Surah List'
-                                  : 'Daftar Surah',
-                            ),
-                            Tab(
-                              height: SolatifyTapTarget.min,
-                              text: _l.isEnglish
-                                  ? 'Saved Verses'
-                                  : 'Tandai & Simpan',
-                            ),
+                            for (final label in [
+                              _l.isEnglish ? 'Surahs' : 'Surah',
+                              'Juz',
+                              _l.isEnglish ? 'Saved' : 'Tersimpan',
+                            ])
+                              Tab(
+                                height: SolatifyTapTarget.min,
+                                // Never cut off on a small phone with large
+                                // text.
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(label),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -177,7 +187,10 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                   // Tab 1: Surah list
                   _buildSurahListTab(searchListAsync),
 
-                  // Tab 2: Bookmarks tab
+                  // Tab 2: The 30 juz
+                  _buildJuzTab(),
+
+                  // Tab 3: Bookmarks tab
                   _buildBookmarksTab(bookmarksState),
                 ],
               ),
@@ -400,74 +413,153 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     );
   }
 
-  Widget _buildBookmarksTab(QuranBookmarksState bookmarksState) {
-    final listAsync = ref.watch(surahListProvider);
-
-    return listAsync.when(
-      loading: () => _scrollableState(
-        SolatifyStateView.loading(
-          title: _l.isEnglish ? 'Loading bookmarks' : 'Memuat penanda',
-          description: _l.isEnglish
-              ? 'Preparing your saved verses.'
-              : 'Menyiapkan ayat yang Anda simpan.',
-        ),
-      ),
-      error: (err, stack) => _scrollableState(
-        SolatifyStateView.error(
-          title: _l.isEnglish ? 'Something went wrong' : 'Terjadi kesalahan',
-          description: quranErrorMessage(err, isEnglish: _l.isEnglish),
-          actionLabel: _l.isEnglish ? 'Try again' : 'Coba Lagi',
-          onAction: () {
-            SolatifyHaptics.light();
-            ref.invalidate(surahListProvider);
-          },
-        ),
-      ),
-      data: (allSurahs) {
-        final bookmarkedKeys = bookmarksState.bookmarkedKeys.toList();
-        // Parse + filter valid bookmark keys (skip malformed/legacy keys to
-        // avoid a crash on int.parse). Centralized + unit-tested helper.
-        final parsedBookmarks = QuranBookmarksNotifier.parseSortedBookmarkKeys(
-          bookmarkedKeys,
-        );
-
-        if (parsedBookmarks.isEmpty) {
-          return _scrollableState(
-            SolatifyStateView.empty(
-              icon: Icons.bookmark_outline_rounded,
-              title: _l.isEnglish ? 'No saved verses yet' : 'Belum Ada Penanda',
+  /// The surah list for a tab that needs the names in it.
+  Widget _withSurahs(Widget Function(List<Surah> surahs) builder) {
+    return ref
+        .watch(surahListProvider)
+        .when(
+          loading: () => _scrollableState(
+            SolatifyStateView.loading(
+              title: _l.isEnglish ? 'Loading surahs' : 'Memuat daftar Surah',
               description: _l.isEnglish
-                  ? 'Tap the star on any verse to save it here.'
-                  : 'Ayat yang Anda tandai atau simpan akan muncul di tab ini.',
+                  ? 'Preparing the list of 114 surahs.'
+                  : 'Menyiapkan daftar 114 Surah.',
+            ),
+          ),
+          error: (err, stack) => _scrollableState(
+            SolatifyStateView.error(
+              title: _l.isEnglish
+                  ? 'Something went wrong'
+                  : 'Terjadi kesalahan',
+              description: quranErrorMessage(err, isEnglish: _l.isEnglish),
+              actionLabel: _l.isEnglish ? 'Try again' : 'Coba Lagi',
+              onAction: () {
+                SolatifyHaptics.light();
+                ref.invalidate(surahListProvider);
+              },
+            ),
+          ),
+          data: builder,
+        );
+  }
+
+  Widget _buildJuzTab() {
+    return _withSurahs((surahs) {
+      final byNumber = {for (final surah in surahs) surah.number: surah};
+      String name(VerseRef ref) =>
+          byNumber[ref.surah]?.name ?? 'Surah ${ref.surah}';
+      return ListView.builder(
+        physics: const BouncingScrollPhysics(),
+        padding: ResponsiveLayout.pagePadding(
+          context,
+        ).copyWith(top: SolatifySpacing.md, bottom: 80),
+        itemCount: juzStarts.length,
+        itemBuilder: (context, index) {
+          final start = juzStarts[index];
+          final end = juzEnd(
+            index + 1,
+            (surah) => byNumber[surah]?.numberOfVerses ?? 1,
+          );
+          final range =
+              '${name(start)} ${start.verse} – ${name(end)} ${end.verse}';
+          return Padding(
+            padding: const EdgeInsets.only(bottom: SolatifySpacing.sm),
+            child: GlassContainer(
+              opacity: 0.92,
+              borderRadius: SolatifyRadius.md,
+              padding: ResponsiveLayout.listCardPadding,
+              semanticLabel: 'Juz ${index + 1}, $range',
+              onTap: () => _openSurah(start.surah, scrollTo: start.verse),
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    _numberBadge(index + 1),
+                    const SizedBox(width: SolatifySpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Juz ${index + 1}',
+                            style: TextStyle(
+                              color: _textColor,
+                              fontSize: SolatifyType.cardTitle,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            range,
+                            style: TextStyle(
+                              color: _textSecondary,
+                              fontSize: SolatifyType.caption,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: SolatifySpacing.sm),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: _accentColor,
+                      size: SolatifyIconSize.heroIcon,
+                    ),
+                  ],
+                ),
+              ),
             ),
           );
-        }
+        },
+      );
+    });
+  }
 
-        return ListView.builder(
-          physics: const BouncingScrollPhysics(),
-          padding: ResponsiveLayout.pagePadding(
-            context,
-          ).copyWith(top: SolatifySpacing.md, bottom: 96),
-          itemCount: parsedBookmarks.length,
-          itemBuilder: (context, index) {
-            final surahNum = parsedBookmarks[index][0];
-            final verseNum = parsedBookmarks[index][1];
+  Widget _buildBookmarksTab(QuranBookmarksState bookmarksState) {
+    return _withSurahs((allSurahs) {
+      final bookmarkedKeys = bookmarksState.bookmarkedKeys.toList();
+      // Parse + filter valid bookmark keys (skip malformed/legacy keys to
+      // avoid a crash on int.parse). Centralized + unit-tested helper.
+      final parsedBookmarks = QuranBookmarksNotifier.parseSortedBookmarkKeys(
+        bookmarkedKeys,
+      );
 
-            final surah = allSurahs.firstWhere(
-              (s) => s.number == surahNum,
-              orElse: () => Surah(
-                number: surahNum,
-                name: 'Surah',
-                translation: '',
-                numberOfVerses: 0,
-                revelation: '',
-              ),
-            );
-            return _buildBookmarkCard(surah, surahNum, verseNum);
-          },
+      if (parsedBookmarks.isEmpty) {
+        return _scrollableState(
+          SolatifyStateView.empty(
+            icon: Icons.bookmark_outline_rounded,
+            title: _l.isEnglish ? 'No saved verses yet' : 'Belum Ada Penanda',
+            description: _l.isEnglish
+                ? 'Tap the star on any verse to save it here.'
+                : 'Ayat yang Anda tandai atau simpan akan muncul di tab ini.',
+          ),
         );
-      },
-    );
+      }
+
+      return ListView.builder(
+        physics: const BouncingScrollPhysics(),
+        padding: ResponsiveLayout.pagePadding(
+          context,
+        ).copyWith(top: SolatifySpacing.md, bottom: 96),
+        itemCount: parsedBookmarks.length,
+        itemBuilder: (context, index) {
+          final surahNum = parsedBookmarks[index][0];
+          final verseNum = parsedBookmarks[index][1];
+
+          final surah = allSurahs.firstWhere(
+            (s) => s.number == surahNum,
+            orElse: () => Surah(
+              number: surahNum,
+              name: 'Surah',
+              translation: '',
+              numberOfVerses: 0,
+              revelation: '',
+            ),
+          );
+          return _buildBookmarkCard(surah, surahNum, verseNum);
+        },
+      );
+    });
   }
 
   Widget _buildBookmarkCard(Surah surah, int surahNum, int verseNum) {

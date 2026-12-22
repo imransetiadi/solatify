@@ -11,6 +11,8 @@
   translator or publisher.
 - `surah_index.json`: surah names, meanings, revelation place and verse counts,
   taken from the same API the app already uses online.
+- The start of each juz (`lib/features/quran/domain/juz.dart`) comes from
+  Tanzil's Quran Metadata 1.0, Creative Commons Attribution 3.0.
 
 Do not edit the two Tanzil files. Update them by downloading again from
 tanzil.net and checking `test/bundled_quran_test.dart`.
