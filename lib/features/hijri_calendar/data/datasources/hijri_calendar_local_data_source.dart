@@ -11,7 +11,7 @@ abstract class HijriCalendarLocalDataSource {
   /// regions whose official or locally sighted calendar differs from
   /// Umm al-Qura.
   Future<List<HijriEventDto>> getHijriEvents({
-    DateTime? today,
+    required DateTime today,
     int dayAdjustment = 0,
   });
 }
@@ -21,13 +21,10 @@ class HijriCalendarLocalDataSourceImpl implements HijriCalendarLocalDataSource {
 
   @override
   Future<List<HijriEventDto>> getHijriEvents({
-    DateTime? today,
+    required DateTime today,
     int dayAdjustment = 0,
   }) async {
-    return buildHijriEvents(
-      today ?? DateTime.now(),
-      dayAdjustment: dayAdjustment,
-    );
+    return buildHijriEvents(today, dayAdjustment: dayAdjustment);
   }
 }
 
@@ -42,6 +39,7 @@ class _HijriEventTemplate {
     required this.hijriMonth,
     required this.hijriDay,
     required this.description,
+    this.hasWorship = false,
   });
 
   final int id;
@@ -50,6 +48,7 @@ class _HijriEventTemplate {
   final int hijriMonth;
   final int hijriDay;
   final String description;
+  final bool hasWorship;
 }
 
 const List<_HijriEventTemplate> _templates = [
@@ -61,6 +60,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriDay: 10,
     description:
         'Hari ke-10 Muharram adalah hari bersejarah dalam Islam. Musa as. dan pengikutnya diselamatkan dari Firaun pada hari ini.',
+    hasWorship: true,
   ),
   _HijriEventTemplate(
     id: 2,
@@ -79,6 +79,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriDay: 1,
     description:
         'Bulan suci Ramadan, bulan puasa dan ibadah yang sangat utama dalam Islam.',
+    hasWorship: true,
   ),
   _HijriEventTemplate(
     id: 4,
@@ -88,6 +89,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriDay: 1,
     description:
         'Perayaan akhir bulan Ramadan dengan salat Id dan berkumpul bersama keluarga.',
+    hasWorship: true,
   ),
   _HijriEventTemplate(
     id: 5,
@@ -97,6 +99,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriDay: 10,
     description:
         'Hari pesta korban untuk memperingati kesediaan Nabi Ibrahim menyembelih anaknya.',
+    hasWorship: true,
   ),
   _HijriEventTemplate(
     id: 6,
@@ -125,6 +128,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriDay: 20,
     description:
         'Sepuluh malam terakhir Ramadan dimulai sejak Magrib hari ini. Lailatul Qadr, malam diturunkannya Al-Qur\'an (QS. Al-Qadr: 1), dicari pada malam-malam ganjilnya (HR. Al-Bukhari 2017). Tanggal pastinya tidak ditetapkan.',
+    hasWorship: true,
   ),
   _HijriEventTemplate(
     id: 9,
@@ -134,6 +138,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriDay: 9,
     description:
         'Hari ke-9 Muharram, sehari sebelum Asyura. Banyak umat Islam berpuasa Tasua dan Asyura.',
+    hasWorship: true,
   ),
   _HijriEventTemplate(
     id: 10,
@@ -143,6 +148,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriDay: 9,
     description:
         'Hari ke-9 Dzulhijjah, hari wukuf di Arafah bagi jamaah haji. Bagi yang tidak berhaji, puasa Arafah sangat dianjurkan.',
+    hasWorship: true,
   ),
 ];
 
@@ -181,6 +187,7 @@ List<HijriEventDto> buildHijriEvents(DateTime today, {int dayAdjustment = 0}) {
             hijriDay: template.hijriDay,
             description: template.description,
             isImportant: true,
+            hasWorship: template.hasWorship,
           ),
         );
       } catch (error) {
