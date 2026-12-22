@@ -14,7 +14,7 @@
 
 ## Navigation Smoke Test
 - [ ] Open the app from a cold start
-- [ ] Confirm splash screen transitions correctly
+- [ ] Confirm a new user sees the splash page, then the introduction; everybody else starts on Home without it
 - [ ] Verify Home, Schedule, Quran, Content, and More open
 - [ ] Open Qibla, Mosque, and Settings from More
 - [ ] Return to the main shell without getting stuck

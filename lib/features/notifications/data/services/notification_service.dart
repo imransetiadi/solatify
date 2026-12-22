@@ -108,6 +108,9 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+
+  /// The app started without a page from a tapped notification.
+  bool _startedWithoutRoute = false;
   bool _canUseExactAlarms = true;
 
   Future<bool> scheduleAndroidPrayerAlarm({
@@ -468,6 +471,14 @@ class NotificationService {
 
     _initialized = true;
     debugPrint('NotificationService fully initialized');
+
+    // iOS hands over the tapped notification on its own time, which can be
+    // after the app chose its first page. From here on taps come through
+    // [_handleNotificationTap].
+    if (defaultTargetPlatform == TargetPlatform.iOS && _startedWithoutRoute) {
+      final route = await takeLaunchRoute();
+      if (route != null) goRouter.go(route);
+    }
   }
 
   void _handleNotificationTap(String? payload) {
@@ -479,9 +490,15 @@ class NotificationService {
   }
 
   /// The page of the notification or widget that started the app, or null.
-  /// Asked once, by the splash screen: while the app runs a tap opens its
-  /// page directly.
+  /// Asked at the start of the app: while it runs a tap opens its page
+  /// directly.
   Future<String?> takeLaunchRoute() async {
+    final route = await _readLaunchRoute();
+    _startedWithoutRoute = route == null;
+    return route;
+  }
+
+  Future<String?> _readLaunchRoute() async {
     try {
       if (defaultTargetPlatform == TargetPlatform.android) {
         final route = await _androidPrayerAlarmChannel.invokeMethod<String>(

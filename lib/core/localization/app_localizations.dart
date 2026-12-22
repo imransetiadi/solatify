@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
@@ -811,9 +812,10 @@ class _AppLocalizationsDelegate
   bool isSupported(Locale locale) => ['id', 'en'].contains(locale.languageCode);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async {
+  Future<AppLocalizations> load(Locale locale) {
     final languageCode = locale.languageCode == 'en' ? 'en' : 'id';
-    return AppLocalizations(Locale(languageCode));
+    // At once: an ordinary future would leave the first frame empty.
+    return SynchronousFuture(AppLocalizations(Locale(languageCode)));
   }
 
   @override
