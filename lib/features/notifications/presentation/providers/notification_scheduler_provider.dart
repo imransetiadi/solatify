@@ -69,6 +69,9 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
 
   Future<void> _initializeNotifications() async {
     try {
+      await NotificationService().useLanguage(
+        isEnglish: _ref.read(settingsProvider).language == 'en',
+      );
       await NotificationService().init();
       _pluginInitialized = true;
     } catch (e) {
@@ -103,6 +106,11 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         next,
       ) {
         if (!mounted) return;
+        if (previous?.language != next.language) {
+          unawaited(
+            NotificationService().useLanguage(isEnglish: next.language == 'en'),
+          );
+        }
         // Scheduled notifications carry their text, so a language change
         // must rewrite them.
         if (previous != null &&

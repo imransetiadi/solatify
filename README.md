@@ -73,7 +73,7 @@ Notifikasi salat mendukung kontrol granular di Settings:
 - Verifikasi izin setelah kembali dari Settings dan reschedule otomatis saat izin berubah.
 - Notification Health Center di Settings untuk cek izin, pending schedule, riwayat terakhir, kirim test notifikasi, dan reschedule manual.
 
-Untuk Android, notifikasi salat memakai channel `Prayer Times Adhan` (`prayer_times_adhan_channel`), `Prayer Times Beep` (`prayer_times_beep_channel`), dan `Prayer Times Silent` (`prayer_times_silent_channel`) dengan alarm native:
+Untuk Android, notifikasi salat memakai channel "Waktu salat dengan adzan" (`prayer_times_adhan_channel`), "Waktu salat dan pengingat dengan bunyi singkat" (`prayer_times_beep_channel`), dan "Waktu salat tanpa suara" (`prayer_times_silent_channel`) dengan alarm native. Nama channel mengikuti bahasa aplikasi. Untuk mencobanya:
 
 1. Install build terbaru dan buka aplikasi minimal sekali.
 2. Berikan izin notifikasi (`POST_NOTIFICATIONS`) pada Android 13+.
