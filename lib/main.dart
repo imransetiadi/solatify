@@ -12,7 +12,6 @@ import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/theme/theme.dart';
-import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/presentation/providers/adhan_playback_provider.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
@@ -221,8 +220,6 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
     } catch (e) {
       debugPrint('Error refreshing prayer times on resume: $e');
     }
-    await _syncAdhanNotificationPermission();
-    if (!mounted) return;
     await ref
         .read(notificationSchedulerProvider.notifier)
         .refreshSchedules(force: true);
@@ -233,28 +230,6 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
       await HiveService.ensureBoxesOpen();
     } catch (e) {
       debugPrint('Error reopening Hive boxes on resume: $e');
-    }
-  }
-
-  Future<void> _syncAdhanNotificationPermission() async {
-    try {
-      final settings = ref.read(settingsProvider);
-      if (!settings.adhanNotificationsEnabled) return;
-
-      final readiness = await NotificationService().getReadinessStatus();
-      final notificationsAllowed =
-          readiness.status !=
-          NotificationReadinessStatus.needsNotificationPermission;
-      await ref
-          .read(settingsProvider.notifier)
-          .syncAdhanNotificationsWithPermission(notificationsAllowed);
-      if (!notificationsAllowed) {
-        await ref
-            .read(notificationSchedulerProvider.notifier)
-            .cancelAllNotifications();
-      }
-    } catch (e) {
-      debugPrint('Error syncing adhan notification permission: $e');
     }
   }
 

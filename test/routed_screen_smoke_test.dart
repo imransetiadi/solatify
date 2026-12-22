@@ -303,12 +303,7 @@ void main() {
     expect(source, contains('showTestNotification'));
     expect(source, isNot(contains('notificationHealthEntryTitle')));
     expect(source, isNot(contains('AppRoutes.notificationHealth')));
-    expect(source, contains('WidgetsBindingObserver'));
-    expect(source, contains('WidgetsBinding.instance.addObserver(this)'));
-    expect(source, contains('WidgetsBinding.instance.removeObserver(this)'));
-    expect(source, contains('AppLifecycleState.resumed'));
-    expect(source, contains('_verifyNotificationPermissionAfterReturn'));
-    expect(source, contains('syncAdhanNotificationsWithPermission(false)'));
+    expect(source, contains('AdhanProblemNotice('));
   });
 
   test('Settings copy avoids repeated settings wording', () {

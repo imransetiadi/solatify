@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/core/backup/backup_service.dart';
 
@@ -293,6 +294,46 @@ class AppLocalizations {
   String get notificationPermissionSettingsHint => isEnglish
       ? 'Adjust Solatify notification permission from the system settings page.'
       : 'Atur izin notifikasi Solatify dari halaman pengaturan sistem.';
+  String adhanProblemTitle(AdhanProblem problem, {required bool withAdhan}) {
+    if (problem == AdhanProblem.notOnTime) {
+      return withAdhan
+          ? (isEnglish
+                ? 'The adhan can come late or not sound'
+                : 'Adzan bisa terlambat atau tidak berbunyi')
+          : (isEnglish
+                ? 'Prayer reminders can come late'
+                : 'Pengingat salat bisa terlambat');
+    }
+    return withAdhan
+        ? (isEnglish ? 'The adhan will not sound' : 'Adzan tidak akan berbunyi')
+        : (isEnglish
+              ? 'Prayer reminders will not appear'
+              : 'Pengingat salat tidak akan muncul');
+  }
+
+  String adhanProblemReason(AdhanProblem problem) => switch (problem) {
+    AdhanProblem.notificationsOff =>
+      isEnglish
+          ? 'Notifications of Solatify are off on this phone.'
+          : 'Notifikasi Solatify tidak diizinkan di HP ini.',
+    AdhanProblem.categoryOff =>
+      isEnglish
+          ? 'The category for prayer times is off in the notification settings of Solatify.'
+          : 'Kategori waktu salat dimatikan di pengaturan notifikasi Solatify.',
+    AdhanProblem.notOnTime =>
+      isEnglish
+          ? 'Solatify is not allowed to use exact alarms on this phone.'
+          : 'Solatify tidak diizinkan memakai alarm tepat waktu di HP ini.',
+  };
+  String adhanProblemFix(AdhanProblem problem) => switch (problem) {
+    AdhanProblem.notificationsOff =>
+      isEnglish ? 'Allow notifications' : 'Izinkan notifikasi',
+    AdhanProblem.categoryOff ||
+    AdhanProblem.notOnTime => isEnglish ? 'Open settings' : 'Buka pengaturan',
+  };
+  String adhanTurnOff({required bool withAdhan}) => withAdhan
+      ? (isEnglish ? 'Turn the adhan off' : 'Matikan adzan')
+      : (isEnglish ? 'Turn reminders off' : 'Matikan pengingat');
   String get notificationReliability =>
       isEnglish ? 'NOTIFICATION RELIABILITY' : 'KEANDALAN NOTIFIKASI';
   String get forceStopWarningTitle =>
