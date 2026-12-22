@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 
 class SettingsState {
   const SettingsState({
@@ -15,6 +16,7 @@ class SettingsState {
     this.enabledPrayerNotifications = defaultEnabledPrayerNotifications,
     this.preNotificationMinutes = defaultPreNotificationMinutes,
     this.suhoorReminderMinutes = 0,
+    this.extraReminders = const {},
     this.notificationSoundMode = defaultNotificationSoundMode,
     this.ihtiyatNoticeDismissed = false,
   });
@@ -57,6 +59,7 @@ class SettingsState {
 
   /// Minutes before Fajr for the suhoor reminder on Ramadan days, or 0.
   final int suhoorReminderMinutes;
+  final Set<ExtraReminder> extraReminders;
   final String notificationSoundMode;
 
   /// The user has read that Kemenag times now include ihtiyat, which a
@@ -77,6 +80,7 @@ class SettingsState {
     Map<String, bool>? enabledPrayerNotifications,
     int? preNotificationMinutes,
     int? suhoorReminderMinutes,
+    Set<ExtraReminder>? extraReminders,
     String? notificationSoundMode,
     bool? ihtiyatNoticeDismissed,
   }) {
@@ -99,6 +103,7 @@ class SettingsState {
           preNotificationMinutes ?? this.preNotificationMinutes,
       suhoorReminderMinutes:
           suhoorReminderMinutes ?? this.suhoorReminderMinutes,
+      extraReminders: extraReminders ?? this.extraReminders,
       notificationSoundMode:
           notificationSoundMode ?? this.notificationSoundMode,
       ihtiyatNoticeDismissed:

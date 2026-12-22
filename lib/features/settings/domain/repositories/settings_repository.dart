@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
 abstract class SettingsRepository {
@@ -16,6 +17,7 @@ abstract class SettingsRepository {
   Future<void> updateEnabledPrayerNotifications(Map<String, bool> enabled);
   Future<void> updatePreNotificationMinutes(int minutes);
   Future<void> updateSuhoorReminderMinutes(int minutes);
+  Future<void> updateExtraReminders(Set<ExtraReminder> reminders);
   Future<void> updateNotificationSoundMode(String mode);
   Future<void> dismissIhtiyatNotice();
 }

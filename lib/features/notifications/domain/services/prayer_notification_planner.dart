@@ -1,6 +1,8 @@
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
+import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
 /// Number of days (today included) scheduled ahead, so prayers keep firing
@@ -9,7 +11,8 @@ import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 const int prayerNotificationHorizonDays = 6;
 
 /// iOS keeps at most this many pending notifications and silently drops the
-/// rest. Only reached with the suhoor reminder on top of everything else.
+/// rest. Reached with the suhoor or other reminders on top of everything else;
+/// the ones furthest ahead are then left out.
 const int maxPendingNotifications = 64;
 
 /// Stands in for a prayer key in suhoor reminders.
@@ -50,6 +53,8 @@ const Set<int> _legacyPrayerNotificationIds = {
 final Set<int> managedPrayerNotificationIds = {
   for (var day = 0; day < prayerNotificationHorizonDays; day++) ...[
     suhoorNotificationId(day),
+    for (final reminder in ExtraReminder.values)
+      extraReminderNotificationId(day, reminder),
     for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) ...[
       adhanNotificationId(day, prayer),
       reminderNotificationId(day, prayer),
@@ -83,7 +88,8 @@ String buildPrayerNotificationKey({
 /// Requests for every enabled prayer still ahead of [now], for [today],
 /// [tomorrow] and any [laterDays], capped at [prayerNotificationHorizonDays].
 /// With [suhoorReminderMinutes], Ramadan days also get a reminder that long
-/// before Fajr, whether or not Fajr itself has a notification.
+/// before Fajr, whether or not Fajr itself has a notification. For
+/// [extraReminders] see [buildExtraReminderRequests].
 List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   required Map<String, DateTime?> today,
   required Map<String, DateTime?> tomorrow,
@@ -93,6 +99,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
       SettingsState.defaultEnabledPrayerNotifications,
   int preNotificationMinutes = SettingsState.defaultPreNotificationMinutes,
   int suhoorReminderMinutes = 0,
+  Set<ExtraReminder> extraReminders = const {},
   int hijriDayAdjustment = 0,
 }) {
   final days = [
@@ -100,7 +107,12 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     tomorrow,
     ...laterDays,
   ].take(prayerNotificationHorizonDays).toList(growable: false);
-  final requests = <PrayerNotificationRequest>[];
+  final requests = buildExtraReminderRequests(
+    days: days,
+    now: now,
+    reminders: extraReminders,
+    hijriDayAdjustment: hijriDayAdjustment,
+  );
 
   for (var day = 0; day < days.length; day++) {
     final fajr = days[day]['subuh'];

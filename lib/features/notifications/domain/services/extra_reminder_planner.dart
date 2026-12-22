@@ -1,0 +1,123 @@
+import 'package:solatify/core/navigation/app_routes.dart';
+import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
+
+/// Stand in for a prayer key, like the suhoor reminder.
+const String morningDhikrKey = 'zikir_pagi';
+const String eveningDhikrKey = 'zikir_petang';
+const String kahfKey = 'al_kahf';
+const String mondayFastKey = 'puasa_senin';
+const String thursdayFastKey = 'puasa_kamis';
+
+/// Leaves time for the prayer itself.
+const Duration _afterPrayer = Duration(minutes: 30);
+const Duration _kahfBeforeDhuhr = Duration(hours: 3);
+
+/// IDs: today is 7001–7004, tomorrow 7011–7014, and so on.
+int extraReminderNotificationId(int dayIndex, ExtraReminder reminder) =>
+    7000 + dayIndex * 10 + reminder.index + 1;
+
+/// The page that a tap on a notification opens. PrayerAlarmScheduler.kt
+/// holds the same list for Android.
+String notificationRoute(String key) => switch (key) {
+  morningDhikrKey || eveningDhikrKey => AppRoutes.dhikr,
+  kahfKey => AppRoutes.quranSurah(18),
+  _ => AppRoutes.schedule,
+};
+
+/// The chosen [reminders] still ahead of [now]. [days] are the prayer times
+/// of today, tomorrow and so on.
+///
+/// - Dhikr: 30 minutes after Fajr and after Asr.
+/// - Al-Kahf: on Friday, three hours before Dhuhr.
+/// - Monday and Thursday fast: 30 minutes after Maghrib the evening before,
+///   except when that day is in Ramadan or a day on which one does not fast.
+List<PrayerNotificationRequest> buildExtraReminderRequests({
+  required List<Map<String, DateTime?>> days,
+  required DateTime now,
+  required Set<ExtraReminder> reminders,
+  int hijriDayAdjustment = 0,
+}) {
+  final requests = <PrayerNotificationRequest>[];
+
+  for (var day = 0; day < days.length; day++) {
+    void add(
+      ExtraReminder reminder,
+      String key, {
+      required DateTime prayerTime,
+      required DateTime at,
+    }) {
+      if (!at.isAfter(now)) return;
+      requests.add(
+        PrayerNotificationRequest(
+          prayerKey: key,
+          prayerTime: prayerTime,
+          notificationTime: at,
+          notificationId: extraReminderNotificationId(day, reminder),
+          isReminder: true,
+        ),
+      );
+    }
+
+    final times = days[day];
+    for (final reminder in reminders) {
+      switch (reminder) {
+        case ExtraReminder.morningDhikr:
+          final fajr = times['subuh'];
+          if (fajr == null) continue;
+          add(
+            reminder,
+            morningDhikrKey,
+            prayerTime: fajr,
+            at: fajr.add(_afterPrayer),
+          );
+        case ExtraReminder.eveningDhikr:
+          final asr = times['ashar'];
+          if (asr == null) continue;
+          add(
+            reminder,
+            eveningDhikrKey,
+            prayerTime: asr,
+            at: asr.add(_afterPrayer),
+          );
+        case ExtraReminder.kahf:
+          final dhuhr = times['dzuhur'];
+          if (dhuhr == null || dhuhr.weekday != DateTime.friday) continue;
+          add(
+            reminder,
+            kahfKey,
+            prayerTime: dhuhr,
+            at: dhuhr.subtract(_kahfBeforeDhuhr),
+          );
+        case ExtraReminder.voluntaryFast:
+          // The text names the Fajr of the fasting day, so the last day
+          // that is planned gets no reminder yet.
+          final maghrib = times['magrib'];
+          final fajr = day + 1 < days.length ? days[day + 1]['subuh'] : null;
+          if (maghrib == null || fajr == null) continue;
+          final key = switch (fajr.weekday) {
+            DateTime.monday => mondayFastKey,
+            DateTime.thursday => thursdayFastKey,
+            _ => null,
+          };
+          if (key == null || !_isForVoluntaryFast(fajr, hijriDayAdjustment)) {
+            continue;
+          }
+          add(reminder, key, prayerTime: fajr, at: maghrib.add(_afterPrayer));
+      }
+    }
+  }
+  return requests;
+}
+
+/// Not in Ramadan, on the two Eids or on the three days of Tashriq.
+bool _isForVoluntaryFast(DateTime date, int hijriDayAdjustment) {
+  final hijri = hijriDate(date, hijriDayAdjustment: hijriDayAdjustment);
+  return switch (hijri.hMonth) {
+    9 => false,
+    10 => hijri.hDay != 1,
+    12 => hijri.hDay < 10 || hijri.hDay > 13,
+    _ => true,
+  };
+}

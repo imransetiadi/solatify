@@ -720,7 +720,7 @@ void main() {
       'android/app/src/main/kotlin/com/solatify/app/solatify/notifications/PrayerAlarmReceiver.kt',
     ).readAsStringSync();
 
-    expect(notificationService, contains('goRouter.go(AppRoutes.schedule)'));
+    expect(notificationService, contains('goRouter.go(notificationRoute('));
     expect(receiver, contains('.setContentIntent('));
     expect(receiver, contains('buildContentIntent'));
   });

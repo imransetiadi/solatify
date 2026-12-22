@@ -163,6 +163,20 @@ class PrayerAlarmScheduler(private val context: Context) {
         private const val PREFS_NAME = "solatify_prayer_alarms"
         private const val KEY_ALARMS = "alarms"
         private const val SHOW_INTENT_OFFSET = 100000
+        private const val SCHEDULE_ROUTE = "/schedule"
+
+        /** Pages of the reminders beside the prayer times. The same list as
+         *  notificationRoute in extra_reminder_planner.dart. */
+        private val REMINDER_ROUTES = mapOf(
+            "zikir_pagi" to "/islamic-content/dhikr",
+            "zikir_petang" to "/islamic-content/dhikr",
+            "al_kahf" to "/quran/surah/18",
+        )
+        val OPENABLE_ROUTES = REMINDER_ROUTES.values.toSet() + SCHEDULE_ROUTE
+
+        /** The page that a tap on the notification opens. */
+        fun routeFor(prayerKey: String): String = REMINDER_ROUTES[prayerKey] ?: SCHEDULE_ROUTE
+
         const val ACTION_PRAYER_ALARM = "com.solatify.app.solatify.PRAYER_ALARM"
         const val EXTRA_ID = "id"
         const val EXTRA_PRAYER_KEY = "prayerKey"

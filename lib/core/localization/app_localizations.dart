@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/core/backup/backup_service.dart';
 
 class AppLocalizations {
@@ -215,6 +216,32 @@ class AppLocalizations {
   String get suhoorReminder => isEnglish
       ? 'Suhoor reminder before Fajr, in Ramadan'
       : 'Pengingat sahur sebelum Subuh, selama Ramadan';
+  String get extraRemindersTitle =>
+      isEnglish ? 'OTHER REMINDERS' : 'PENGINGAT LAIN';
+  String get extraRemindersNeedNotifications => isEnglish
+      ? 'Turn on the adhan notifications above to use these.'
+      : 'Aktifkan notifikasi adzan di atas untuk memakainya.';
+  String extraReminderName(ExtraReminder reminder) => switch (reminder) {
+    ExtraReminder.morningDhikr => isEnglish ? 'Morning dhikr' : 'Dzikir pagi',
+    ExtraReminder.eveningDhikr => isEnglish ? 'Evening dhikr' : 'Dzikir petang',
+    ExtraReminder.kahf => 'Surah Al-Kahf',
+    ExtraReminder.voluntaryFast =>
+      isEnglish ? 'Monday and Thursday fast' : 'Puasa Senin dan Kamis',
+  };
+  String extraReminderTime(ExtraReminder reminder) => switch (reminder) {
+    ExtraReminder.morningDhikr =>
+      isEnglish ? '30 minutes after Fajr' : '30 menit setelah Subuh',
+    ExtraReminder.eveningDhikr =>
+      isEnglish ? '30 minutes after Asr' : '30 menit setelah Ashar',
+    ExtraReminder.kahf =>
+      isEnglish
+          ? 'On Friday, 3 hours before Dhuhr'
+          : 'Hari Jumat, 3 jam sebelum Dzuhur',
+    ExtraReminder.voluntaryFast =>
+      isEnglish
+          ? 'The evening before, 30 minutes after Maghrib. Not in Ramadan, on Eid or on the days of Tashriq.'
+          : 'Malam sebelumnya, 30 menit setelah Magrib. Tidak saat Ramadan, hari raya, dan hari Tasyrik.',
+  };
   String get notificationSoundMode =>
       isEnglish ? 'Notification sound' : 'Suara notifikasi';
   String get noReminder => isEnglish ? 'Off' : 'Mati';
