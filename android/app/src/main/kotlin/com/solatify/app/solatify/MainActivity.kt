@@ -145,6 +145,18 @@ class MainActivity : AudioServiceActivity() {
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            "solatify/android_device",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "describe" ->
+                    result.success("Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}")
+
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             "solatify/android_prayer_widget",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
