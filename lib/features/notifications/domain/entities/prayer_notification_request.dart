@@ -8,6 +8,7 @@ class PrayerNotificationRequest {
     required this.notificationId,
     this.isReminder = false,
     this.khatamPart,
+    this.timesAgainOn,
   });
 
   final String prayerKey;
@@ -19,4 +20,8 @@ class PrayerNotificationRequest {
   /// What to read that day, for the reminder of the target to finish the
   /// Qur'an.
   final KhatamPart? khatamPart;
+
+  /// The day from which there are prayer times again, for the notification that
+  /// the adhan pauses because the sun does not rise or not set.
+  final DateTime? timesAgainOn;
 }

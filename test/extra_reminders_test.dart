@@ -297,7 +297,7 @@ void main() {
     );
     expect(
       '${NotificationService.getNotificationTitle(khatamKey, 'Jakarta')} | '
-          '${NotificationService.getNotificationMessage(khatamKey, 'Jakarta', '20:00', khatamPart: 'Hari ini: juz 5')}',
+          '${NotificationService.getNotificationMessage(khatamKey, 'Jakarta', '20:00', detail: 'Hari ini: juz 5')}',
       'Target khatam | Hari ini: juz 5. Ketuk untuk membuka Al-Qur\'an.',
     );
     for (final key in [
