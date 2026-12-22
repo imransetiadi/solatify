@@ -11,6 +11,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/islamic_content/presentation/providers/islamic_content_search_provider.dart';
+import 'package:solatify/features/islamic_content/presentation/widgets/content_detail_sheet.dart';
 import 'package:solatify/features/islamic_tips/presentation/providers/tips_provider.dart';
 
 /// Maximum number of search hits rendered inline in the hub.
@@ -351,7 +352,11 @@ class _SearchResultsList extends StatelessWidget {
               padding: SolatifySpacing.listTile,
               onTap: () {
                 SolatifyHaptics.selection();
-                context.push(item.route);
+                showContentDetailSheet(
+                  context,
+                  item: item,
+                  onOpenList: () => context.push(item.route),
+                );
               },
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
