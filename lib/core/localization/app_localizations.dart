@@ -264,6 +264,18 @@ class AppLocalizations {
   String get notificationHealthUnknownMessage => isEnglish
       ? 'Pull to refresh or reopen this page.'
       : 'Tarik untuk refresh atau buka ulang halaman ini.';
+  String get notificationHealthRemindersOff =>
+      isEnglish ? 'Prayer reminders are off' : 'Pengingat salat dimatikan';
+  String get notificationHealthRemindersOffMessage => isEnglish
+      ? 'Notifications are allowed, but no adhan will sound until you turn '
+            'reminders on.'
+      : 'Izin notifikasi sudah ada, tetapi adzan tidak akan berbunyi sampai '
+            'pengingat dinyalakan.';
+  String get notificationHealthTurnOn =>
+      isEnglish ? 'Turn on prayer reminders' : 'Nyalakan pengingat salat';
+  String get notificationHealthTurnedOn => isEnglish
+      ? 'Prayer reminders are on.'
+      : 'Pengingat salat sudah dinyalakan.';
   String get notificationHealthSchedule =>
       isEnglish ? 'Schedule History' : 'Riwayat Jadwal';
   String get notificationHealthPendingCount =>
