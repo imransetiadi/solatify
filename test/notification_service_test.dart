@@ -289,7 +289,9 @@ void main() {
     // Too late is decided before a notification or the adhan can start.
     expect(
       receiver.indexOf('Dropped prayer alarm'),
-      lessThan(receiver.indexOf('startAdhanPlayback(context, isEnglish)')),
+      lessThan(
+        receiver.indexOf('startAdhanPlayback(context, isEnglish, prayerKey)'),
+      ),
     );
     expect(
       receiver,
@@ -876,7 +878,7 @@ void main() {
     final adhanSound = File('ios/Runner/adhan_short.caf');
 
     expect(notificationService, contains('presentSound: true'));
-    expect(notificationService, contains("sound: 'adhan_short.caf'"));
+    expect(notificationService, contains(": 'adhan_short.caf'"));
     expect(notificationService, isNot(contains("sound: 'adhan.caf'")));
     expect(xcodeProject, contains('adhan_short.caf in Resources'));
     expect(adhanSound.existsSync(), isTrue);
@@ -976,7 +978,10 @@ void main() {
       contains("isReminder && soundMode == 'adhan' ? 'beep' : soundMode"),
     );
     expect(appDelegate, contains('adhanThreadIdentifier = "solatify.adhan"'));
-    expect(appDelegate, contains('forResource: "adhan", withExtension: "mp3"'));
+    expect(
+      appDelegate,
+      contains('forResource: recording, withExtension: "mp3"'),
+    );
     expect(
       appDelegate,
       contains('super.userNotificationCenter(center, didReceive: response'),

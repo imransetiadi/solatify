@@ -147,6 +147,7 @@ void main() {
       AppRoutes.prayerGuide,
       AppRoutes.notificationHealth,
       AppRoutes.privacy,
+      AppRoutes.adhanRecordings,
     ]) {
       goRouter.go(path);
       await _settle(tester);

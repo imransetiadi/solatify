@@ -1021,6 +1021,7 @@ class NotificationService {
       );
       final notificationDetails = _prayerNotificationDetails(
         soundMode,
+        prayerKey: prayerKey,
         isReminder: isReminder,
       );
 
@@ -1154,6 +1155,7 @@ class NotificationService {
 
   NotificationDetails _prayerNotificationDetails(
     String soundMode, {
+    required String prayerKey,
     required bool isReminder,
   }) {
     // A reminder comes before the prayer time, so it must not sound like the
@@ -1218,12 +1220,15 @@ class NotificationService {
           // iOS caps notification sounds at 30 seconds, so the bundled
           // sound is the first 29 seconds of the adhan. The full adhan is
           // played in-app (see AppDelegate.swift) when the notification
-          // arrives in the foreground or is tapped.
+          // arrives in the foreground or is tapped. Fajr has a recording of
+          // its own; its opening has the same words but another voice.
           iOS: DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
-            sound: 'adhan_short.caf',
+            sound: prayerKey == 'subuh'
+                ? 'adhan_fajr_short.caf'
+                : 'adhan_short.caf',
             threadIdentifier: iosAdhanThreadIdentifier,
           ),
         );

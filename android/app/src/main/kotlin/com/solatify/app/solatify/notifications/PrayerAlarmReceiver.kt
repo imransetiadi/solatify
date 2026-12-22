@@ -73,7 +73,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         // notification itself is posted silently to avoid two overlapping
         // adhans. If the service cannot start, the channel sound still plays.
         val playsFullAdhan = soundMode == SOUND_MODE_ADHAN && !isReminder &&
-            startAdhanPlayback(context, isEnglish)
+            startAdhanPlayback(context, isEnglish, prayerKey)
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_solatify)
@@ -153,9 +153,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
     /** Returns false when the OS refused to start the service (e.g. Android
      *  12+ background start limits after an inexact alarm). */
-    private fun startAdhanPlayback(context: Context, isEnglish: Boolean): Boolean {
+    private fun startAdhanPlayback(
+        context: Context,
+        isEnglish: Boolean,
+        prayerKey: String,
+    ): Boolean {
         val serviceIntent = Intent(context, AdhanPlaybackService::class.java)
             .putExtra(AdhanPlaybackService.EXTRA_IS_ENGLISH, isEnglish)
+            .putExtra(AdhanPlaybackService.EXTRA_PRAYER_KEY, prayerKey)
         // Android only keeps the phone awake until onReceive returns; the
         // service starts after that.
         context.getSystemService(PowerManager::class.java)
