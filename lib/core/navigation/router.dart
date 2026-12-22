@@ -20,6 +20,7 @@ import 'package:solatify/features/onboarding/presentation/screens/get_started_sc
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:solatify/features/prayer_guide/presentation/screens/prayer_guide_screen.dart';
+import 'package:solatify/features/prayer_schedule/presentation/screens/month_schedule_screen.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
 import 'package:solatify/features/qibla/presentation/screens/qibla_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
@@ -123,6 +124,11 @@ final goRouter = GoRouter(
           path: AppRoutes.schedule,
           pageBuilder: (context, state) =>
               _buildSeamlessPage(state, const PrayerScheduleScreen()),
+        ),
+        GoRoute(
+          path: AppRoutes.monthSchedule,
+          pageBuilder: (context, state) =>
+              _buildSeamlessPage(state, const MonthScheduleScreen()),
         ),
         GoRoute(
           path: AppRoutes.quran,
@@ -335,6 +341,9 @@ class MainLayoutScreen extends StatelessWidget {
     }
     if (location.startsWith('${AppRoutes.settings}/')) {
       return AppRoutes.settings;
+    }
+    if (location.startsWith('${AppRoutes.schedule}/')) {
+      return AppRoutes.schedule;
     }
     return AppRoutes.home;
   }

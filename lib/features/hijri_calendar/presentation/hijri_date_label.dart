@@ -36,10 +36,13 @@ String hijriDateLabel({
   required int year,
   required bool isEnglish,
 }) {
-  final months = isEnglish ? _hijriMonthsEn : _hijriMonthsId;
-  if (month < 1 || month > months.length) return '$day/$month/$year H';
-  return '$day ${months[month - 1]} $year H';
+  if (month < 1 || month > 12) return '$day/$month/$year H';
+  return '$day ${hijriMonthName(month, isEnglish: isEnglish)} $year H';
 }
+
+/// [month] from 1 (Muharram) to 12.
+String hijriMonthName(int month, {required bool isEnglish}) =>
+    (isEnglish ? _hijriMonthsEn : _hijriMonthsId)[month - 1];
 
 /// The Hijri date of a calendar day, as the Hijri calendar screen counts it:
 /// Umm al-Qura, moved by the user's own [dayAdjustment]. Null outside the

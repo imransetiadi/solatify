@@ -179,6 +179,31 @@ class AppLocalizations {
   String get chooseCity => isEnglish ? 'Choose a city' : 'Pilih kota';
   String get changeLocation => isEnglish ? 'Change Location' : 'Ubah Lokasi';
   String get prayerSchedule => isEnglish ? 'Prayer Schedule' : 'Jadwal Salat';
+  String get today => isEnglish ? 'Today' : 'Hari ini';
+  String get monthSchedule => isEnglish ? 'Month schedule' : 'Jadwal sebulan';
+  String get calendarMonth => isEnglish ? 'Calendar' : 'Masehi';
+  String get hijriMonth => isEnglish ? 'Hijri' : 'Hijriah';
+  String get previousMonth => isEnglish ? 'Previous month' : 'Bulan sebelumnya';
+  String get nextMonth => isEnglish ? 'Next month' : 'Bulan berikutnya';
+  String get dateColumn => isEnglish ? 'Date' : 'Tgl';
+  String get hijriColumn => 'H';
+  String get shareAsPicture =>
+      isEnglish ? 'Share as a picture' : 'Bagikan sebagai gambar';
+  String get pictureNotShared => isEnglish
+      ? 'The picture could not be shared. Please try again.'
+      : 'Gambarnya belum bisa dibagikan. Coba lagi.';
+  String get hijriDatesNote => isEnglish
+      ? 'Hijri dates follow the Umm al-Qura calendar and may differ by a day '
+            'from the official announcement.'
+      : 'Tanggal Hijriah mengikuti kalender Umm al-Qura dan bisa berbeda 1 '
+            'hari dari penetapan resmi pemerintah.';
+  String calculatedWith(String method) => isEnglish
+      ? 'Calculated by the Solatify app with the method $method. Where it '
+            'differs, follow your local mosque.'
+      : 'Dihitung aplikasi Solatify dengan metode $method. Bila berbeda, '
+            'ikuti jadwal masjid setempat.';
+  String get hanafiAsr =>
+      isEnglish ? 'Asr by the Hanafi school.' : 'Ashar menurut mazhab Hanafi.';
   String get greeting => isEnglish ? 'Peace be upon you' : 'Assalamu’alaikum';
   String get preparingPrayerSchedule =>
       isEnglish ? 'Preparing prayer schedule' : 'Menyiapkan jadwal salat';
