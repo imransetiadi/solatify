@@ -4,6 +4,7 @@ import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/widgets/arabic_text_block.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -14,10 +15,7 @@ import 'package:solatify/features/dhikr/domain/models/dhikr_model.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
-/// Morning & evening dhikr reader with an in-session tap counter per item.
-///
-/// Counter progress is kept in this screen's state (not persisted) so it
-/// survives tab switches and list scrolling while the screen is open.
+/// Morning & evening dhikr reader with a tap counter per item, saved per day.
 class DhikrScreen extends ConsumerStatefulWidget {
   const DhikrScreen({super.key, this.startWithEvening});
 
@@ -34,32 +32,59 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
 
   static const _storagePrefix = 'dhikr_counts_';
 
+  /// The day the counts on screen belong to. Someone counting at midnight
+  /// goes on with that day; coming back to the app later starts the new one.
+  late DateTime _day;
+  late bool _startWithEvening;
+  late final AppLifecycleListener _lifecycle;
+
   /// Counts are kept per day, so leaving the screen (switching tabs, a call,
   /// the OS killing the app) no longer loses them, and a new day starts at 0.
-  String get _todayKey {
-    final now = DateTime.now();
-    final month = now.month.toString().padLeft(2, '0');
-    final day = now.day.toString().padLeft(2, '0');
-    return '$_storagePrefix${now.year}-$month-$day';
+  static String _keyOf(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$_storagePrefix${date.year}-$month-$day';
   }
 
-  late final bool _startWithEvening;
+  DateTime _now() => ref.read(clockProvider)();
 
   @override
   void initState() {
     super.initState();
+    _startDay();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _onResume() {
+    if (DateUtils.isSameDay(_now(), _day)) return;
+    // Its "Undo" would bring back a count of the day before.
+    ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+    ref.read(prayerTimesProvider.notifier).refreshIfStale();
+    setState(_startDay);
+  }
+
+  void _startDay() {
+    _day = DateUtils.dateOnly(_now());
     _startWithEvening = widget.startWithEvening ?? _isAfterAshar();
     _restoreCounts();
   }
 
   bool _isAfterAshar() {
     final ashar = ref.read(prayerTimesProvider).todayTimes['ashar'];
-    return ashar != null && !DateTime.now().isBefore(ashar);
+    return ashar != null && !_now().isBefore(ashar);
   }
 
   void _restoreCounts() {
+    _morningCounts.clear();
+    _eveningCounts.clear();
     final box = HiveService.tryGetBox(HiveService.settingsBoxName);
-    final stored = box?.get(_todayKey);
+    final stored = box?.get(_keyOf(_day));
     if (stored is! Map) return;
     Map<int, int> read(Object? raw) => {
       if (raw is Map)
@@ -74,8 +99,9 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   Future<void> _persistCounts() async {
     final box = HiveService.tryGetBox(HiveService.settingsBoxName);
     if (box == null) return;
+    final key = _keyOf(_day);
     try {
-      await box.put(_todayKey, {
+      await box.put(key, {
         'morning': {
           for (final e in _morningCounts.entries) '${e.key}': e.value,
         },
@@ -85,7 +111,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
       });
       // Drop earlier days.
       final stale = box.keys
-          .where((key) => '$key'.startsWith(_storagePrefix) && key != _todayKey)
+          .where((other) => '$other'.startsWith(_storagePrefix) && other != key)
           .toList();
       if (stale.isNotEmpty) await box.deleteAll(stale);
     } catch (e) {
@@ -170,6 +196,8 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return DefaultTabController(
+      // A new day opens on the tab that fits the time again.
+      key: ValueKey(_day),
       length: 2,
       initialIndex: _startWithEvening ? 1 : 0,
       child: SolatifyScreenScaffold(
