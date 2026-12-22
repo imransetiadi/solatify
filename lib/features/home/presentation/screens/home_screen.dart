@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +19,6 @@ import 'package:solatify/features/prayer_schedule/domain/entities/prayer_item_en
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
-import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provider.dart';
 
 /// Icon used for each prayer, shared by the Home list.
 IconData _prayerIcon(String key) {
@@ -55,15 +53,6 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
     );
-    ref.listen(prayerWidgetPayloadProvider, (previous, next) {
-      if (previous == next) return;
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        ref.read(androidPrayerWidgetServiceProvider).sync(next);
-      }
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        ref.read(iosPrayerWidgetServiceProvider).sync(next);
-      }
-    });
     final prayerList = ref.watch(prayerListProvider);
     final pagePadding = ResponsiveLayout.pagePadding(context);
 

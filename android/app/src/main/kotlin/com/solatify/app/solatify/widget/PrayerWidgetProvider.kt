@@ -7,19 +7,50 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
+import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import com.solatify.app.solatify.MainActivity
 import com.solatify.app.solatify.R
 
+/**
+ * The home-screen widget: next prayer with a live countdown, the Hijri date
+ * and the day's five times. It draws from what the app last synced, so it
+ * keeps working for days while the app is closed.
+ */
 class PrayerWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        // The countdown runs on the time since boot, so it is wrong after the
+        // clock is changed until the widget is drawn again.
+        if (intent.action == Intent.ACTION_TIME_CHANGED ||
+            intent.action == Intent.ACTION_TIMEZONE_CHANGED
+        ) {
+            PrayerWidgetStore.refreshWidgets(context)
+        }
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
         updateWidgets(context, appWidgetManager, appWidgetIds)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        // Resized: the five times may fit now, or no longer.
+        updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId))
     }
 
     override fun onDisabled(context: Context) {
@@ -30,70 +61,226 @@ class PrayerWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        /**
+         * Below these sizes (dp, at the normal font size) a part of the widget
+         * would be cut off.
+         */
+        private const val MIN_WIDTH_FOR_TIMES = 230
+        private const val MIN_WIDTH_FOR_FULL_TEXT = 200
+        private const val MIN_HEIGHT_FOR_TIMES = 130
+        private const val MIN_HEIGHT_FOR_LONG_NAME = 110
+        private const val MIN_HEIGHT_FOR_HEADER = 80
+
+        private val SLOT_IDS = intArrayOf(
+            R.id.widget_slot_0,
+            R.id.widget_slot_1,
+            R.id.widget_slot_2,
+            R.id.widget_slot_3,
+            R.id.widget_slot_4,
+        )
+        private val SLOT_NAME_IDS = intArrayOf(
+            R.id.widget_slot_name_0,
+            R.id.widget_slot_name_1,
+            R.id.widget_slot_name_2,
+            R.id.widget_slot_name_3,
+            R.id.widget_slot_name_4,
+        )
+        private val SLOT_TIME_IDS = intArrayOf(
+            R.id.widget_slot_time_0,
+            R.id.widget_slot_time_1,
+            R.id.widget_slot_time_2,
+            R.id.widget_slot_time_3,
+            R.id.widget_slot_time_4,
+        )
+
         fun updateWidgets(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetIds: IntArray,
         ) {
             if (appWidgetIds.isEmpty()) return
+            val now = System.currentTimeMillis()
             val data = PrayerWidgetStore.read(context)
-            val next = data.nextSlot(System.currentTimeMillis())
+            val next = data.nextSlot(now)
             for (appWidgetId in appWidgetIds) {
-                updateWidget(context, appWidgetManager, appWidgetId, data, next)
+                val (width, height) = sizeOf(context, appWidgetManager, appWidgetId)
+                val views = buildViews(context, data, next, now, width, height)
+                appWidgetManager.updateAppWidget(appWidgetId, views)
             }
-            scheduleRefreshAt(context, next)
-        }
-
-        private fun updateWidget(
-            context: Context,
-            appWidgetManager: AppWidgetManager,
-            appWidgetId: Int,
-            data: PrayerWidgetData,
-            next: PrayerSlot?,
-        ) {
-            val views = RemoteViews(context.packageName, R.layout.prayer_widget).apply {
-                setTextViewText(R.id.widget_next_prayer_name, next?.name ?: data.nextPrayerName)
-                setTextViewText(R.id.widget_next_prayer_time, next?.timeLabel ?: data.nextPrayerTimeLabel)
-                setTextViewText(R.id.widget_location, data.locationLabel)
-                setTextViewText(R.id.widget_hijri, data.hijriLabel)
-                setOnClickPendingIntent(R.id.widget_root, openAppIntent(context))
-
-                if (next != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    // Chronometer base is on the elapsedRealtime clock.
-                    val remaining = next.epochMillis - System.currentTimeMillis()
-                    setChronometer(
-                        R.id.widget_countdown,
-                        SystemClock.elapsedRealtime() + remaining,
-                        null,
-                        true,
-                    )
-                    setChronometerCountDown(R.id.widget_countdown, true)
-                } else {
-                    // No live countdown available: show a static label instead.
-                    setChronometer(
-                        R.id.widget_countdown,
-                        SystemClock.elapsedRealtime(),
-                        next?.timeLabel ?: data.countdownLabel,
-                        false,
-                    )
-                }
-            }
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+            scheduleRefresh(context, data, next, now)
         }
 
         /**
-         * Wakes the widget when the next prayer starts so it moves on to the
-         * following prayer while the app is closed (instead of counting into
-         * negative time until the next 30-minute system update).
+         * Width and height in dp at the normal font size, so a phone set to
+         * large text counts as a smaller widget. Huge when the launcher does
+         * not say.
          */
-        private fun scheduleRefreshAt(context: Context, next: PrayerSlot?) {
+        private fun sizeOf(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int,
+        ): Pair<Int, Int> {
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val landscape = context.resources.configuration.orientation ==
+                Configuration.ORIENTATION_LANDSCAPE
+            // The launcher gives one range for both orientations: portrait is
+            // the narrow and tall end, landscape the wide and short end.
+            val width = options.getInt(
+                if (landscape) {
+                    AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
+                } else {
+                    AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
+                },
+            )
+            val height = options.getInt(
+                if (landscape) {
+                    AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
+                } else {
+                    AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
+                },
+            )
+            val fontScale = context.resources.configuration.fontScale
+            return Pair(
+                if (width > 0) (width / fontScale).toInt() else Int.MAX_VALUE,
+                if (height > 0) (height / fontScale).toInt() else Int.MAX_VALUE,
+            )
+        }
+
+        private fun buildViews(
+            context: Context,
+            data: PrayerWidgetData,
+            next: PrayerSlot?,
+            now: Long,
+            width: Int,
+            height: Int,
+        ): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.prayer_widget)
+            views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, toSchedule = next != null))
+            views.setTextViewText(R.id.widget_location, data.locationLabel)
+            val hijriLabel = data.dayAt(now)?.hijriLabel.orEmpty()
+            views.setTextViewText(R.id.widget_hijri, hijriLabel)
+            // Two columns wide: the city would be cut to a few letters.
+            val narrow = width < MIN_WIDTH_FOR_FULL_TEXT
+            views.setViewVisibility(R.id.widget_location, if (narrow) View.GONE else View.VISIBLE)
+            val showHeader = height >= MIN_HEIGHT_FOR_HEADER && !(narrow && hijriLabel.isEmpty())
+            views.setViewVisibility(R.id.widget_header, if (showHeader) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_next, if (next == null) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_message, if (next == null) View.VISIBLE else View.GONE)
+
+            if (next == null) {
+                // The stored labels may be days old: never show them as the
+                // next prayer.
+                val message = if (data.isExpired(now) && data.expiredLabel.isNotEmpty()) {
+                    data.expiredLabel
+                } else {
+                    context.getString(R.string.prayer_widget_empty)
+                }
+                views.setTextViewText(R.id.widget_message, message)
+                views.setViewVisibility(R.id.widget_times, View.GONE)
+                views.setContentDescription(R.id.widget_root, "Solatify. $message")
+                return views
+            }
+
+            // "Dzuhur (Jumat)" may need a second line.
+            val fitsTwoLines = height >= MIN_HEIGHT_FOR_LONG_NAME
+            views.setInt(R.id.widget_next_prayer_name, "setMaxLines", if (fitsTwoLines) 2 else 1)
+            views.setTextViewText(
+                R.id.widget_next_prayer_name,
+                if (fitsTwoLines) next.name else next.shortName,
+            )
+            views.setTextViewText(R.id.widget_next_prayer_time, next.timeLabel)
+            views.setContentDescription(
+                R.id.widget_root,
+                "Solatify. ${next.name} ${next.timeLabel}, ${data.locationLabel}",
+            )
+            showCountdown(views, next, now, if (narrow) "" else data.countdownFormat)
+            // In dp, not sp, when narrow: there is no room left to grow with the
+            // phone's text size. Always set, because the launcher keeps the
+            // views when the widget is resized.
+            val unit = if (narrow) TypedValue.COMPLEX_UNIT_DIP else TypedValue.COMPLEX_UNIT_SP
+            views.setTextViewTextSize(R.id.widget_next_prayer_name, unit, if (narrow) 17f else 22f)
+            views.setTextViewTextSize(R.id.widget_next_prayer_time, unit, if (narrow) 22f else 30f)
+            views.setTextViewTextSize(R.id.widget_countdown, unit, 13f)
+
+            val today = data.slotsOnDayOf(next)
+            val showTimes = today.size == SLOT_IDS.size &&
+                width >= MIN_WIDTH_FOR_TIMES && height >= MIN_HEIGHT_FOR_TIMES
+            views.setViewVisibility(R.id.widget_times, if (showTimes) View.VISIBLE else View.GONE)
+            if (showTimes) {
+                today.forEachIndexed { index, slot -> showSlot(context, views, index, slot, next, now) }
+            }
+            return views
+        }
+
+        private fun showCountdown(
+            views: RemoteViews,
+            next: PrayerSlot,
+            now: Long,
+            format: String,
+        ) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+                // These versions can only count up.
+                views.setViewVisibility(R.id.widget_countdown, View.GONE)
+                return
+            }
+            // Chronometer base is on the elapsedRealtime clock.
+            views.setChronometer(
+                R.id.widget_countdown,
+                SystemClock.elapsedRealtime() + (next.epochMillis - now),
+                format.ifEmpty { null },
+                true,
+            )
+            views.setChronometerCountDown(R.id.widget_countdown, true)
+        }
+
+        private fun showSlot(
+            context: Context,
+            views: RemoteViews,
+            index: Int,
+            slot: PrayerSlot,
+            next: PrayerSlot,
+            now: Long,
+        ) {
+            val isNext = slot == next
+            val nameColor = when {
+                isNext -> R.color.widget_background
+                slot.epochMillis <= now -> R.color.widget_past
+                else -> R.color.widget_muted
+            }
+            val timeColor = when {
+                isNext -> R.color.widget_background
+                slot.epochMillis <= now -> R.color.widget_past
+                else -> R.color.widget_text
+            }
+            views.setTextViewText(SLOT_NAME_IDS[index], slot.shortName)
+            views.setTextViewText(SLOT_TIME_IDS[index], slot.timeLabel)
+            views.setTextColor(SLOT_NAME_IDS[index], ContextCompat.getColor(context, nameColor))
+            views.setTextColor(SLOT_TIME_IDS[index], ContextCompat.getColor(context, timeColor))
+            views.setInt(
+                SLOT_IDS[index],
+                "setBackgroundResource",
+                if (isNext) R.drawable.prayer_widget_slot_next else 0,
+            )
+        }
+
+        /**
+         * Wakes the widget when the next prayer starts, or at midnight for the
+         * Hijri date, so it moves on while the app is closed (instead of
+         * counting into negative time until the next 30-minute system update).
+         */
+        private fun scheduleRefresh(
+            context: Context,
+            data: PrayerWidgetData,
+            next: PrayerSlot?,
+            now: Long,
+        ) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             val pendingIntent = refreshIntent(context)
             if (next == null) {
                 alarmManager.cancel(pendingIntent)
                 return
             }
-            val triggerAt = next.epochMillis + 1_000
+            val triggerAt = minOf(next.epochMillis, data.nextDayStart(now) ?: Long.MAX_VALUE) + 1_000
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
@@ -115,8 +302,10 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             return PendingIntent.getBroadcast(context, 1, intent, immutableUpdateFlags())
         }
 
-        private fun openAppIntent(context: Context): PendingIntent {
+        private fun openAppIntent(context: Context, toSchedule: Boolean): PendingIntent {
             val intent = Intent(context, MainActivity::class.java).apply {
+                // Without times the app may not be set up yet: start normally.
+                if (toSchedule) putExtra("route", "/schedule")
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             return PendingIntent.getActivity(context, 0, intent, immutableUpdateFlags())

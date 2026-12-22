@@ -18,6 +18,23 @@ import io.flutter.plugin.common.MethodChannel
 // AudioServiceActivity (a FlutterActivity) lets just_audio_background keep
 // Quran recitation playing in the background with media controls.
 class MainActivity : AudioServiceActivity() {
+    /**
+     * The widget and the prayer notification open the schedule with a "route"
+     * extra. Flutter itself ignores that extra when the intent does not come
+     * from an activity of this app, because any app could send it. So only the
+     * one screen that is meant to be opened this way is accepted.
+     */
+    private fun routeOf(intent: Intent?): String? =
+        intent?.getStringExtra("route")?.takeIf { it == "/schedule" }
+
+    override fun getInitialRoute(): String? = routeOf(intent) ?: super.getInitialRoute()
+
+    /** The app is still running: no start, so no initial route. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        routeOf(intent)?.let { flutterEngine?.navigationChannel?.pushRouteInformation(it) }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val scheduler = PrayerAlarmScheduler(applicationContext)

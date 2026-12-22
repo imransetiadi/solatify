@@ -1,74 +1,190 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Texts here are only the picker's preview; PrayerWidgetProvider sets every
+     one of them, and hides the header and the five times when the widget is
+     made too small for them. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/prayer_widget_background"
+    android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="10dp">
 
-    <TextView
-        android:id="@+id/widget_brand"
+    <LinearLayout
+        android:id="@+id/widget_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_location"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Jakarta"
+            android:textColor="@color/widget_muted"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/widget_hijri"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="13 Rajab 1448 H"
+            android:textColor="@color/widget_gold"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_next"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_next_prayer_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Magrib"
+                android:textColor="@color/widget_text"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <!-- Counts down to the next prayer on its own. -->
+            <Chronometer
+                android:id="@+id/widget_countdown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_next_prayer_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="18:09"
+            android:textColor="@color/widget_gold"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Instead of a prayer: nothing synced yet, or every synced time passed. -->
+    <TextView
+        android:id="@+id/widget_message"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
-        android:text="Solatify"
-        android:textColor="#F7D08A"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:gravity="center"
+        android:maxLines="3"
+        android:text="@string/prayer_widget_empty"
+        android:textColor="@color/widget_text"
+        android:textSize="15sp"
+        android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/widget_hijri"
+    <LinearLayout
+        android:id="@+id/widget_times"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="Jadwal salat hari ini"
-        android:textColor="#E9DED1"
-        android:textSize="11sp" />
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/widget_next_prayer_name"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="Magrib"
-        android:textColor="#FFFFFF"
-        android:textSize="24sp"
-        android:textStyle="bold" />
+        <LinearLayout
+            android:id="@+id/widget_slot_0"
+            style="@style/PrayerWidgetSlot">
 
-    <TextView
-        android:id="@+id/widget_next_prayer_time"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="18:04"
-        android:textColor="#F7D08A"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+            <TextView
+                android:id="@+id/widget_slot_name_0"
+                style="@style/PrayerWidgetSlotName"
+                android:text="Subuh" />
 
-    <!-- Counts down to the next prayer on its own; see PrayerWidgetProvider. -->
-    <Chronometer
-        android:id="@+id/widget_countdown"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:maxLines="1"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp" />
+            <TextView
+                android:id="@+id/widget_slot_time_0"
+                style="@style/PrayerWidgetSlotTime"
+                android:text="04:14" />
+        </LinearLayout>
 
-    <TextView
-        android:id="@+id/widget_location"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="Jakarta, Indonesia"
-        android:textColor="#CBBEAD"
-        android:textSize="11sp" />
+        <LinearLayout
+            android:id="@+id/widget_slot_1"
+            style="@style/PrayerWidgetSlot">
+
+            <TextView
+                android:id="@+id/widget_slot_name_1"
+                style="@style/PrayerWidgetSlotName"
+                android:text="Dzuhur" />
+
+            <TextView
+                android:id="@+id/widget_slot_time_1"
+                style="@style/PrayerWidgetSlotTime"
+                android:text="11:55" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_slot_2"
+            style="@style/PrayerWidgetSlot">
+
+            <TextView
+                android:id="@+id/widget_slot_name_2"
+                style="@style/PrayerWidgetSlotName"
+                android:text="Ashar" />
+
+            <TextView
+                android:id="@+id/widget_slot_time_2"
+                style="@style/PrayerWidgetSlotTime"
+                android:text="15:21" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_slot_3"
+            style="@style/PrayerWidgetSlot">
+
+            <TextView
+                android:id="@+id/widget_slot_name_3"
+                style="@style/PrayerWidgetSlotName"
+                android:text="Magrib" />
+
+            <TextView
+                android:id="@+id/widget_slot_time_3"
+                style="@style/PrayerWidgetSlotTime"
+                android:text="18:09" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_slot_4"
+            style="@style/PrayerWidgetSlot">
+
+            <TextView
+                android:id="@+id/widget_slot_name_4"
+                style="@style/PrayerWidgetSlotName"
+                android:text="Isya" />
+
+            <TextView
+                android:id="@+id/widget_slot_time_4"
+                style="@style/PrayerWidgetSlotTime"
+                android:text="19:25" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

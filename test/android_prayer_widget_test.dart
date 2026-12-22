@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/prayer_widget/domain/android_prayer_widget_service.dart';
+import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +31,9 @@ void main() {
         locationLabel: 'Jakarta',
         hijriLabel: '12 Dzulhijjah 1447 H',
         schedule: 'Magrib|1700000000000|18:04',
+        days: '1699981200000|11 Rajab 1448 H',
+        countdownFormat: '%s lagi',
+        expiredLabel: 'Buka Solatify untuk memperbarui jadwal',
       ),
     );
 
@@ -40,7 +46,45 @@ void main() {
       'locationLabel': 'Jakarta',
       'hijriLabel': '12 Dzulhijjah 1447 H',
       'schedule': 'Magrib|1700000000000|18:04',
+      'days': '1699981200000|11 Rajab 1448 H',
+      'countdownFormat': '%s lagi',
+      'expiredLabel': 'Buka Solatify untuk memperbarui jadwal',
     });
+  });
+
+  test('Android widget stops showing an old prayer once times run out', () {
+    const dir = 'android/app/src/main/kotlin/com/solatify/app/solatify/widget';
+    final store = File('$dir/PrayerWidgetStore.kt').readAsStringSync();
+    final provider = File('$dir/PrayerWidgetProvider.kt').readAsStringSync();
+
+    // The keys the app sends are the keys the widget reads.
+    expect(store, contains('EXPIRED_LABEL = "expiredLabel"'));
+    expect(store, contains('DAYS = "days"'));
+    expect(store, contains('COUNTDOWN_FORMAT = "countdownFormat"'));
+    expect(store, contains('fun isExpired(nowMillis: Long)'));
+    expect(provider, contains('data.isExpired('));
+  });
+
+  test('Android widget is redrawn after the clock or timezone changes', () {
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    expect(manifest, contains('android.intent.action.TIME_SET'));
+    expect(manifest, contains('android.intent.action.TIMEZONE_CHANGED'));
+  });
+
+  test('encodes each day with the moment it starts and its Hijri date', () {
+    final start = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+    expect(
+      encodePrayerWidgetDays([
+        PrayerWidgetDay(start: start, hijriLabel: '13 Rajab 1448 H'),
+        PrayerWidgetDay(
+          start: start.add(const Duration(days: 1)),
+          hijriLabel: '14 Rajab 1448 H',
+        ),
+      ]),
+      '1700000000000|13 Rajab 1448 H;1700086400000|14 Rajab 1448 H',
+    );
   });
 
   test('sync returns false when Android channel fails', () async {

@@ -493,12 +493,12 @@ void main() {
     }
   });
 
-  test('Android prayer widget is registered and synced from Home', () {
+  test('Android prayer widget is registered and synced', () {
     final manifest = File(
       'android/app/src/main/AndroidManifest.xml',
     ).readAsStringSync();
-    final homeSource = File(
-      'lib/features/home/presentation/screens/home_screen.dart',
+    final syncSource = File(
+      'lib/features/prayer_widget/presentation/prayer_widget_provider.dart',
     ).readAsStringSync();
     final widgetInfo = File(
       'android/app/src/main/res/xml/prayer_widget_info.xml',
@@ -510,13 +510,12 @@ void main() {
     expect(manifest, contains('.widget.PrayerWidgetProvider'));
     expect(manifest, contains('@xml/prayer_widget_info'));
     expect(widgetInfo, contains('@layout/prayer_widget'));
-    expect(homeSource, contains('prayerWidgetPayloadProvider'));
-    expect(homeSource, contains('androidPrayerWidgetServiceProvider'));
+    expect(syncSource, contains('androidPrayerWidgetServiceProvider'));
     expect(mainActivity, contains('solatify/android_prayer_widget'));
     expect(mainActivity, contains('syncPrayerWidget'));
   });
 
-  test('iOS prayer widget is registered and synced from Home', () {
+  test('iOS prayer widget is registered and synced', () {
     final project = File(
       'ios/Runner.xcodeproj/project.pbxproj',
     ).readAsStringSync();
@@ -524,8 +523,8 @@ void main() {
     final widgetSource = File(
       'ios/SolatifyPrayerWidgetExtension/SolatifyPrayerWidget.swift',
     ).readAsStringSync();
-    final homeSource = File(
-      'lib/features/home/presentation/screens/home_screen.dart',
+    final syncSource = File(
+      'lib/features/prayer_widget/presentation/prayer_widget_provider.dart',
     ).readAsStringSync();
 
     expect(project, contains('SolatifyPrayerWidgetExtension'));
@@ -536,19 +535,19 @@ void main() {
     expect(appDelegate, contains('WidgetCenter.shared.reloadTimelines'));
     expect(widgetSource, contains('StaticConfiguration'));
     expect(widgetSource, contains('group.com.solatify.app.solatify'));
-    expect(homeSource, contains('iosPrayerWidgetServiceProvider'));
+    expect(syncSource, contains('iosPrayerWidgetServiceProvider'));
   });
 
-  test('Home syncs prayer widgets only on their matching platform', () {
-    final homeSource = File(
-      'lib/features/home/presentation/screens/home_screen.dart',
+  test('prayer widgets are synced only on their matching platform', () {
+    final syncSource = File(
+      'lib/features/prayer_widget/presentation/prayer_widget_provider.dart',
     ).readAsStringSync();
 
     expect(
-      homeSource,
+      syncSource,
       contains('defaultTargetPlatform == TargetPlatform.android'),
     );
-    expect(homeSource, contains('defaultTargetPlatform == TargetPlatform.iOS'));
+    expect(syncSource, contains('defaultTargetPlatform == TargetPlatform.iOS'));
   });
 
   testWidgets('Notification Health Center screen renders shell', (
