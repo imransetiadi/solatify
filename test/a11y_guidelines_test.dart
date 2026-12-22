@@ -32,6 +32,7 @@ import 'package:solatify/features/tracker/presentation/screens/tracker_screen.da
 import 'package:solatify/features/tracker/presentation/widgets/tracker_heatmap_card.dart';
 
 import 'support/contrast.dart';
+import 'support/spoken.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -117,6 +118,27 @@ void main() {
       // 48dp minimum (which also covers Apple's 44pt) keeps taps reliable.
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      semantics.dispose();
+    });
+
+    testWidgets('${entry.key}: nothing is read twice, buttons can be pressed', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      // Tall, because lists build only what is near the screen.
+      tester.view.physicalSize = const Size(400, 3400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(theme: AppTheme.lightTheme, home: entry.value()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(spokenFaults(tester), isEmpty);
       semantics.dispose();
     });
 

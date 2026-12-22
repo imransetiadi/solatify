@@ -122,7 +122,10 @@ class TrackerFastingCard extends ConsumerWidget {
                 ),
               OutlinedButton(
                 onPressed: () => _editOwed(context, ref, log.owed),
-                child: Text(l.setOwedFasts),
+                child: Text(
+                  l.setOwedFasts,
+                  semanticsLabel: '${l.owedFastsTitle}: ${l.setOwedFasts}',
+                ),
               ),
             ],
           ),
