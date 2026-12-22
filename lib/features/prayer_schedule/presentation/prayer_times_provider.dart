@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_item_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_times_state_entity.dart';
@@ -15,7 +16,7 @@ import 'location_provider.dart';
 
 // UseCase
 final calculatePrayerTimesUseCaseProvider = Provider<CalculatePrayerTimes>(
-  (ref) => const CalculatePrayerTimes(),
+  (ref) => CalculatePrayerTimes(clock: ref.watch(clockProvider)),
 );
 
 class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
@@ -83,7 +84,7 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
   /// tomorrow's Subuh, because Dart timers can be delayed while the device
   /// sleeps and the midnight rollover may not have fired.
   void refreshIfStale() {
-    if (isPrayerScheduleStale(state.todayTimes, DateTime.now())) {
+    if (isPrayerScheduleStale(state.todayTimes, _ref.read(clockProvider)())) {
       _recalculate();
     }
   }
@@ -92,8 +93,8 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
 
   void _scheduleDateRefresh() {
     _dateRefreshTimer?.cancel();
-    final nextRefresh = nextScheduleRefresh(state.todayTimes, DateTime.now());
-    final delay = nextRefresh.difference(DateTime.now());
+    final now = _ref.read(clockProvider)();
+    final delay = nextScheduleRefresh(state.todayTimes, now).difference(now);
     // Never re-arm with no delay: if a recalculation still produced a stale
     // schedule, retrying immediately would spin in a tight loop (each pass
     // resyncs every notification).

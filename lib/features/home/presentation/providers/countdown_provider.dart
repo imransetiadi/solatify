@@ -39,7 +39,9 @@ class CountdownState {
 }
 
 /// The prayer in progress at [now] and the one that follows. `active` is empty
-/// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr.
+/// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr. Until
+/// [lateIsha], the Isha of yesterday that begins after midnight, it is still
+/// Maghrib.
 @visibleForTesting
 ({String active, String next, String nextKey, DateTime nextTime})
 resolvePrayerSlot({
@@ -47,7 +49,19 @@ resolvePrayerSlot({
   required Map<String, DateTime> today,
   required DateTime tomorrowSubuh,
   DateTime? sunrise,
+  DateTime? lateIsha,
 }) {
+  final subuh = today['subuh']!;
+  if (lateIsha != null && now.isBefore(lateIsha) && now.isBefore(subuh)) {
+    // Where the twilight lasts all night, the two begin together.
+    final ishaComes = !lateIsha.isAfter(subuh);
+    return (
+      active: 'Magrib',
+      next: ishaComes ? 'Isya' : 'Subuh',
+      nextKey: ishaComes ? 'isya' : 'subuh',
+      nextTime: ishaComes ? lateIsha : subuh,
+    );
+  }
   const names = {
     'subuh': 'Subuh',
     'dzuhur': 'Dzuhur',
@@ -140,6 +154,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
       today: today,
       tomorrowSubuh: tomorrow['subuh']!,
       sunrise: _ref.read(todaySunriseProvider),
+      lateIsha: timesState.lateIsha,
     );
 
     final rawDiff = slot.nextTime.difference(now);

@@ -33,11 +33,16 @@ const List<String> prayerNotificationKeys = [
   'isya',
 ];
 
-/// Adhan IDs: today is 1001–1005, tomorrow 1011–1015, and so on.
+const int _yesterday = -1;
+const int _isha = 4;
+
+/// Adhan IDs: today is 1001–1005, tomorrow 1011–1015, and so on. The Isha of
+/// yesterday that begins after midnight is 995.
 int adhanNotificationId(int dayIndex, int prayerIndex) =>
     1000 + dayIndex * 10 + prayerIndex + 1;
 
-/// Reminder IDs: today is 5001–5005, tomorrow 5011–5015, and so on.
+/// Reminder IDs: today is 5001–5005, tomorrow 5011–5015, and so on. The one
+/// for the Isha of yesterday is 4995.
 int reminderNotificationId(int dayIndex, int prayerIndex) =>
     5000 + dayIndex * 10 + prayerIndex + 1;
 
@@ -67,6 +72,8 @@ final Set<int> managedPrayerNotificationIds = {
       reminderNotificationId(day, prayer),
     ],
   ],
+  adhanNotificationId(_yesterday, _isha),
+  reminderNotificationId(_yesterday, _isha),
   ..._legacyPrayerNotificationIds,
 };
 
@@ -101,13 +108,15 @@ String buildPrayerNotificationKey({
 /// Requests for every enabled prayer still ahead of [now], for [today],
 /// [tomorrow] and any [laterDays], capped at [prayerNotificationHorizonDays].
 /// With [suhoorReminderMinutes], Ramadan days also get a reminder that long
-/// before Fajr, whether or not Fajr itself has a notification. For
+/// before Fajr, whether or not Fajr itself has a notification. [lateIsha] is
+/// the Isha of yesterday if it begins after midnight. For
 /// [extraReminders] see [buildExtraReminderRequests].
 List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   required Map<String, DateTime?> today,
   required Map<String, DateTime?> tomorrow,
   required DateTime now,
   List<Map<String, DateTime?>> laterDays = const [],
+  DateTime? lateIsha,
   Map<String, bool> enabledPrayerNotifications =
       SettingsState.defaultEnabledPrayerNotifications,
   int preNotificationMinutes = SettingsState.defaultPreNotificationMinutes,
@@ -130,6 +139,20 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     khatamPlan: khatamPlan,
     khatamReminderMinutes: khatamReminderMinutes,
   );
+
+  if (lateIsha != null &&
+      lateIsha.isAfter(now) &&
+      enabledPrayerNotifications['isya'] != false) {
+    _addPrayerNotificationRequests(
+      requests: requests,
+      prayerKey: 'isya',
+      prayerTime: lateIsha,
+      now: now,
+      notificationId: adhanNotificationId(_yesterday, _isha),
+      reminderNotificationId: reminderNotificationId(_yesterday, _isha),
+      preNotificationMinutes: preNotificationMinutes,
+    );
+  }
 
   for (var day = 0; day < days.length; day++) {
     final fajr = days[day]['subuh'];

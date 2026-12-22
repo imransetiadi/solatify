@@ -70,7 +70,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     // Today in the city, like on Home: a phone elsewhere may be a day ahead
     // or behind. The schedule of Home is renewed at midnight in the city.
     ref.watch(todayProvider);
-    ref.watch(prayerTimesProvider);
+    final lateIsha = ref.watch(prayerTimesProvider).lateIsha;
     final now = ref.read(clockProvider)();
     final today = DateUtils.dateOnly(
       PrayerCalculationService.cityNoon(timezoneName, now, 0),
@@ -134,9 +134,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     final isViewingToday =
         _getFormatDate(selectedDate) == _getFormatDate(today);
 
-    // Only meaningful when looking at today's schedule.
+    // Only meaningful when looking at today's schedule, and not while the
+    // Isha of yesterday is still to come.
     String? nextPrayerKey;
-    if (isViewingToday) {
+    if (isViewingToday && (lateIsha == null || !now.isBefore(lateIsha))) {
       for (final key in _prayerKeys) {
         final time = computedTimes[key];
         if (time != null && time.isAfter(now)) {
