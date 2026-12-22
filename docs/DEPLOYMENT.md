@@ -47,6 +47,15 @@ Tanpa file ini, build release ditandatangani dengan debug key (hanya untuk
 uji coba lokal; Play Console akan menolaknya) dan Gradle menampilkan
 peringatan.
 
+Mulai v1.0.0-rc6, APK di GitHub Releases ditandatangani dengan kunci rilis yang
+dipegang pemilik proyek. Setiap rilis berikutnya harus memakai kunci yang sama,
+kalau tidak Android menolak memasangnya sebagai pembaruan. Sidik jari SHA-256
+sertifikatnya (cek dengan `apksigner verify --print-certs`):
+
+```text
+9160dd1eeab411874abd07a55e6a41b12efbc5c2890181c298b80504b1d9e6d7
+```
+
 ### iOS Code Signing
 
 1. Buka Xcode project
