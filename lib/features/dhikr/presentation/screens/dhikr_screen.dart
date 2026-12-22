@@ -13,14 +13,20 @@ import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/dhikr/domain/models/dhikr_model.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_provider.dart';
+import 'package:solatify/features/dhikr/presentation/widgets/dhikr_tally_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
-/// Morning & evening dhikr reader with a tap counter per item, saved per day.
-class DhikrScreen extends ConsumerStatefulWidget {
-  const DhikrScreen({super.key, this.startWithEvening});
+/// The tabs of the dhikr page, in their order.
+enum DhikrTab { morning, evening, tally }
 
-  /// Which tab opens first; by default the evening one from Ashar on.
-  final bool? startWithEvening;
+/// Morning & evening dhikr reader with a tap counter per item, saved per day,
+/// and a free counter.
+class DhikrScreen extends ConsumerStatefulWidget {
+  const DhikrScreen({super.key, this.startTab});
+
+  /// Which tab opens first; by default the morning one, from Ashar on the
+  /// evening one.
+  final DhikrTab? startTab;
 
   @override
   ConsumerState<DhikrScreen> createState() => _DhikrScreenState();
@@ -35,7 +41,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   /// The day the counts on screen belong to. Someone counting at midnight
   /// goes on with that day; coming back to the app later starts the new one.
   late DateTime _day;
-  late bool _startWithEvening;
+  late DhikrTab _startTab;
   late final AppLifecycleListener _lifecycle;
 
   /// Counts are kept per day, so leaving the screen (switching tabs, a call,
@@ -71,7 +77,9 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
 
   void _startDay() {
     _day = DateUtils.dateOnly(_now());
-    _startWithEvening = widget.startWithEvening ?? _isAfterAshar();
+    _startTab =
+        widget.startTab ??
+        (_isAfterAshar() ? DhikrTab.evening : DhikrTab.morning);
     _restoreCounts();
   }
 
@@ -200,10 +208,10 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     return DefaultTabController(
       // A new day opens on the tab that fits the time again.
       key: ValueKey(_day),
-      length: 2,
-      initialIndex: _startWithEvening ? 1 : 0,
+      length: DhikrTab.values.length,
+      initialIndex: _startTab.index,
       child: SolatifyScreenScaffold(
-        title: l.morningEveningDhikr,
+        title: l.dhikr,
         backRoute: AppRoutes.islamicContent,
         padding: EdgeInsets.zero,
         bottom: TabBar(
@@ -215,12 +223,17 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
             Tab(
               icon: const Icon(Icons.wb_twilight_outlined, size: 18),
               iconMargin: const EdgeInsets.only(bottom: 2),
-              text: l.morningDhikr,
+              text: l.dhikrMorningTab,
             ),
             Tab(
               icon: const Icon(Icons.nightlight_round, size: 18),
               iconMargin: const EdgeInsets.only(bottom: 2),
-              text: l.eveningDhikr,
+              text: l.dhikrEveningTab,
+            ),
+            Tab(
+              icon: const Icon(Icons.touch_app_outlined, size: 18),
+              iconMargin: const EdgeInsets.only(bottom: 2),
+              text: l.dhikrTallyTab,
             ),
           ],
         ),
@@ -240,6 +253,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
               onReset: (dhikr) => _reset(false, dhikr),
               onResetAll: () => _resetAll(false),
             ),
+            DhikrTallyView(showUndo: _showUndo),
           ],
         ),
       ),
@@ -555,9 +569,7 @@ class _DhikrCounter extends StatelessWidget {
     final accent = SolatifyColors.accent(context);
     final success = SolatifyColors.success(context);
     final color = done ? success : accent;
-    final hint = done
-        ? (l.isEnglish ? 'Completed' : 'Selesai')
-        : (l.isEnglish ? 'Tap to count' : 'Ketuk untuk menghitung');
+    final hint = done ? (l.isEnglish ? 'Completed' : 'Selesai') : l.tapToCount;
     final semanticsValue = l.isEnglish
         ? '$count of $target${done ? ', completed' : ''}'
         : '$count dari $target${done ? ', selesai' : ''}';

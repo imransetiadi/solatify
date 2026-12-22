@@ -156,7 +156,7 @@ void main() {
   };
 
   final pages = <String, (Widget Function(), double)>{
-    'dhikr': (() => const DhikrScreen(startWithEvening: false), 0),
+    'dhikr': (() => const DhikrScreen(startTab: DhikrTab.morning), 0),
     'prayer guide': (() => const PrayerGuideScreen(), 0),
     // Short names, always 4 larger.
     '99 names': (() => const AsmaulHusnaScreen(), 4),

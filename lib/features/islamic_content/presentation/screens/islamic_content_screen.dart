@@ -237,8 +237,8 @@ class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen> {
       _ContentMenuItem(
         title: en ? 'Dhikr' : 'Dzikir',
         description: en
-            ? 'Morning and evening dhikr with counter'
-            : 'Dzikir pagi & petang dengan penghitung',
+            ? 'Morning and evening, and a free counter'
+            : 'Pagi & petang, dan penghitung bebas',
         icon: Icons.wb_twilight_outlined,
         path: AppRoutes.dhikr,
       ),
@@ -352,6 +352,10 @@ class _SearchResultsList extends StatelessWidget {
               padding: SolatifySpacing.listTile,
               onTap: () {
                 SolatifyHaptics.selection();
+                if (item.isPage) {
+                  context.push(item.route);
+                  return;
+                }
                 showContentDetailSheet(
                   context,
                   item: item,

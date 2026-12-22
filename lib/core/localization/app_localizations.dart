@@ -268,10 +268,29 @@ class AppLocalizations {
   String get failedToLoadTip =>
       isEnglish ? 'Failed to load tip' : 'Gagal memuat tip';
   String get seeAllTips => isEnglish ? 'See All Tips' : 'Lihat Semua Tips';
-  String get morningEveningDhikr =>
-      isEnglish ? 'Morning & Evening Dhikr' : 'Dzikir Pagi & Petang';
-  String get morningDhikr => isEnglish ? 'Morning Dhikr' : 'Dzikir Pagi';
-  String get eveningDhikr => isEnglish ? 'Evening Dhikr' : 'Dzikir Petang';
+  String get dhikr => isEnglish ? 'Dhikr' : 'Dzikir';
+  String get dhikrMorningTab => isEnglish ? 'Morning' : 'Pagi';
+  String get dhikrEveningTab => isEnglish ? 'Evening' : 'Petang';
+  String get dhikrTallyTab => isEnglish ? 'Counter' : 'Penghitung';
+  String get tapToCount =>
+      isEnglish ? 'Tap to count' : 'Ketuk untuk menghitung';
+
+  /// What a screen reader calls the large button of the free counter.
+  String get tallyCount => isEnglish ? 'Count' : 'Hitung';
+  String get tallyGoal => isEnglish ? 'Goal' : 'Sasaran';
+  String get tallyNoGoal => isEnglish ? 'No goal' : 'Tanpa sasaran';
+  String get tallyOwnGoal => isEnglish ? 'Other...' : 'Lainnya...';
+  String tallyOwnGoalOf(int goal) =>
+      isEnglish ? 'Other: $goal' : 'Lainnya: $goal';
+  String get tallyGoalField =>
+      isEnglish ? 'How many times' : 'Berapa kali dibaca';
+  String tallyOf(int goal) => isEnglish ? 'of $goal' : 'dari $goal';
+  String tallyGoalReached(int goal) =>
+      isEnglish ? 'Goal of $goal reached' : 'Sasaran $goal tercapai';
+  String get tallyTakeBack => isEnglish ? 'Take 1 back' : 'Kurangi 1';
+  String get tallyReset => isEnglish ? 'Start again' : 'Ulang dari 0';
+  String get tallyWasReset =>
+      isEnglish ? 'Counter set to 0' : 'Hitungan kembali ke 0';
   String get pageNotFoundTitle =>
       isEnglish ? 'Page not found' : 'Halaman tidak ditemukan';
   String get pageNotFoundMessage => isEnglish

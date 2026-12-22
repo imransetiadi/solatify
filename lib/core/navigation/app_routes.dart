@@ -14,6 +14,9 @@ class AppRoutes {
   static const hijriCalendar = '/islamic-content/hijri-calendar';
   static const islamicTips = '/islamic-content/tips';
   static const dhikr = '/islamic-content/dhikr';
+
+  /// The free counter, a tab of [dhikr].
+  static const dhikrTally = '/islamic-content/dhikr?tab=counter';
   static const prayerGuide = '/islamic-content/prayer-guide';
   static const qibla = '/qibla';
   static const mosque = '/mosque';

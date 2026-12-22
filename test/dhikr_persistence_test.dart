@@ -35,7 +35,7 @@ void main() {
       ProviderScope(
         child: MaterialApp(
           theme: AppTheme.lightTheme,
-          home: const DhikrScreen(startWithEvening: false),
+          home: const DhikrScreen(startTab: DhikrTab.morning),
         ),
       ),
     );
