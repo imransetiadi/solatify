@@ -12,8 +12,10 @@ import 'package:solatify/features/settings/presentation/providers/settings_provi
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 import 'package:solatify/features/tracker/domain/entities/weekly_stats_entity.dart';
 import 'package:solatify/features/tracker/domain/prayer_check_window.dart';
+import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_date_selector.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_excused_day.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_fasting_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_section.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sheets.dart';
@@ -288,7 +290,7 @@ class TrackerScreen extends ConsumerWidget {
   }
 }
 
-class _TrackerContent extends StatelessWidget {
+class _TrackerContent extends ConsumerWidget {
   const _TrackerContent({
     required this.log,
     required this.selectedDate,
@@ -324,10 +326,12 @@ class _TrackerContent extends StatelessWidget {
   final void Function(String habitKey, int progress) onUpdateHabitProgress;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final completedCount = trackerPrayerKeys
         .where((key) => log.prayers[key] ?? false)
         .length;
+    final excusedDays = ref.watch(excusedDaysProvider);
+    final isExcused = excusedDays.contains(selectedDate);
     final gap = ResponsiveLayout.itemGapFor(context) + 4;
     final fastingCard = TrackerFastingCard(
       date: selectedDate,
@@ -352,12 +356,22 @@ class _TrackerContent extends StatelessWidget {
           completedCount: completedCount,
           totalCount: trackerPrayerKeys.length,
           isToday: trackerIsSameDay(selectedDate, DateTime.now()),
+          isExcused: isExcused,
         ),
         SizedBox(height: gap),
         TrackerPrayerChecklist(
           log: log,
           onTogglePrayer: onTogglePrayer,
           onUpdateStatus: onUpdateStatus,
+          notice: isExcused ? TrackerExcusedNotice(date: selectedDate) : null,
+          // On the first and last day some prayers may still be prayed.
+          showPrayers:
+              !isExcused ||
+              completedCount > 0 ||
+              !excusedDays.isPartOfOngoing(selectedDate),
+          footer: excusedDays.enabled && !isExcused
+              ? TrackerExcusedButton(date: selectedDate)
+              : null,
         ),
         SizedBox(height: gap),
         // Part of the day's worship in Ramadan, a side note otherwise.

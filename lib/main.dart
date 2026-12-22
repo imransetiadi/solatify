@@ -19,6 +19,7 @@ import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.d
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 
 void main() {
@@ -204,6 +205,9 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
       if (shown == null || DateUtils.isSameDay(shown, previousDay)) {
         ref.read(trackerProvider.notifier).loadLogForDate(today);
       }
+    }
+    if (ref.exists(excusedDaysProvider)) {
+      unawaited(ref.read(excusedDaysProvider.notifier).catchUp());
     }
     if (ref.exists(trackerWeeklyStatsProvider)) {
       ref.invalidate(trackerWeeklyStatsProvider);

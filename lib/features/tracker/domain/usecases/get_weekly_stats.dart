@@ -8,9 +8,13 @@ class GetWeeklyStats {
   final TrackerRepository repository;
 
   /// Insight and label text is built in the user's language ([isEnglish]).
+  /// Prayers not logged on an [isExcused] day are not missed ones, and the
+  /// streak passes over it. The texts can be shared, so they never mention
+  /// such days.
   Future<WeeklyStatsEntity> execute(
     DateTime endDate, {
     bool isEnglish = false,
+    bool Function(DateTime date) isExcused = _never,
   }) async {
     final logs = await repository.getWeeklyLogs(endDate);
     // The streak can be longer than the two weeks above.
@@ -51,12 +55,20 @@ class GetWeeklyStats {
                   )
                   .inDays +
               1;
+    final countedDays = [
+      for (var index = 0; index < weekDays; index++)
+        if (!isExcused(_daysBefore(today, index))) index,
+    ].length;
 
     for (final prayer in prayers) {
-      final doneCount = weekLogs
-          .where((log) => log.isPrayerDone(prayer))
-          .length;
-      rates[prayer] = weekDays == 0 ? 0.0 : (doneCount / weekDays) * 100;
+      final doneLogs = weekLogs.where((log) => log.isPrayerDone(prayer));
+      final doneCount = doneLogs.length;
+      // On the first or last day some prayers can still have been prayed.
+      final expected =
+          countedDays + doneLogs.where((log) => isExcused(log.date)).length;
+      if (weekDays == 0 || expected > 0) {
+        rates[prayer] = expected == 0 ? 0.0 : (doneCount / expected) * 100;
+      }
       totalDone += doneCount;
 
       for (final log in weekLogs.where((log) => log.isPrayerDone(prayer))) {
@@ -76,6 +88,7 @@ class GetWeeklyStats {
       return TrackerHeatmapDayEntity(
         date: date,
         progress: dailyTargetCount == 0 ? 0 : completedCount / dailyTargetCount,
+        isExcused: isExcused(date),
       );
     });
 
@@ -84,6 +97,7 @@ class GetWeeklyStats {
       {for (final log in streakLogs) _dateKey(log.date): log},
       prayers,
       habitKeys,
+      isExcused,
     );
     final bestDayLabel = _bestDayLabel(
       endDate,
@@ -98,7 +112,13 @@ class GetWeeklyStats {
     final weakestPrayer = weekLogs.isEmpty
         ? t('Pilih satu ibadah', 'Pick one practice')
         : _weakestPrayerLabel(rates, isEnglish);
-    final smartInsightMessage = weekLogs.isEmpty
+    final todayExcused = isExcused(endDate);
+    final smartInsightMessage = todayExcused && currentStreakDays == 0
+        ? t(
+            'Semoga Allah mudahkan langkahmu pekan ini.',
+            'May Allah ease your steps this week.',
+          )
+        : weekLogs.isEmpty && currentStreakDays == 0
         ? t(
             'Mulai dari satu checklist hari ini untuk membangun ritme ibadah.',
             'Start with one checklist item today to build a rhythm of worship.',
@@ -112,7 +132,7 @@ class GetWeeklyStats {
             'Belum ada streak aktif. Mulai lagi dari checklist hari ini.',
             'No active streak yet. Start again with today\'s checklist.',
           );
-    final smartInsightAction = weekLogs.isEmpty
+    final smartInsightAction = weekLogs.isEmpty || todayExcused
         ? t(
             'Pilih satu ibadah ringan, lalu tandai setelah selesai.',
             'Pick one light practice and tick it once it is done.',
@@ -137,6 +157,8 @@ class GetWeeklyStats {
     );
   }
 
+  static bool _never(DateTime date) => false;
+
   /// How far back the streak is counted.
   static const _maxStreakDays = 366;
 
@@ -145,6 +167,7 @@ class GetWeeklyStats {
     Map<String, PrayerLogEntity> logsByDate,
     List<String> prayers,
     List<String> habitKeys,
+    bool Function(DateTime date) isExcused,
   ) {
     bool isComplete(int daysAgo) {
       final date = _daysBefore(endDate, daysAgo);
@@ -157,6 +180,7 @@ class GetWeeklyStats {
     final start = isComplete(0) ? 0 : 1;
     var streak = 0;
     for (var index = start; index < _maxStreakDays; index++) {
+      if (isExcused(_daysBefore(endDate, index))) continue;
       if (!isComplete(index)) break;
       streak++;
     }

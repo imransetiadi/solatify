@@ -1,10 +1,20 @@
 import 'prayer_log_entity.dart';
 
 class TrackerHeatmapDayEntity {
-  const TrackerHeatmapDayEntity({required this.date, required this.progress});
+  const TrackerHeatmapDayEntity({
+    required this.date,
+    required this.progress,
+    this.isExcused = false,
+  });
 
   final DateTime date;
   final double progress;
+
+  /// Marked by the user as a day without prayers, see `ExcusedDays`.
+  final bool isExcused;
+
+  /// False for an excused day with nothing logged: it is not an empty day.
+  bool get counts => !isExcused || progress > 0;
 }
 
 class WeeklyStatsEntity {

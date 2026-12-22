@@ -13,6 +13,10 @@ import '../../domain/entities/prayer_log_entity.dart';
 import '../../domain/entities/weekly_stats_entity.dart';
 import '../../domain/repositories/tracker_repository.dart';
 import '../../domain/usecases/get_weekly_stats.dart';
+import 'excused_days_provider.dart';
+import 'tracker_write_failure_provider.dart';
+
+export 'tracker_write_failure_provider.dart';
 
 final trackerLocalDataSourceProvider = Provider<TrackerLocalDataSource>((ref) {
   return const TrackerLocalDataSourceImpl();
@@ -168,10 +172,6 @@ class TrackerNotifier extends StateNotifier<AsyncValue<PrayerLogEntity>> {
   }
 }
 
-/// Incremented whenever a tracker change could not be saved, so the screen
-/// can tell the user (the change itself is rolled back).
-final trackerWriteFailureProvider = StateProvider<int>((ref) => 0);
-
 final trackerProvider =
     StateNotifierProvider<TrackerNotifier, AsyncValue<PrayerLogEntity>>((ref) {
       final repository = ref.watch(trackerRepositoryProvider);
@@ -192,9 +192,12 @@ final trackerWeeklyStatsProvider = FutureProvider<WeeklyStatsEntity>((ref) {
   final isEnglish = ref.watch(
     settingsProvider.select((settings) => settings.language == 'en'),
   );
-  return GetWeeklyStats(
-    repository,
-  ).execute(DateTime.now(), isEnglish: isEnglish);
+  final excusedDays = ref.watch(excusedDaysProvider);
+  return GetWeeklyStats(repository).execute(
+    DateTime.now(),
+    isEnglish: isEnglish,
+    isExcused: excusedDays.contains,
+  );
 });
 
 class CustomHabitNotifier extends StateNotifier<List<String>> {

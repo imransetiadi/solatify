@@ -358,6 +358,45 @@ class AppLocalizations {
             'number at any time.'
       : 'Hari yang ditandai "Tidak puasa" ditambahkan ke sini. Jumlahnya '
             'bisa kamu ubah kapan saja.';
+  String get excusedDaysSetting =>
+      isEnglish ? 'Menstruation and postnatal days' : 'Hari haid dan nifas';
+  String get excusedDaysSettingNote => isEnglish
+      ? 'Adds a button to the Worship Tracker, so these days do not count and '
+            'do not break your streak.'
+      : 'Menambah tombol di Tracker Ibadah, supaya hari itu tidak dihitung '
+            'dan tidak memutus streak.';
+  String get excusedDayMark =>
+      isEnglish ? 'Menstruation or postnatal' : 'Haid atau nifas';
+  String get excusedDaySheetNote => isEnglish
+      ? 'These days are not counted and do not break your streak. The mark '
+            'stays on this phone and in your own backup file.'
+      : 'Hari ini tidak dihitung dan tidak memutus streak. Tandanya hanya '
+            'tersimpan di HP ini dan di file cadanganmu sendiri.';
+  String excusedFrom(String? date) => isEnglish
+      ? 'From ${date ?? 'today'} until I say it is over'
+      : 'Mulai ${date ?? 'hari ini'}, sampai saya tandai selesai';
+  String excusedOnly(String? date) =>
+      isEnglish ? 'Only ${date ?? 'today'}' : 'Hanya ${date ?? 'hari ini'}';
+  String get excusedDayTitle => isEnglish ? 'Not counted' : 'Tidak dihitung';
+  String get excusedDayMessage =>
+      isEnglish ? 'Your streak is safe.' : 'Streak kamu tetap aman.';
+  String excusedSince(String date) => isEnglish
+      ? 'Menstruation or postnatal days since $date. New days are marked too, '
+            'until you say it is over.'
+      : 'Haid atau nifas sejak $date. Hari berikutnya ikut ditandai sampai '
+            'kamu tandai selesai.';
+  String get excusedSingleDay => isEnglish
+      ? 'Marked as menstruation or postnatal. Prayers you did pray can still '
+            'be ticked.'
+      : 'Ditandai haid atau nifas. Salat yang kamu kerjakan tetap bisa '
+            'dicentang.';
+  String get excusedLastDay =>
+      isEnglish ? 'This was the last day' : 'Ini hari terakhirnya';
+  String get excusedRemove => isEnglish ? 'Remove the mark' : 'Hapus tanda';
+  String get excusedFinished => isEnglish
+      ? 'Done. Days after this one count again.'
+      : 'Selesai. Hari sesudahnya dihitung lagi.';
+  String get excusedRemoved => isEnglish ? 'Mark removed.' : 'Tanda dihapus.';
   String ramadanTitle(int day, {bool isTomorrow = false}) => isEnglish
       ? (isTomorrow ? 'Tomorrow is Ramadan day $day' : 'Ramadan day $day')
       : (isTomorrow ? 'Besok Ramadan hari ke-$day' : 'Ramadan hari ke-$day');

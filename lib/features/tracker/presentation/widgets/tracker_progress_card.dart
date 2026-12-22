@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -11,11 +12,15 @@ class TrackerProgressCard extends StatelessWidget {
     required this.completedCount,
     required this.totalCount,
     required this.isToday,
+    this.isExcused = false,
   });
 
   final int completedCount;
   final int totalCount;
   final bool isToday;
+
+  /// A day without prayers, see `ExcusedDays`: no "0%" for it.
+  final bool isExcused;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +32,12 @@ class TrackerProgressCard extends StatelessWidget {
     final textColor = SolatifyColors.text(context);
     final mutedColor = SolatifyColors.muted(context);
 
-    final message = isComplete
+    final l = AppLocalizations.of(context);
+    final showsExcused = isExcused && completedCount == 0;
+
+    final message = showsExcused
+        ? l.excusedDayMessage
+        : isComplete
         ? (isEnglish
               ? 'MasyaAllah, may Allah keep you steadfast.'
               : 'MasyaAllah, semoga Allah mudahkan untuk terus istiqamah.')
@@ -38,7 +48,9 @@ class TrackerProgressCard extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: true,
-      label: isEnglish
+      label: showsExcused
+          ? '${l.excusedDayTitle}. $message'
+          : isEnglish
           ? '${isToday ? 'Today' : 'Selected day'}: $completedCount of '
                 '$totalCount prayers logged, $percentage percent'
           : '${isToday ? 'Hari ini' : 'Tanggal terpilih'}: $completedCount '
@@ -67,9 +79,11 @@ class TrackerProgressCard extends StatelessWidget {
                         valueColor: AlwaysStoppedAnimation<Color>(success),
                       ),
                       Center(
-                        child: isComplete
+                        child: isComplete || showsExcused
                             ? Icon(
-                                Icons.check_rounded,
+                                isComplete
+                                    ? Icons.check_rounded
+                                    : Icons.spa_outlined,
                                 size: 34,
                                 color: success,
                               )
@@ -108,7 +122,9 @@ class TrackerProgressCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    isEnglish
+                    showsExcused
+                        ? l.excusedDayTitle
+                        : isEnglish
                         ? '$completedCount/$totalCount prayers logged'
                         : '$completedCount/$totalCount salat tertandai',
                     style: TextStyle(
