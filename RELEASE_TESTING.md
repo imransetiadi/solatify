@@ -6,12 +6,12 @@ Panduan ini dipakai untuk internal testing Solatify tanpa Google Play Store. Tes
 
 Release candidate terbaru:
 
-- GitHub Release: https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc5
+- GitHub Release: https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc6
 - File yang dipakai tester Android: `solatify-1.0.0.apk`
 
 Checksum SHA-256 APK tercantum di halaman GitHub Release di atas.
 
-Sudah memasang rc3 atau rc4? APK rc5 bisa langsung dipasang di atasnya tanpa uninstall, dan data aplikasi tetap tersimpan.
+Sudah memasang rc5 atau versi sebelumnya? Hapus dulu, baru pasang rc6. Kunci tanda tangannya berganti ke kunci rilis tetap, jadi Android menolak rc6 di atas versi lama. Data di aplikasi lama ikut terhapus. Ini hanya sekali: versi setelah rc6 bisa dipasang langsung di atasnya.
 
 ## Cara Install Android
 
@@ -91,7 +91,7 @@ Kirim laporan dengan format berikut:
 ```text
 Device:
 Android version:
-Solatify version: v1.0.0-rc5
+Solatify version: v1.0.0-rc6
 Fitur yang dites:
 Langkah reproduksi:
 Hasil yang terjadi:
@@ -105,7 +105,7 @@ Contoh:
 ```text
 Device: Redmi Note 13
 Android version: Android 14
-Solatify version: v1.0.0-rc5
+Solatify version: v1.0.0-rc6
 Fitur yang dites: Settings > Test notification
 Langkah reproduksi:
 1. Buka Settings
@@ -120,5 +120,5 @@ Catatan tambahan: Izin notifikasi sudah aktif
 
 - Distribusi saat ini menggunakan APK GitHub Release, bukan Google Play Store.
 - Android mungkin menampilkan warning karena install manual dari APK.
-- APK ditandatangani dengan debug key untuk uji coba. Versi Play Store nanti memakai kunci rilis dan perlu uninstall versi uji coba terlebih dahulu.
+- Mulai rc6, APK ditandatangani dengan kunci rilis tetap. rc5 dan sebelumnya memakai debug key, jadi harus dihapus dulu.
 - Jika notifikasi tidak muncul, cek izin notifikasi Android dan pengaturan battery optimization device.
