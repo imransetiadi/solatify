@@ -111,6 +111,17 @@ class AppLocalizations {
   String get chooseLanguage => isEnglish ? 'Choose Language' : 'Pilih Bahasa';
   String get theme => isEnglish ? 'Theme' : 'Tema';
   String get appTheme => isEnglish ? 'App Theme' : 'Tema Aplikasi';
+  String get arabicSize => isEnglish ? 'Arabic size' : 'Ukuran Arab';
+  String get arabicTextSize =>
+      isEnglish ? 'Arabic Text Size' : 'Ukuran Tulisan Arab';
+  String get arabicTextSizeScope => isEnglish
+      ? 'Duas, dhikr, prayer guide, 99 names'
+      : 'Doa, dzikir, panduan salat, Asmaul Husna';
+  String get arabicTextSizeNote => isEnglish
+      ? 'For duas, dhikr, the prayer guide and the 99 names of Allah. '
+            'The Qur\'an has its own size, on the page where you read it.'
+      : 'Untuk doa, dzikir, panduan salat, dan Asmaul Husna. '
+            'Al-Qur\'an punya ukuran sendiri di halaman bacanya.';
   String get lightTheme => isEnglish ? 'Light' : 'Terang';
   String get darkTheme => isEnglish ? 'Dark' : 'Gelap';
   String get systemTheme => isEnglish ? 'System' : 'Sistem';

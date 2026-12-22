@@ -9,6 +9,7 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/widgets/arabic_size_slider.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/share_text_button.dart';
@@ -1210,64 +1211,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: SolatifySpacing.lg),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              isEnglish ? 'Arabic size' : 'Ukuran Arab',
-                              style: TextStyle(
-                                color: _textColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            preferences.arabicFontSize.round().toString(),
-                            style: TextStyle(color: _textSecondary),
-                          ),
-                        ],
-                      ),
-                      Slider(
-                        value: preferences.arabicFontSize,
+                      ArabicSizeSlider(
+                        size: preferences.arabicFontSize,
                         min: quranReaderMinArabicFontSize,
                         max: quranReaderMaxArabicFontSize,
-                        divisions: 8,
-                        label: preferences.arabicFontSize.round().toString(),
-                        semanticFormatterCallback: (value) =>
-                            '${isEnglish ? 'Arabic size' : 'Ukuran Arab'} ${value.round()}',
-                        onChanged: (value) {
-                          if (value.round() !=
-                              preferences.arabicFontSize.round()) {
-                            SolatifyHaptics.selection();
-                          }
-                          notifier.updateArabicFontSize(value);
-                        },
-                      ),
-                      // Live preview of the chosen Arabic size.
-                      ExcludeSemantics(
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SolatifySpacing.md,
-                            vertical: SolatifySpacing.sm,
-                          ),
-                          decoration: BoxDecoration(
-                            color: SolatifyColors.raisedSurface(context),
-                            borderRadius: SolatifyRadius.icon,
-                          ),
-                          child: Text(
-                            'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                            textDirection: TextDirection.rtl,
-                            textAlign: TextAlign.center,
-                            locale: const Locale('ar'),
-                            style: TextStyle(
-                              fontFamily: arabicFontFamily,
-                              color: _textColor,
-                              fontSize: preferences.arabicFontSize,
-                              height: 1.8,
-                            ),
-                          ),
-                        ),
+                        onChanged: notifier.updateArabicFontSize,
                       ),
                       const SizedBox(height: SolatifySpacing.sm),
                       SwitchListTile.adaptive(

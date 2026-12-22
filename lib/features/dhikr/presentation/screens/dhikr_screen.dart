@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/widgets/arabic_text_block.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -432,27 +432,9 @@ class _DhikrCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Container(
+          ArabicTextBlock(
+            dhikr.arabicText,
             key: const Key('dhikr_arabic_text_block'),
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(
-              color: SolatifyColors.accentSoft(context),
-              borderRadius: SolatifyRadius.compactCard,
-              border: Border.all(color: SolatifyColors.border(context)),
-            ),
-            child: Text(
-              dhikr.arabicText,
-              textAlign: TextAlign.right,
-              textDirection: TextDirection.rtl,
-              softWrap: true,
-              style: TextStyle(
-                fontFamily: arabicFontFamily,
-                color: textColor,
-                fontSize: 24,
-                height: 2.0,
-              ),
-            ),
           ),
           const SizedBox(height: 14),
           Text(
