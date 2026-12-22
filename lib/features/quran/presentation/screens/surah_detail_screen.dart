@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
@@ -18,10 +17,6 @@ import 'package:solatify/features/quran/presentation/quran_provider.dart';
 /// Comfortable reading column width for verses on tablets/desktop.
 const double _readingMaxWidth = 720;
 
-/// Rough verse height used to estimate reading progress and to jump close to
-/// verses that the lazy list has not built yet.
-const double _estimatedVerseHeight = 260;
-
 class SurahDetailScreen extends ConsumerStatefulWidget {
   const SurahDetailScreen({
     super.key,
@@ -38,16 +33,16 @@ class SurahDetailScreen extends ConsumerStatefulWidget {
 class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
-  Timer? _initialScrollTimer;
-  bool _hasScrolled = false;
-  bool _initialScrollScheduled = false;
-  int _currentVerse = 1;
-  int _totalVerses = 1;
+  final GlobalKey _listKey = GlobalKey();
+  late final ValueNotifier<int> _currentVerse = ValueNotifier(
+    widget.initialScrollVerse ?? 1,
+  );
+  bool _progressUpdateScheduled = false;
 
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_updateReadingProgressFromScroll);
+    _scrollController.addListener(_scheduleProgressUpdate);
   }
 
   Color get _textColor => SolatifyColors.text(context);
@@ -69,78 +64,43 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
 
   @override
   void dispose() {
-    _initialScrollTimer?.cancel();
-    _scrollController.removeListener(_updateReadingProgressFromScroll);
     _scrollController.dispose();
+    _currentVerse.dispose();
     super.dispose();
   }
 
-  void _updateReadingProgressFromScroll() {
-    if (!_scrollController.hasClients || _totalVerses <= 1) return;
-    final nextVerse =
-        (_scrollController.offset / _estimatedVerseHeight).floor().clamp(
-          0,
-          _totalVerses - 1,
-        ) +
-        1;
-    if (nextVerse != _currentVerse && mounted) {
-      setState(() => _currentVerse = nextVerse);
-    }
-  }
-
-  void _scheduleInitialScroll(int verseNumber) {
-    if (_initialScrollScheduled) return;
-    _initialScrollScheduled = true;
-    _initialScrollTimer = Timer(const Duration(milliseconds: 300), () {
-      if (!mounted) return;
-      setState(() => _currentVerse = verseNumber);
-      _scrollToVerse(verseNumber);
-    });
-  }
-
-  void _scrollToVerse(int verseNumber, {int attempt = 0}) {
+  /// The list has moved to its new place only after the frame.
+  void _scheduleProgressUpdate() {
+    if (_progressUpdateScheduled) return;
+    _progressUpdateScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final targetContext = _verseKeys[verseNumber]?.currentContext;
-      if (targetContext != null) {
-        Scrollable.ensureVisible(
-          targetContext,
-          duration: SolatifyMotion.of(
-            context,
-            const Duration(milliseconds: 600),
-          ),
-          curve: Curves.easeInOut,
-        );
-        setState(() => _hasScrolled = true);
-        return;
-      }
-
-      // The list builds lazily, so far-away verses have no context yet.
-      // Jump towards the verse and retry until it is built.
-      if (attempt >= 40 || !_scrollController.hasClients) return;
-      final position = _scrollController.position;
-      final builtVerses = _verseKeys.entries
-          .where((entry) => entry.value.currentContext != null)
-          .map((entry) => entry.key)
-          .toList();
-      double target;
-      if (attempt == 0 || builtVerses.isEmpty) {
-        target = (verseNumber - 1) * _estimatedVerseHeight;
-      } else {
-        final highest = builtVerses.reduce((a, b) => a > b ? a : b);
-        final step = position.viewportDimension;
-        target = verseNumber > highest
-            ? position.pixels + step
-            : position.pixels - step;
-      }
-      final clamped = target.clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      );
-      if (attempt > 0 && clamped == position.pixels) return;
-      _scrollController.jumpTo(clamped);
-      _scrollToVerse(verseNumber, attempt: attempt + 1);
+      _progressUpdateScheduled = false;
+      if (mounted) _updateReadingProgress();
     });
+  }
+
+  /// The verse being read is the last one that starts in the upper part of
+  /// the list, or the last verse of all once its end is in view.
+  void _updateReadingProgress() {
+    final list = _listKey.currentContext?.findRenderObject();
+    if (list is! RenderBox || !list.hasSize || _verseKeys.isEmpty) return;
+    final top = list.localToGlobal(Offset.zero).dy;
+    final readingLine = top + list.size.height / 4;
+    final lastVerse = _verseKeys.length;
+
+    int? current;
+    for (final MapEntry(key: verse, value: key) in _verseKeys.entries) {
+      final box = key.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) continue;
+      final start = box.localToGlobal(Offset.zero).dy;
+      final endIsInView =
+          verse == lastVerse &&
+          start + box.size.height <= top + list.size.height;
+      if ((start <= readingLine || endIsInView) && verse > (current ?? 0)) {
+        current = verse;
+      }
+    }
+    if (current != null) _currentVerse.value = current;
   }
 
   void _toggleSurahPlayback(Surah surah, QuranAudioState audioState) {
@@ -292,26 +252,8 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
               ),
               data: (surah) {
                 final verses = surah.verses ?? [];
-                _totalVerses = verses.isEmpty ? 1 : verses.length;
-                final progressVerse = _currentVerse.clamp(
-                  1,
-                  verses.isEmpty ? 1 : verses.length,
-                );
-
-                // Initialize keys for scrolling
-                for (var v in verses) {
-                  _verseKeys.putIfAbsent(v.number, () => GlobalKey());
-                }
-
-                // Scroll to target verse once loaded
-                if (widget.initialScrollVerse != null &&
-                    !_hasScrolled &&
-                    verses.isNotEmpty) {
-                  // A link to a verse past the end (an old bookmark, a
-                  // mistyped link) opens at the last verse instead.
-                  _scheduleInitialScroll(
-                    widget.initialScrollVerse!.clamp(1, verses.length),
-                  );
+                for (final verse in verses) {
+                  _verseKeys.putIfAbsent(verse.number, () => GlobalKey());
                 }
 
                 if (verses.isEmpty) {
@@ -341,54 +283,94 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                 final horizontal =
                     ResponsiveLayout.pagePadding(context).horizontal / 2;
 
+                Widget buildItem(int index) {
+                  if (index == 0) {
+                    return readerPreferences.focusMode
+                        ? const SizedBox(height: 8)
+                        : _buildSurahHeaderBanner(surah);
+                  }
+                  if (index > verses.length) return _buildBundledAttribution();
+
+                  final verse = verses[index - 1];
+                  return _buildVerseItem(
+                    surah: surah,
+                    verse: verse,
+                    bookmarksState: bookmarksState,
+                    isBookmarked: ref
+                        .read(quranBookmarksProvider.notifier)
+                        .isBookmarked(surah.number, verse.number),
+                    isCurrentlyPlaying:
+                        audioState.playingSurah == surah.number &&
+                        audioState.playingVerse == verse.number,
+                    audioState: audioState,
+                    preferences: readerPreferences,
+                  );
+                }
+
+                final itemCount = verses.length + 1 + (surah.bundled ? 1 : 0);
+                // Verses differ a lot in height, so there is no offset to
+                // scroll to for a verse that is not built yet. The list
+                // starts at it instead, with the earlier ones laid out
+                // upwards. A link to a verse past the end (an old bookmark,
+                // a mistyped link) opens at the last one.
+                final target = (widget.initialScrollVerse ?? 1).clamp(
+                  1,
+                  verses.length,
+                );
+                final firstIndex = target == 1 ? 0 : target;
+                final topPadding = readerPreferences.focusMode
+                    ? SolatifySpacing.sm
+                    : SolatifySpacing.lg;
+                const startKey = ValueKey('quran-first-verse');
+
                 return ResponsiveCenter(
                   maxWidth: _readingMaxWidth,
                   child: Column(
                     children: [
-                      _buildReadingProgress(progressVerse, verses.length),
+                      ValueListenableBuilder<int>(
+                        valueListenable: _currentVerse,
+                        builder: (context, verse, _) => _buildReadingProgress(
+                          verse.clamp(1, verses.length),
+                          verses.length,
+                        ),
+                      ),
                       Expanded(
-                        child: ListView.builder(
+                        child: CustomScrollView(
+                          key: _listKey,
                           controller: _scrollController,
                           physics: const BouncingScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(
-                            horizontal,
-                            readerPreferences.focusMode
-                                ? SolatifySpacing.sm
-                                : SolatifySpacing.lg,
-                            horizontal,
-                            audioState.playingSurah != null ? 170 : 80,
-                          ),
-                          itemCount:
-                              verses.length + 1 + (surah.bundled ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == 0) {
-                              return readerPreferences.focusMode
-                                  ? const SizedBox(height: 8)
-                                  : _buildSurahHeaderBanner(surah);
-                            }
-
-                            if (index > verses.length) {
-                              return _buildBundledAttribution();
-                            }
-
-                            final verse = verses[index - 1];
-                            final isBookmarked = ref
-                                .read(quranBookmarksProvider.notifier)
-                                .isBookmarked(surah.number, verse.number);
-                            final isCurrentlyPlaying =
-                                audioState.playingSurah == surah.number &&
-                                audioState.playingVerse == verse.number;
-
-                            return _buildVerseItem(
-                              surah: surah,
-                              verse: verse,
-                              bookmarksState: bookmarksState,
-                              isBookmarked: isBookmarked,
-                              isCurrentlyPlaying: isCurrentlyPlaying,
-                              audioState: audioState,
-                              preferences: readerPreferences,
-                            );
-                          },
+                          center: startKey,
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                horizontal,
+                                firstIndex == 0 ? 0 : topPadding,
+                                horizontal,
+                                0,
+                              ),
+                              sliver: SliverList.builder(
+                                itemCount: firstIndex,
+                                itemBuilder: (context, index) =>
+                                    buildItem(firstIndex - 1 - index),
+                              ),
+                            ),
+                            SliverPadding(
+                              key: startKey,
+                              padding: EdgeInsets.fromLTRB(
+                                horizontal,
+                                firstIndex == 0
+                                    ? topPadding
+                                    : SolatifySpacing.xs,
+                                horizontal,
+                                audioState.playingSurah != null ? 170 : 80,
+                              ),
+                              sliver: SliverList.builder(
+                                itemCount: itemCount - firstIndex,
+                                itemBuilder: (context, index) =>
+                                    buildItem(firstIndex + index),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
