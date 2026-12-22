@@ -400,11 +400,28 @@ class PrayerCalculationService {
       throw const SunDoesNotRiseOrSet();
     }
 
+    // Beside the days without sunrise, the sun barely reaches the horizon and
+    // adhan's Asr turns into nonsense, such as 01:26 in Tromsø on 23 November.
+    final asr = prayerTimes.asr.subtract(
+      Duration(minutes: params.adjustments.asr),
+    );
+    final hasAsr =
+        asr.isAfter(
+          prayerTimes.dhuhr.subtract(
+            Duration(minutes: params.adjustments.dhuhr),
+          ),
+        ) &&
+        asr.isBefore(
+          prayerTimes.maghrib.subtract(
+            Duration(minutes: params.adjustments.maghrib),
+          ),
+        );
+
     // Convert UTC times from adhan to TZDateTime for the specific location
     final result = {
       'subuh': tz.TZDateTime.from(prayerTimes.fajr, location),
       'dzuhur': tz.TZDateTime.from(prayerTimes.dhuhr, location),
-      'ashar': tz.TZDateTime.from(prayerTimes.asr, location),
+      if (hasAsr) 'ashar': tz.TZDateTime.from(prayerTimes.asr, location),
       'magrib': tz.TZDateTime.from(prayerTimes.maghrib, location),
       'isya': tz.TZDateTime.from(prayerTimes.isha, location),
     };

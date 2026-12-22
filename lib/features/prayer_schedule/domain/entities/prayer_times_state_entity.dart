@@ -6,6 +6,8 @@ class PrayerTimesStateEntity {
     this.noTimesToday = false,
   });
 
+  /// By prayer key. Near the poles 'ashar' can be missing, see
+  /// [noTimesToday] for the days without any.
   final Map<String, DateTime> todayTimes;
   final Map<String, DateTime> tomorrowTimes;
 

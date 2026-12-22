@@ -205,11 +205,8 @@ final prayerListProvider = Provider<List<PrayerItemEntity>>((ref) {
     ['Isya', 'isya'],
   ];
 
-  final hasAll = config.every((c) => times[c[1]] != null);
-  if (!hasAll) return [];
-
   return [
     for (final c in config)
-      PrayerItemEntity(name: c[0], time: times[c[1]]!, key: c[1]),
+      PrayerItemEntity(name: c[0], time: times[c[1]], key: c[1]),
   ];
 });

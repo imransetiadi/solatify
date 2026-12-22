@@ -205,6 +205,9 @@ class AppLocalizations {
       'berbunyi. Ikuti jadwal masjid setempat. Kalau masjid memakai jadwal '
       'kota lain, kota itu bisa dipilih di sini, tetapi arah kiblat dan '
       'daftar masjid juga akan ikut kota itu.';
+  String get prayerTimeUnknown => isEnglish
+      ? 'The sun is too low to calculate it. Follow your local mosque.'
+      : 'Matahari terlalu rendah untuk menghitungnya. Ikuti masjid setempat.';
   String headingToPrayer(String prayerName) =>
       isEnglish ? 'Heading to $prayerName' : 'Menuju $prayerName';
   String get countdownWaiting => isEnglish
