@@ -25,7 +25,9 @@ import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_fasting_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sheets.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_owed_prayers_card.dart';
 
 /// Everything with a text field, on small phones with the keyboard open: the
 /// field and what it is for (a result, or the button to go on) are above the
@@ -292,9 +294,12 @@ void main() {
           expectInView(tester, find.text('Buka'));
         });
 
-        testWidgets('fasts to make up', (tester) async {
+        Future<void> openNumbers(WidgetTester tester, Type card) async {
           await show(tester, const TrackerScreen());
-          final change = find.text('Ubah jumlah');
+          final change = find.descendant(
+            of: find.byType(card),
+            matching: find.text('Ubah jumlah'),
+          );
           await tester.scrollUntilVisible(
             change,
             300,
@@ -304,8 +309,28 @@ void main() {
           await settle(tester);
           await tester.tap(change);
           await settle(tester);
+        }
+
+        testWidgets('fasts to make up', (tester) async {
+          await openNumbers(tester, TrackerFastingCard);
           await type(tester, '3');
           expectInView(tester, find.text('Simpan'));
+        });
+
+        testWidgets('prayers to make up', (tester) async {
+          await openNumbers(tester, TrackerOwedPrayersCard);
+          await type(tester, '3');
+          for (var field = 1; field < 5; field++) {
+            await tester.testTextInput.receiveAction(TextInputAction.next);
+            await settle(tester);
+            tester.testTextInput.enterText('$field');
+            await settle(tester);
+            expectInView(tester, find.widgetWithText(TextField, '$field').last);
+          }
+          final save = find.text('Simpan');
+          await tester.ensureVisible(save);
+          await settle(tester);
+          expectInView(tester, save);
         });
       });
     }

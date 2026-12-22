@@ -21,6 +21,7 @@ import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sec
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sheets.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_heatmap_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_insight_card.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_owed_prayers_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_prayer_checklist.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_progress_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
@@ -389,6 +390,8 @@ class _TrackerContent extends ConsumerWidget {
         ),
         SizedBox(height: gap),
         if (fastingDay == null) ...[fastingCard, SizedBox(height: gap)],
+        const TrackerOwedPrayersCard(),
+        SizedBox(height: gap),
         TrackerInsightCard(weeklyStatsAsync: weeklyStatsAsync),
       ],
     );
