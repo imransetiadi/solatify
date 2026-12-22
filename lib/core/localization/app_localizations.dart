@@ -575,6 +575,11 @@ class AppLocalizations {
   String get sunriseNote => isEnglish
       ? 'End of Fajr time. Not a prayer time.'
       : 'Akhir waktu Subuh. Bukan waktu salat.';
+  String get lastThirdOfNight =>
+      isEnglish ? 'Last third of the night' : 'Sepertiga malam terakhir';
+  String get lastThirdOfNightNote => isEnglish
+      ? 'Until Fajr, the night counted from Maghrib.'
+      : 'Sampai Subuh, malam dihitung dari Magrib.';
 
   String prayerName(String keyOrName) {
     switch (keyOrName.toLowerCase()) {
