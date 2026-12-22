@@ -288,8 +288,10 @@ class _HeatmapCell extends StatelessWidget {
               children: [
                 Text(
                   '${day.date.day}',
+                  // Not in red when chosen: on the green of a completed day
+                  // that is only 2:1. The red border shows the choice.
                   style: TextStyle(
-                    color: isSelected ? accent : textColor,
+                    color: textColor,
                     fontSize: SolatifyType.caption + 1,
                     fontWeight: FontWeight.w800,
                   ),
@@ -298,7 +300,7 @@ class _HeatmapCell extends StatelessWidget {
                 Text(
                   day.counts ? '$percent%' : '–',
                   style: TextStyle(
-                    color: textColor.withValues(alpha: 0.78),
+                    color: textColor,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
