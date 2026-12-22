@@ -547,7 +547,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                       _prayerKeys[i],
                                       selectedDate,
                                     ),
-                                    computedTimes[_prayerKeys[i]]!,
+                                    computedTimes[_prayerKeys[i]],
                                     _prayerIcons[_prayerKeys[i]]!,
                                     isNext: nextPrayerKey == _prayerKeys[i],
                                     nextLabel: l.isEnglish
@@ -701,14 +701,16 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     );
   }
 
+  /// [time] is null when it cannot be calculated.
   Widget _buildPrayerTimeRow(
     String name,
-    DateTime time,
+    DateTime? time,
     IconData icon, {
     required bool isNext,
     required String nextLabel,
   }) {
-    final formattedTime = DateFormat('HH:mm').format(time);
+    final unknown = AppLocalizations.of(context).prayerTimeUnknown;
+    final formattedTime = time == null ? '–' : DateFormat('HH:mm').format(time);
     final accent = SolatifyColors.accent(context);
     final textColor = SolatifyColors.text(context);
 
@@ -716,7 +718,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       container: true,
       label: isNext
           ? '$name, $formattedTime, $nextLabel'
-          : '$name, $formattedTime',
+          : '$name, ${time == null ? unknown : formattedTime}',
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: SolatifyMotion.of(context, SolatifyMotion.medium),
@@ -765,6 +767,15 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                       color: isNext ? accent : textColor,
                     ),
                   ),
+                  if (time == null)
+                    Text(
+                      unknown,
+                      style: TextStyle(
+                        color: SolatifyColors.muted(context),
+                        fontSize: SolatifyType.caption,
+                        height: 1.3,
+                      ),
+                    ),
                   if (isNext)
                     Container(
                       padding: const EdgeInsets.symmetric(

@@ -75,7 +75,8 @@ resolvePrayerSlot({
   };
   var active = 'Isya';
   for (final MapEntry(key: key, value: name) in names.entries) {
-    final time = today[key]!;
+    final time = today[key];
+    if (time == null) continue;
     if (now.isBefore(time)) {
       final fajrEnded =
           key == 'dzuhur' && sunrise != null && !now.isBefore(sunrise);
@@ -135,12 +136,10 @@ class CountdownNotifier extends StateNotifier<CountdownState>
     final today = timesState.todayTimes;
     final tomorrow = timesState.tomorrowTimes;
 
-    // Safety check: ensure all required keys exist before proceeding
-    const requiredKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
-    final hasAllToday = requiredKeys.every((k) => today.containsKey(k));
     final tomorrowSubuh = tomorrow['subuh'];
 
-    if (!hasAllToday && !timesState.noTimesToday) return;
+    // Not calculated yet.
+    if (today.isEmpty && !timesState.noTimesToday) return;
 
     // Prayer times are absolute instants (TZDateTime compares by instant), so
     // the device clock is enough here — no timezone database work per tick.
@@ -151,7 +150,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
     // negative countdown.
     final outOfDate = tomorrowSubuh != null
         ? !now.isBefore(tomorrowSubuh)
-        : hasAllToday && isPrayerScheduleStale(today, now);
+        : today.isNotEmpty && isPrayerScheduleStale(today, now);
     if (outOfDate) {
       _requestFreshSchedule();
       return;

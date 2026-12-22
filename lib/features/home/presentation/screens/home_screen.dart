@@ -513,10 +513,16 @@ class _PrayerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final accent = SolatifyColors.accent(context);
-    final name = l.prayerNameOn(item.key, item.time);
+    final time = item.time;
+    final name = time == null
+        ? l.prayerName(item.key)
+        : l.prayerNameOn(item.key, time);
     final isNext = nextAt != null;
-    final isTomorrow = nextAt?.isAfter(item.time) ?? false;
-    final formattedTime = DateFormat('HH:mm').format(nextAt ?? item.time);
+    final isTomorrow = time != null && (nextAt?.isAfter(time) ?? false);
+    final shownTime = nextAt ?? time;
+    final formattedTime = shownTime == null
+        ? '–'
+        : DateFormat('HH:mm').format(shownTime);
     final highlighted = isActive || isNext;
 
     final String? badge = isActive
@@ -529,7 +535,7 @@ class _PrayerRow extends StatelessWidget {
 
     final semanticsLabel = [
       name,
-      formattedTime,
+      shownTime == null ? l.prayerTimeUnknown : formattedTime,
       if (badge != null) badge,
     ].join(', ');
 
@@ -601,6 +607,15 @@ class _PrayerRow extends StatelessWidget {
                             filled: isActive,
                           ),
                   ),
+                  if (shownTime == null)
+                    Text(
+                      l.prayerTimeUnknown,
+                      style: TextStyle(
+                        color: SolatifyColors.muted(context),
+                        fontSize: SolatifyType.caption,
+                        height: 1.3,
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -6,6 +6,8 @@ class PrayerItemEntity {
   });
 
   final String name;
-  final DateTime time;
+
+  /// Null when it cannot be calculated: Asr where the sun is too low.
+  final DateTime? time;
   final String key;
 }
