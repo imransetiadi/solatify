@@ -83,6 +83,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
   _LocationIssue _locationIssue = _LocationIssue.none;
   double? _gpsLatitude;
   double? _gpsLongitude;
+  String? _origin;
   String _query = '';
 
   @override
@@ -116,15 +117,44 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Returning from system settings: retry with GPS if access was missing.
     if (state == AppLifecycleState.resumed &&
         _locationIssue != _LocationIssue.none &&
         !_isLoading) {
-      _loadNearbyMosques();
+      _retryIfAccessChanged();
     }
   }
 
-  Future<void> _loadNearbyMosques() async {
+  /// Back from the phone's settings, or from anything else: searches again
+  /// only when something was changed there.
+  Future<void> _retryIfAccessChanged() async {
+    try {
+      final issue = _issueFor(
+        await LocationService.isLocationServiceEnabled(),
+        await LocationService.checkPermission(),
+      );
+      if (!mounted || _isLoading || issue == _locationIssue) return;
+      await _loadNearbyMosques();
+    } catch (error) {
+      debugPrint('Mosque location access check skipped: $error');
+    }
+  }
+
+  _LocationIssue _issueFor(bool serviceEnabled, LocationPermission permission) {
+    if (!serviceEnabled) return _LocationIssue.serviceDisabled;
+    return switch (permission) {
+      LocationPermission.deniedForever => _LocationIssue.deniedForever,
+      // Android tells a refusal for good only in answer to the question.
+      LocationPermission.denied =>
+        _locationIssue == _LocationIssue.deniedForever
+            ? _LocationIssue.deniedForever
+            : _LocationIssue.denied,
+      _ => _LocationIssue.none,
+    };
+  }
+
+  /// The phone's question for the location comes by itself only the first
+  /// time. After a refusal it takes a button, which passes [ask].
+  Future<void> _loadNearbyMosques({bool ask = false}) async {
     if (!mounted) return;
     setState(() {
       _isLoading = true;
@@ -137,11 +167,17 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
 
     try {
       final serviceEnabled = await LocationService.isLocationServiceEnabled();
-      final permission = await LocationService.checkPermission();
+      var permission = await LocationService.checkPermission();
+      if (serviceEnabled &&
+          permission == LocationPermission.denied &&
+          (ask || !LocationService.permissionAsked)) {
+        permission = await LocationService.requestPermission();
+      }
       final position = await LocationService.getCurrentPosition().timeout(
         const Duration(seconds: 12),
         onTimeout: () => null,
       );
+      if (!mounted) return;
 
       final location = ref.read(locationProvider);
       final latitude = position?.latitude ?? location.latitude;
@@ -165,13 +201,12 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
           : _buildFallbackLocationMessage(serviceEnabled, permission);
       final locationIssue = position != null
           ? _LocationIssue.none
-          : !serviceEnabled
-          ? _LocationIssue.serviceDisabled
-          : permission == LocationPermission.deniedForever
-          ? _LocationIssue.deniedForever
-          : permission == LocationPermission.denied
-          ? _LocationIssue.denied
-          : _LocationIssue.none;
+          : _issueFor(serviceEnabled, permission);
+      // A saved city is not a GPS position, so it gets its name.
+      final origin = position != null
+          ? 'GPS: ${latitude.toStringAsFixed(4)}, '
+                '${longitude.toStringAsFixed(4)}'
+          : location.label;
 
       final cachedMosques =
           _mosqueMemoryCache[cacheKey] ??
@@ -184,6 +219,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
         setState(() {
           _gpsLatitude = latitude;
           _gpsLongitude = longitude;
+          _origin = origin;
           _locationStatusMessage =
               '$locationStatusMessage ${_t('Memuat pembaruan...', 'Loading updates...')}';
           _locationIssue = locationIssue;
@@ -204,6 +240,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
         setState(() {
           _gpsLatitude = latitude;
           _gpsLongitude = longitude;
+          _origin = origin;
           _locationStatusMessage = locationStatusMessage;
           _locationIssue = locationIssue;
           _isLoading = false;
@@ -232,6 +269,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
       setState(() {
         _gpsLatitude = latitude;
         _gpsLongitude = longitude;
+        _origin = origin;
         _locationStatusMessage = locationStatusMessage;
         _locationIssue = locationIssue;
         _mosques = keepCached ? cachedMosques : mosques;
@@ -271,14 +309,13 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
           await Geolocator.openAppSettings();
           return; // Reloaded on app resume.
         case _LocationIssue.denied:
-          await LocationService.requestPermission();
         case _LocationIssue.none:
           break;
       }
     } catch (error) {
       debugPrint('Mosque location access action failed: $error');
     }
-    await _loadNearbyMosques();
+    await _loadNearbyMosques(ask: true);
   }
 
   void _clearSearch() {
@@ -606,10 +643,10 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
                   ),
                 ),
               ),
-              if (_gpsLatitude != null && _gpsLongitude != null) ...[
+              if (_origin case final origin?) ...[
                 const SizedBox(height: 2),
                 Text(
-                  'GPS: ${_gpsLatitude!.toStringAsFixed(4)}, ${_gpsLongitude!.toStringAsFixed(4)}',
+                  origin,
                   style: TextStyle(
                     color: mutedColor,
                     fontSize: SolatifyType.eyebrow,
@@ -636,7 +673,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
               ? null
               : () {
                   SolatifyHaptics.selection();
-                  _loadNearbyMosques();
+                  _loadNearbyMosques(ask: true);
                 },
         ),
       ],
