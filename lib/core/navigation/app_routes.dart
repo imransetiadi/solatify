@@ -6,6 +6,7 @@ class AppRoutes {
   static const onboarding = '/onboarding';
   static const home = '/home';
   static const schedule = '/schedule';
+  static const monthSchedule = '/schedule/month';
   static const quran = '/quran';
   static const islamicContent = '/islamic-content';
   static const asmaulHusna = '/islamic-content/asmaul-husna';

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
-import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
@@ -17,6 +18,7 @@ import 'package:solatify/features/prayer_schedule/domain/services/night_times.da
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/no_prayer_times_notice.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
+import 'package:solatify/features/prayer_schedule/presentation/schedule_footnote.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_question_card.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
@@ -441,6 +443,17 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                   ),
                                 ),
                         ),
+                        IconButton(
+                          onPressed: () {
+                            SolatifyHaptics.selection();
+                            context.go(AppRoutes.monthSchedule);
+                          },
+                          tooltip: l.monthSchedule,
+                          icon: Icon(
+                            Icons.calendar_month_outlined,
+                            color: SolatifyColors.accent(context),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -550,29 +563,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
   /// ago is not puzzled that they differ from a printed schedule.
   List<Widget> _buildScheduleFootnote(SettingsState settings) {
     final l = AppLocalizations.of(context);
-    final lines = <String>[];
-    if (PrayerCalculationService.standardFor(settings.calculationMethod) ==
-        PrayerMethodStandard.kemenag) {
-      lines.add(
-        l.isEnglish
-            ? 'Kemenag method, including the official ihtiyat.'
-            : 'Metode Kemenag, sudah termasuk ihtiyat resmi.',
-      );
-    }
-    final active = [
-      for (final key in prayerOffsetKeys)
-        if ((settings.prayerOffsets[key] ?? 0) != 0)
-          '${l.prayerName(key)} '
-              '${settings.prayerOffsets[key]! > 0 ? '+' : ''}'
-              '${settings.prayerOffsets[key]} ${l.minutes}',
-    ];
-    if (active.isNotEmpty) {
-      lines.add(
-        l.isEnglish
-            ? 'Your corrections: ${active.join(', ')}.'
-            : 'Koreksi manualmu: ${active.join(', ')}.',
-      );
-    }
+    final lines = scheduleFootnote(l, settings);
+    final isCorrected = settings.prayerOffsets.values.any(
+      (value) => value != 0,
+    );
     if (lines.isEmpty) return const [];
     return [
       Divider(color: SolatifyColors.border(context), height: 20),
@@ -582,9 +576,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              active.isEmpty
-                  ? Icons.verified_outlined
-                  : Icons.more_time_rounded,
+              isCorrected ? Icons.more_time_rounded : Icons.verified_outlined,
               size: SolatifyIconSize.inline,
               color: SolatifyColors.muted(context),
             ),

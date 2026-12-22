@@ -147,7 +147,7 @@ class AppTheme {
 
     final accentLayer = isDark
         ? accentLayerDark
-        : p.accent.withValues(alpha: 0.12);
+        : p.accent.withValues(alpha: 0.09);
 
     final buttonTextStyle = const TextStyle(
       fontSize: 14,

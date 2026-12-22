@@ -20,6 +20,7 @@ import 'package:solatify/features/islamic_tips/presentation/screens/islamic_tips
 import 'package:solatify/features/onboarding/presentation/screens/get_started_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:solatify/features/prayer_guide/presentation/screens/prayer_guide_screen.dart';
+import 'package:solatify/features/prayer_schedule/presentation/screens/month_schedule_screen.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
 import 'package:solatify/features/qibla/presentation/screens/qibla_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
@@ -76,6 +77,7 @@ void main() {
     'Schedule': () => const PrayerScheduleScreen(),
     'Schedule on a Ramadan Friday': () =>
         PrayerScheduleScreen(initialDate: DateTime(2027, 2, 19)),
+    'Month schedule': () => const MonthScheduleScreen(),
     'Settings': () => const SettingsScreen(),
     'Tracker': () => const TrackerScreen(),
     'Qibla': () => const QiblaScreen(),
