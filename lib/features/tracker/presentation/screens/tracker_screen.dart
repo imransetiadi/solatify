@@ -7,11 +7,14 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 import 'package:solatify/features/tracker/domain/entities/weekly_stats_entity.dart';
 import 'package:solatify/features/tracker/domain/prayer_check_window.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_date_selector.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_fasting_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_section.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sheets.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_heatmap_card.dart';
@@ -29,6 +32,12 @@ class TrackerScreen extends ConsumerWidget {
     final trackerAsync = ref.watch(trackerProvider);
     final weeklyStatsAsync = ref.watch(trackerWeeklyStatsProvider);
     final selectedDate = ref.watch(trackerSelectedDateProvider);
+    final fastingDay = ramadanDay(
+      selectedDate,
+      hijriDayAdjustment: ref.watch(
+        settingsProvider.select((settings) => settings.hijriDayAdjustment),
+      ),
+    );
     final customHabits = ref.watch(customHabitProvider);
     final customHabitTargets = ref.watch(customHabitTargetProvider);
     final colorScheme = Theme.of(context).colorScheme;
@@ -73,6 +82,7 @@ class TrackerScreen extends ConsumerWidget {
               data: (log) => _TrackerContent(
                 log: log,
                 selectedDate: selectedDate,
+                fastingDay: fastingDay,
                 customHabits: customHabits,
                 customHabitTargets: customHabitTargets,
                 weeklyStatsAsync: weeklyStatsAsync,
@@ -282,6 +292,7 @@ class _TrackerContent extends StatelessWidget {
   const _TrackerContent({
     required this.log,
     required this.selectedDate,
+    required this.fastingDay,
     required this.customHabits,
     required this.customHabitTargets,
     required this.weeklyStatsAsync,
@@ -297,6 +308,9 @@ class _TrackerContent extends StatelessWidget {
 
   final PrayerLogEntity log;
   final DateTime selectedDate;
+
+  /// Day of Ramadan of [selectedDate], or null outside Ramadan.
+  final int? fastingDay;
   final List<String> customHabits;
   final Map<String, CustomHabitTarget> customHabitTargets;
   final AsyncValue<WeeklyStatsEntity> weeklyStatsAsync;
@@ -315,6 +329,10 @@ class _TrackerContent extends StatelessWidget {
         .where((key) => log.prayers[key] ?? false)
         .length;
     final gap = ResponsiveLayout.itemGapFor(context) + 4;
+    final fastingCard = TrackerFastingCard(
+      date: selectedDate,
+      ramadanDay: fastingDay,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,6 +360,8 @@ class _TrackerContent extends StatelessWidget {
           onUpdateStatus: onUpdateStatus,
         ),
         SizedBox(height: gap),
+        // Part of the day's worship in Ramadan, a side note otherwise.
+        if (fastingDay != null) ...[fastingCard, SizedBox(height: gap)],
         TrackerHabitSection(
           habits: log.habits,
           habitProgress: log.habitProgress,
@@ -354,6 +374,7 @@ class _TrackerContent extends StatelessWidget {
           onUpdateHabitProgress: onUpdateHabitProgress,
         ),
         SizedBox(height: gap),
+        if (fastingDay == null) ...[fastingCard, SizedBox(height: gap)],
         TrackerInsightCard(weeklyStatsAsync: weeklyStatsAsync),
       ],
     );
