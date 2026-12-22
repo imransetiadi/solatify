@@ -1,3 +1,5 @@
+import 'package:solatify/features/tracker/domain/services/day_key.dart';
+
 enum MissedFastReason {
   illness,
   travel,
@@ -51,21 +53,16 @@ class FastingLog {
   /// More than a lifetime of Ramadans; only keeps typing errors in check.
   static const int maxOwed = 3000;
 
-  /// By date in the city, `yyyy-MM-dd`.
+  /// By date, see [dayKey].
   final Map<String, FastDay> days;
   final int owed;
 
-  static String keyOf(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-'
-      '${date.month.toString().padLeft(2, '0')}-'
-      '${date.day.toString().padLeft(2, '0')}';
-
-  FastDay? dayAt(DateTime date) => days[keyOf(date)];
+  FastDay? dayAt(DateTime date) => days[dayKey(date)];
 
   /// Logs [date], or clears it when [day] is null, and moves [owed] along
   /// when the day becomes or stops being one that was not fasted.
   FastingLog withDay(DateTime date, FastDay? day) {
-    final key = keyOf(date);
+    final key = dayKey(date);
     final wasMissed = days[key]?.fasted == false;
     final isMissed = day?.fasted == false;
     final updated = Map<String, FastDay>.of(days)..remove(key);

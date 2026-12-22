@@ -20,6 +20,7 @@ import 'package:solatify/features/settings/presentation/widgets/backup_section.d
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_choice_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
+import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 
 export 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart'
     show normalizePrayerOffsetInput, prayerOffsetInputFormatter;
@@ -552,6 +553,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         title: l.appTheme,
                         value: l.themeLabel(settings.themeMode),
                         onTap: () => _showThemeSheet(settings.themeMode),
+                      ),
+                      SettingsSwitchTile(
+                        icon: Icons.spa_outlined,
+                        title: l.excusedDaysSetting,
+                        description: l.excusedDaysSettingNote,
+                        value: ref.watch(
+                          excusedDaysProvider.select((days) => days.enabled),
+                        ),
+                        onChanged: (enabled) {
+                          SolatifyHaptics.light();
+                          ref
+                              .read(excusedDaysProvider.notifier)
+                              .setEnabled(enabled);
+                        },
                       ),
                     ],
                   ),

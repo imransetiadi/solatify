@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -42,6 +43,7 @@ class TrackerHeatmapCard extends StatelessWidget {
           ),
           const SizedBox(height: SolatifySpacing.md),
           weeklyStatsAsync.when(
+            skipLoadingOnReload: true,
             data: (stats) => _HeatmapBody(
               days: stats.heatmap,
               selectedDate: selectedDate,
@@ -82,9 +84,10 @@ class _HeatmapBody extends StatelessWidget {
     final isEnglish = trackerIsEnglish(context);
     final mutedColor = SolatifyColors.muted(context);
     final activeDays = days.where((day) => day.progress > 0).length;
+    final countedDays = days.where((day) => day.counts).length;
     final summary = isEnglish
-        ? '$activeDays of ${days.length} days have entries'
-        : '$activeDays dari ${days.length} hari ada catatan';
+        ? '$activeDays of $countedDays days have entries'
+        : '$activeDays dari $countedDays hari ada catatan';
     final today = trackerDateOnly(DateTime.now());
 
     return Column(
@@ -98,7 +101,7 @@ class _HeatmapBody extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        if (activeDays == 0) ...[
+        if (activeDays == 0 && countedDays > 0) ...[
           const SizedBox(height: 4),
           Text(
             isEnglish
@@ -161,7 +164,9 @@ class _HeatmapBody extends StatelessWidget {
             ),
             const SizedBox(height: SolatifySpacing.xs),
             Text(
-              isEnglish
+              !day.counts
+                  ? AppLocalizations.of(context).excusedDayTitle
+                  : isEnglish
                   ? '$progressPercent% of the daily target recorded.'
                   : '$progressPercent% target harian tercatat di kalender konsistensi.',
               style: TextStyle(
@@ -169,20 +174,22 @@ class _HeatmapBody extends StatelessWidget {
                 fontSize: SolatifyType.caption + 1,
               ),
             ),
-            const SizedBox(height: SolatifySpacing.md),
-            Semantics(
-              label: isEnglish
-                  ? '$progressPercent percent complete'
-                  : '$progressPercent persen tercatat',
-              excludeSemantics: true,
-              child: LinearProgressIndicator(
-                value: day.progress.clamp(0, 1).toDouble(),
-                color: SolatifyColors.success(context),
-                backgroundColor: SolatifyColors.raisedSurface(context),
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(999),
+            if (day.counts) ...[
+              const SizedBox(height: SolatifySpacing.md),
+              Semantics(
+                label: isEnglish
+                    ? '$progressPercent percent complete'
+                    : '$progressPercent persen tercatat',
+                excludeSemantics: true,
+                child: LinearProgressIndicator(
+                  value: day.progress.clamp(0, 1).toDouble(),
+                  color: SolatifyColors.success(context),
+                  backgroundColor: SolatifyColors.raisedSurface(context),
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: SolatifySpacing.lg),
             SizedBox(
               width: double.infinity,
@@ -239,7 +246,10 @@ class _HeatmapCell extends StatelessWidget {
       '${trackerWeekdayLong(day.date, isEnglish: isEnglish)} '
           '${day.date.day}/${day.date.month}',
       if (isToday) isEnglish ? 'today' : 'hari ini',
-      isEnglish ? '$percent percent recorded' : '$percent persen tercatat',
+      if (!day.counts)
+        AppLocalizations.of(context).excusedDayTitle
+      else
+        isEnglish ? '$percent percent recorded' : '$percent persen tercatat',
     ].join(', ');
 
     return Semantics(
@@ -286,7 +296,7 @@ class _HeatmapCell extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$percent%',
+                  day.counts ? '$percent%' : '–',
                   style: TextStyle(
                     color: textColor.withValues(alpha: 0.78),
                     fontSize: 10,

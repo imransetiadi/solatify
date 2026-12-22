@@ -12,11 +12,19 @@ class TrackerPrayerChecklist extends StatelessWidget {
     required this.log,
     required this.onTogglePrayer,
     required this.onUpdateStatus,
+    this.notice,
+    this.showPrayers = true,
+    this.footer,
   });
 
   final PrayerLogEntity log;
   final ValueChanged<String> onTogglePrayer;
   final void Function(String prayer, PrayerStatus status) onUpdateStatus;
+
+  /// Shown above the prayers, or instead of them without [showPrayers].
+  final Widget? notice;
+  final bool showPrayers;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -32,49 +40,61 @@ class TrackerPrayerChecklist extends StatelessWidget {
             title: isEnglish
                 ? 'Today\'s Worship Checklist'
                 : 'Ceklis Ibadah Hari Ini',
-            subtitle: isEnglish
+            subtitle: !showPrayers
+                ? null
+                : isEnglish
                 ? 'Tap a prayer once it is done. Slowly, consistency is what matters.'
                 : 'Tandai salat yang sudah ditunaikan hari ini. Pelan-pelan, yang penting istiqamah.',
           ),
-          const SizedBox(height: SolatifySpacing.xs),
-          Row(
-            children: [
-              Icon(
-                Icons.info_outline_rounded,
-                size: SolatifyIconSize.inline,
-                color: SolatifyColors.muted(context),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  isEnglish
-                      ? 'Auto status: On time'
-                      : 'Status otomatis: Tepat Waktu',
-                  style: TextStyle(
-                    color: SolatifyColors.muted(context),
-                    fontSize: SolatifyType.caption,
-                    fontWeight: FontWeight.w700,
+          if (notice case final notice?) ...[
+            const SizedBox(height: SolatifySpacing.md),
+            notice,
+          ],
+          if (showPrayers) ...[
+            const SizedBox(height: SolatifySpacing.xs),
+            Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: SolatifyIconSize.inline,
+                  color: SolatifyColors.muted(context),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    isEnglish
+                        ? 'Auto status: On time'
+                        : 'Status otomatis: Tepat Waktu',
+                    style: TextStyle(
+                      color: SolatifyColors.muted(context),
+                      fontSize: SolatifyType.caption,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: SolatifySpacing.md),
-          for (final key in trackerPrayerKeys) ...[
-            _PrayerRow(
-              label: trackerPrayerLabel(context, key),
-              isDone: log.prayers[key] ?? false,
-              status: log.getPrayerStatus(key),
-              onToggle: () => onTogglePrayer(key),
-              onEditStatus: () => _showStatusSheet(
-                context,
-                key,
-                trackerPrayerLabel(context, key),
-                log.getPrayerStatus(key),
-              ),
+              ],
             ),
-            if (key != trackerPrayerKeys.last)
-              const SizedBox(height: SolatifySpacing.xs + 2),
+            const SizedBox(height: SolatifySpacing.md),
+            for (final key in trackerPrayerKeys) ...[
+              _PrayerRow(
+                label: trackerPrayerLabel(context, key),
+                isDone: log.prayers[key] ?? false,
+                status: log.getPrayerStatus(key),
+                onToggle: () => onTogglePrayer(key),
+                onEditStatus: () => _showStatusSheet(
+                  context,
+                  key,
+                  trackerPrayerLabel(context, key),
+                  log.getPrayerStatus(key),
+                ),
+              ),
+              if (key != trackerPrayerKeys.last)
+                const SizedBox(height: SolatifySpacing.xs + 2),
+            ],
+          ],
+          if (footer case final footer?) ...[
+            const SizedBox(height: SolatifySpacing.xs),
+            footer,
           ],
         ],
       ),

@@ -25,6 +25,7 @@ class TrackerInsightCard extends StatelessWidget {
     return GlassContainer(
       padding: ResponsiveLayout.cardPadding,
       child: weeklyStatsAsync.when(
+        skipLoadingOnReload: true,
         data: (stats) => _InsightContent(stats: stats),
         loading: () => _InsightContent(
           stats: WeeklyStatsEntity(
@@ -81,8 +82,12 @@ class _InsightContent extends StatelessWidget {
     final isEnglish = trackerIsEnglish(context);
     final textColor = SolatifyColors.text(context);
     final mutedColor = SolatifyColors.muted(context);
-    final average = (stats.totalDone / 7).toStringAsFixed(1);
-    final lastSevenDays = stats.heatmap.take(7).toList();
+    final lastSevenDays = stats.heatmap
+        .take(7)
+        .where((day) => day.counts)
+        .toList();
+    final countedDays = lastSevenDays.isEmpty ? 7 : lastSevenDays.length;
+    final average = (stats.totalDone / countedDays).toStringAsFixed(1);
     final activeDays = lastSevenDays.where((day) => day.progress > 0).length;
     final isEmpty = _hasData && stats.totalDone == 0 && activeDays == 0;
 
@@ -97,7 +102,7 @@ class _InsightContent extends StatelessWidget {
         _StreakHero(
           streakDays: stats.currentStreakDays,
           activeDays: activeDays,
-          totalDays: lastSevenDays.isEmpty ? 7 : lastSevenDays.length,
+          totalDays: countedDays,
           isPlaceholder: !_hasData,
         ),
         const SizedBox(height: SolatifySpacing.sm),
