@@ -489,10 +489,19 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   }
 
   Widget _buildSurahHeaderBanner(Surah surah) {
-    // Fatihah and Tawbah have none on top. The bundled Tanzil text already
-    // carries the Basmalah inside verse 1, and is shown as distributed.
-    final bool showBismillah =
-        surah.number != 1 && surah.number != 9 && !surah.bundled;
+    // Fatihah and Tawbah have none on top. The bundled text brings its own,
+    // written in front of verse 1.
+    final String? basmalah;
+    if (surah.bundled) {
+      basmalah = BundledQuran.splitBasmalah(
+        surah.number,
+        surah.verses?.firstOrNull?.arabic ?? '',
+      ).basmalah;
+    } else {
+      basmalah = surah.number == 1 || surah.number == 9
+          ? null
+          : 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+    }
     final versesLabel = _l.isEnglish
         ? '${surah.numberOfVerses} VERSES'
         : '${surah.numberOfVerses} AYAT';
@@ -573,10 +582,10 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                 ),
               ],
             ),
-            if (showBismillah) ...[
+            if (basmalah != null) ...[
               const SizedBox(height: SolatifySpacing.xl),
               Text(
-                'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                basmalah,
                 textAlign: TextAlign.center,
                 textDirection: TextDirection.rtl,
                 locale: const Locale('ar'),
@@ -954,7 +963,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              verse.arabic,
+              surah.bundled && verse.number == 1
+                  ? BundledQuran.splitBasmalah(surah.number, verse.arabic).verse
+                  : verse.arabic,
               textAlign: TextAlign.start,
               textDirection: TextDirection.rtl,
               locale: const Locale('ar'),
