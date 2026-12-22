@@ -123,12 +123,56 @@ void main() {
     expect(source, contains('headingToPrayer'));
   });
 
+  testWidgets('Tracker explains why a future prayer cannot be checked', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final later = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          trackerTodayTimesProvider.overrideWithValue({
+            'subuh': DateTime(now.year, now.month, now.day),
+            'dzuhur': later,
+            'ashar': later,
+            'magrib': later,
+            'isya': later,
+          }),
+          trackerProvider.overrideWith(
+            (ref) =>
+                _InMemoryTrackerNotifier(ref.watch(trackerRepositoryProvider)),
+          ),
+        ],
+        child: const MaterialApp(home: TrackerScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final isyaRow = find.descendant(
+      of: find.byType(TrackerPrayerChecklist),
+      matching: find.text('Isya'),
+    );
+    await tester.ensureVisible(isyaRow);
+    await tester.pumpAndSettle();
+    await tester.tap(isyaRow);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      find.text('Isya belum masuk waktu. Bisa ditandai mulai 23:59.'),
+      findsOneWidget,
+    );
+    expect(find.text('Isya ditandai selesai'), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('Tracker undo SnackBar dismisses itself after its timeout', (
     tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          trackerTodayTimesProvider.overrideWithValue(const {}),
           trackerProvider.overrideWith(
             (ref) =>
                 _InMemoryTrackerNotifier(ref.watch(trackerRepositoryProvider)),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/core/database/hive_constants.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import '../../data/datasources/tracker_local_data_source.dart';
 import '../../data/repositories/tracker_repository_impl.dart';
 import '../../domain/entities/prayer_log_entity.dart';
@@ -345,3 +346,9 @@ final customHabitTargetProvider =
       }
       return CustomHabitTargetNotifier(targets, persistChanges: true);
     });
+
+/// Today's prayer times, used to keep a prayer from being checked before its
+/// time.
+final trackerTodayTimesProvider = Provider<Map<String, DateTime>>(
+  (ref) => ref.watch(prayerTimesProvider).todayTimes,
+);
