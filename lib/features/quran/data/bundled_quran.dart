@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
+import 'package:solatify/features/quran/domain/verse_search.dart';
 
 /// Offline fallback: the Tanzil Arabic text and the Kemenag Indonesian
 /// translation shipped in `assets/quran/`. The text is used exactly as
@@ -57,6 +58,21 @@ class BundledQuran {
     });
     return loading;
   }
+
+  /// Search in both texts. Takes a moment to prepare, off the UI isolate.
+  Future<VerseSearch> verseSearch() async =>
+      compute(_buildVerseSearch, await _text());
+
+  static VerseSearch _buildVerseSearch(_ParsedText text) => VerseSearch([
+    for (final MapEntry(key: surah, value: verses) in text.arabic.entries)
+      for (final MapEntry(key: verse, value: arabic) in verses.entries)
+        VerseText(
+          surah: surah,
+          verse: verse,
+          arabic: verse == 1 ? splitBasmalah(surah, arabic).verse : arabic,
+          translation: text.translation[surah]?[verse] ?? '',
+        ),
+  ]);
 
   Future<Surah> surah(int number) async {
     final index = await surahList();

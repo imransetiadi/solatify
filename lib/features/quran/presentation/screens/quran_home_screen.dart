@@ -10,11 +10,15 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
+import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
+import 'package:solatify/features/quran/domain/verse_search.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/verse_search_provider.dart';
 import 'package:solatify/features/quran/presentation/widgets/khatam_card.dart';
+import 'package:solatify/features/quran/presentation/widgets/verse_hit_card.dart';
 
 class QuranHomeScreen extends ConsumerStatefulWidget {
   const QuranHomeScreen({super.key});
@@ -232,9 +236,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       style: TextStyle(color: _textColor, fontSize: SolatifyType.body),
       onTapOutside: (_) => _searchFocusNode.unfocus(),
       decoration: InputDecoration(
-        hintText: _l.isEnglish
-            ? 'Search surah name, meaning, or number...'
-            : 'Cari nama Surah, arti, atau nomor...',
+        hintText: _l.searchQuran,
         hintMaxLines: 1,
         hintStyle: TextStyle(
           color: SolatifyColors.subtle(context),
@@ -395,19 +397,24 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         ),
       ),
       data: (list) {
-        if (list.isEmpty) {
-          final query = _searchController.text.trim();
+        final query = _searchController.text.trim();
+        final hits = ref.watch(verseHitsProvider);
+        final canSearch = VerseSearch.canSearch(query);
+        // Still the last ones while the next are looked for.
+        final verses = canSearch
+            ? hits.valueOrNull ?? const <VerseText>[]
+            : const <VerseText>[];
+        final searching = canSearch && hits.isLoading;
+        if (list.isEmpty && verses.isEmpty && !searching) {
           return _scrollableState(
             SolatifyStateView.empty(
               icon: Icons.search_off_rounded,
-              title: _l.isEnglish ? 'No surah found' : 'Surah tidak ditemukan.',
+              title: _l.nothingFound,
               description: query.isEmpty
                   ? (_l.isEnglish
                         ? 'The surah list is empty right now.'
                         : 'Daftar Surah sedang kosong.')
-                  : (_l.isEnglish
-                        ? 'Nothing matches "$query". Try a surah name, meaning, or number 1–114.'
-                        : 'Tidak ada yang cocok dengan "$query". Coba nama Surah, arti, atau nomor 1–114.'),
+                  : _l.nothingFoundFor(query),
               actionLabel: query.isEmpty
                   ? null
                   : (_l.isEnglish ? 'Clear search' : 'Hapus pencarian'),
@@ -423,13 +430,74 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
           padding: ResponsiveLayout.pagePadding(
             context,
           ).copyWith(top: SolatifySpacing.md, bottom: 80),
-          itemCount: list.length,
+          // Below the surahs a heading, the verses and where they are from.
+          itemCount:
+              list.length +
+              (verses.isNotEmpty ? verses.length + 2 : (searching ? 1 : 0)),
           itemBuilder: (context, index) {
-            final surah = list[index];
-            return _buildSurahCard(surah);
+            if (index < list.length) return _buildSurahCard(list[index]);
+            final position = index - list.length;
+            if (position == 0) {
+              return _buildVersesHeading(
+                verses.isEmpty
+                    ? _l.searchingVerses
+                    : _l.versesFound(verses.length),
+              );
+            }
+            if (position > verses.length) return _buildVersesSource();
+            final hit = verses[position - 1];
+            return VerseHitCard(
+              hit: hit,
+              surahName: _surahName(hit.surah),
+              query: query,
+              onTap: () => _openSurah(hit.surah, scrollTo: hit.verse),
+            );
           },
         );
       },
+    );
+  }
+
+  String _surahName(int number) =>
+      ref
+          .read(surahListProvider)
+          .valueOrNull
+          ?.where((surah) => surah.number == number)
+          .firstOrNull
+          ?.name ??
+      '$number';
+
+  Widget _buildVersesHeading(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: SolatifySpacing.sm),
+      child: Semantics(
+        header: true,
+        liveRegion: true,
+        child: Text(
+          text,
+          style: TextStyle(
+            color: _textColor,
+            fontSize: SolatifyType.sectionTitle,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Tanzil's terms require its source to be clearly indicated.
+  Widget _buildVersesSource() {
+    return Padding(
+      padding: const EdgeInsets.only(top: SolatifySpacing.sm),
+      child: Text(
+        _l.isEnglish ? BundledQuran.attributionEn : BundledQuran.attributionId,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: _textSecondary,
+          fontSize: SolatifyType.eyebrow,
+          height: 1.5,
+        ),
+      ),
     );
   }
 
