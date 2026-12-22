@@ -23,12 +23,6 @@ String _hijriDateLabel(AppLocalizations l, HijriEvent event) => hijriDateLabel(
   isEnglish: l.isEnglish,
 );
 
-String _countdownLabel(AppLocalizations l, int days) {
-  if (days <= 0) return l.isEnglish ? 'Today' : 'Hari ini';
-  if (days == 1) return l.isEnglish ? 'Tomorrow' : 'Besok';
-  return l.isEnglish ? 'In $days days' : '$days hari lagi';
-}
-
 class HijriCalendarScreen extends ConsumerWidget {
   const HijriCalendarScreen({super.key});
 
@@ -167,7 +161,7 @@ class _HijriEventCard extends StatelessWidget {
       locale,
     ).format(event.gregorianDate);
     final monthShort = DateFormat('MMM', locale).format(event.gregorianDate);
-    final countdown = _countdownLabel(l, daysUntil);
+    final countdown = hijriCountdownLabel(daysUntil, isEnglish: l.isEnglish);
 
     return GlassContainer(
       margin: const EdgeInsets.symmetric(vertical: 6),

@@ -9,6 +9,7 @@ class HijriEvent {
     required this.hijriDay,
     required this.description,
     required this.isImportant,
+    this.hasWorship = false,
   });
 
   final int id;
@@ -20,4 +21,8 @@ class HijriEvent {
   final int hijriDay;
   final String description;
   final bool isImportant;
+
+  /// A day with a fast, a prayer or nights to get ready for. Home announces
+  /// these a few days before.
+  final bool hasWorship;
 }

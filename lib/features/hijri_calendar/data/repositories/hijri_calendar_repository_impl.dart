@@ -8,7 +8,13 @@ class HijriCalendarRepositoryImpl implements HijriCalendarRepository {
   final HijriCalendarLocalDataSource localDataSource;
 
   @override
-  Future<List<HijriEvent>> getHijriEvents({int dayAdjustment = 0}) async {
-    return localDataSource.getHijriEvents(dayAdjustment: dayAdjustment);
+  Future<List<HijriEvent>> getHijriEvents({
+    required DateTime today,
+    int dayAdjustment = 0,
+  }) async {
+    return localDataSource.getHijriEvents(
+      today: today,
+      dayAdjustment: dayAdjustment,
+    );
   }
 }
