@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.Surface
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -31,6 +32,16 @@ class MainActivity : AudioServiceActivity() {
             @Suppress("DEPRECATION")
             window.navigationBarColor = Color.TRANSPARENT
         }
+    }
+
+    private fun screenRotation(): Int {
+        val screen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        }
+        return screen?.rotation ?: Surface.ROTATION_0
     }
 
     /**
@@ -67,7 +78,7 @@ class MainActivity : AudioServiceActivity() {
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "solatify/compass",
-        ).setStreamHandler(CompassStreamHandler(applicationContext))
+        ).setStreamHandler(CompassStreamHandler(applicationContext, ::screenRotation))
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

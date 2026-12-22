@@ -6,6 +6,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.view.Surface
 import io.flutter.plugin.common.EventChannel
 
 /**
@@ -15,14 +16,24 @@ import io.flutter.plugin.common.EventChannel
  * therefore pointed the Qibla off by the local magnetic declination (about 1°
  * in Indonesia, over 10° in parts of Europe and North America). Sensors are
  * only registered while Dart is listening.
+ *
+ * The heading is that of the top of the screen as it is shown now, given by
+ * [screenRotation] (`Surface.ROTATION_*`). Sensors measure against the
+ * device's own top edge, which is another one on tablets that are landscape by
+ * nature, and wherever Android ignores the portrait lock of the Qibla screen
+ * (split screen, large screens from Android 16 on).
  */
-class CompassStreamHandler(context: Context) : EventChannel.StreamHandler, SensorEventListener {
+class CompassStreamHandler(
+    context: Context,
+    private val screenRotation: () -> Int,
+) : EventChannel.StreamHandler, SensorEventListener {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private var eventSink: EventChannel.EventSink? = null
     private var declinationDegrees = 0f
     private var accuracyDegrees: Double? = null
     private var lastSentHeading: Double? = null
     private val rotationMatrix = FloatArray(9)
+    private val screenMatrix = FloatArray(9)
     private val orientation = FloatArray(3)
 
     // Fallback for phones without a gyroscope (no rotation-vector sensors):
@@ -85,7 +96,8 @@ class CompassStreamHandler(context: Context) : EventChannel.StreamHandler, Senso
         } else {
             SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
         }
-        SensorManager.getOrientation(rotationMatrix, orientation)
+        turnToScreen()
+        SensorManager.getOrientation(screenMatrix, orientation)
         val magnetic = Math.toDegrees(orientation[0].toDouble())
         val heading = ((magnetic + declinationDegrees) % 360 + 360) % 360
 
@@ -95,6 +107,27 @@ class CompassStreamHandler(context: Context) : EventChannel.StreamHandler, Senso
         lastSentHeading = heading
 
         sink.success(mapOf("heading" to heading, "accuracy" to accuracyDegrees))
+    }
+
+    /** Turns the axes of the device into those of the screen. */
+    private fun turnToScreen() {
+        var x = SensorManager.AXIS_X
+        var y = SensorManager.AXIS_Y
+        when (screenRotation()) {
+            Surface.ROTATION_90 -> {
+                x = SensorManager.AXIS_Y
+                y = SensorManager.AXIS_MINUS_X
+            }
+            Surface.ROTATION_180 -> {
+                x = SensorManager.AXIS_MINUS_X
+                y = SensorManager.AXIS_MINUS_Y
+            }
+            Surface.ROTATION_270 -> {
+                x = SensorManager.AXIS_MINUS_Y
+                y = SensorManager.AXIS_X
+            }
+        }
+        SensorManager.remapCoordinateSystem(rotationMatrix, x, y, screenMatrix)
     }
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
