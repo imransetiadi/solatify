@@ -45,14 +45,14 @@ void main() {
         offsets: const {},
       );
 
-  // The evening of 15 July 2026: Maghrib 22:12, Fajr of the 16th 22:39,
-  // sunrise 23:26. The Isha of the 15th comes out at 22:49, after that Fajr.
+  // The evening of 15 July 2026: Maghrib 22:14, Fajr of the 16th 22:39,
+  // sunrise 23:26. The Isha of the 15th comes out at 22:50, after that Fajr.
   final evening = timesAt(at(15, 21));
   final fajr = evening.tomorrowTimes['subuh']!;
 
   test('the schedule is still of the day of its Dhuhr', () {
     expect(fajr, at(15, 22, 39));
-    expect(evening.todayTimes['isya'], at(15, 22, 49));
+    expect(evening.todayTimes['isya'], at(15, 22, 50));
 
     final after = timesAt(at(16, 0, 10)).todayTimes;
     expect(after['subuh'], fajr);

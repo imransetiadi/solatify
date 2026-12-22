@@ -15,6 +15,7 @@ void main() {
     ('Makkah', 21.4225, 39.8262, 'Asia/Riyadh'),
     // Fajr before midnight in summer.
     ('Kazan', 55.789, 49.122, 'Europe/Moscow'),
+    ('Vorkuta', 67.4988, 64.0525, 'Europe/Moscow'),
     // Isha after midnight in summer.
     ('Paris', 48.8566, 2.3522, 'Europe/Paris'),
     ('Helsinki', 60.1695, 24.9354, 'Europe/Helsinki'),

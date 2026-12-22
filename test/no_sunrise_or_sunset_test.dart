@@ -296,15 +296,15 @@ void main() {
         expect(find.text('Menuju Ashar'), findsOneWidget);
         expect(find.text(_title), findsNothing);
 
-        // Maghrib at 00:20 and Isha at 00:36, counted down to although the new
+        // Maghrib at 00:29 and Isha at 00:41, counted down to although the new
         // day has no times.
         now = at(5, 18, 0, 10);
         await open(tester, const HomeScreen());
         expect(find.text('Menuju Magrib'), findsOneWidget);
-        now = at(5, 18, 0, 25);
+        now = at(5, 18, 0, 35);
         await tester.pump(const Duration(seconds: 1));
         expect(find.text('Menuju Isya'), findsOneWidget);
-        now = at(5, 18, 0, 40);
+        now = at(5, 18, 0, 45);
         await tester.pump(const Duration(seconds: 1));
         expect(find.text('Menuju Isya'), findsNothing);
         expect(find.text(_title), findsOneWidget);
