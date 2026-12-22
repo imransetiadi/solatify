@@ -71,6 +71,9 @@ void main() {
 
     expect(find.text('Kemenag RI'), findsOneWidget);
     expect(find.text('Pakai'), findsNothing);
+    // Reminders were skipped, and the summary says so.
+    expect(find.text('Pengingat Salat'), findsOneWidget);
+    expect(find.text('Mati'), findsOneWidget);
   });
 
   testWidgets('summary shows a method chosen earlier', (tester) async {

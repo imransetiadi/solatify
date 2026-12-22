@@ -130,6 +130,13 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     state = state.copyWith(notificationSoundMode: normalized);
   }
 
+  /// Stores the answer to "Turn On Reminders" in onboarding. Reminders are
+  /// off until the user asks for them; granting permission there is asking.
+  Future<void> applyOnboardingReminderAnswer({required bool granted}) async {
+    if (state.adhanNotificationsEnabled == granted) return;
+    await updateAdhanNotificationsEnabled(granted);
+  }
+
   Future<void> syncAdhanNotificationsWithPermission(
     bool notificationsAllowed,
   ) async {
