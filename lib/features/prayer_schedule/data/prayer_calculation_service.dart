@@ -45,8 +45,9 @@ class _PrayerCalcCache {
   ) {
     final key = _cacheKey(lat, lng, date, method, timezoneName, offsets);
     _cache[key] = times;
-    // Keep cache size reasonable (max 30 entries = ~30 days)
-    if (_cache.length > 30) {
+    // Room for the days that notifications and the widget look ahead, plus
+    // the days browsed on the schedule page.
+    if (_cache.length > 60) {
       _cache.remove(_cache.keys.first);
     }
   }
@@ -177,11 +178,22 @@ class PrayerCalculationService {
     _ensureTimezonesInitialized();
     final location = tz.getLocation(timezoneName);
     final cityNow = tz.TZDateTime.from(now, location);
+    return noonOn(
+      timezoneName,
+      DateTime(cityNow.year, cityNow.month, cityNow.day + daysAhead),
+    );
+  }
+
+  /// Noon in [timezoneName] on the calendar day of [day], as an instant to
+  /// pass to [calculatePrayerTimes]. Midnight on the phone is still the day
+  /// before in a city further west.
+  static DateTime noonOn(String timezoneName, DateTime day) {
+    _ensureTimezonesInitialized();
     return tz.TZDateTime(
-      location,
-      cityNow.year,
-      cityNow.month,
-      cityNow.day + daysAhead,
+      tz.getLocation(timezoneName),
+      day.year,
+      day.month,
+      day.day,
       12,
     );
   }

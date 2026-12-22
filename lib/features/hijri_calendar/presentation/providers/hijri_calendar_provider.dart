@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar_local_data_source.dart';
 import 'package:solatify/features/hijri_calendar/data/repositories/hijri_calendar_repository_impl.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_event.dart';
@@ -27,11 +28,11 @@ final getHijriEventsUseCaseProvider = Provider<GetHijriEvents>((ref) {
 });
 
 // Presentation State Provider (Asynchronously fetch Events).
-// Auto-disposed so "today" is re-evaluated whenever the screen is reopened,
-// instead of being frozen at the first load.
+// Built around today, so it is asked again on a new day.
 final hijriEventsProvider = FutureProvider.autoDispose<List<HijriEvent>>((
   ref,
 ) async {
+  ref.watch(todayProvider);
   final getHijriEvents = ref.watch(getHijriEventsUseCaseProvider);
   final adjustment = ref.watch(
     settingsProvider.select((s) => s.hijriDayAdjustment),
@@ -42,8 +43,9 @@ final hijriEventsProvider = FutureProvider.autoDispose<List<HijriEvent>>((
 // Derived Provider for upcoming events (today's events included).
 final upcomingHijriEventsProvider =
     FutureProvider.autoDispose<List<HijriEvent>>((ref) async {
+      final today = ref.watch(todayProvider);
       final events = await ref.watch(hijriEventsProvider.future);
-      return upcomingHijriEvents(events, DateTime.now());
+      return upcomingHijriEvents(events, today);
     });
 
 /// Events on or after [now]'s calendar day, soonest first. Compared by date

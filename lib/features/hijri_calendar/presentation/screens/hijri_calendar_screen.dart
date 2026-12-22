@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
@@ -35,6 +36,7 @@ class HijriCalendarScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final eventsAsync = ref.watch(upcomingHijriEventsProvider);
+    final today = ref.watch(todayProvider);
 
     return SolatifyScreenScaffold(
       title: l.isEnglish ? 'Hijri Calendar' : 'Kalender Hijriah',
@@ -96,7 +98,6 @@ class HijriCalendarScreen extends ConsumerWidget {
                     compact: true,
                   );
                 }
-                final today = DateUtils.dateOnly(DateTime.now());
                 return ListView.builder(
                   padding: const EdgeInsets.only(
                     bottom: ResponsiveLayout.bottomSafeGap,

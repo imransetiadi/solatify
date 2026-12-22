@@ -1,16 +1,15 @@
 package com.solatify.app.solatify.notifications
 
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -61,10 +60,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val title = if (isReminder && language == null) "Pengingat $baseTitle" else baseTitle
         val body = if (isReminder && language == null) "Sebentar lagi: $baseBody" else baseBody
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            Log.w(TAG, "POST_NOTIFICATIONS denied; cannot show prayer notification id=$id")
+        // The notification holds the button that stops the adhan, so without
+        // it there is no adhan either.
+        if (!canShow(context, channelId)) {
+            Log.w(TAG, "Notifications are off; no prayer notification id=$id")
+            PrayerAlarmScheduler(context).cancel(id)
             return
         }
 
@@ -107,9 +107,38 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 .setDeleteIntent(stopAdhan)
         }
 
+        dismissOldNotifications(context, begunPrayer = prayerKey.takeUnless { isReminder })
         NotificationManagerCompat.from(context).notify(id, builder.build())
         PrayerAlarmScheduler(context).cancel(id)
         Log.d(TAG, "Displayed prayer notification id=$id prayer=$prayerKey soundMode=$soundMode reminder=$isReminder")
+    }
+
+    /** False when the user turned off all notifications of the app or this
+     *  category, or never allowed them (Android 13+). */
+    private fun canShow(context: Context, channelId: String): Boolean {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        val channel = context.getSystemService(NotificationManager::class.java)
+            .getNotificationChannel(channelId)
+        return channel?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /**
+     * Takes away the notifications from the same prayer of the day before and
+     * older: Android drops new ones of an app that already shows 50. Also the
+     * "in 10 minutes" of [begunPrayer].
+     */
+    private fun dismissOldNotifications(context: Context, begunPrayer: String?) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val yesterday = System.currentTimeMillis() - ALMOST_A_DAY
+        manager.activeNotifications
+            .filter {
+                val shown = it.notification.extras
+                val prayerKey = shown.getString("prayerKey") ?: return@filter false
+                it.postTime <= yesterday ||
+                    (prayerKey == begunPrayer && shown.getBoolean("isReminder"))
+            }
+            .forEach { manager.cancel(it.tag, it.id) }
     }
 
     private fun NotificationCompat.Builder.applySoundAndVibration(
@@ -128,6 +157,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     private fun startAdhanPlayback(context: Context, isEnglish: Boolean): Boolean {
         val serviceIntent = Intent(context, AdhanPlaybackService::class.java)
             .putExtra(AdhanPlaybackService.EXTRA_IS_ENGLISH, isEnglish)
+        // Android only keeps the phone awake until onReceive returns; the
+        // service starts after that.
+        context.getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "solatify:adhan")
+            .acquire(SERVICE_START_TIMEOUT)
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(serviceIntent)
@@ -142,8 +176,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     }
 
     private fun buildContentIntent(context: Context, id: Int, prayerKey: String): PendingIntent {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?: Intent().setPackage(context.packageName)
+        val launchIntent = PrayerAlarmScheduler.openAppIntent(context)
         launchIntent.putExtra("route", PrayerAlarmScheduler.routeFor(prayerKey))
         launchIntent.putExtra("prayerKey", prayerKey)
         launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -158,10 +191,15 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         private const val CONTENT_INTENT_OFFSET = 200000
 
         private const val MINUTE = 60_000L
+        private const val ALMOST_A_DAY = 23 * 60 * MINUTE
+        private const val SERVICE_START_TIMEOUT = 10_000L
 
         /** The adhan still sounds this long after the prayer time. */
         private const val MAX_LATE_SOUND = 15 * MINUTE
-        private const val MAX_LATE_NOTIFICATION = 60 * MINUTE
+
+        /** A little more than the hour that Android may take without the
+         *  permission for exact alarms. */
+        private const val MAX_LATE_NOTIFICATION = 65 * MINUTE
 
         /** Reminders that say how many minutes are left, so they go stale
          *  fast. The others, such as the one for the morning dhikr, do not. */

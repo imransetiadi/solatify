@@ -6,62 +6,6 @@ import 'package:solatify/features/settings/domain/repositories/settings_reposito
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 void main() {
-  test(
-    'syncAdhanNotificationsWithPermission turns setting off when denied',
-    () async {
-      final repository = _FakeSettingsRepository(
-        const SettingsState(
-          themeMode: ThemeMode.system,
-          language: 'id',
-          calculationMethod: 'Kemenag',
-          onboardingCompleted: true,
-          prayerOffsets: {
-            'subuh': 0,
-            'dzuhur': 0,
-            'ashar': 0,
-            'magrib': 0,
-            'isya': 0,
-          },
-          adhanNotificationsEnabled: true,
-        ),
-      );
-      final notifier = SettingsNotifier(repository);
-
-      await notifier.syncAdhanNotificationsWithPermission(false);
-
-      expect(notifier.state.adhanNotificationsEnabled, isFalse);
-      expect(repository.savedAdhanNotificationsEnabled, isFalse);
-    },
-  );
-
-  test(
-    'syncAdhanNotificationsWithPermission keeps setting on when allowed',
-    () async {
-      final repository = _FakeSettingsRepository(
-        const SettingsState(
-          themeMode: ThemeMode.system,
-          language: 'id',
-          calculationMethod: 'Kemenag',
-          onboardingCompleted: true,
-          prayerOffsets: {
-            'subuh': 0,
-            'dzuhur': 0,
-            'ashar': 0,
-            'magrib': 0,
-            'isya': 0,
-          },
-          adhanNotificationsEnabled: true,
-        ),
-      );
-      final notifier = SettingsNotifier(repository);
-
-      await notifier.syncAdhanNotificationsWithPermission(true);
-
-      expect(notifier.state.adhanNotificationsEnabled, isTrue);
-      expect(repository.savedAdhanNotificationsEnabled, isNull);
-    },
-  );
-
   test('saying yes to reminders in onboarding turns them on', () async {
     SettingsState fresh({required bool on}) => SettingsState(
       themeMode: ThemeMode.system,

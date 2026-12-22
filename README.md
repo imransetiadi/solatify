@@ -27,7 +27,7 @@
 ## ✨ Fitur Utama
 
 - 🕋 **Jadwal Salat Akurat**: Kalkulasi waktu salat berbasis `adhan` dan `timezone` dengan zona WIB/WITA/WIT mengikuti provinsi (Surabaya dan seluruh Jawa Timur tetap WIB), zona yang benar untuk kota di luar negeri, enam metode kalkulasi (Kemenag, Muslim World League, ISNA, Mesir, Umm al-Qura, MUIS Singapura). Metode Kemenag sudah termasuk ihtiyat resmi dan pembulatan ke atas, sehingga cocok dengan jadwal Kemenag hingga ke menitnya (86% persis, sisanya selisih 1 menit). Koreksi manual per waktu salat tersedia untuk menyamakan dengan masjid setempat, dengan pratinjau jam dan pengaman urutan waktu salat; lihat [docs/prayer-time-corrections.md](docs/prayer-time-corrections.md). Jadwal dihitung ulang otomatis saat hari berganti di lokasi salat dan saat aplikasi dibuka kembali.
-- 🔔 **Alarm Adzan Otomatis**: Notifikasi lokal waktu salat yang berjalan offline dan dijadwalkan **enam hari ke depan**, sehingga tetap berbunyi walau aplikasi tidak dibuka beberapa hari. Tersedia toggle per waktu salat, pengingat sebelum salat, mode suara adzan/beep/silent, dan riwayat status penjadwalan. Di Android, adzan diputar sekali dengan tombol **Hentikan adzan** di notifikasi.
+- 🔔 **Alarm Adzan Otomatis**: Notifikasi lokal waktu salat yang berjalan offline dan dijadwalkan **30 hari ke depan di Android** (enam hari di iPhone, karena iOS membatasi 64 notifikasi per aplikasi), sehingga tetap berbunyi walau aplikasi lama tidak dibuka. Tersedia toggle per waktu salat, pengingat sebelum salat, mode suara adzan/beep/silent, dan riwayat status penjadwalan. Di Android, adzan diputar sekali dengan tombol **Hentikan adzan** di notifikasi; selama telepon berlangsung hanya notifikasinya yang muncul.
 - 📖 **Al-Qur'an & Murotal**: Daftar surah, reading mode dengan kontrol ukuran font Arab, toggle transliterasi/terjemahan, progres surah, bookmark, dan terakhir dibaca. Murotal Mishary Rashid Alafasy bisa diputar per ayat atau satu surah penuh, **tetap berjalan di latar belakang** dengan mini-player di atas navigasi bawah serta kontrol di layar kunci dan notifikasi.
 - 🤲 **Dzikir, Doa & Tuntunan Salat**: Dzikir pagi dan petang dengan teks lengkap (Ayat Kursi dan tiga surah Qul diambil dari sumber yang sama dengan pembaca Qur'an), doa harian, Asmaul Husna, tips islami, dan urutan salat dengan bacaan Arab, latin, dan arti.
 - 🧭 **Arah Kiblat**: Kompas berbasis sensor perangkat lewat kanal native Solatify sendiri, mengacu ke utara sejati (deklinasi magnet dikoreksi di Android), dengan petunjuk kalibrasi dan tampilan simulasi saat sensor tidak tersedia. Sensor hanya aktif selama layar kiblat dibuka.
@@ -77,7 +77,7 @@ Untuk Android, notifikasi salat memakai channel `Prayer Times Adhan` (`prayer_ti
 
 1. Install build terbaru dan buka aplikasi minimal sekali.
 2. Berikan izin notifikasi (`POST_NOTIFICATIONS`) pada Android 13+.
-3. Aktifkan izin exact alarm jika Android menampilkan pengaturan tersebut.
+3. Izin alarm tepat waktu menyala sendiri saat aplikasi dipasang (Android 13+: `USE_EXACT_ALARM`, Android 12: `SCHEDULE_EXACT_ALARM`). Bila izin notifikasi atau alarm dimatikan di pengaturan HP, Beranda menampilkan peringatan dengan tombol untuk memperbaikinya.
 4. Pastikan channel notifikasi yang dipilih aktif di system notification settings.
 5. Tunggu waktu salat berikutnya untuk memverifikasi notifikasi real prayer-time.
 

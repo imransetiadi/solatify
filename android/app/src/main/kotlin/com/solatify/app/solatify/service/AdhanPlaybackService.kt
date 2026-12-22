@@ -12,13 +12,17 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.solatify.app.solatify.R
 
 class AdhanPlaybackService : Service() {
     private var mediaPlayer: MediaPlayer? = null
+    private val handler = Handler(Looper.getMainLooper())
     private var isEnglish = false
     private var focusRequest: AudioFocusRequest? = null
 
@@ -45,6 +49,7 @@ class AdhanPlaybackService : Service() {
 
     override fun onDestroy() {
         releasePlayer()
+        removeStopButtons()
         super.onDestroy()
     }
 
@@ -63,6 +68,21 @@ class AdhanPlaybackService : Service() {
             releasePlayer()
             stopSelf()
         }
+    }
+
+    /** The prayer notification stays, but there is nothing left to stop. */
+    private fun removeStopButtons() {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.activeNotifications
+            .filter { it.id != PLAYBACK_NOTIFICATION_ID }
+            .filter { it.notification.extras.getString("soundMode") == "adhan" }
+            .filter { !it.notification.actions.isNullOrEmpty() }
+            .forEach {
+                val notification = it.notification
+                notification.actions = null
+                notification.flags = notification.flags or Notification.FLAG_ONLY_ALERT_ONCE
+                manager.notify(it.tag, it.id, notification)
+            }
     }
 
     /** Pauses other audio (Quran recitation, music) for the adhan; they may
@@ -92,11 +112,31 @@ class AdhanPlaybackService : Service() {
         }
     }
 
+    /** Also true while the phone rings and for calls over the internet. */
+    private fun isInCall(): Boolean = audioManager?.mode in CALL_MODES
+
+    private val stopForCall = object : Runnable {
+        override fun run() {
+            if (isInCall()) {
+                Log.d(TAG, "Adhan stopped for a call")
+                stopSelf()
+            } else {
+                handler.postDelayed(this, CALL_CHECK_INTERVAL)
+            }
+        }
+    }
+
     private fun startPlayer() {
+        if (isInCall()) {
+            Log.d(TAG, "No adhan during a call")
+            stopSelf()
+            return
+        }
         val assetFileDescriptor = resources.openRawResourceFd(R.raw.adhan)
         requestAudioFocus()
         mediaPlayer = MediaPlayer().apply {
             setAudioAttributes(alarmAttributes)
+            setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
             setDataSource(
                 assetFileDescriptor.fileDescriptor,
                 assetFileDescriptor.startOffset,
@@ -115,9 +155,11 @@ class AdhanPlaybackService : Service() {
             start()
             Log.d(TAG, "Adhan playback started")
         }
+        handler.postDelayed(stopForCall, CALL_CHECK_INTERVAL)
     }
 
     private fun releasePlayer() {
+        handler.removeCallbacks(stopForCall)
         mediaPlayer?.run {
             try {
                 if (isPlaying) stop()
@@ -188,5 +230,11 @@ class AdhanPlaybackService : Service() {
         private const val PLAYBACK_CHANNEL_ID = "adhan_playback_service_channel"
         private const val PLAYBACK_NOTIFICATION_ID = 99001
         private const val STOP_REQUEST_CODE = 99002
+        private const val CALL_CHECK_INTERVAL = 1_000L
+        private val CALL_MODES = setOf(
+            AudioManager.MODE_RINGTONE,
+            AudioManager.MODE_IN_CALL,
+            AudioManager.MODE_IN_COMMUNICATION,
+        )
     }
 }

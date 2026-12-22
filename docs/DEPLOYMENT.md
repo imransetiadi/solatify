@@ -47,7 +47,7 @@ Tanpa file ini, build release ditandatangani dengan debug key (hanya untuk
 uji coba lokal; Play Console akan menolaknya) dan Gradle menampilkan
 peringatan.
 
-Mulai v1.0.0-rc6, APK di GitHub Releases ditandatangani dengan kunci rilis yang
+Mulai v1.1.0, APK di GitHub Releases ditandatangani dengan kunci rilis yang
 dipegang pemilik proyek. Setiap rilis berikutnya harus memakai kunci yang sama,
 kalau tidak Android menolak memasangnya sebagai pembaruan. Sidik jari SHA-256
 sertifikatnya (cek dengan `apksigner verify --print-certs`):
@@ -116,6 +116,16 @@ flutter build ipa --release
 4. Fill in release notes
 5. Review dan publish
 
+### Deklarasi izin alarm (wajib)
+Aplikasi memakai `USE_EXACT_ALARM` supaya adzan berbunyi tepat pada menitnya di
+Android 13 ke atas tanpa langkah dari pengguna. Google Play hanya mengizinkannya
+untuk aplikasi yang fungsi utamanya membutuhkan waktu yang tepat (contoh dari
+Google: alarm, timer, kalender) dan memeriksanya: isi deklarasi **Exact alarm**
+di Play Console (App content) dengan fungsi alarm adzan. Kalau ditolak, hapus
+`USE_EXACT_ALARM` dan `android:maxSdkVersion="32"` pada `SCHEDULE_EXACT_ALARM`
+di `AndroidManifest.xml`. Pengguna Android 14+ lalu harus menyalakan izinnya
+sendiri; Beranda sudah menampilkan peringatan dan tombolnya.
+
 ### Langkah Detail
 ```
 1. Google Play Console > Solatify
@@ -158,18 +168,34 @@ xcrun altool --upload-app -f solatify.ipa \
 ## ✅ Pre-Release Checklist
 
 ### Versioning
-```
-pubspec.yaml:
-version: 1.0.0+1
-  - 1.0.0 = version name
-  - +1 = build number
+
+`version` di `pubspec.yaml` adalah satu-satunya tempat nomor versi ditulis. Nama
+file APK, versi yang tampil di Pengaturan, Android, dan iOS mengambilnya dari
+sana.
+
+```yaml
+version: 1.1.0+5
+#        |     └ nomor build
+#        └ nama versi
 ```
 
-### Update Version
-```yaml
-# pubspec.yaml
-version: 1.1.0+2
-```
+**Nama versi** ([semantic versioning](https://semver.org)) berubah di setiap
+rilis, dan tidak pernah dipakai dua kali:
+
+| Isi rilis | Contoh |
+|---|---|
+| Hanya perbaikan bug | 1.1.0 ke 1.1.1 |
+| Ada fitur baru | 1.1.1 ke 1.2.0 |
+| Data atau cara pakai lama tidak lagi didukung | 1.2.0 ke 2.0.0 |
+
+**Nomor build** selalu naik satu di setiap APK yang dibagikan, juga saat nama
+versinya naik. Android menolak memasang nomor build yang lebih kecil, dan Play
+Console menolak nomor yang sudah pernah diunggah.
+
+Untuk setiap rilis: tag `v1.1.0`, catatan rilis `docs/releases/v1.1.0.md`, lalu
+tautan di `README.md`, `RELEASE_TESTING.md`, `TESTER_MESSAGE.md`, dan
+`solatify-website/src/lib/content.ts` memakai nomor yang sama. Rilis yang belum
+dicoba di HP sungguhan ditandai *pre-release* di GitHub, bukan lewat nomornya.
 
 ### Pre-Release Tasks
 - [ ] Update version number
@@ -247,15 +273,15 @@ git checkout -b hotfix/bug-name
 
 # Fix bug
 # Test thoroughly
-# Update version: 1.0.1+2
+# Update version: 1.1.1+6
 
 # Build and release
 flutter build apk --release
 flutter build ipa --release
 
 # Commit and tag
-git commit -am "chore: hotfix version 1.0.1"
-git tag v1.0.1
+git commit -am "chore: hotfix version 1.1.1"
+git tag v1.1.1
 git push origin hotfix/bug-name
 ```
 

@@ -12,6 +12,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
+import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
@@ -26,6 +27,7 @@ import 'package:solatify/features/settings/presentation/widgets/backup_section.d
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_choice_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
+import 'package:solatify/features/settings/presentation/widgets/version_tile.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 
 export 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart'
@@ -212,29 +214,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen>
-    with WidgetsBindingObserver {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _syncAdhanNotificationPermission();
-    });
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
-    _verifyNotificationPermissionAfterReturn();
-  }
-
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// Today's times for the saved location and method, without any manual
   /// correction, so the dialog can preview and validate a new value.
   /// Null when they cannot be calculated; the dialog then edits blind.
@@ -621,17 +601,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   const SizedBox(height: ResponsiveLayout.itemGap),
                   SettingsGroup(
                     children: [
-                      SettingsSwitchTile(
-                        icon: settings.adhanNotificationsEnabled
-                            ? Icons.notifications_active_outlined
-                            : Icons.notifications_off_outlined,
-                        title: l.automaticAdhanNotifications,
-                        description: l.automaticAdhanNotificationsDescription,
-                        value: settings.adhanNotificationsEnabled,
-                        onChanged: (enabled) {
-                          SolatifyHaptics.light();
-                          _toggleAdhanNotifications(context, ref, enabled);
-                        },
+                      Column(
+                        children: [
+                          SettingsSwitchTile(
+                            icon: settings.adhanNotificationsEnabled
+                                ? Icons.notifications_active_outlined
+                                : Icons.notifications_off_outlined,
+                            title: l.automaticAdhanNotifications,
+                            description:
+                                l.automaticAdhanNotificationsDescription,
+                            value: settings.adhanNotificationsEnabled,
+                            onChanged: (enabled) {
+                              SolatifyHaptics.light();
+                              _toggleAdhanNotifications(context, ref, enabled);
+                            },
+                          ),
+                          const AdhanProblemNotice(
+                            margin: EdgeInsets.fromLTRB(
+                              SolatifySpacing.sm,
+                              0,
+                              SolatifySpacing.sm,
+                              SolatifySpacing.sm,
+                            ),
+                          ),
+                        ],
                       ),
                       _NotificationV2Controls(
                         settings: settings,
@@ -763,14 +756,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         onTap: () => NotificationService()
                             .openPlatformNotificationSettings(),
                       ),
-                      if (isAndroid) ...[
-                        _buildSettingsShortcutTile(
-                          title: l.openExactAlarmPermission,
-                          icon: Icons.alarm_on_outlined,
-                          hint: openSystemHint,
-                          onTap: () => NotificationService()
-                              .openAndroidExactAlarmSettings(),
-                        ),
+                      if (isAndroid)
                         _buildSettingsShortcutTile(
                           title: l.openBatterySettings,
                           icon: Icons.battery_saver_outlined,
@@ -778,7 +764,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                           onTap: () => NotificationService()
                               .openAndroidBatteryOptimizationSettings(),
                         ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: ResponsiveLayout.sectionGap),
@@ -834,6 +819,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         value: l.privacyEntryNote,
                         onTap: () => context.go(AppRoutes.privacy),
                       ),
+                      const VersionTile(),
                     ],
                   ),
                   const SizedBox(height: ResponsiveLayout.bottomSafeGap),
@@ -993,25 +979,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         return;
       }
 
-      // Ask for permission only when it is missing; open the system
-      // settings only when it was refused.
-      final granted = await NotificationService()
-          .ensureNotificationPermission();
-      if (!granted) {
-        final opened = await NotificationService()
-            .openPlatformNotificationSettings();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              opened
-                  ? l.notificationPermissionSettingsHint
-                  : l.notificationPermissionError,
-            ),
-          ),
-        );
-        return;
-      }
-
+      // Asks only when permission is missing. The switch goes on also after
+      // a no: the notice below it then says what is missing, and the adhan
+      // starts by itself once the phone allows it.
+      await NotificationService().ensureNotificationPermission();
       await ref
           .read(settingsProvider.notifier)
           .updateAdhanNotificationsEnabled(true);
@@ -1067,50 +1038,5 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         SnackBar(content: Text(l.notificationPermissionError)),
       );
     }
-  }
-
-  Future<void> _syncAdhanNotificationPermission() async {
-    if (!mounted) return;
-    final settings = ref.read(settingsProvider);
-    if (!settings.adhanNotificationsEnabled) return;
-
-    final notificationsAllowed = await _areAdhanNotificationsAllowed();
-    if (!mounted || notificationsAllowed) return;
-
-    await ref
-        .read(settingsProvider.notifier)
-        .syncAdhanNotificationsWithPermission(false);
-    await ref
-        .read(notificationSchedulerProvider.notifier)
-        .cancelAllNotifications();
-  }
-
-  Future<void> _verifyNotificationPermissionAfterReturn() async {
-    if (!mounted) return;
-    final settings = ref.read(settingsProvider);
-    if (!settings.adhanNotificationsEnabled) return;
-
-    final notificationsAllowed = await _areAdhanNotificationsAllowed();
-    if (!mounted) return;
-
-    if (notificationsAllowed) {
-      await ref
-          .read(notificationSchedulerProvider.notifier)
-          .refreshSchedules(force: true);
-      return;
-    }
-
-    await ref
-        .read(settingsProvider.notifier)
-        .syncAdhanNotificationsWithPermission(false);
-    await ref
-        .read(notificationSchedulerProvider.notifier)
-        .cancelAllNotifications();
-  }
-
-  Future<bool> _areAdhanNotificationsAllowed() async {
-    final readiness = await NotificationService().getReadinessStatus();
-    return readiness.status !=
-        NotificationReadinessStatus.needsNotificationPermission;
   }
 }

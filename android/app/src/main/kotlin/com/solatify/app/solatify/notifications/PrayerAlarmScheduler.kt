@@ -1,18 +1,22 @@
 package com.solatify.app.solatify.notifications
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Build
+import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
+import com.solatify.app.solatify.MainActivity
 import org.json.JSONArray
 import org.json.JSONObject
 
 class PrayerAlarmScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    private val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val preferences = openPreferences(context)
 
     fun canScheduleExactAlarms(): Boolean {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
@@ -21,19 +25,50 @@ class PrayerAlarmScheduler(private val context: Context) {
     fun schedule(alarm: PrayerAlarm): Boolean {
         if (alarm.scheduledAtMillis <= System.currentTimeMillis()) {
             Log.w(TAG, "Skipping past prayer alarm id=${alarm.id} at=${alarm.scheduledAtMillis}")
-            removeStoredAlarm(alarm.id)
             cancel(alarm.id)
             return false
         }
+        return sync(cancelIds = emptyList(), alarms = listOf(alarm)).isEmpty()
+    }
 
+    /**
+     * Cancels [cancelIds] and sets [alarms], which replace alarms with the same
+     * ids. The stored list is written once: it holds a month of prayers, too
+     * much to write again for each of them. Call it off the main thread.
+     *
+     * Returns the ids that could not be set. Alarms already past are left out.
+     */
+    fun sync(cancelIds: List<Int>, alarms: List<PrayerAlarm>): List<Int> {
         ensureNotificationChannel(context)
-        val pendingIntent = buildPendingIntent(alarm, PendingIntent.FLAG_UPDATE_CURRENT)
-        val showIntent = buildShowIntent(alarm)
+        val now = System.currentTimeMillis()
+        val replacedIds = (cancelIds + alarms.map { it.id }).toSet()
+        cancelIds.forEach(::cancelPendingIntent)
 
+        val set = mutableListOf<PrayerAlarm>()
+        val failedIds = mutableListOf<Int>()
         try {
+            // Nearest first, so a full alarm list costs the days furthest ahead.
+            for (alarm in alarms.sortedBy { it.scheduledAtMillis }) {
+                if (alarm.scheduledAtMillis <= now) continue
+                if (setAlarm(alarm)) set.add(alarm) else failedIds.add(alarm.id)
+            }
+        } catch (exception: IllegalStateException) {
+            Log.e(TAG, "Android takes no more alarms after ${set.size}", exception)
+        }
+
+        updateStoredAlarms { stored -> stored.filterNot { it.id in replacedIds } + set }
+        dismissShown(replacedIds)
+        Log.d(TAG, "Set ${set.size} prayer alarms, cancelled ${cancelIds.size}, exact=${canScheduleExactAlarms()}")
+        return failedIds
+    }
+
+    /** Throws [IllegalStateException] at Android's limit of 500 alarms per app. */
+    private fun setAlarm(alarm: PrayerAlarm): Boolean {
+        val pendingIntent = buildPendingIntent(alarm, PendingIntent.FLAG_UPDATE_CURRENT)
+        return try {
             if (canScheduleExactAlarms()) {
                 alarmManager.setAlarmClock(
-                    AlarmManager.AlarmClockInfo(alarm.scheduledAtMillis, showIntent),
+                    AlarmManager.AlarmClockInfo(alarm.scheduledAtMillis, buildShowIntent(alarm)),
                     pendingIntent,
                 )
             } else {
@@ -43,35 +78,43 @@ class PrayerAlarmScheduler(private val context: Context) {
                     pendingIntent
                 )
             }
-            storeAlarm(alarm)
-            Log.d(TAG, "Scheduled prayer alarm id=${alarm.id} at=${alarm.scheduledAtMillis} exact=${canScheduleExactAlarms()}")
-            return true
+            true
         } catch (exception: SecurityException) {
             Log.e(TAG, "Unable to schedule prayer alarm id=${alarm.id}", exception)
-            return false
+            false
         }
+    }
+
+    /** Takes yesterday's notifications out of the tray once the same prayer is
+     *  planned again. */
+    private fun dismissShown(ids: Set<Int>) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications
+            .filter { it.tag == null && it.id in ids }
+            .forEach { manager.cancel(it.id) }
     }
 
     fun cancel(id: Int) {
-        val pendingIntent = buildPendingIntentForId(id, PendingIntent.FLAG_NO_CREATE)
-        if (pendingIntent != null) {
-            alarmManager.cancel(pendingIntent)
-            pendingIntent.cancel()
-        }
-        removeStoredAlarm(id)
+        cancelPendingIntent(id)
+        updateStoredAlarms { stored -> stored.filterNot { it.id == id } }
+    }
+
+    private fun cancelPendingIntent(id: Int) {
+        val pendingIntent = buildPendingIntentForId(id, PendingIntent.FLAG_NO_CREATE) ?: return
+        alarmManager.cancel(pendingIntent)
+        pendingIntent.cancel()
     }
 
     fun cancelAll() {
-        getStoredAlarms().forEach { cancel(it.id) }
-        preferences.edit().remove(KEY_ALARMS).apply()
+        getStoredAlarms().forEach { cancelPendingIntent(it.id) }
+        updateStoredAlarms { emptyList() }
     }
 
     fun rescheduleStoredAlarms(): Int {
         val now = System.currentTimeMillis()
-        val futureAlarms = getStoredAlarms().filter { it.scheduledAtMillis > now }
-        preferences.edit().remove(KEY_ALARMS).apply()
-        futureAlarms.forEach { schedule(it) }
-        return futureAlarms.size
+        val (future, past) = getStoredAlarms().partition { it.scheduledAtMillis > now }
+        sync(cancelIds = past.map { it.id }, alarms = future)
+        return future.size
     }
 
     fun getPendingIds(): List<Int> {
@@ -105,8 +148,7 @@ class PrayerAlarmScheduler(private val context: Context) {
     }
 
     private fun buildShowIntent(alarm: PrayerAlarm): PendingIntent {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?: Intent().setPackage(context.packageName)
+        val launchIntent = openAppIntent(context)
         launchIntent.putExtra(EXTRA_PRAYER_KEY, alarm.prayerKey)
         return PendingIntent.getActivity(
             context,
@@ -116,21 +158,14 @@ class PrayerAlarmScheduler(private val context: Context) {
         )
     }
 
-    private fun storeAlarm(alarm: PrayerAlarm) {
-        val alarms = getStoredAlarms()
-            .filterNot { it.id == alarm.id }
-            .plus(alarm)
-            .sortedBy { it.scheduledAtMillis }
-        val array = JSONArray()
-        alarms.forEach { array.put(it.toJson()) }
-        preferences.edit().putString(KEY_ALARMS, array.toString()).apply()
-    }
-
-    private fun removeStoredAlarm(id: Int) {
-        val alarms = getStoredAlarms().filterNot { it.id == id }
-        val array = JSONArray()
-        alarms.forEach { array.put(it.toJson()) }
-        preferences.edit().putString(KEY_ALARMS, array.toString()).apply()
+    /** Locked: an alarm that goes off takes itself out of the list on the main
+     *  thread while the app may be writing a new list on another one. */
+    private fun updateStoredAlarms(change: (List<PrayerAlarm>) -> List<PrayerAlarm>) {
+        synchronized(STORE_LOCK) {
+            val array = JSONArray()
+            change(getStoredAlarms()).forEach { array.put(it.toJson()) }
+            preferences.edit().putString(KEY_ALARMS, array.toString()).apply()
+        }
     }
 
     private fun getStoredAlarms(): List<PrayerAlarm> {
@@ -162,8 +197,28 @@ class PrayerAlarmScheduler(private val context: Context) {
         private const val TAG = "PrayerAlarmScheduler"
         private const val PREFS_NAME = "solatify_prayer_alarms"
         private const val KEY_ALARMS = "alarms"
+        private val STORE_LOCK = Any()
         private const val SHOW_INTENT_OFFSET = 100000
         private const val SCHEDULE_ROUTE = "/schedule"
+
+        /** Kept where it can be read before the phone is unlocked for the first
+         *  time after a restart, so the adhan does not have to wait for that.
+         *  Earlier versions kept it in the normal storage. */
+        private fun openPreferences(context: Context): SharedPreferences {
+            val storage = context.createDeviceProtectedStorageContext()
+            if (context.getSystemService(UserManager::class.java).isUserUnlocked) {
+                storage.moveSharedPreferencesFrom(context, PREFS_NAME)
+            }
+            return storage.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        }
+
+        /** By name: before the first unlock Android does not find the activity
+         *  that starts the app. */
+        fun openAppIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         /** Pages of the reminders beside the prayer times. The same list as
          *  notificationRoute in extra_reminder_planner.dart. */

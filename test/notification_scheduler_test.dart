@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
@@ -219,12 +220,16 @@ void main() {
       expect(dzuhurReminder.notificationTime, DateTime(2026, 6, 16, 11, 50));
       expect(dzuhurReminder.prayerTime, dzuhurAdhan.prayerTime);
     });
-    test('schedules several days ahead so prayers keep firing', () {
+
+    Map<String, DateTime?> dayOf(int day) => {
+      for (final (i, key) in prayerNotificationKeys.indexed)
+        key: DateTime(2026, 6, day, 5 + i * 3),
+    };
+
+    test('schedules several days ahead on iOS so prayers keep firing', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final now = DateTime(2026, 6, 16, 3);
-      Map<String, DateTime?> dayOf(int day) => {
-        for (final (i, key) in prayerNotificationKeys.indexed)
-          key: DateTime(2026, 6, day, 5 + i * 3),
-      };
 
       final requests = buildPrayerNotificationRequests(
         today: dayOf(16),
@@ -239,6 +244,35 @@ void main() {
       expect(requests.length, lessThanOrEqualTo(64)); // iOS pending limit
       expect(requests.last.prayerTime, DateTime(2026, 6, 21, 17));
       expect(requests.map((r) => r.notificationId).toSet(), hasLength(60));
+    });
+
+    test('schedules a month ahead on Android', () {
+      final requests = buildPrayerNotificationRequests(
+        today: dayOf(16),
+        tomorrow: dayOf(17),
+        laterDays: [for (var day = 18; day < 60; day++) dayOf(day)],
+        now: DateTime(2026, 6, 16, 3),
+        preNotificationMinutes: 10,
+      );
+
+      expect(requests, hasLength(30 * 5 * 2));
+      expect(requests.last.prayerTime, DateTime(2026, 7, 15, 17));
+      final ids = requests.map((r) => r.notificationId).toSet();
+      expect(ids, hasLength(requests.length));
+      // Otherwise they could not be cancelled any more.
+      expect(managedPrayerNotificationIds, containsAll(ids));
+    });
+
+    test('stays below the 500 alarms that Android allows', () {
+      expect(maxPendingNotifications, lessThan(500));
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(maxPendingNotifications, 64);
+      // Alarms of any platform can be cancelled.
+      expect(
+        managedPrayerNotificationIds,
+        contains(adhanNotificationId(29, 4)),
+      );
     });
   });
 

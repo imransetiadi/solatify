@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/islamic_tips/data/datasources/islamic_tip_local_data_source.dart';
 import 'package:solatify/features/islamic_tips/data/repositories/islamic_tip_repository_impl.dart';
 import 'package:solatify/features/islamic_tips/domain/entities/islamic_tip.dart';
@@ -32,12 +33,11 @@ final tipsProvider = FutureProvider<List<IslamicTip>>((ref) async {
 });
 
 // Provider for daily random tip
-// Auto-disposed so it is picked again (for the new date) when shown after
-// midnight, and seeded by the full date: seeding by the day of the month
-// alone repeated the same tip every month.
+// Seeded by the full date: seeding by the day of the month alone repeated the
+// same tip every month.
 final randomTipProvider = FutureProvider.autoDispose<IslamicTip>((ref) async {
+  final today = ref.watch(todayProvider);
   final tips = await ref.watch(tipsProvider.future);
-  final now = DateTime.now();
-  final random = Random(now.year * 10000 + now.month * 100 + now.day);
+  final random = Random(today.year * 10000 + today.month * 100 + today.day);
   return tips[random.nextInt(tips.length)];
 });
