@@ -6,6 +6,7 @@ import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/utils/search_text.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -56,16 +57,18 @@ class _DuasScreenState extends ConsumerState<DuasScreen> {
     if (_selectedCategory != null && dua.category != _selectedCategory) {
       return false;
     }
-    if (_searchQuery.isEmpty) return true;
-    final haystack = [
-      dua.title,
-      l.tr(dua.title),
-      dua.arabicText,
-      dua.latinText,
-      dua.meaning,
-      l.tr(dua.meaning),
-    ].join(' ').toLowerCase();
-    return haystack.contains(_searchQuery);
+    final query = SearchText(_searchQuery);
+    if (query.isEmpty) return true;
+    return SearchText(
+      [
+        dua.title,
+        l.tr(dua.title),
+        dua.arabicText,
+        dua.latinText,
+        dua.meaning,
+        l.tr(dua.meaning),
+      ].join(' '),
+    ).matches(query);
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/utils/search_text.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -87,12 +88,15 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
           Expanded(
             child: asmaulHusnaAsync.when(
               data: (allAsmaulHusna) {
-                final filteredList = allAsmaulHusna.where((name) {
-                  return name.latinName.toLowerCase().contains(_searchQuery) ||
-                      name.meaning.toLowerCase().contains(_searchQuery) ||
-                      name.meaningEn.toLowerCase().contains(_searchQuery) ||
-                      name.arabicName.contains(_searchQuery);
-                }).toList();
+                final query = SearchText(_searchQuery);
+                final filteredList = query.isEmpty
+                    ? allAsmaulHusna
+                    : allAsmaulHusna.where((name) {
+                        return SearchText(
+                          '${name.latinName} ${name.meaning} '
+                          '${name.meaningEn} ${name.arabicName}',
+                        ).matches(query);
+                      }).toList();
 
                 if (filteredList.isEmpty) {
                   return SolatifyStateView.empty(

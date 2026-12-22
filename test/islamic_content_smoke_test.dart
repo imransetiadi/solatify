@@ -118,7 +118,7 @@ void main() {
   });
 
   test('Islamic content search matches normalized category and keywords', () {
-    const items = [
+    final items = [
       IslamicContentSearchItem(
         category: 'Doa Harian',
         title: 'Doa Qunut',
