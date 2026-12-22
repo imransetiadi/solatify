@@ -1070,11 +1070,41 @@ void main() {
     final showCall = capturedMethods.lastWhere((call) => call.method == 'show');
     expect(showCall.arguments['id'], isNot(9001));
     expect(showCall.arguments['id'], isA<int>());
-    expect(showCall.arguments['title'], 'Tes Notifikasi Solatify');
+    expect(showCall.arguments['title'], 'Tes notifikasi Solatify');
     expect(
       showCall.arguments['platformSpecifics']['channelId'],
       'solatify_diagnostic_channel_v2',
     );
+  });
+
+  test('what Android shows follows the language of the app', () async {
+    await service.init();
+    addTearDown(() => service.useLanguage(isEnglish: false));
+
+    Map<String, String> renamed() => {
+      for (final call in capturedMethods)
+        if (call.method == 'createNotificationChannel')
+          call.arguments['id'] as String: call.arguments['name'] as String,
+    };
+
+    capturedMethods.clear();
+    await service.useLanguage(isEnglish: true);
+    expect(
+      renamed()['prayer_times_adhan_channel'],
+      'Prayer times with the adhan',
+    );
+    expect(renamed(), hasLength(4));
+
+    await service.showTestNotification();
+    final shown = capturedMethods.lastWhere((call) => call.method == 'show');
+    expect(shown.arguments['title'], 'Solatify test notification');
+
+    capturedMethods.clear();
+    await service.useLanguage(isEnglish: true);
+    expect(renamed(), isEmpty);
+
+    await service.useLanguage(isEnglish: false);
+    expect(renamed()['prayer_times_adhan_channel'], 'Waktu salat dengan adzan');
   });
 
   test('getPendingNotificationIds reports platform pending IDs', () async {
@@ -1083,24 +1113,4 @@ void main() {
     expect(ids, [1, 2]);
     expect(capturedMethods.last.method, 'pendingNotificationRequests');
   });
-
-  test(
-    'scheduleDiagnosticNotification schedules a near-future notification',
-    () async {
-      await service.init();
-
-      final scheduledAt = DateTime.now().add(const Duration(minutes: 2));
-      await service.scheduleDiagnosticNotification(scheduledAt: scheduledAt);
-
-      final zonedSchedule = capturedMethods.lastWhere(
-        (call) => call.method == 'zonedSchedule',
-      );
-      expect(zonedSchedule.arguments['id'], 9002);
-      expect(
-        zonedSchedule.arguments['title'],
-        'Tes Jadwal Notifikasi Solatify',
-      );
-      expect(zonedSchedule.arguments['body'], contains('terjadwal'));
-    },
-  );
 }

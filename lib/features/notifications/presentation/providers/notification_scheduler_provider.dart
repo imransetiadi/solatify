@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
@@ -69,6 +70,9 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
 
   Future<void> _initializeNotifications() async {
     try {
+      await NotificationService().useLanguage(
+        isEnglish: _ref.read(settingsProvider).language == 'en',
+      );
       await NotificationService().init();
       _pluginInitialized = true;
     } catch (e) {
@@ -103,6 +107,11 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         next,
       ) {
         if (!mounted) return;
+        if (previous?.language != next.language) {
+          unawaited(
+            NotificationService().useLanguage(isEnglish: next.language == 'en'),
+          );
+        }
         // Scheduled notifications carry their text, so a language change
         // must rewrite them.
         if (previous != null &&
@@ -185,7 +194,9 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
       final locationStr = location.label;
       final timezoneName = PrayerTimezoneService.forLocation(location);
 
-      if (!_hasAllRequiredTimes(today, tomorrow)) return;
+      // Not calculated yet. Days without a sunrise or sunset do go on: the
+      // adhans of the city before must be cancelled.
+      if (today.isEmpty && !timesState.noTimesToday) return;
 
       if (_fullSyncRequested) {
         _fullSyncRequested = false;
@@ -196,11 +207,13 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           ..addAll(unknownActivePrayerNotifications(pendingIds));
       }
 
-      final now = DateTime.now();
+      final clock = _ref.read(clockProvider);
+      final now = clock();
 
       final requests = buildPrayerNotificationRequests(
         today: today,
         tomorrow: tomorrow,
+        lateTimes: timesState.lateTimes,
         laterDays: _calculateLaterDays(
           location: location,
           settings: settings,
@@ -220,7 +233,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
       final plan = buildPrayerNotificationSyncPlan(
         activeKeysById: _scheduledNotificationKeysById,
         requests: requests,
-        now: DateTime.now(),
+        now: clock(),
       );
 
       if (plan.requestsToSchedule.isEmpty &&
@@ -334,6 +347,9 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
             offsets: settings.prayerOffsets,
           ),
         );
+      } on SunDoesNotRiseOrSet {
+        // The days after it may have times again.
+        days.add(const {});
       } catch (e) {
         // Stop at the first failure; earlier days are still scheduled.
         debugPrint('Could not calculate prayer times for day +$day: $e');
@@ -400,18 +416,6 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
       debugPrint('Error scheduling notification for $prayerKey: $e');
       rethrow;
     }
-  }
-
-  bool _hasAllRequiredTimes(
-    Map<String, DateTime?> today,
-    Map<String, DateTime?> tomorrow,
-  ) {
-    return today.containsKey('subuh') &&
-        today.containsKey('dzuhur') &&
-        today.containsKey('ashar') &&
-        today.containsKey('magrib') &&
-        today.containsKey('isya') &&
-        tomorrow.containsKey('subuh');
   }
 
   /// Bumped by [cancelAllNotifications] so a sync already in progress stops.

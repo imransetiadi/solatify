@@ -197,10 +197,10 @@ class AdhanPlaybackService : Service() {
 
         val channel = NotificationChannel(
             PLAYBACK_CHANNEL_ID,
-            "Adhan Playback",
+            if (isEnglish) "Adhan that is playing" else "Adzan yang sedang diputar",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Keeps adhan audio playing at prayer time"
+            description = if (isEnglish) "Shows a button to stop the adhan" else "Menampilkan tombol untuk menghentikan adzan"
             setSound(null, null)
             enableVibration(false)
         }

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
@@ -239,11 +240,12 @@ void main() {
         preNotificationMinutes: 10,
       );
 
-      // Capped at the horizon (6 days), with an adhan and a reminder each.
-      expect(requests, hasLength(prayerNotificationHorizonDays * 5 * 2));
+      // Capped at the horizon (6 days), with an adhan and a reminder each, and
+      // one that says that the adhan ends.
+      expect(requests, hasLength(prayerNotificationHorizonDays * 5 * 2 + 1));
       expect(requests.length, lessThanOrEqualTo(64)); // iOS pending limit
       expect(requests.last.prayerTime, DateTime(2026, 6, 21, 17));
-      expect(requests.map((r) => r.notificationId).toSet(), hasLength(60));
+      expect(requests.map((r) => r.notificationId).toSet(), hasLength(61));
     });
 
     test('schedules a month ahead on Android', () {
@@ -255,12 +257,81 @@ void main() {
         preNotificationMinutes: 10,
       );
 
-      expect(requests, hasLength(30 * 5 * 2));
+      expect(requests, hasLength(30 * 5 * 2 + 1));
       expect(requests.last.prayerTime, DateTime(2026, 7, 15, 17));
       final ids = requests.map((r) => r.notificationId).toSet();
       expect(ids, hasLength(requests.length));
       // Otherwise they could not be cancelled any more.
       expect(managedPrayerNotificationIds, containsAll(ids));
+    });
+
+    group('the notification that the adhan ends', () {
+      List<PrayerNotificationRequest> plan({
+        Map<String, bool> enabled = const {},
+        int days = 40,
+        DateTime? now,
+      }) => buildPrayerNotificationRequests(
+        today: dayOf(16),
+        tomorrow: dayOf(17),
+        laterDays: [for (var day = 18; day < 16 + days; day++) dayOf(day)],
+        now: now ?? DateTime(2026, 6, 16, 3),
+        enabledPrayerNotifications: enabled,
+      );
+      PrayerNotificationRequest? ending(List<PrayerNotificationRequest> all) =>
+          all
+              .where((r) => r.prayerKey == adhanEndsNotificationKey)
+              .singleOrNull;
+
+      test('comes after Dhuhr, the day before the last adhan', () {
+        final request = ending(plan())!;
+        final dhuhr = dayOf(16 + 28)['dzuhur']!;
+        expect(
+          request.notificationTime,
+          dhuhr.add(const Duration(minutes: 30)),
+        );
+        expect(request.isReminder, isTrue);
+        expect(managedPrayerNotificationIds, contains(request.notificationId));
+
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        expect(ending(plan())!.notificationTime.day, 20);
+      });
+
+      test('moves on each time the plan is made anew', () {
+        final before = ending(plan())!;
+        final after = ending(
+          buildPrayerNotificationRequests(
+            today: dayOf(17),
+            tomorrow: dayOf(18),
+            laterDays: [for (var day = 19; day < 60; day++) dayOf(day)],
+            now: DateTime(2026, 6, 17, 3),
+          ),
+        )!;
+        expect(after.notificationId, before.notificationId);
+        expect(
+          after.notificationTime.difference(before.notificationTime).inDays,
+          1,
+        );
+      });
+
+      test('does not come without an adhan or without a whole plan', () {
+        final off = {for (final key in prayerNotificationKeys) key: false};
+        expect(ending(plan(enabled: off)), isNull);
+        expect(ending(plan(days: 2)), isNull);
+      });
+
+      test('has words for both languages and for a plan without adhan', () {
+        String title({bool isEnglish = false, bool withAdhan = true}) =>
+            NotificationService.getNotificationTitle(
+              adhanEndsNotificationKey,
+              'Jakarta',
+              isEnglish: isEnglish,
+              withAdhan: withAdhan,
+            );
+        expect(title(), 'Adzan akan berhenti besok');
+        expect(title(isEnglish: true), 'The adhan stops tomorrow');
+        expect(title(withAdhan: false), 'Pengingat salat akan berhenti besok');
+      });
     });
 
     test('stays below the 500 alarms that Android allows', () {

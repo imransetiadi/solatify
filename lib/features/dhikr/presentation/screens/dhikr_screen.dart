@@ -76,7 +76,9 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   }
 
   bool _isAfterAshar() {
-    final ashar = ref.read(prayerTimesProvider).todayTimes['ashar'];
+    final times = ref.read(prayerTimesProvider).todayTimes;
+    // Where the sun is too low to calculate Asr, from Maghrib.
+    final ashar = times['ashar'] ?? times['magrib'];
     return ashar != null && !_now().isBefore(ashar);
   }
 

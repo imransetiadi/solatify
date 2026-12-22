@@ -39,7 +39,7 @@ class PrayerAlarmScheduler(private val context: Context) {
      * Returns the ids that could not be set. Alarms already past are left out.
      */
     fun sync(cancelIds: List<Int>, alarms: List<PrayerAlarm>): List<Int> {
-        ensureNotificationChannel(context)
+        ensureNotificationChannels(context, isEnglish = alarms.firstOrNull()?.language == "en")
         val now = System.currentTimeMillis()
         val replacedIds = (cancelIds + alarms.map { it.id }).toSet()
         cancelIds.forEach(::cancelPendingIntent)

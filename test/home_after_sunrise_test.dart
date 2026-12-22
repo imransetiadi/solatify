@@ -11,16 +11,19 @@ void main() {
     'magrib': at(18, 9),
     'isya': at(19, 25),
   };
-  final tomorrowSubuh = DateTime(2026, 12, 23, 4, 14);
+  final tomorrow = {
+    'subuh': DateTime(2026, 12, 23, 4, 14),
+    'dzuhur': DateTime(2026, 12, 23, 11, 56),
+  };
   final sunrise = at(5, 34);
 
   ({String active, String next}) slotAt(DateTime now, {DateTime? rise}) {
     final slot = resolvePrayerSlot(
       now: now,
       today: today,
-      tomorrowSubuh: tomorrowSubuh,
+      tomorrow: tomorrow,
       sunrise: rise,
-    );
+    )!;
     return (active: slot.active, next: slot.next);
   }
 

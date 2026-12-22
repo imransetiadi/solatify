@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/no_prayer_times_notice.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
@@ -17,6 +18,7 @@ import 'package:solatify/features/home/presentation/providers/ramadan_moment_pro
 import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_item_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
@@ -50,21 +52,25 @@ class HomeScreen extends ConsumerWidget {
       countdownProvider.select(
         (state) => (
           nextPrayerKey: state.nextPrayerKey,
+          nextPrayerAt: state.nextPrayerAt,
           activePrayerName: state.activePrayerName,
         ),
       ),
     );
     final prayerList = ref.watch(prayerListProvider);
+    final today = ref.watch(
+      prayerTimesProvider.select((times) => scheduleDate(times.todayTimes)),
+    );
+    final (:noTimesToday, :noTimesFromTomorrow) = ref.watch(
+      prayerTimesProvider.select(
+        (times) => (
+          noTimesToday: times.noTimesToday,
+          noTimesFromTomorrow: times.noTimesFromTomorrow,
+        ),
+      ),
+    );
     final pagePadding = ResponsiveLayout.pagePadding(context);
 
-    String? nextPrayerTime;
-    DateTime? nextPrayerAt;
-    for (final item in prayerList) {
-      if (item.key == countdownMarkers.nextPrayerKey) {
-        nextPrayerTime = DateFormat('HH:mm').format(item.time);
-        nextPrayerAt = item.time;
-      }
-    }
     final ramadan = ref.watch(ramadanMomentProvider);
 
     return Scaffold(
@@ -98,12 +104,16 @@ class HomeScreen extends ConsumerWidget {
                     child: Consumer(
                       builder: (context, ref, _) {
                         final countdown = ref.watch(countdownProvider);
-                        return _PrayerCountdownCard(
-                          countdown: countdown,
-                          nextPrayerTime: nextPrayerTime,
-                          nextPrayerAt: nextPrayerAt,
-                          sunrise: ref.watch(todaySunriseProvider),
-                        );
+                        if (countdown.nextPrayerKey.isEmpty &&
+                            (noTimesToday || noTimesFromTomorrow)) {
+                          return NoPrayerTimesNotice(
+                            city: location.city,
+                            days: noTimesToday
+                                ? NoPrayerTimesDays.today
+                                : NoPrayerTimesDays.fromTomorrow,
+                          );
+                        }
+                        return _PrayerCountdownCard(countdown: countdown);
                       },
                     ),
                   ),
@@ -143,53 +153,58 @@ class HomeScreen extends ConsumerWidget {
                     child: const _QuickAccessGrid(),
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: pagePadding.copyWith(
-                      top: SolatifySpacing.xl,
-                      bottom: SolatifySpacing.sm,
-                    ),
-                    child: _SectionTitle(
-                      title: l.prayerSchedule,
-                      trailing: TextButton(
-                        onPressed: () => context.go(AppRoutes.schedule),
-                        child: Text(l.isEnglish ? 'See all' : 'Lihat semua'),
+                if (!noTimesToday) ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: pagePadding.copyWith(
+                        top: SolatifySpacing.xl,
+                        bottom: SolatifySpacing.sm,
+                      ),
+                      child: _SectionTitle(
+                        title: l.prayerSchedule,
+                        trailing: TextButton(
+                          onPressed: () => context.go(AppRoutes.schedule),
+                          child: Text(l.isEnglish ? 'See all' : 'Lihat semua'),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: pagePadding.left),
-                  sliver: prayerList.isEmpty
-                      ? SliverToBoxAdapter(
-                          child: SolatifyStateView.loading(
-                            compact: true,
-                            title: l.preparingPrayerSchedule,
-                            description: l.countdownWaiting,
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: pagePadding.left),
+                    sliver: prayerList.isEmpty
+                        ? SliverToBoxAdapter(
+                            child: SolatifyStateView.loading(
+                              compact: true,
+                              title: l.preparingPrayerSchedule,
+                              description: l.countdownWaiting,
+                            ),
+                          )
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate((
+                              context,
+                              index,
+                            ) {
+                              final item = prayerList[index];
+                              return Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: SolatifySpacing.sm,
+                                ),
+                                child: _PrayerRow(
+                                  item: item,
+                                  today: today,
+                                  nextAt:
+                                      countdownMarkers.nextPrayerKey == item.key
+                                      ? countdownMarkers.nextPrayerAt
+                                      : null,
+                                  isActive:
+                                      countdownMarkers.activePrayerName ==
+                                      item.name,
+                                ),
+                              );
+                            }, childCount: prayerList.length),
                           ),
-                        )
-                      : SliverList(
-                          delegate: SliverChildBuilderDelegate((
-                            context,
-                            index,
-                          ) {
-                            final item = prayerList[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: SolatifySpacing.sm,
-                              ),
-                              child: _PrayerRow(
-                                item: item,
-                                isNext:
-                                    countdownMarkers.nextPrayerKey == item.key,
-                                isActive:
-                                    countdownMarkers.activePrayerName ==
-                                    item.name,
-                              ),
-                            );
-                          }, childCount: prayerList.length),
-                        ),
-                ),
+                  ),
+                ],
                 const SliverToBoxAdapter(
                   child: SizedBox(height: SolatifySpacing.bottomNav),
                 ),
@@ -486,31 +501,52 @@ class _QuickAccessTile extends StatelessWidget {
 class _PrayerRow extends StatelessWidget {
   const _PrayerRow({
     required this.item,
-    required this.isNext,
+    required this.today,
+    required this.nextAt,
     required this.isActive,
   });
 
   final PrayerItemEntity item;
-  final bool isNext;
+
+  /// A moment on the date of the schedule, see [scheduleDate].
+  final DateTime? today;
+
+  /// When this prayer is the next one: its time, after Isha that of tomorrow.
+  final DateTime? nextAt;
   final bool isActive;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final accent = SolatifyColors.accent(context);
-    final name = l.prayerNameOn(item.key, item.time);
-    final formattedTime = DateFormat('HH:mm').format(item.time);
+    final time = item.time;
+    final name = time == null
+        ? l.prayerName(item.key)
+        : l.prayerNameOn(item.key, time);
+    final isNext = nextAt != null;
+    final isTomorrow = switch ((nextAt, time, today)) {
+      // The next Fajr can begin tonight, before midnight.
+      (final next?, final time?, final today?) =>
+        next.isAfter(time) && !DateUtils.isSameDay(next, today),
+      _ => false,
+    };
+    final shownTime = nextAt ?? time;
+    final formattedTime = shownTime == null
+        ? '–'
+        : DateFormat('HH:mm').format(shownTime);
     final highlighted = isActive || isNext;
 
     final String? badge = isActive
         ? (l.isEnglish ? 'Now' : 'Sekarang')
+        : isTomorrow
+        ? (l.isEnglish ? 'Tomorrow' : 'Besok')
         : isNext
         ? (l.isEnglish ? 'Next' : 'Berikutnya')
         : null;
 
     final semanticsLabel = [
       name,
-      formattedTime,
+      shownTime == null ? l.prayerTimeUnknown : formattedTime,
       if (badge != null) badge,
     ].join(', ');
 
@@ -582,6 +618,15 @@ class _PrayerRow extends StatelessWidget {
                             filled: isActive,
                           ),
                   ),
+                  if (shownTime == null)
+                    Text(
+                      l.prayerTimeUnknown,
+                      style: TextStyle(
+                        color: SolatifyColors.muted(context),
+                        fontSize: SolatifyType.caption,
+                        height: 1.3,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -633,23 +678,14 @@ class _StatusBadge extends StatelessWidget {
 }
 
 class _PrayerCountdownCard extends StatelessWidget {
-  const _PrayerCountdownCard({
-    required this.countdown,
-    this.nextPrayerTime,
-    this.nextPrayerAt,
-    this.sunrise,
-  });
+  const _PrayerCountdownCard({required this.countdown});
 
   final CountdownState countdown;
-  final String? nextPrayerTime;
-  final DateTime? nextPrayerAt;
 
-  /// Shown once Fajr has ended and no prayer is in progress.
-  final DateTime? sunrise;
-
-  String _nextName(AppLocalizations l) => nextPrayerAt == null
-      ? l.prayerName(countdown.nextPrayerName)
-      : l.prayerNameOn(countdown.nextPrayerKey, nextPrayerAt!);
+  String _nextName(AppLocalizations l) => switch (countdown.nextPrayerAt) {
+    null => l.prayerName(countdown.nextPrayerName),
+    final at => l.prayerNameOn(countdown.nextPrayerKey, at),
+  };
 
   String _spokenRemaining(AppLocalizations l) {
     final d = countdown.remainingDuration;
@@ -723,9 +759,9 @@ class _PrayerCountdownCard extends StatelessWidget {
                       isWaitingForSchedule
                           ? l.countdownWaiting
                           : countdown.activePrayerName.isEmpty &&
-                                sunrise != null
+                                countdown.sunrise != null
                           ? l.fajrEndedAtSunrise(
-                              DateFormat('HH:mm').format(sunrise!),
+                              DateFormat('HH:mm').format(countdown.sunrise!),
                             )
                           : l.currentPrayerTime(
                               l.prayerName(countdown.activePrayerName),
@@ -740,7 +776,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!isWaitingForSchedule && nextPrayerTime != null) ...[
+              if (countdown.nextPrayerAt case final nextPrayerAt?) ...[
                 const SizedBox(width: SolatifySpacing.sm),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -752,7 +788,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    nextPrayerTime!,
+                    DateFormat('HH:mm').format(nextPrayerAt),
                     style: TextStyle(
                       color: accent,
                       fontSize: SolatifyType.caption,

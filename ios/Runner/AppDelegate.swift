@@ -111,7 +111,7 @@ import WidgetKit
       case "areNotificationsEnabled":
         self.areNotificationsEnabled(result: result)
       case "showTestNotification":
-        self.showTestNotification(result: result)
+        self.showTestNotification(texts: call.arguments as? [String: String], result: result)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -189,7 +189,7 @@ import WidgetKit
     }
   }
 
-  private func showTestNotification(result: @escaping FlutterResult) {
+  private func showTestNotification(texts: [String: String]?, result: @escaping FlutterResult) {
     UNUserNotificationCenter.current().getNotificationSettings { settings in
       guard self.isNotificationAuthorized(settings.authorizationStatus) else {
         result(false)
@@ -197,8 +197,8 @@ import WidgetKit
       }
 
       let content = UNMutableNotificationContent()
-      content.title = "Tes Notifikasi Solatify"
-      content.body = "Jika notifikasi ini muncul, pengingat salat siap digunakan."
+      content.title = texts?["title"] ?? "Tes notifikasi Solatify"
+      content.body = texts?["body"] ?? "Jika notifikasi ini muncul, pengingat salat siap digunakan."
       content.sound = .default
 
       let request = UNNotificationRequest(

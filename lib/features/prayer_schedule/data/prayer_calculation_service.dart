@@ -126,6 +126,13 @@ extension HighLatitudeRuleKey on HighLatitudeRule {
   };
 }
 
+/// Thrown for a day on which the sun does not rise or does not set at the
+/// place, as in the summer and winter near the poles. The five times are
+/// worked out from sunrise and sunset, so that day has none.
+class SunDoesNotRiseOrSet implements Exception {
+  const SunDoesNotRiseOrSet();
+}
+
 class PrayerCalculationService {
   static void _ensureTimezonesInitialized() =>
       TimezoneDatabase.ensureInitialized();
@@ -135,6 +142,10 @@ class PrayerCalculationService {
   /// computing 0.125 degrees further west yields each instant plus exactly
   /// 30 seconds, and nearest(t + 30 s) is t rounded up.
   static const double _roundUpLongitudeShift = 0.125;
+
+  /// Minutes. In the course of the year solar noon is up to 16.5 minutes
+  /// before or after its mean, plus the shift above.
+  static const int _solarNoonSway = 18;
 
   static PrayerMethodStandard standardFor(String methodName) {
     switch (methodName) {
@@ -283,6 +294,51 @@ class PrayerCalculationService {
     }
   }
 
+  /// What adhan gives for the calendar day of [cityDate], and how much later
+  /// each of its times really is.
+  ///
+  /// adhan puts solar noon between 0:00 and 24:00 UTC of the day it is given.
+  /// Near the date line that is not always the day in the city: in Samoa and
+  /// Tonga it is the day after. In Fiji solar noon is around midnight UTC, and
+  /// when it passes midnight adhan skips a day, with a Fajr at noon. So this
+  /// asks for the day whose solar noon is closest to noon in the city. Where
+  /// solar noon is within [_solarNoonSway] of midnight UTC, it asks for a
+  /// place an hour (15 degrees) away.
+  static (PrayerTimes, Duration) _adhanTimes(
+    tz.TZDateTime cityDate,
+    Coordinates place,
+    CalculationParameters params,
+  ) {
+    final tz.TZDateTime(:year, :month, :day) = cityDate;
+    final solarNoon = Duration(
+      minutes: (Duration.minutesPerDay / 2 - place.longitude * 4).round(),
+    );
+    final hours = switch (solarNoon.inMinutes) {
+      < _solarNoonSway => -1,
+      > Duration.minutesPerDay - _solarNoonSway => 1,
+      _ => 0,
+    };
+    final daysOff = tz.TZDateTime(
+      cityDate.location,
+      year,
+      month,
+      day,
+      12,
+    ).difference(DateTime.utc(year, month, day).add(solarNoon));
+    final times = PrayerTimes(
+      Coordinates(place.latitude, place.longitude + hours * 15),
+      DateComponents.from(
+        DateTime.utc(
+          year,
+          month,
+          day + (daysOff.inMinutes / Duration.minutesPerDay).round(),
+        ),
+      ),
+      params,
+    );
+    return (times, Duration(hours: hours));
+  }
+
   /// Sunrise (Syuruq) for [date] in the city's timezone: the end of Fajr
   /// time. Informational only; it is not one of the five prayers and is kept
   /// out of [calculatePrayerTimes] so every consumer of that map is unchanged.
@@ -301,14 +357,14 @@ class PrayerCalculationService {
     final params = getParameters(method);
     params.methodAdjustments.sunrise += standard.sunriseMinutes;
     if (highLatitudeRule != null) params.highLatitudeRule = highLatitudeRule;
-    final prayerTimes = PrayerTimes(
+    final (prayerTimes, later) = _adhanTimes(
+      targetDate,
       // Kemenag's sunrise is rounded to the nearest minute (unlike its
       // prayer times), so no longitude shift here.
       Coordinates(latitude, longitude),
-      DateComponents(targetDate.year, targetDate.month, targetDate.day),
       params,
     );
-    return tz.TZDateTime.from(prayerTimes.sunrise, location);
+    return tz.TZDateTime.from(prayerTimes.sunrise.add(later), location);
   }
 
   static Map<String, DateTime> calculatePrayerTimes({
@@ -378,21 +434,42 @@ class PrayerCalculationService {
       params.adjustments.isha = safe['isya']!;
     }
 
-    final dateComponents = DateComponents(
-      targetDate.year,
-      targetDate.month,
-      targetDate.day,
-    );
+    final PrayerTimes prayerTimes;
+    final Duration later;
+    try {
+      (prayerTimes, later) = _adhanTimes(targetDate, coordinates, params);
+    } on ArgumentError {
+      // adhan refuses a time that is not a number: the hour angle of a sunrise
+      // or sunset that does not happen, on this day or the next.
+      throw const SunDoesNotRiseOrSet();
+    }
 
-    final prayerTimes = PrayerTimes(coordinates, dateComponents, params);
+    // Beside the days without sunrise, the sun barely reaches the horizon and
+    // adhan's Asr turns into nonsense, such as 01:26 in Tromsø on 23 November.
+    final asr = prayerTimes.asr.subtract(
+      Duration(minutes: params.adjustments.asr),
+    );
+    final hasAsr =
+        asr.isAfter(
+          prayerTimes.dhuhr.subtract(
+            Duration(minutes: params.adjustments.dhuhr),
+          ),
+        ) &&
+        asr.isBefore(
+          prayerTimes.maghrib.subtract(
+            Duration(minutes: params.adjustments.maghrib),
+          ),
+        );
 
     // Convert UTC times from adhan to TZDateTime for the specific location
+    DateTime inCity(DateTime time) =>
+        tz.TZDateTime.from(time.add(later), location);
     final result = {
-      'subuh': tz.TZDateTime.from(prayerTimes.fajr, location),
-      'dzuhur': tz.TZDateTime.from(prayerTimes.dhuhr, location),
-      'ashar': tz.TZDateTime.from(prayerTimes.asr, location),
-      'magrib': tz.TZDateTime.from(prayerTimes.maghrib, location),
-      'isya': tz.TZDateTime.from(prayerTimes.isha, location),
+      'subuh': inCity(prayerTimes.fajr),
+      'dzuhur': inCity(prayerTimes.dhuhr),
+      if (hasAsr) 'ashar': inCity(prayerTimes.asr),
+      'magrib': inCity(prayerTimes.maghrib),
+      'isya': inCity(prayerTimes.isha),
     };
 
     // Cache result for future calls

@@ -8,6 +8,7 @@ class SettingsState {
     required this.calculationMethod,
     this.asrMadhab = 'standard',
     this.highLatitudeRule = 'middle',
+    this.highLatitudeRuleChosen = false,
     this.hijriDayAdjustment = 0,
     this.methodSuggestionDismissed = false,
     required this.onboardingCompleted,
@@ -47,6 +48,9 @@ class SettingsState {
   /// Fajr/Isha limit at high latitudes: 'middle', 'seventh' or 'twilight'.
   final String highLatitudeRule;
 
+  /// The user picked [highLatitudeRule], also when it is the default one.
+  final bool highLatitudeRuleChosen;
+
   /// Shift applied to Hijri event dates, -2 to 2 days.
   final int hijriDayAdjustment;
 
@@ -77,6 +81,7 @@ class SettingsState {
     String? calculationMethod,
     String? asrMadhab,
     String? highLatitudeRule,
+    bool? highLatitudeRuleChosen,
     int? hijriDayAdjustment,
     bool? methodSuggestionDismissed,
     bool? onboardingCompleted,
@@ -96,6 +101,8 @@ class SettingsState {
       calculationMethod: calculationMethod ?? this.calculationMethod,
       asrMadhab: asrMadhab ?? this.asrMadhab,
       highLatitudeRule: highLatitudeRule ?? this.highLatitudeRule,
+      highLatitudeRuleChosen:
+          highLatitudeRuleChosen ?? this.highLatitudeRuleChosen,
       hijriDayAdjustment: hijriDayAdjustment ?? this.hijriDayAdjustment,
       methodSuggestionDismissed:
           methodSuggestionDismissed ?? this.methodSuggestionDismissed,

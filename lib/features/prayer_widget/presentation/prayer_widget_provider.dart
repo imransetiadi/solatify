@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter/foundation.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
@@ -34,7 +35,11 @@ final prayerWidgetSyncProvider = Provider<void>((ref) {
 
   ref.listen(prayerWidgetPayloadProvider, (previous, next) {
     // No times calculated yet: keep what the widget has.
-    if (previous == next || next.schedule.isEmpty) return;
+    if (previous == next ||
+        (next.schedule.isEmpty &&
+            !ref.read(prayerTimesProvider).noTimesToday)) {
+      return;
+    }
     if (defaultTargetPlatform == TargetPlatform.android) {
       ref.read(androidPrayerWidgetServiceProvider).sync(next);
     }
@@ -54,15 +59,19 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
   final timesState = ref.watch(prayerTimesProvider);
   final location = ref.watch(locationProvider);
   final settings = ref.watch(settingsProvider);
+  final now = ref.watch(clockProvider)();
 
   // Several days ahead (as far as notifications are scheduled), so the
   // widgets keep moving on when the app is not opened for a while instead
   // of freezing after tomorrow's Subuh.
   final laterDays = <Map<String, DateTime?>>[];
   final days = <PrayerWidgetDay>[];
+  // The schedule in the widget ends where the sun stops rising or setting: the
+  // next prayer it could count down to may be months away.
+  var endsWithoutSun =
+      timesState.noTimesToday || timesState.noTimesFromTomorrow;
   try {
     final timezoneName = PrayerTimezoneService.forLocation(location);
-    final now = DateTime.now();
     for (var day = 0; day <= prayerNotificationHorizonDays; day++) {
       final start = PrayerCalculationService.cityDayStart(
         timezoneName,
@@ -82,7 +91,11 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
         ),
       );
     }
-    for (var day = 2; day < prayerNotificationHorizonDays; day++) {
+    for (
+      var day = 2;
+      day < prayerNotificationHorizonDays && !endsWithoutSun;
+      day++
+    ) {
       laterDays.add(
         PrayerCalculationService.calculatePrayerTimes(
           latitude: location.latitude,
@@ -98,6 +111,8 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
         ),
       );
     }
+  } on SunDoesNotRiseOrSet {
+    endsWithoutSun = true;
   } catch (e) {
     debugPrint('Widget schedule beyond tomorrow unavailable: $e');
   }
@@ -105,10 +120,11 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
   final slots = buildPrayerWidgetSlots(
     todayTimes: timesState.todayTimes,
     tomorrowTimes: timesState.tomorrowTimes,
+    lateTimes: timesState.lateTimes,
     laterDays: laterDays,
     isEnglish: settings.language == 'en',
   );
-  final next = nextPrayerWidgetSlot(slots, DateTime.now());
+  final next = nextPrayerWidgetSlot(slots, now);
   return PrayerWidgetPayload(
     nextPrayerName: next?.name ?? '-',
     nextPrayerTimeLabel: next?.timeLabel ?? '--:--',
@@ -121,7 +137,9 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
     schedule: encodePrayerWidgetSchedule(slots),
     days: encodePrayerWidgetDays(days),
     countdownFormat: settings.language == 'en' ? 'in %s' : '%s lagi',
-    expiredLabel: settings.language == 'en'
+    expiredLabel: endsWithoutSun
+        ? AppLocalizations(Locale(settings.language)).noPrayerTimesTitle
+        : settings.language == 'en'
         ? 'Open Solatify to update the times'
         : 'Buka Solatify untuk memperbarui jadwal',
   );
@@ -155,9 +173,11 @@ class PrayerWidgetDay {
 const _slotKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
 /// Today's and tomorrow's prayers, plus [laterDays], in chronological order.
+/// [lateTimes] are the prayers of yesterday that begin after midnight.
 List<PrayerWidgetSlot> buildPrayerWidgetSlots({
   required Map<String, DateTime> todayTimes,
   required Map<String, DateTime> tomorrowTimes,
+  Map<String, DateTime> lateTimes = const {},
   List<Map<String, DateTime?>> laterDays = const [],
   bool isEnglish = false,
 }) {
@@ -165,6 +185,7 @@ List<PrayerWidgetSlot> buildPrayerWidgetSlots({
   final l = AppLocalizations(Locale(isEnglish ? 'en' : 'id'));
   final slots = <PrayerWidgetSlot>[
     for (final day in <Map<String, DateTime?>>[
+      lateTimes,
       todayTimes,
       tomorrowTimes,
       ...laterDays,

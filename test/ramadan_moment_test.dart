@@ -9,6 +9,7 @@ import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_c
 
 Map<String, DateTime> _times(int month, int day) => {
   'subuh': DateTime(2027, month, day, 4, 38),
+  'dzuhur': DateTime(2027, month, day, 12, 6),
   'magrib': DateTime(2027, month, day, 18, 17),
 };
 

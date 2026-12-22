@@ -1,3 +1,5 @@
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
+
 /// The earliest prayer time from which each prayer may have been performed
 /// today. Ashar and Isya open with the prayer before them, because a
 /// traveller may combine them early (jamak taqdim).
@@ -12,10 +14,12 @@ DateTime? prayerOpensAt({
   required DateTime now,
 }) {
   final opens = todayTimes[_opensWith[prayerKey] ?? prayerKey];
+  final date = scheduleDate(todayTimes);
   if (opens == null ||
-      opens.year != logDate.year ||
-      opens.month != logDate.month ||
-      opens.day != logDate.day ||
+      date == null ||
+      date.year != logDate.year ||
+      date.month != logDate.month ||
+      date.day != logDate.day ||
       !now.isBefore(opens)) {
     return null;
   }

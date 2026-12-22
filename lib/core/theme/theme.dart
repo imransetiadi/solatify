@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 
 class AppTheme {
@@ -82,6 +83,18 @@ class AppTheme {
     ),
   );
 
+  /// Dark clock and battery icons on a light page, light ones on a dark page.
+  static SystemUiOverlayStyle statusBarFor(Brightness page) {
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      // Android names the colour of the icons, iOS that of what is behind them.
+      statusBarIconBrightness: page == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark,
+      statusBarBrightness: page,
+    );
+  }
+
   static ThemeData _build(_Palette p) {
     final isDark = p.brightness == Brightness.dark;
     const smallRadius = BorderRadius.all(Radius.circular(14));
@@ -140,6 +153,9 @@ class AppTheme {
       visualDensity: VisualDensity.standard,
       appBarTheme: AppBarTheme(
         backgroundColor: isDark ? p.background : Colors.transparent,
+        // Flutter takes a transparent app bar for a dark one and would draw
+        // white icons on the light page.
+        systemOverlayStyle: statusBarFor(p.brightness),
         foregroundColor: p.text,
         surfaceTintColor: Colors.transparent,
         elevation: 0,

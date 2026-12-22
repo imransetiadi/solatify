@@ -34,6 +34,27 @@ void main() {
     expect(opens('isya', at(18, 10)), isNull);
   });
 
+  test('a Maghrib after midnight cannot be checked before it either', () {
+    final late = {
+      'subuh': at(3),
+      'dzuhur': at(14),
+      'ashar': at(19),
+      'magrib': DateTime(2026, 12, 23, 0, 51),
+      'isya': DateTime(2026, 12, 23, 2),
+    };
+    for (final key in ['magrib', 'isya']) {
+      expect(
+        prayerOpensAt(
+          prayerKey: key,
+          logDate: DateTime(2026, 12, 22),
+          todayTimes: late,
+          now: at(15),
+        ),
+        late['magrib'],
+      );
+    }
+  });
+
   test('past dates and a missing schedule are never blocked', () {
     expect(opens('isya', at(6), logDate: DateTime(2026, 12, 21)), isNull);
     expect(

@@ -9,6 +9,7 @@ import 'package:solatify/features/notifications/domain/entities/notification_his
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
+import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 enum NotificationReadinessStatus {
@@ -176,6 +177,7 @@ class NotificationService {
                         .inMinutes
                   : null,
               khatamPart: khatamPartOf(request),
+              soundMode: soundMode,
             ),
             scheduledAt: request.notificationTime,
             notificationId: request.notificationId,
@@ -382,6 +384,55 @@ class NotificationService {
     }
   }
 
+  /// The language of the app, for the names that Android shows.
+  bool _isEnglish = false;
+
+  /// Names the notification categories in the settings of Android, and the
+  /// test notification, in the language of the app.
+  Future<void> useLanguage({required bool isEnglish}) async {
+    if (_isEnglish == isEnglish) return;
+    _isEnglish = isEnglish;
+    // Creating a category that exists only renames it: what the user chose
+    // for its sound stays.
+    if (_initialized) await _createNotificationChannel();
+  }
+
+  ({String name, String description}) _category(String channelId) =>
+      switch ((channelId, _isEnglish)) {
+        (_prayerChannelId, true) => (
+          name: 'Prayer times with the adhan',
+          description: 'Plays the adhan when a prayer time begins',
+        ),
+        (_prayerChannelId, false) => (
+          name: 'Waktu salat dengan adzan',
+          description: 'Memutar adzan saat masuk waktu salat',
+        ),
+        (_prayerBeepChannelId, true) => (
+          name: 'Prayer times and reminders with a short sound',
+          description: 'Also the reminders before a prayer',
+        ),
+        (_prayerBeepChannelId, false) => (
+          name: 'Waktu salat dan pengingat dengan bunyi singkat',
+          description: 'Termasuk pengingat sebelum waktu salat',
+        ),
+        (_prayerSilentChannelId, true) => (
+          name: 'Prayer times without sound',
+          description: 'Shows prayer times and reminders silently',
+        ),
+        (_prayerSilentChannelId, false) => (
+          name: 'Waktu salat tanpa suara',
+          description: 'Menampilkan waktu salat dan pengingat tanpa suara',
+        ),
+        (_, true) => (
+          name: 'Test notification',
+          description: 'Sent when you test notifications in Settings',
+        ),
+        (_, false) => (
+          name: 'Tes notifikasi',
+          description: 'Dikirim saat mencoba notifikasi di Pengaturan',
+        ),
+      };
+
   Future<void> init() async {
     if (_initialized) return;
 
@@ -457,6 +508,7 @@ class NotificationService {
     return const {
       ...prayerNotificationKeys,
       suhoorNotificationKey,
+      adhanEndsNotificationKey,
       morningDhikrKey,
       eveningDhikrKey,
       kahfKey,
@@ -469,45 +521,49 @@ class NotificationService {
   Future<void> _createNotificationChannel() async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
 
-    const AndroidNotificationChannel prayerChannel = AndroidNotificationChannel(
-      _prayerChannelId,
-      'Prayer Times Adhan',
-      description: 'Adhan notifications for prayer times',
-      importance: Importance.max,
-      playSound: true,
-      sound: RawResourceAndroidNotificationSound('adhan'),
-      enableVibration: true,
-      enableLights: true,
-    );
-
-    const AndroidNotificationChannel diagnosticChannel =
-        AndroidNotificationChannel(
-          _diagnosticChannelId,
-          'Solatify Diagnostic',
-          description: 'Diagnostic test notifications for Solatify',
-          importance: Importance.max,
-          playSound: true,
-          enableVibration: true,
-          enableLights: true,
-        );
-    const AndroidNotificationChannel beepChannel = AndroidNotificationChannel(
-      _prayerBeepChannelId,
-      'Prayer Times Beep',
-      description: 'Short sound notifications for prayer times',
-      importance: Importance.max,
-      playSound: true,
-      enableVibration: true,
-      enableLights: true,
-    );
-    const AndroidNotificationChannel silentChannel = AndroidNotificationChannel(
-      _prayerSilentChannelId,
-      'Prayer Times Silent',
-      description: 'Silent notifications for prayer times',
-      importance: Importance.max,
-      playSound: false,
-      enableVibration: false,
-      enableLights: true,
-    );
+    final adhan = _category(_prayerChannelId);
+    final beep = _category(_prayerBeepChannelId);
+    final silent = _category(_prayerSilentChannelId);
+    final diagnostic = _category(_diagnosticChannelId);
+    final channels = [
+      AndroidNotificationChannel(
+        _prayerChannelId,
+        adhan.name,
+        description: adhan.description,
+        importance: Importance.max,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound('adhan'),
+        enableVibration: true,
+        enableLights: true,
+      ),
+      AndroidNotificationChannel(
+        _prayerBeepChannelId,
+        beep.name,
+        description: beep.description,
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+        enableLights: true,
+      ),
+      AndroidNotificationChannel(
+        _prayerSilentChannelId,
+        silent.name,
+        description: silent.description,
+        importance: Importance.max,
+        playSound: false,
+        enableVibration: false,
+        enableLights: true,
+      ),
+      AndroidNotificationChannel(
+        _diagnosticChannelId,
+        diagnostic.name,
+        description: diagnostic.description,
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+        enableLights: true,
+      ),
+    ];
 
     final androidPlugin = _flutterLocalNotificationsPlugin
         .resolvePlatformSpecificImplementation<
@@ -519,12 +575,9 @@ class NotificationService {
         channelId: legacyChannelId,
       );
     }
-    await androidPlugin?.createNotificationChannel(prayerChannel);
-    await androidPlugin?.createNotificationChannel(beepChannel);
-    await androidPlugin?.createNotificationChannel(silentChannel);
-    await androidPlugin?.createNotificationChannel(diagnosticChannel);
-    debugPrint('Notification channel created: $_prayerChannelId');
-    debugPrint('Notification channel created: $_diagnosticChannelId');
+    for (final channel in channels) {
+      await androidPlugin?.createNotificationChannel(channel);
+    }
   }
 
   /// Asks for notifications and, when they are allowed, for alarms at the
@@ -741,7 +794,17 @@ class NotificationService {
     bool isEnglish = false,
     int? reminderMinutes,
     bool isFriday = false,
+    bool withAdhan = true,
   }) {
+    if (prayerKey == adhanEndsNotificationKey) {
+      return withAdhan
+          ? (isEnglish
+                ? 'The adhan stops tomorrow'
+                : 'Adzan akan berhenti besok')
+          : (isEnglish
+                ? 'Prayer reminders stop tomorrow'
+                : 'Pengingat salat akan berhenti besok');
+    }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
           ? 'Suhoor: Fajr in $reminderMinutes min - $location'
@@ -786,6 +849,11 @@ class NotificationService {
     bool isFriday = false,
     String? khatamPart,
   }) {
+    if (prayerKey == adhanEndsNotificationKey) {
+      return isEnglish
+          ? 'Open Solatify to keep it scheduled.'
+          : 'Buka Solatify supaya tetap dijadwalkan.';
+    }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
           ? 'Suhoor in $location ends at Fajr: $prayerTime.'
@@ -865,58 +933,6 @@ class NotificationService {
     }
   }
 
-  Future<void> showPrayerNotification({
-    required String prayerKey,
-    required String location,
-    required String prayerTime,
-    required int notificationId,
-  }) async {
-    try {
-      await _ensureInitialized();
-
-      final title = getNotificationTitle(prayerKey, location);
-      final body = getNotificationMessage(prayerKey, location, prayerTime);
-
-      const AndroidNotificationDetails androidDetails =
-          AndroidNotificationDetails(
-            _prayerChannelId,
-            'Prayer Times Adhan',
-            channelDescription: 'Adhan notifications for prayer times',
-            importance: Importance.max,
-            priority: Priority.high,
-            enableVibration: true,
-            playSound: true,
-            sound: RawResourceAndroidNotificationSound('adhan'),
-            enableLights: true,
-            icon: '@drawable/ic_stat_solatify',
-          );
-
-      const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-        sound: 'adhan_short.caf',
-        threadIdentifier: iosAdhanThreadIdentifier,
-      );
-
-      const NotificationDetails notificationDetails = NotificationDetails(
-        android: androidDetails,
-        iOS: iosDetails,
-      );
-
-      await _flutterLocalNotificationsPlugin.show(
-        id: notificationId,
-        title: title,
-        body: body,
-        notificationDetails: notificationDetails,
-        payload: prayerKey,
-      );
-      debugPrint('Prayer notification sent: $title - $body');
-    } catch (e, stack) {
-      debugPrint('Error showing prayer notification: $e\n$stack');
-    }
-  }
-
   Future<void> schedulePrayerNotification({
     required String prayerKey,
     required String location,
@@ -964,6 +980,7 @@ class NotificationService {
         isEnglish: isEnglish,
         reminderMinutes: minutesBefore,
         khatamPart: khatamPart,
+        soundMode: soundMode,
       );
       final notificationDetails = _prayerNotificationDetails(
         soundMode,
@@ -1057,6 +1074,7 @@ class NotificationService {
     required bool isEnglish,
     required int? reminderMinutes,
     required String? khatamPart,
+    required String soundMode,
   }) {
     final isFriday = _isFridayIn(notificationTime, timezoneName);
     return (
@@ -1066,6 +1084,7 @@ class NotificationService {
         isEnglish: isEnglish,
         reminderMinutes: reminderMinutes,
         isFriday: isFriday,
+        withAdhan: soundMode == SettingsState.defaultNotificationSoundMode,
       ),
       body: getNotificationMessage(
         prayerKey,
@@ -1105,11 +1124,12 @@ class NotificationService {
     final mode = isReminder && soundMode == 'adhan' ? 'beep' : soundMode;
     switch (mode) {
       case 'silent':
-        return const NotificationDetails(
+        final category = _category(_prayerSilentChannelId);
+        return NotificationDetails(
           android: AndroidNotificationDetails(
             _prayerSilentChannelId,
-            'Prayer Times Silent',
-            channelDescription: 'Silent notifications for prayer times',
+            category.name,
+            channelDescription: category.description,
             importance: Importance.max,
             priority: Priority.high,
             enableVibration: false,
@@ -1124,11 +1144,12 @@ class NotificationService {
           ),
         );
       case 'beep':
-        return const NotificationDetails(
+        final category = _category(_prayerBeepChannelId);
+        return NotificationDetails(
           android: AndroidNotificationDetails(
             _prayerBeepChannelId,
-            'Prayer Times Beep',
-            channelDescription: 'Short sound notifications for prayer times',
+            category.name,
+            channelDescription: category.description,
             importance: Importance.max,
             priority: Priority.high,
             enableVibration: true,
@@ -1143,11 +1164,12 @@ class NotificationService {
           ),
         );
       default:
+        final category = _category(_prayerChannelId);
         return NotificationDetails(
-          android: const AndroidNotificationDetails(
+          android: AndroidNotificationDetails(
             _prayerChannelId,
-            'Prayer Times Adhan',
-            channelDescription: 'Adhan notifications for prayer times',
+            category.name,
+            channelDescription: category.description,
             importance: Importance.max,
             priority: Priority.high,
             enableVibration: true,
@@ -1229,9 +1251,17 @@ class NotificationService {
     try {
       await _ensureInitialized();
 
+      final title = _isEnglish
+          ? 'Solatify test notification'
+          : 'Tes notifikasi Solatify';
+      final body = _isEnglish
+          ? 'If you see this, prayer reminders are ready to use.'
+          : 'Jika notifikasi ini muncul, pengingat salat siap digunakan.';
+
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         final shownNatively = await _iosSettingsChannel.invokeMethod<bool>(
           'showTestNotification',
+          {'title': title, 'body': body},
         );
         if (shownNatively == true) {
           debugPrint('Native iOS test notification sent');
@@ -1246,11 +1276,12 @@ class NotificationService {
         1000000,
       );
 
-      const AndroidNotificationDetails androidDetails =
+      final category = _category(_diagnosticChannelId);
+      final AndroidNotificationDetails androidDetails =
           AndroidNotificationDetails(
             _diagnosticChannelId,
-            'Solatify Diagnostic',
-            channelDescription: 'Diagnostic test notifications for Solatify',
+            category.name,
+            channelDescription: category.description,
             importance: Importance.max,
             priority: Priority.high,
             enableVibration: true,
@@ -1265,15 +1296,15 @@ class NotificationService {
         presentSound: true,
       );
 
-      const NotificationDetails notificationDetails = NotificationDetails(
+      final NotificationDetails notificationDetails = NotificationDetails(
         android: androidDetails,
         iOS: iosDetails,
       );
 
       await _flutterLocalNotificationsPlugin.show(
         id: notificationId,
-        title: 'Tes Notifikasi Solatify',
-        body: 'Jika notifikasi ini muncul, pengingat salat siap digunakan.',
+        title: title,
+        body: body,
         notificationDetails: notificationDetails,
         payload: 'test_notification',
       );
@@ -1282,56 +1313,6 @@ class NotificationService {
       );
     } catch (e, stack) {
       debugPrint('Error showing test notification: $e\n$stack');
-      rethrow;
-    }
-  }
-
-  Future<void> scheduleDiagnosticNotification({DateTime? scheduledAt}) async {
-    try {
-      await _ensureInitialized();
-
-      final targetTime =
-          scheduledAt ?? DateTime.now().add(const Duration(minutes: 2));
-
-      const AndroidNotificationDetails androidDetails =
-          AndroidNotificationDetails(
-            _diagnosticChannelId,
-            'Solatify Diagnostic',
-            channelDescription: 'Diagnostic test notifications for Solatify',
-            importance: Importance.max,
-            priority: Priority.high,
-            enableVibration: true,
-            playSound: true,
-            enableLights: true,
-            icon: '@drawable/ic_stat_solatify',
-          );
-
-      const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      );
-
-      const NotificationDetails notificationDetails = NotificationDetails(
-        android: androidDetails,
-        iOS: iosDetails,
-      );
-
-      final scheduledDate = tz.TZDateTime.from(targetTime, tz.local);
-
-      await _flutterLocalNotificationsPlugin.zonedSchedule(
-        id: 9002,
-        title: 'Tes Jadwal Notifikasi Solatify',
-        body:
-            'Jika notifikasi terjadwal ini muncul, jadwal pengingat siap digunakan.',
-        scheduledDate: scheduledDate,
-        notificationDetails: notificationDetails,
-        androidScheduleMode: _androidScheduleMode(),
-        payload: 'scheduled_test_notification',
-      );
-      debugPrint('Diagnostic scheduled notification set for $targetTime');
-    } catch (e, stack) {
-      debugPrint('Error scheduling diagnostic notification: $e\n$stack');
       rethrow;
     }
   }

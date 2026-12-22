@@ -3,6 +3,7 @@ import 'package:solatify/features/notifications/domain/entities/prayer_notificat
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
@@ -25,6 +26,12 @@ int get maxPendingNotifications => _isAndroid ? 450 : 64;
 /// Stands in for a prayer key in suhoor reminders.
 const String suhoorNotificationKey = 'sahur';
 
+/// Stands in for a prayer key in the notification that the adhan is about to
+/// stop because nobody opened the app for so long.
+const String adhanEndsNotificationKey = 'adzan_berhenti';
+const int adhanEndsNotificationId = 8001;
+const Duration _adhanEndsAfterDhuhr = Duration(minutes: 30);
+
 const List<String> prayerNotificationKeys = [
   'subuh',
   'dzuhur',
@@ -33,11 +40,15 @@ const List<String> prayerNotificationKeys = [
   'isya',
 ];
 
-/// Adhan IDs: today is 1001–1005, tomorrow 1011–1015, and so on.
+const int _yesterday = -1;
+
+/// Adhan IDs: today is 1001–1005, tomorrow 1011–1015, and so on. The prayers
+/// of yesterday that begin after midnight are 991–995.
 int adhanNotificationId(int dayIndex, int prayerIndex) =>
     1000 + dayIndex * 10 + prayerIndex + 1;
 
-/// Reminder IDs: today is 5001–5005, tomorrow 5011–5015, and so on.
+/// Reminder IDs: today is 5001–5005, tomorrow 5011–5015, and so on. The one
+/// for the Isha of yesterday is 4995.
 int reminderNotificationId(int dayIndex, int prayerIndex) =>
     5000 + dayIndex * 10 + prayerIndex + 1;
 
@@ -66,6 +77,11 @@ final Set<int> managedPrayerNotificationIds = {
       adhanNotificationId(day, prayer),
       reminderNotificationId(day, prayer),
     ],
+  ],
+  adhanEndsNotificationId,
+  for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) ...[
+    adhanNotificationId(_yesterday, prayer),
+    reminderNotificationId(_yesterday, prayer),
   ],
   ..._legacyPrayerNotificationIds,
 };
@@ -101,13 +117,16 @@ String buildPrayerNotificationKey({
 /// Requests for every enabled prayer still ahead of [now], for [today],
 /// [tomorrow] and any [laterDays], capped at [prayerNotificationHorizonDays].
 /// With [suhoorReminderMinutes], Ramadan days also get a reminder that long
-/// before Fajr, whether or not Fajr itself has a notification. For
-/// [extraReminders] see [buildExtraReminderRequests].
+/// before Fajr, whether or not Fajr itself has a notification. [lateTimes] are
+/// the prayers of yesterday that begin after midnight. For
+/// [extraReminders] see [buildExtraReminderRequests]. The day before the last
+/// adhan comes a notification to open the app, which plans the next ones.
 List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   required Map<String, DateTime?> today,
   required Map<String, DateTime?> tomorrow,
   required DateTime now,
   List<Map<String, DateTime?>> laterDays = const [],
+  Map<String, DateTime> lateTimes = const {},
   Map<String, bool> enabledPrayerNotifications =
       SettingsState.defaultEnabledPrayerNotifications,
   int preNotificationMinutes = SettingsState.defaultPreNotificationMinutes,
@@ -131,29 +150,11 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     khatamReminderMinutes: khatamReminderMinutes,
   );
 
-  for (var day = 0; day < days.length; day++) {
-    final fajr = days[day]['subuh'];
-    if (suhoorReminderMinutes > 0 && fajr != null) {
-      final reminderTime = fajr.subtract(
-        Duration(minutes: suhoorReminderMinutes),
-      );
-      if (reminderTime.isAfter(now) &&
-          ramadanDay(fajr, hijriDayAdjustment: hijriDayAdjustment) != null) {
-        requests.add(
-          PrayerNotificationRequest(
-            prayerKey: suhoorNotificationKey,
-            prayerTime: fajr,
-            notificationTime: reminderTime,
-            notificationId: suhoorNotificationId(day),
-            isReminder: true,
-          ),
-        );
-      }
-    }
+  void addPrayers(int day, Map<String, DateTime?> times) {
     for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) {
       final key = prayerNotificationKeys[prayer];
       if (enabledPrayerNotifications[key] == false) continue;
-      final prayerTime = days[day][key];
+      final prayerTime = times[key];
       if (prayerTime == null || !prayerTime.isAfter(now)) continue;
 
       _addPrayerNotificationRequests(
@@ -168,11 +169,70 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     }
   }
 
-  if (requests.length > maxPendingNotifications) {
-    requests.sort((a, b) => a.notificationTime.compareTo(b.notificationTime));
-    requests.removeRange(maxPendingNotifications, requests.length);
+  addPrayers(_yesterday, lateTimes);
+  for (var day = 0; day < days.length; day++) {
+    final fajr = days[day]['subuh'];
+    final date = scheduleDate(days[day]);
+    if (suhoorReminderMinutes > 0 && fajr != null && date != null) {
+      final reminderTime = fajr.subtract(
+        Duration(minutes: suhoorReminderMinutes),
+      );
+      if (reminderTime.isAfter(now) &&
+          ramadanDay(date, hijriDayAdjustment: hijriDayAdjustment) != null) {
+        requests.add(
+          PrayerNotificationRequest(
+            prayerKey: suhoorNotificationKey,
+            prayerTime: fajr,
+            notificationTime: reminderTime,
+            notificationId: suhoorNotificationId(day),
+            isReminder: true,
+          ),
+        );
+      }
+    }
+    addPrayers(day, days[day]);
+  }
+
+  int byTime(PrayerNotificationRequest a, PrayerNotificationRequest b) =>
+      a.notificationTime.compareTo(b.notificationTime);
+  requests.sort(byTime);
+  const adhanEnds = 1;
+  if (requests.length > maxPendingNotifications - adhanEnds) {
+    requests.removeRange(maxPendingNotifications - adhanEnds, requests.length);
+  }
+  if (_adhanEndsRequest(requests, days: days, now: now) case final request?) {
+    requests
+      ..add(request)
+      ..sort(byTime);
   }
   return requests;
+}
+
+PrayerNotificationRequest? _adhanEndsRequest(
+  List<PrayerNotificationRequest> requests, {
+  required List<Map<String, DateTime?>> days,
+  required DateTime now,
+}) {
+  // Today and tomorrow alone are not a whole plan.
+  if (days.length <= 2) return null;
+  final last = requests.where((request) => !request.isReminder).lastOrNull;
+  if (last == null) return null;
+  final lastDay = days.indexWhere(
+    (day) => day[last.prayerKey] == last.prayerTime,
+  );
+  if (lastDay < 1) return null;
+  // The sun does not rise or not set after it: opening the app changes
+  // nothing.
+  if (days.skip(lastDay + 1).any((day) => day.isEmpty)) return null;
+  final time = days[lastDay - 1]['dzuhur']?.add(_adhanEndsAfterDhuhr);
+  if (time == null || !time.isAfter(now)) return null;
+  return PrayerNotificationRequest(
+    prayerKey: adhanEndsNotificationKey,
+    prayerTime: last.prayerTime,
+    notificationTime: time,
+    notificationId: adhanEndsNotificationId,
+    isReminder: true,
+  );
 }
 
 void _addPrayerNotificationRequests({
