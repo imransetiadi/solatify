@@ -83,15 +83,22 @@ class AppTheme {
     ),
   );
 
-  /// Dark clock and battery icons on a light page, light ones on a dark page.
-  static SystemUiOverlayStyle statusBarFor(Brightness page) {
+  /// The phone's own bars: dark clock, battery icons and navigation buttons on
+  /// a light page, light ones on a dark page.
+  static SystemUiOverlayStyle systemBarsFor(Brightness page) {
+    final isDark = page == Brightness.dark;
+    final icons = isDark ? Brightness.light : Brightness.dark;
     return SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       // Android names the colour of the icons, iOS that of what is behind them.
-      statusBarIconBrightness: page == Brightness.dark
-          ? Brightness.light
-          : Brightness.dark,
+      statusBarIconBrightness: icons,
       statusBarBrightness: page,
+      systemNavigationBarIconBrightness: icons,
+      // Up to Android 14; from 15 on the page itself is behind the buttons.
+      systemNavigationBarColor: isDark ? darkCard : lightCard,
+      // Android would lay a layer there in the colour of the phone's theme:
+      // pale grey under a dark page when only the app is dark.
+      systemNavigationBarContrastEnforced: false,
     );
   }
 
@@ -155,7 +162,7 @@ class AppTheme {
         backgroundColor: isDark ? p.background : Colors.transparent,
         // Flutter takes a transparent app bar for a dark one and would draw
         // white icons on the light page.
-        systemOverlayStyle: statusBarFor(p.brightness),
+        systemOverlayStyle: systemBarsFor(p.brightness),
         foregroundColor: p.text,
         surfaceTintColor: Colors.transparent,
         elevation: 0,

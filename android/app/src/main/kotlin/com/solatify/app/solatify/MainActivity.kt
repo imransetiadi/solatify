@@ -6,8 +6,10 @@ import com.solatify.app.solatify.qibla.CompassStreamHandler
 import com.solatify.app.solatify.widget.PrayerWidgetStore
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -19,6 +21,18 @@ import java.util.concurrent.Executors
 // AudioServiceActivity (a FlutterActivity) lets just_audio_background keep
 // Quran recitation playing in the background with media controls.
 class MainActivity : AudioServiceActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // From Android 15 on this colour is not drawn. But while an app names
+        // none, Android goes by the phone's theme: on a light phone it forces
+        // dark navigation buttons, unreadable when the app itself is dark.
+        // Flutter leaves the colour alone there, so it is named here.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = Color.TRANSPARENT
+        }
+    }
+
     /**
      * The widget and the notifications open a page with a "route" extra.
      * Flutter itself ignores that extra when the intent does not come from an
