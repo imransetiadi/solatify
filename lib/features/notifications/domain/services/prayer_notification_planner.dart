@@ -25,6 +25,12 @@ int get maxPendingNotifications => _isAndroid ? 450 : 64;
 /// Stands in for a prayer key in suhoor reminders.
 const String suhoorNotificationKey = 'sahur';
 
+/// Stands in for a prayer key in the notification that the adhan is about to
+/// stop because nobody opened the app for so long.
+const String adhanEndsNotificationKey = 'adzan_berhenti';
+const int adhanEndsNotificationId = 8001;
+const Duration _adhanEndsAfterDhuhr = Duration(minutes: 30);
+
 const List<String> prayerNotificationKeys = [
   'subuh',
   'dzuhur',
@@ -72,6 +78,7 @@ final Set<int> managedPrayerNotificationIds = {
       reminderNotificationId(day, prayer),
     ],
   ],
+  adhanEndsNotificationId,
   adhanNotificationId(_yesterday, _isha),
   reminderNotificationId(_yesterday, _isha),
   ..._legacyPrayerNotificationIds,
@@ -110,7 +117,8 @@ String buildPrayerNotificationKey({
 /// With [suhoorReminderMinutes], Ramadan days also get a reminder that long
 /// before Fajr, whether or not Fajr itself has a notification. [lateIsha] is
 /// the Isha of yesterday if it begins after midnight. For
-/// [extraReminders] see [buildExtraReminderRequests].
+/// [extraReminders] see [buildExtraReminderRequests]. The day before the last
+/// adhan comes a notification to open the app, which plans the next ones.
 List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   required Map<String, DateTime?> today,
   required Map<String, DateTime?> tomorrow,
@@ -191,11 +199,43 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     }
   }
 
-  if (requests.length > maxPendingNotifications) {
-    requests.sort((a, b) => a.notificationTime.compareTo(b.notificationTime));
-    requests.removeRange(maxPendingNotifications, requests.length);
+  int byTime(PrayerNotificationRequest a, PrayerNotificationRequest b) =>
+      a.notificationTime.compareTo(b.notificationTime);
+  requests.sort(byTime);
+  const adhanEnds = 1;
+  if (requests.length > maxPendingNotifications - adhanEnds) {
+    requests.removeRange(maxPendingNotifications - adhanEnds, requests.length);
+  }
+  if (_adhanEndsRequest(requests, days: days, now: now) case final request?) {
+    requests
+      ..add(request)
+      ..sort(byTime);
   }
   return requests;
+}
+
+PrayerNotificationRequest? _adhanEndsRequest(
+  List<PrayerNotificationRequest> requests, {
+  required List<Map<String, DateTime?>> days,
+  required DateTime now,
+}) {
+  // Today and tomorrow alone are not a whole plan.
+  if (days.length <= 2) return null;
+  final last = requests.where((request) => !request.isReminder).lastOrNull;
+  if (last == null) return null;
+  final lastDay = days.indexWhere(
+    (day) => day[last.prayerKey] == last.prayerTime,
+  );
+  if (lastDay < 1) return null;
+  final time = days[lastDay - 1]['dzuhur']?.add(_adhanEndsAfterDhuhr);
+  if (time == null || !time.isAfter(now)) return null;
+  return PrayerNotificationRequest(
+    prayerKey: adhanEndsNotificationKey,
+    prayerTime: last.prayerTime,
+    notificationTime: time,
+    notificationId: adhanEndsNotificationId,
+    isReminder: true,
+  );
 }
 
 void _addPrayerNotificationRequests({
