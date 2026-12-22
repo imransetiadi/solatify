@@ -40,10 +40,9 @@ const List<String> prayerNotificationKeys = [
 ];
 
 const int _yesterday = -1;
-const int _isha = 4;
 
-/// Adhan IDs: today is 1001–1005, tomorrow 1011–1015, and so on. The Isha of
-/// yesterday that begins after midnight is 995.
+/// Adhan IDs: today is 1001–1005, tomorrow 1011–1015, and so on. The prayers
+/// of yesterday that begin after midnight are 991–995.
 int adhanNotificationId(int dayIndex, int prayerIndex) =>
     1000 + dayIndex * 10 + prayerIndex + 1;
 
@@ -79,8 +78,10 @@ final Set<int> managedPrayerNotificationIds = {
     ],
   ],
   adhanEndsNotificationId,
-  adhanNotificationId(_yesterday, _isha),
-  reminderNotificationId(_yesterday, _isha),
+  for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) ...[
+    adhanNotificationId(_yesterday, prayer),
+    reminderNotificationId(_yesterday, prayer),
+  ],
   ..._legacyPrayerNotificationIds,
 };
 
@@ -115,8 +116,8 @@ String buildPrayerNotificationKey({
 /// Requests for every enabled prayer still ahead of [now], for [today],
 /// [tomorrow] and any [laterDays], capped at [prayerNotificationHorizonDays].
 /// With [suhoorReminderMinutes], Ramadan days also get a reminder that long
-/// before Fajr, whether or not Fajr itself has a notification. [lateIsha] is
-/// the Isha of yesterday if it begins after midnight. For
+/// before Fajr, whether or not Fajr itself has a notification. [lateTimes] are
+/// the prayers of yesterday that begin after midnight. For
 /// [extraReminders] see [buildExtraReminderRequests]. The day before the last
 /// adhan comes a notification to open the app, which plans the next ones.
 List<PrayerNotificationRequest> buildPrayerNotificationRequests({
@@ -124,7 +125,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   required Map<String, DateTime?> tomorrow,
   required DateTime now,
   List<Map<String, DateTime?>> laterDays = const [],
-  DateTime? lateIsha,
+  Map<String, DateTime> lateTimes = const {},
   Map<String, bool> enabledPrayerNotifications =
       SettingsState.defaultEnabledPrayerNotifications,
   int preNotificationMinutes = SettingsState.defaultPreNotificationMinutes,
@@ -148,20 +149,26 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     khatamReminderMinutes: khatamReminderMinutes,
   );
 
-  if (lateIsha != null &&
-      lateIsha.isAfter(now) &&
-      enabledPrayerNotifications['isya'] != false) {
-    _addPrayerNotificationRequests(
-      requests: requests,
-      prayerKey: 'isya',
-      prayerTime: lateIsha,
-      now: now,
-      notificationId: adhanNotificationId(_yesterday, _isha),
-      reminderNotificationId: reminderNotificationId(_yesterday, _isha),
-      preNotificationMinutes: preNotificationMinutes,
-    );
+  void addPrayers(int day, Map<String, DateTime?> times) {
+    for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) {
+      final key = prayerNotificationKeys[prayer];
+      if (enabledPrayerNotifications[key] == false) continue;
+      final prayerTime = times[key];
+      if (prayerTime == null || !prayerTime.isAfter(now)) continue;
+
+      _addPrayerNotificationRequests(
+        requests: requests,
+        prayerKey: key,
+        prayerTime: prayerTime,
+        now: now,
+        notificationId: adhanNotificationId(day, prayer),
+        reminderNotificationId: reminderNotificationId(day, prayer),
+        preNotificationMinutes: preNotificationMinutes,
+      );
+    }
   }
 
+  addPrayers(_yesterday, lateTimes);
   for (var day = 0; day < days.length; day++) {
     final fajr = days[day]['subuh'];
     if (suhoorReminderMinutes > 0 && fajr != null) {
@@ -181,22 +188,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
         );
       }
     }
-    for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) {
-      final key = prayerNotificationKeys[prayer];
-      if (enabledPrayerNotifications[key] == false) continue;
-      final prayerTime = days[day][key];
-      if (prayerTime == null || !prayerTime.isAfter(now)) continue;
-
-      _addPrayerNotificationRequests(
-        requests: requests,
-        prayerKey: key,
-        prayerTime: prayerTime,
-        now: now,
-        notificationId: adhanNotificationId(day, prayer),
-        reminderNotificationId: reminderNotificationId(day, prayer),
-        preNotificationMinutes: preNotificationMinutes,
-      );
-    }
+    addPrayers(day, days[day]);
   }
 
   int byTime(PrayerNotificationRequest a, PrayerNotificationRequest b) =>

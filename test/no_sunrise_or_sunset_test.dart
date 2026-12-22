@@ -71,7 +71,7 @@ void main() {
       // Its Isha begins after midnight, on the first day without times.
       final night = timesAt(at(5, 18, 0, 5));
       expect(night.noTimesToday, isTrue);
-      expect(night.lateIsha, times.todayTimes['isya']);
+      expect(night.lateTimes['isya'], times.todayTimes['isya']);
     });
 
     test('they are back on the first day the sun sets again', () {
@@ -81,7 +81,7 @@ void main() {
 
       final times = timesAt(at(7, 26));
       expect(times.todayTimes, hasLength(5));
-      expect(times.lateIsha, isNull);
+      expect(times.lateTimes, isEmpty);
       expect(times.noTimesFromTomorrow, isFalse);
     });
   });
@@ -296,9 +296,13 @@ void main() {
         expect(find.text('Menuju Ashar'), findsOneWidget);
         expect(find.text(_title), findsNothing);
 
-        // Isha at 00:36, counted down to although the new day has no times.
+        // Maghrib at 00:20 and Isha at 00:36, counted down to although the new
+        // day has no times.
         now = at(5, 18, 0, 10);
         await open(tester, const HomeScreen());
+        expect(find.text('Menuju Magrib'), findsOneWidget);
+        now = at(5, 18, 0, 25);
+        await tester.pump(const Duration(seconds: 1));
         expect(find.text('Menuju Isya'), findsOneWidget);
         now = at(5, 18, 0, 40);
         await tester.pump(const Duration(seconds: 1));

@@ -53,10 +53,10 @@ void main() {
     expect(isha.day, 11);
     expect(isha.isAfter(at(6, 11, 0, 10)), isTrue);
     expect(night.todayTimes['subuh']!.day, 11);
-    expect(night.lateIsha, isha);
+    expect(night.lateTimes, {'isya': isha});
     // Nowhere else, and not where Isha comes before midnight.
     expect(night.todayTimes['isya']!.day, 12);
-    expect(timesAt(at(2, 10, 0, 10)).lateIsha, isNull);
+    expect(timesAt(at(2, 10, 0, 10)).lateTimes, isEmpty);
   });
 
   group('adhan', () {
@@ -68,7 +68,7 @@ void main() {
     }) => buildPrayerNotificationRequests(
       today: times.todayTimes,
       tomorrow: times.tomorrowTimes,
-      lateIsha: times.lateIsha,
+      lateTimes: times.lateTimes,
       now: now,
       enabledPrayerNotifications: enabled,
       preNotificationMinutes: reminder,
@@ -133,7 +133,7 @@ void main() {
     final slots = buildPrayerWidgetSlots(
       todayTimes: night.todayTimes,
       tomorrowTimes: night.tomorrowTimes,
-      lateIsha: night.lateIsha,
+      lateTimes: night.lateTimes,
     );
     expect(nextPrayerWidgetSlot(slots, at(6, 11, 0, 10))!.time, isha);
     expect(slots.where((slot) => slot.time.day == 11), hasLength(5));
@@ -155,7 +155,7 @@ void main() {
         now: now,
         today: today,
         tomorrowSubuh: at(6, 22, 1, 5),
-        lateIsha: lateIsha,
+        lateTimes: {'isya': lateIsha},
       )!;
       return (active: slot.active, next: slot.next);
     }

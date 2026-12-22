@@ -55,7 +55,7 @@ class CalculatePrayerTimes {
       }
 
       final today = timesOn(0);
-      final ishaOfYesterday = timesOn(-1)?['isya'];
+      final yesterday = timesOn(-1) ?? const {};
       final midnight = PrayerCalculationService.cityDayStart(
         timezoneName,
         now,
@@ -64,9 +64,10 @@ class CalculatePrayerTimes {
       return PrayerTimesStateEntity(
         todayTimes: today ?? const {},
         tomorrowTimes: timesOn(1) ?? const {},
-        lateIsha: ishaOfYesterday == null || ishaOfYesterday.isBefore(midnight)
-            ? null
-            : ishaOfYesterday,
+        lateTimes: {
+          for (final MapEntry(:key, :value) in yesterday.entries)
+            if (!value.isBefore(midnight)) key: value,
+        },
         noTimesToday: today == null,
       );
     } catch (e) {

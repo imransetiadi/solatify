@@ -39,10 +39,10 @@ class CountdownState {
 }
 
 /// The prayer in progress at [now] and the one that follows. `active` is empty
-/// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr. Until
-/// [lateIsha], the Isha of yesterday that begins after midnight, it is still
-/// Maghrib. Null when no prayer follows that could be worked out: [today] is
-/// empty and [tomorrowSubuh] null where the sun does not rise or not set.
+/// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr. The
+/// prayers of yesterday that begin after midnight, [lateTimes], come first.
+/// Null when no prayer follows that could be worked out: [today] is empty and
+/// [tomorrowSubuh] null where the sun does not rise or not set.
 @visibleForTesting
 ({String active, String next, String nextKey, DateTime nextTime})?
 resolvePrayerSlot({
@@ -50,19 +50,23 @@ resolvePrayerSlot({
   required Map<String, DateTime> today,
   required DateTime? tomorrowSubuh,
   DateTime? sunrise,
-  DateTime? lateIsha,
+  Map<String, DateTime> lateTimes = const {},
 }) {
   final subuh = today['subuh'];
-  if (lateIsha != null &&
-      now.isBefore(lateIsha) &&
-      (subuh == null || now.isBefore(subuh))) {
-    // Where the twilight lasts all night, the two begin together.
-    final ishaComes = subuh == null || !lateIsha.isAfter(subuh);
+  for (final (key, name, before) in const [
+    ('magrib', 'Magrib', 'Ashar'),
+    ('isya', 'Isya', 'Magrib'),
+  ]) {
+    final time = lateTimes[key];
+    if (time == null || !now.isBefore(time)) continue;
+    if (subuh != null && !now.isBefore(subuh)) break;
+    // Where the twilight lasts all night, Isha and Fajr begin together.
+    final comes = subuh == null || !time.isAfter(subuh);
     return (
-      active: 'Magrib',
-      next: ishaComes ? 'Isya' : 'Subuh',
-      nextKey: ishaComes ? 'isya' : 'subuh',
-      nextTime: ishaComes ? lateIsha : subuh,
+      active: before,
+      next: comes ? name : 'Subuh',
+      nextKey: comes ? key : 'subuh',
+      nextTime: comes ? time : subuh,
     );
   }
   if (subuh == null) return null;
@@ -161,7 +165,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
       today: today,
       tomorrowSubuh: tomorrowSubuh,
       sunrise: _ref.read(todaySunriseProvider),
-      lateIsha: timesState.lateIsha,
+      lateTimes: timesState.lateTimes,
     );
     if (slot == null) {
       if (state.nextPrayerKey.isNotEmpty) state = CountdownState.initial();
