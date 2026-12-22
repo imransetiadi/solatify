@@ -153,7 +153,7 @@ class NotificationService {
     required String timezoneName,
     required String soundMode,
     required bool isEnglish,
-    required String? Function(PrayerNotificationRequest request) khatamPartOf,
+    required String? Function(PrayerNotificationRequest request) detailOf,
   }) async {
     if (defaultTargetPlatform != TargetPlatform.android) return null;
 
@@ -176,7 +176,7 @@ class NotificationService {
                         .difference(request.notificationTime)
                         .inMinutes
                   : null,
-              khatamPart: khatamPartOf(request),
+              detail: detailOf(request),
               soundMode: soundMode,
             ),
             scheduledAt: request.notificationTime,
@@ -509,6 +509,8 @@ class NotificationService {
       ...prayerNotificationKeys,
       suhoorNotificationKey,
       adhanEndsNotificationKey,
+      adhanPausesNotificationKey,
+      adhanReturnsNotificationKey,
       morningDhikrKey,
       eveningDhikrKey,
       kahfKey,
@@ -805,6 +807,24 @@ class NotificationService {
                 ? 'Prayer reminders stop tomorrow'
                 : 'Pengingat salat akan berhenti besok');
     }
+    if (prayerKey == adhanPausesNotificationKey) {
+      return withAdhan
+          ? (isEnglish
+                ? 'No adhan from tomorrow'
+                : 'Mulai besok tidak ada adzan')
+          : (isEnglish
+                ? 'No prayer reminders from tomorrow'
+                : 'Mulai besok tidak ada pengingat salat');
+    }
+    if (prayerKey == adhanReturnsNotificationKey) {
+      return withAdhan
+          ? (isEnglish
+                ? 'The adhan can sound again tomorrow'
+                : 'Besok adzan bisa berbunyi lagi')
+          : (isEnglish
+                ? 'Prayer reminders can start again tomorrow'
+                : 'Besok pengingat salat bisa dimulai lagi');
+    }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
           ? 'Suhoor: Fajr in $reminderMinutes min - $location'
@@ -839,7 +859,9 @@ class NotificationService {
         : 'Waktu $prayerName - $location';
   }
 
-  /// [khatamPart] is what to read that day, only for [khatamKey].
+  /// [detail] is what only the app can word: what to read that day for
+  /// [khatamKey], and from when there are prayer times again for
+  /// [adhanPausesNotificationKey].
   static String getNotificationMessage(
     String prayerKey,
     String location,
@@ -847,12 +869,27 @@ class NotificationService {
     bool isEnglish = false,
     int? reminderMinutes,
     bool isFriday = false,
-    String? khatamPart,
+    String? detail,
   }) {
     if (prayerKey == adhanEndsNotificationKey) {
       return isEnglish
           ? 'Open Solatify to keep it scheduled.'
           : 'Buka Solatify supaya tetap dijadwalkan.';
+    }
+    if (prayerKey == adhanPausesNotificationKey) {
+      final why = isEnglish
+          ? 'The sun will not rise or set as usual in $location, so the times '
+                'cannot be calculated. Follow your local mosque.'
+          : 'Matahari di $location tidak terbit atau tidak terbenam seperti '
+                'biasa, jadi jadwalnya tidak bisa dihitung. Ikuti jadwal '
+                'masjid setempat.';
+      return detail == null ? why : '$why $detail';
+    }
+    if (prayerKey == adhanReturnsNotificationKey) {
+      return isEnglish
+          ? 'Open Solatify today to schedule the prayer times of $location.'
+          : 'Buka Solatify hari ini supaya waktu salat di $location '
+                'dijadwalkan.';
     }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
@@ -882,8 +919,8 @@ class NotificationService {
             : 'Besok Kamis. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
       case khatamKey:
         return isEnglish
-            ? '$khatamPart. Tap to open the Qur\'an.'
-            : '$khatamPart. Ketuk untuk membuka Al-Qur\'an.';
+            ? '$detail. Tap to open the Qur\'an.'
+            : '$detail. Ketuk untuk membuka Al-Qur\'an.';
     }
     final prayerName = _prayerDisplayName(
       prayerKey,
@@ -941,7 +978,7 @@ class NotificationService {
     required String timezoneName,
     required int notificationId,
     bool isReminder = false,
-    String? khatamPart,
+    String? detail,
     String soundMode = 'adhan',
     bool isEnglish = false,
     int? reminderMinutes,
@@ -979,7 +1016,7 @@ class NotificationService {
         timezoneName: timezoneName,
         isEnglish: isEnglish,
         reminderMinutes: minutesBefore,
-        khatamPart: khatamPart,
+        detail: detail,
         soundMode: soundMode,
       );
       final notificationDetails = _prayerNotificationDetails(
@@ -1073,7 +1110,7 @@ class NotificationService {
     required String timezoneName,
     required bool isEnglish,
     required int? reminderMinutes,
-    required String? khatamPart,
+    required String? detail,
     required String soundMode,
   }) {
     final isFriday = _isFridayIn(notificationTime, timezoneName);
@@ -1093,7 +1130,7 @@ class NotificationService {
         isEnglish: isEnglish,
         reminderMinutes: reminderMinutes,
         isFriday: isFriday,
-        khatamPart: khatamPart,
+        detail: detail,
       ),
     );
   }

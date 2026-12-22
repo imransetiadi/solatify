@@ -532,6 +532,10 @@ class AppLocalizations {
       : 'Bagi 30 juz ke dalam hari yang dipilih.';
   String get khatamWhen =>
       isEnglish ? 'When do you want to finish?' : 'Ingin khatam kapan?';
+  String adhanCanSoundAgain(String date) => isEnglish
+      ? 'The adhan can sound again from $date. Open Solatify shortly before.'
+      : 'Adzan bisa berbunyi lagi mulai $date. Buka Solatify menjelang '
+            'tanggal itu.';
   String khatamDays(int days) => isEnglish ? '$days days' : '$days hari';
   String get khatamEndOfRamadan =>
       isEnglish ? 'By the end of Ramadan' : 'Sampai akhir Ramadan';

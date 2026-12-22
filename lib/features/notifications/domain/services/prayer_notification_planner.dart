@@ -30,7 +30,22 @@ const String suhoorNotificationKey = 'sahur';
 /// stop because nobody opened the app for so long.
 const String adhanEndsNotificationKey = 'adzan_berhenti';
 const int adhanEndsNotificationId = 8001;
-const Duration _adhanEndsAfterDhuhr = Duration(minutes: 30);
+
+/// Stands in for a prayer key in the notification that the adhan pauses
+/// because the sun stops rising or setting, as near the poles.
+const String adhanPausesNotificationKey = 'adzan_jeda';
+const int adhanPausesNotificationId = 8002;
+
+/// Stands in for a prayer key in the notification on the day before the times
+/// come back.
+const String adhanReturnsNotificationKey = 'adzan_kembali';
+const int adhanReturnsNotificationId = 8003;
+
+/// The first [day] with prayer times after a plan that ends in days without,
+/// and when to ask to open the app for it: the day before.
+typedef TimesAgain = ({DateTime day, DateTime noticeAt});
+
+const Duration _noticeAfterDhuhr = Duration(minutes: 30);
 
 const List<String> prayerNotificationKeys = [
   'subuh',
@@ -79,6 +94,8 @@ final Set<int> managedPrayerNotificationIds = {
     ],
   ],
   adhanEndsNotificationId,
+  adhanPausesNotificationId,
+  adhanReturnsNotificationId,
   for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) ...[
     adhanNotificationId(_yesterday, prayer),
     reminderNotificationId(_yesterday, prayer),
@@ -121,6 +138,8 @@ String buildPrayerNotificationKey({
 /// the prayers of yesterday that begin after midnight. For
 /// [extraReminders] see [buildExtraReminderRequests]. The day before the last
 /// adhan comes a notification to open the app, which plans the next ones.
+/// Where the sun stops rising or setting, one says so on the last day with
+/// times, and with [timesAgain] another one comes the day before they return.
 List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   required Map<String, DateTime?> today,
   required Map<String, DateTime?> tomorrow,
@@ -135,6 +154,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   int hijriDayAdjustment = 0,
   KhatamPlan? khatamPlan,
   int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
+  TimesAgain? timesAgain,
 }) {
   final days = [
     today,
@@ -196,16 +216,67 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   int byTime(PrayerNotificationRequest a, PrayerNotificationRequest b) =>
       a.notificationTime.compareTo(b.notificationTime);
   requests.sort(byTime);
+  final hasNotification = prayerNotificationKeys.any(
+    (key) => enabledPrayerNotifications[key] != false,
+  );
+  final pause = [
+    if (hasNotification) ...[
+      ?_adhanPausesRequest(days: days, now: now, timesAgain: timesAgain),
+      ?_adhanReturnsRequest(days: days, now: now, timesAgain: timesAgain),
+    ],
+  ];
   const adhanEnds = 1;
-  if (requests.length > maxPendingNotifications - adhanEnds) {
-    requests.removeRange(maxPendingNotifications - adhanEnds, requests.length);
+  final most = maxPendingNotifications - adhanEnds - pause.length;
+  if (requests.length > most) requests.removeRange(most, requests.length);
+  return [
+    ...requests,
+    ...pause,
+    ?_adhanEndsRequest(requests, days: days, now: now),
+  ]..sort(byTime);
+}
+
+PrayerNotificationRequest? _adhanPausesRequest({
+  required List<Map<String, DateTime?>> days,
+  required DateTime now,
+  required TimesAgain? timesAgain,
+}) {
+  for (var day = 1; day < days.length; day++) {
+    if (days[day].isNotEmpty) continue;
+    final lastDhuhr = scheduleDate(days[day - 1]);
+    if (lastDhuhr == null) continue;
+    final time = lastDhuhr.add(_noticeAfterDhuhr);
+    if (!time.isAfter(now)) continue;
+    final timesAgainOn =
+        days.skip(day).map(scheduleDate).nonNulls.firstOrNull ??
+        timesAgain?.day;
+    return PrayerNotificationRequest(
+      prayerKey: adhanPausesNotificationKey,
+      // Part of what tells two plans apart, like the day named in the text.
+      prayerTime: timesAgainOn ?? lastDhuhr,
+      notificationTime: time,
+      notificationId: adhanPausesNotificationId,
+      isReminder: true,
+      timesAgainOn: timesAgainOn,
+    );
   }
-  if (_adhanEndsRequest(requests, days: days, now: now) case final request?) {
-    requests
-      ..add(request)
-      ..sort(byTime);
-  }
-  return requests;
+  return null;
+}
+
+PrayerNotificationRequest? _adhanReturnsRequest({
+  required List<Map<String, DateTime?>> days,
+  required DateTime now,
+  required TimesAgain? timesAgain,
+}) {
+  // A plan that reaches the first day with times has its adhans already.
+  if (timesAgain == null || days.last.isNotEmpty) return null;
+  if (!timesAgain.noticeAt.isAfter(now)) return null;
+  return PrayerNotificationRequest(
+    prayerKey: adhanReturnsNotificationKey,
+    prayerTime: timesAgain.day,
+    notificationTime: timesAgain.noticeAt,
+    notificationId: adhanReturnsNotificationId,
+    isReminder: true,
+  );
 }
 
 PrayerNotificationRequest? _adhanEndsRequest(
@@ -224,7 +295,7 @@ PrayerNotificationRequest? _adhanEndsRequest(
   // The sun does not rise or not set after it: opening the app changes
   // nothing.
   if (days.skip(lastDay + 1).any((day) => day.isEmpty)) return null;
-  final time = days[lastDay - 1]['dzuhur']?.add(_adhanEndsAfterDhuhr);
+  final time = days[lastDay - 1]['dzuhur']?.add(_noticeAfterDhuhr);
   if (time == null || !time.isAfter(now)) return null;
   return PrayerNotificationRequest(
     prayerKey: adhanEndsNotificationKey,

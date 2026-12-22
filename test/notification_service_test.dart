@@ -378,7 +378,7 @@ void main() {
         timezoneName: 'Asia/Jakarta',
         soundMode: 'adhan',
         isEnglish: false,
-        khatamPartOf: (_) => null,
+        detailOf: (_) => null,
       );
     }
 
