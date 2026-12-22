@@ -9,7 +9,7 @@ const List<String> _hijriMonthsId = [
   'Jumadil Akhir',
   'Rajab',
   'Syaban',
-  'Ramadhan',
+  'Ramadan',
   'Syawal',
   'Dzulqaidah',
   'Dzulhijjah',

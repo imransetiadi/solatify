@@ -86,7 +86,7 @@ void main() {
         (e) => e.hijriMonth == 9 && e.hijriDay == 20,
       );
       expect(lastTen.description, contains('malam-malam ganjil'));
-      expect(events.any((e) => e.nameId.contains('27 Ramadhan')), isFalse);
+      expect(events.any((e) => e.nameId.contains('27 Ramadan')), isFalse);
     },
   );
 }

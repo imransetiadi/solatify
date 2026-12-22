@@ -88,6 +88,7 @@ class SearchText {
     'rejeki': 'redeki',
     'ridki': 'redeki',
     'surat': 'surah',
+    'kahfi': 'kahf',
   };
 
   static String _fold(String word) {

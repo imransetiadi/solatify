@@ -48,13 +48,13 @@ const Map<String, String> prayerGuideEnglish = {
       'O Allah, distance me from my sins as You have distanced the east from the west. O Allah, cleanse me of sins as a white garment is cleansed of dirt. O Allah, wash away my sins with water, snow and hail.',
   'Doa iftitah memiliki beberapa riwayat bacaan yang sah. Bila belum hafal, salat tetap sah dengan langsung membaca Al-Fatihah.':
       'There are several authentic wordings of the opening supplication. If you have not memorised one, the prayer is still valid by going straight to Al-Fatihah.',
-  'Al-Fatihah dan Surat Pendek': 'Al-Fatihah and a Short Surah',
-  'Baca Al-Fatihah lengkap pada setiap rakaat, lalu surat pendek atau ayat Al-Qur’an yang mudah pada rakaat awal.':
+  'Al-Fatihah dan Surah Pendek': 'Al-Fatihah and a Short Surah',
+  'Baca Al-Fatihah lengkap pada setiap rakaat, lalu surah pendek atau ayat Al-Qur’an yang mudah pada rakaat awal.':
       'Recite Al-Fatihah in full in every rak’ah, then a short surah or some easy verses of the Qur’an in the first rak’ahs.',
   // Saheeh International, as the app's Quran reader shows it.
   'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang. Segala puji bagi Allah, Tuhan seluruh alam. Yang Maha Pengasih, Maha Penyayang. Pemilik hari pembalasan. Hanya kepada-Mu kami menyembah dan hanya kepada-Mu kami memohon pertolongan. Tunjukilah kami jalan yang lurus, yaitu jalan orang-orang yang telah Engkau beri nikmat, bukan jalan mereka yang dimurkai dan bukan pula jalan mereka yang sesat.':
       'In the name of Allah, the Entirely Merciful, the Especially Merciful. [All] praise is [due] to Allah, Lord of the worlds - The Entirely Merciful, the Especially Merciful, Sovereign of the Day of Recompense. It is You we worship and You we ask for help. Guide us to the straight path - The path of those upon whom You have bestowed favor, not of those who have evoked [Your] anger or of those who are astray.',
-  'Setelah Al-Fatihah, baca surat pendek sesuai kemampuan, misalnya Al-Ikhlas: Qul huwallahu ahad, Allahush-shamad, lam yalid wa lam yulad, wa lam yakun lahu kufuwan ahad.':
+  'Setelah Al-Fatihah, baca surah pendek sesuai kemampuan, misalnya Al-Ikhlas: Qul huwallahu ahad, Allahush-shamad, lam yalid wa lam yulad, wa lam yakun lahu kufuwan ahad.':
       'After Al-Fatihah, recite a short surah as you are able, for example Al-Ikhlas: Qul huwallahu ahad, Allahush-shamad, lam yalid wa lam yulad, wa lam yakun lahu kufuwan ahad.',
   'Ruku': 'Bowing (Ruku’)',
   'Bungkukkan badan dengan punggung rata dan tenang, lalu baca tasbih ruku.':

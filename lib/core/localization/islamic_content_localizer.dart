@@ -63,7 +63,7 @@ const Map<String, String> _translations = {
   'Akhlaq': 'Character',
   'Amal': 'Good Deeds',
   'Edukasi': 'Education',
-  'Al-Quran': 'Qur\'an',
+  'Al-Qur\'an': 'Qur\'an',
   'pagi': 'morning',
   'malam': 'night',
   'kamar_mandi': 'bathroom',
@@ -180,12 +180,12 @@ const Map<String, String> _translations = {
   'Asyura (10 Muharram)': 'Ashura (10 Muharram)',
   'Maulid Nabi Muhammad (12 Rabiul Awal)':
       'Birth of Prophet Muhammad (12 Rabi al-Awwal)',
-  'Bulan Ramadhan': 'Month of Ramadan',
+  'Bulan Ramadan': 'Month of Ramadan',
   'Hari Raya Idul Fitri': 'Eid al-Fitr',
   'Hari Raya Idul Adha': 'Eid al-Adha',
   'Tahun Baru Hijriah (1 Muharram)': 'Hijri New Year (1 Muharram)',
   'Isra dan Miraj (27 Rajab)': 'Isra and Mi\'raj (27 Rajab)',
-  '10 Malam Terakhir Ramadhan': 'The Last Ten Nights of Ramadan',
+  '10 Malam Terakhir Ramadan': 'The Last Ten Nights of Ramadan',
   'Tasua (9 Muharram)': 'Tasu\'a (9 Muharram)',
   'Hari Arafah (9 Dzulhijjah)': 'Day of Arafah (9 Dhul Hijjah)',
   'Hari ke-9 Muharram, sehari sebelum Asyura. Banyak umat Islam berpuasa Tasua dan Asyura.':
@@ -196,9 +196,9 @@ const Map<String, String> _translations = {
       'The 10th of Muharram is a historic day in Islam: Prophet Musa and his followers were saved from Pharaoh on this day.',
   'Peringatan kelahiran Nabi Muhammad SAW. Tanggal 12 Rabiul Awal adalah pendapat yang masyhur.':
       'Commemoration of the birth of Prophet Muhammad. 12 Rabi al-Awwal is the widely held date.',
-  'Bulan suci Ramadhan, bulan puasa dan ibadah yang sangat utama dalam Islam.':
+  'Bulan suci Ramadan, bulan puasa dan ibadah yang sangat utama dalam Islam.':
       'The holy month of Ramadan, a month of fasting and major worship in Islam.',
-  'Perayaan akhir bulan Ramadhan dengan salat Id dan berkumpul bersama keluarga.':
+  'Perayaan akhir bulan Ramadan dengan salat Id dan berkumpul bersama keluarga.':
       'Celebration at the end of Ramadan with Eid prayer and family gatherings.',
   'Hari pesta korban untuk memperingati kesediaan Nabi Ibrahim menyembelih anaknya.':
       'The day of sacrifice commemorating Prophet Ibrahim\'s willingness to sacrifice his son.',
@@ -206,7 +206,7 @@ const Map<String, String> _translations = {
       'The beginning of the Hijri year, remembering the Prophet\'s migration from Makkah to Madinah.',
   'Peristiwa perjalanan malam Nabi Muhammad dari Masjidil Haram ke Masjidil Aqsa (QS. Al-Isra: 1) dan naik ke langit. Tanggal 27 Rajab adalah pendapat yang masyhur; para ulama berbeda pendapat tentang tanggal pastinya.':
       'The night journey of Prophet Muhammad from Masjid al-Haram to Masjid al-Aqsa (Qur\'an 17:1) and his ascension to the heavens. 27 Rajab is the widely held date; scholars differ on the exact date.',
-  'Sepuluh malam terakhir Ramadhan dimulai sejak Magrib hari ini. Lailatul Qadr, malam diturunkannya Al-Qur\'an (QS. Al-Qadr: 1), dicari pada malam-malam ganjilnya (HR. Al-Bukhari 2017). Tanggal pastinya tidak ditetapkan.':
+  'Sepuluh malam terakhir Ramadan dimulai sejak Magrib hari ini. Lailatul Qadr, malam diturunkannya Al-Qur\'an (QS. Al-Qadr: 1), dicari pada malam-malam ganjilnya (HR. Al-Bukhari 2017). Tanggal pastinya tidak ditetapkan.':
       'The last ten nights of Ramadan begin at Maghrib today. Laylat al-Qadr, the night the Qur\'an was revealed (Qur\'an 97:1), is sought in their odd nights (Sahih al-Bukhari 2017). Its exact date is not fixed.',
 
   // Tips
@@ -228,8 +228,8 @@ const Map<String, String> _translations = {
   'Pentingnya Salat Malam': 'The Importance of Night Prayer',
   'Salat malam adalah kebiasaan orang saleh dan sarana mendekat kepada Allah.':
       'Night prayer is the habit of the righteous and a means of drawing closer to Allah.',
-  'Membaca Al-Quran': 'Reading the Qur\'an',
-  'Setiap huruf Al-Quran bernilai kebaikan yang dilipatgandakan.':
+  'Membaca Al-Qur\'an': 'Reading the Qur\'an',
+  'Setiap huruf Al-Qur\'an bernilai kebaikan yang dilipatgandakan.':
       'Every letter of the Qur\'an brings multiplied reward.',
   // Tips (continued)
   'Dzikir': 'Dhikr',
@@ -284,8 +284,8 @@ const Map<String, String> _translations = {
   'Silaturahim': 'Keeping Family Ties',
   'Silaturahim menguatkan keluarga, melapangkan rezeki, dan mempererat umat.':
       'Keeping family ties strengthens families, widens provision and binds the community together.',
-  'Surat Al-Kahfi': 'Surah Al-Kahf',
-  'Bacalah Al-Kahfi pada hari Jumat sebagai pengingat dan cahaya kebaikan.':
+  'Membaca Surah Al-Kahf': 'Reading Surah Al-Kahf',
+  'Bacalah Al-Kahf pada hari Jumat sebagai pengingat dan cahaya kebaikan.':
       'Read Surah Al-Kahf on Friday as a reminder and a light of goodness.',
   'Wudhu Sebelum Tidur': 'Wudu Before Sleep',
   'Tidur dalam keadaan suci membantu menutup hari dengan dzikir dan ketenangan.':

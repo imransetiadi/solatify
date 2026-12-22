@@ -74,11 +74,11 @@ const List<_HijriEventTemplate> _templates = [
   _HijriEventTemplate(
     id: 3,
     nameAr: 'رمضان',
-    nameId: 'Bulan Ramadhan',
+    nameId: 'Bulan Ramadan',
     hijriMonth: 9,
     hijriDay: 1,
     description:
-        'Bulan suci Ramadhan, bulan puasa dan ibadah yang sangat utama dalam Islam.',
+        'Bulan suci Ramadan, bulan puasa dan ibadah yang sangat utama dalam Islam.',
   ),
   _HijriEventTemplate(
     id: 4,
@@ -87,7 +87,7 @@ const List<_HijriEventTemplate> _templates = [
     hijriMonth: 10,
     hijriDay: 1,
     description:
-        'Perayaan akhir bulan Ramadhan dengan salat Id dan berkumpul bersama keluarga.',
+        'Perayaan akhir bulan Ramadan dengan salat Id dan berkumpul bersama keluarga.',
   ),
   _HijriEventTemplate(
     id: 5,
@@ -120,11 +120,11 @@ const List<_HijriEventTemplate> _templates = [
     id: 8,
     nameAr: 'العشر الأواخر',
     // The first of the last ten nights begins at Maghrib on 20 Ramadan.
-    nameId: '10 Malam Terakhir Ramadhan',
+    nameId: '10 Malam Terakhir Ramadan',
     hijriMonth: 9,
     hijriDay: 20,
     description:
-        'Sepuluh malam terakhir Ramadhan dimulai sejak Magrib hari ini. Lailatul Qadr, malam diturunkannya Al-Qur\'an (QS. Al-Qadr: 1), dicari pada malam-malam ganjilnya (HR. Al-Bukhari 2017). Tanggal pastinya tidak ditetapkan.',
+        'Sepuluh malam terakhir Ramadan dimulai sejak Magrib hari ini. Lailatul Qadr, malam diturunkannya Al-Qur\'an (QS. Al-Qadr: 1), dicari pada malam-malam ganjilnya (HR. Al-Bukhari 2017). Tanggal pastinya tidak ditetapkan.',
   ),
   _HijriEventTemplate(
     id: 9,

@@ -87,7 +87,7 @@ void main() {
       );
       expect(
         hijriLabelOfDay(date, dayAdjustment: adjustment, isEnglish: false),
-        '1 Ramadhan 1448 H',
+        '1 Ramadan 1448 H',
       );
     }
   });

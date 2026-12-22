@@ -13,13 +13,13 @@ void main() {
     String? label(DateTime day, {int adjustment = 0, bool isEnglish = false}) =>
         hijriLabelOfDay(day, dayAdjustment: adjustment, isEnglish: isEnglish);
 
-    expect(label(DateTime(2026, 2, 18)), '1 Ramadhan 1447 H');
+    expect(label(DateTime(2026, 2, 18)), '1 Ramadan 1447 H');
     expect(label(DateTime(2026, 2, 18), isEnglish: true), '1 Ramadan 1447 H');
     // The user's own correction: their Ramadan starts a day later.
     expect(label(DateTime(2026, 2, 18), adjustment: 1), '29 Syaban 1447 H');
-    expect(label(DateTime(2026, 2, 19), adjustment: 1), '1 Ramadhan 1447 H');
+    expect(label(DateTime(2026, 2, 19), adjustment: 1), '1 Ramadan 1447 H');
     // Any time of the day gives the same date.
-    expect(label(DateTime(2026, 2, 18, 23, 59)), '1 Ramadhan 1447 H');
+    expect(label(DateTime(2026, 2, 18, 23, 59)), '1 Ramadan 1447 H');
   });
 
   group('Hijri events', () {
@@ -34,7 +34,7 @@ void main() {
           )
           .gregorianDate;
 
-      expect(dateOf(1447, 9, 1), DateTime(2026, 2, 18)); // Ramadhan
+      expect(dateOf(1447, 9, 1), DateTime(2026, 2, 18)); // Ramadan
       expect(dateOf(1447, 10, 1), DateTime(2026, 3, 20)); // Idul Fitri
       expect(dateOf(1447, 12, 10), DateTime(2026, 5, 27)); // Idul Adha
       expect(dateOf(1448, 1, 1), DateTime(2026, 6, 16)); // 1 Muharram 1448

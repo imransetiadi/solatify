@@ -46,7 +46,7 @@ String trackerWeekdayShort(DateTime date, {bool isEnglish = false}) {
 }
 
 String trackerWeekdayLong(DateTime date, {bool isEnglish = false}) {
-  const id = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Ahad'];
+  const id = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
   const en = [
     'Monday',
     'Tuesday',

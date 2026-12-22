@@ -265,7 +265,7 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
           decoration: InputDecoration(
             labelText: isEnglish ? 'Habit name' : 'Nama habit',
             hintText: isEnglish
-                ? 'Example: Read Al-Kahfi'
+                ? 'Example: Read Al-Kahf'
                 : 'Contoh: Baca Al-Kahfi',
           ),
           onSubmitted: (_) => _submit(),

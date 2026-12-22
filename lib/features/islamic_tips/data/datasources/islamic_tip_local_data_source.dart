@@ -62,10 +62,10 @@ const List<IslamicTipDto> _tipsData = [
   ),
   IslamicTipDto(
     id: 7,
-    title: 'Membaca Al-Quran',
-    content: 'Setiap huruf Al-Quran bernilai kebaikan yang dilipatgandakan.',
+    title: 'Membaca Al-Qur\'an',
+    content: 'Setiap huruf Al-Qur\'an bernilai kebaikan yang dilipatgandakan.',
     reference: 'HR. At-Tirmidzi',
-    category: 'Al-Quran',
+    category: 'Al-Qur\'an',
   ),
   IslamicTipDto(
     id: 8,
@@ -198,11 +198,11 @@ const List<IslamicTipDto> _tipsData = [
   ),
   IslamicTipDto(
     id: 25,
-    title: 'Surat Al-Kahfi',
+    title: 'Membaca Surah Al-Kahf',
     content:
-        'Bacalah Al-Kahfi pada hari Jumat sebagai pengingat dan cahaya kebaikan.',
+        'Bacalah Al-Kahf pada hari Jumat sebagai pengingat dan cahaya kebaikan.',
     reference: 'HR. Al-Hakim',
-    category: 'Al-Quran',
+    category: 'Al-Qur\'an',
   ),
   IslamicTipDto(
     id: 26,
