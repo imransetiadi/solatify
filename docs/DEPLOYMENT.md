@@ -47,7 +47,7 @@ Tanpa file ini, build release ditandatangani dengan debug key (hanya untuk
 uji coba lokal; Play Console akan menolaknya) dan Gradle menampilkan
 peringatan.
 
-Mulai v1.1.0, APK di GitHub Releases ditandatangani dengan kunci rilis yang
+Mulai v1.1.1, APK di GitHub Releases ditandatangani dengan kunci rilis yang
 dipegang pemilik proyek. Setiap rilis berikutnya harus memakai kunci yang sama,
 kalau tidak Android menolak memasangnya sebagai pembaruan. Sidik jari SHA-256
 sertifikatnya (cek dengan `apksigner verify --print-certs`):
@@ -174,7 +174,7 @@ file APK, versi yang tampil di Pengaturan, Android, dan iOS mengambilnya dari
 sana.
 
 ```yaml
-version: 1.1.0+5
+version: 1.1.1+6
 #        |     └ nomor build
 #        └ nama versi
 ```
@@ -184,15 +184,15 @@ rilis, dan tidak pernah dipakai dua kali:
 
 | Isi rilis | Contoh |
 |---|---|
-| Hanya perbaikan bug | 1.1.0 ke 1.1.1 |
-| Ada fitur baru | 1.1.1 ke 1.2.0 |
+| Hanya perbaikan bug | 1.1.1 ke 1.1.2 |
+| Ada fitur baru | 1.1.2 ke 1.2.0 |
 | Data atau cara pakai lama tidak lagi didukung | 1.2.0 ke 2.0.0 |
 
 **Nomor build** selalu naik satu di setiap APK yang dibagikan, juga saat nama
 versinya naik. Android menolak memasang nomor build yang lebih kecil, dan Play
 Console menolak nomor yang sudah pernah diunggah.
 
-Untuk setiap rilis: tag `v1.1.0`, catatan rilis `docs/releases/v1.1.0.md`, lalu
+Untuk setiap rilis: tag `v1.1.1`, catatan rilis `docs/releases/v1.1.1.md`, lalu
 tautan di `README.md`, `RELEASE_TESTING.md`, `TESTER_MESSAGE.md`, dan
 `solatify-website/src/lib/content.ts` memakai nomor yang sama. Rilis yang belum
 dicoba di HP sungguhan ditandai *pre-release* di GitHub, bukan lewat nomornya.
@@ -290,7 +290,7 @@ git push origin hotfix/bug-name
 ## 📊 Release Notes Template
 
 ```
-## Version 1.1.0
+## Version 1.1.1
 
 ### ✨ New Features
 - Prayer time notifications dengan pesan Bahasa Indonesia
