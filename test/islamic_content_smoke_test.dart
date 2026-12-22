@@ -234,11 +234,13 @@ void main() {
   });
 
   testWidgets('Dhikr screen renders and tabs switch', (tester) async {
-    await tester.pumpWidget(wrap(const DhikrScreen(startWithEvening: false)));
+    await tester.pumpWidget(
+      wrap(const DhikrScreen(startTab: DhikrTab.morning)),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('Dzikir Pagi & Petang'), findsOneWidget);
-    await tester.tap(find.text('Dzikir Petang'));
+    expect(find.text('Dzikir'), findsOneWidget);
+    await tester.tap(find.text('Petang'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -251,12 +253,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(wrap(const DhikrScreen(startWithEvening: false)));
+    await tester.pumpWidget(
+      wrap(const DhikrScreen(startTab: DhikrTab.morning)),
+    );
     await tester.pumpAndSettle();
 
     await tester.fling(find.byType(ListView), const Offset(0, -500), 1000);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Dzikir Petang'));
+    await tester.tap(find.text('Petang'));
     await tester.pumpAndSettle();
     await tester.fling(find.byType(ListView), const Offset(0, -500), 1000);
     await tester.pumpAndSettle();
@@ -271,7 +275,7 @@ void main() {
       DuasScreen(),
       HijriCalendarScreen(),
       IslamicTipsScreen(),
-      DhikrScreen(startWithEvening: false),
+      DhikrScreen(startTab: DhikrTab.morning),
       PrayerGuideScreen(),
     ]) {
       await tester.pumpWidget(wrap(screen));

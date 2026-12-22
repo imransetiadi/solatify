@@ -180,6 +180,18 @@ final islamicContentSearchIndexProvider =
             noteEn: dhikr.noteFor(english: true),
             count: dhikr.count,
           ),
+        IslamicContentSearchItem(
+          category: 'Dzikir',
+          categoryEn: 'Dhikr',
+          title: 'Penghitung dzikir',
+          titleEn: 'Dhikr counter',
+          subtitle: 'Tasbih digital untuk dzikir apa pun',
+          subtitleEn: 'A digital tasbih for any dhikr',
+          route: AppRoutes.dhikrTally,
+          icon: Icons.touch_app_outlined,
+          keywords: ['hitung', 'menghitung', 'counter'],
+          keywordsEn: ['count', 'tasbeeh', 'misbaha', 'beads'],
+        ),
         for (final name in asmaulHusna)
           IslamicContentSearchItem(
             category: 'Asmaul Husna',

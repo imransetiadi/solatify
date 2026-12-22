@@ -40,11 +40,20 @@ final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(
 
 /// A page that is opened on top of [parent]. The parent stays alive under it,
 /// so Back shows it as it was: same place in the list, same search.
-GoRoute _childRoute(String parent, String path, Widget screen) {
+GoRoute _childRoute(String parent, String path, Widget screen) =>
+    _childRouteFor(parent, path, (_) => screen);
+
+/// The same for a page that depends on the [Uri] it was opened with.
+GoRoute _childRouteFor(
+  String parent,
+  String path,
+  Widget Function(Uri uri) screen,
+) {
   assert(path.startsWith('$parent/'));
   return GoRoute(
     path: path.substring(parent.length + 1),
-    pageBuilder: (context, state) => _buildSeamlessPage(state, screen),
+    pageBuilder: (context, state) =>
+        _buildSeamlessPage(state, screen(state.uri)),
   );
 }
 
@@ -172,10 +181,14 @@ final goRouter = GoRouter(
               AppRoutes.islamicTips,
               const IslamicTipsScreen(),
             ),
-            _childRoute(
+            _childRouteFor(
               AppRoutes.islamicContent,
               AppRoutes.dhikr,
-              const DhikrScreen(),
+              (uri) => DhikrScreen(
+                startTab: uri == Uri.parse(AppRoutes.dhikrTally)
+                    ? DhikrTab.tally
+                    : null,
+              ),
             ),
             _childRoute(
               AppRoutes.islamicContent,
