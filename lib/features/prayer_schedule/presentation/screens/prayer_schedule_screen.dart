@@ -74,14 +74,15 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     // Today in the city, like on Home: a phone elsewhere may be a day ahead
     // or behind. The schedule of Home is renewed at midnight in the city.
     ref.watch(todayProvider);
-    final lateTimes = ref.watch(prayerTimesProvider).lateTimes.values;
+    ref.watch(prayerTimesProvider);
     final now = ref.read(clockProvider)();
     final today = DateUtils.dateOnly(
       PrayerCalculationService.cityNoon(timezoneName, now, 0),
     );
     final selectedDate = _pickedDate ?? today;
-    // Redraws when a prayer begins, so another one is marked as the next.
-    ref.watch(countdownProvider.select((state) => state.nextPrayerKey));
+    final nextPrayerAt = ref.watch(
+      countdownProvider.select((state) => state.nextPrayerAt),
+    );
 
     // Calculate prayer times for selected date
     final rule = HighLatitudeRuleKey.fromKey(settings.highLatitudeRule);
@@ -145,18 +146,12 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     final isViewingToday =
         _getFormatDate(selectedDate) == _getFormatDate(today);
 
-    // Only meaningful when looking at today's schedule, and not while a
-    // prayer of yesterday is still to come.
-    String? nextPrayerKey;
-    if (isViewingToday && !lateTimes.any(now.isBefore)) {
-      for (final key in _prayerKeys) {
-        final time = computedTimes[key];
-        if (time != null && time.isAfter(now)) {
-          nextPrayerKey = key;
-          break;
-        }
-      }
-    }
+    // The same as on Home. That one can also belong to another day, such as an
+    // Isha of yesterday that begins after midnight.
+    bool isNext(String key) =>
+        isViewingToday &&
+        nextPrayerAt != null &&
+        computedTimes[key] == nextPrayerAt;
 
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -549,7 +544,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                     ),
                                     computedTimes[_prayerKeys[i]],
                                     _prayerIcons[_prayerKeys[i]]!,
-                                    isNext: nextPrayerKey == _prayerKeys[i],
+                                    isNext: isNext(_prayerKeys[i]),
                                     nextLabel: l.isEnglish
                                         ? 'Next'
                                         : 'Berikutnya',

@@ -154,7 +154,7 @@ void main() {
       final slot = resolvePrayerSlot(
         now: now,
         today: today,
-        tomorrowSubuh: at(6, 22, 1, 5),
+        tomorrow: {'subuh': at(6, 22, 1, 5), 'dzuhur': at(6, 22, 13)},
         lateTimes: {'isya': lateIsha},
       )!;
       return (active: slot.active, next: slot.next);

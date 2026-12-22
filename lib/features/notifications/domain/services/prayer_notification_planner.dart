@@ -3,6 +3,7 @@ import 'package:solatify/features/notifications/domain/entities/prayer_notificat
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
@@ -171,12 +172,13 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   addPrayers(_yesterday, lateTimes);
   for (var day = 0; day < days.length; day++) {
     final fajr = days[day]['subuh'];
-    if (suhoorReminderMinutes > 0 && fajr != null) {
+    final date = scheduleDate(days[day]);
+    if (suhoorReminderMinutes > 0 && fajr != null && date != null) {
       final reminderTime = fajr.subtract(
         Duration(minutes: suhoorReminderMinutes),
       );
       if (reminderTime.isAfter(now) &&
-          ramadanDay(fajr, hijriDayAdjustment: hijriDayAdjustment) != null) {
+          ramadanDay(date, hijriDayAdjustment: hijriDayAdjustment) != null) {
         requests.add(
           PrayerNotificationRequest(
             prayerKey: suhoorNotificationKey,
