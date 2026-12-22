@@ -90,8 +90,8 @@ no extra margin). Unknown stored method names fall back to Kemenag parameters
 
 Every consumer calls `PrayerCalculationService.calculatePrayerTimes` with
 `settings.calculationMethod` and `settings.prayerOffsets`: the home countdown
-(`prayerTimesProvider`), the schedule screen, notifications (6 days ahead) and
-the home screen widgets. A change to a correction recalculates
+(`prayerTimesProvider`), the schedule screen, notifications (30 days ahead on
+Android, 6 on iPhone) and the home screen widgets. A change to a correction recalculates
 `prayerTimesProvider`, which reschedules notifications; the widget provider
 watches settings directly. The calculation cache key includes the method and
 the sanitised corrections.
