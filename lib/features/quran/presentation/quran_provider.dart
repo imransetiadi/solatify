@@ -8,6 +8,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
+import 'package:solatify/features/quran/domain/surah_search.dart';
 
 const double quranReaderMinArabicFontSize = 24;
 const double quranReaderMaxArabicFontSize = 40;
@@ -24,30 +25,15 @@ final surahListProvider = FutureProvider<List<Surah>>((ref) async {
   return await repo.getSurahList();
 });
 
-/// Lower-cases and drops hyphens, apostrophes and spaces, so "al baqarah",
-/// "albaqarah" and "ali imran" match "Al-Baqarah" and "Ali 'Imran".
-String normalizeSurahSearchText(String text) =>
-    text.toLowerCase().replaceAll(RegExp(r"[-'’`\s]"), '');
-
 /// Holds the current search query text.
 final surahSearchQueryProvider = StateProvider<String>((ref) => '');
 
 /// Filters the Surah list dynamically based on user search input.
 final filteredSurahListProvider = Provider<AsyncValue<List<Surah>>>((ref) {
   final listAsync = ref.watch(surahListProvider);
-  final rawQuery = ref.watch(surahSearchQueryProvider).trim();
-  final query = normalizeSurahSearchText(rawQuery);
+  final query = ref.watch(surahSearchQueryProvider);
 
-  return listAsync.whenData((list) {
-    if (query.isEmpty) return list;
-    return list.where((surah) {
-      final numberMatches = surah.number.toString() == rawQuery;
-      return numberMatches ||
-          normalizeSurahSearchText(surah.name).contains(query) ||
-          normalizeSurahSearchText(surah.translation).contains(query) ||
-          normalizeSurahSearchText(surah.translationEn).contains(query);
-    }).toList();
-  });
+  return listAsync.whenData((list) => searchSurahs(list, query));
 });
 
 /// Fetches the details (verses) of a specific Surah.
