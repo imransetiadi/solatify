@@ -11,6 +11,7 @@ class HijriEventDto extends HijriEvent {
     required super.hijriDay,
     required super.description,
     required super.isImportant,
+    super.hasWorship,
   });
 
   factory HijriEventDto.fromJson(Map<String, dynamic> json) {
@@ -24,6 +25,7 @@ class HijriEventDto extends HijriEvent {
       hijriDay: json['hijriDay'] as int,
       description: json['description'] as String,
       isImportant: json['isImportant'] as bool,
+      hasWorship: json['hasWorship'] as bool? ?? false,
     );
   }
 
@@ -38,6 +40,7 @@ class HijriEventDto extends HijriEvent {
       'hijriDay': hijriDay,
       'description': description,
       'isImportant': isImportant,
+      'hasWorship': hasWorship,
     };
   }
 }
