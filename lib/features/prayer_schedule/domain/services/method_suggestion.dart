@@ -33,7 +33,13 @@ const List<_Suggestion> _suggestions = [
   _Suggestion('Egypt', ['egypt', 'mesir']),
   _Suggestion('Turkey', ['turkey', 'turki', 'türkiye']),
   _Suggestion('Tehran', ['iran']),
-  _Suggestion('Karachi', ['pakistan', 'india', 'bangladesh', 'afghanistan']),
+  _Suggestion('Karachi', [
+    'pakistan',
+    'india',
+    'bangladesh',
+    'afghanistan',
+    'afganistan',
+  ]),
   _Suggestion('ISNA', [
     'united states',
     'amerika serikat',
@@ -46,6 +52,7 @@ const List<_Suggestion> _suggestions = [
     'britania raya',
     'inggris',
     'ireland',
+    'irlandia',
     'france',
     'prancis',
     'germany',

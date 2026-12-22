@@ -14,9 +14,9 @@ class LocationEntity {
   final String city;
   final String country;
 
-  /// The timezone the phone used when GPS found this place, kept only where
-  /// the country alone does not settle it. Null means: work it out from
-  /// [country] and the coordinates.
+  /// The timezone of a town chosen by hand, or the one the phone used when
+  /// GPS found this place, kept only where the country alone does not settle
+  /// it. Null means: work it out from [country] and the coordinates.
   final String? timezoneName;
   final bool isLoading;
   final String? errorMessage;

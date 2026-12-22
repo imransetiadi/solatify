@@ -7,7 +7,12 @@ import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
+import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
+import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/town.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/town_search.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/town_search_provider.dart';
 
 /// Lets the user choose a city, sets it as the location and returns it, or
 /// null when they did not choose one.
@@ -36,22 +41,52 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
   static const double _roomForTitle = 480;
 
   final TextEditingController _controller = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   /// Keeps the focus when the title above it comes and goes.
   final GlobalKey _bodyKey = GlobalKey();
   String _query = '';
-  OfflineCity? _saving;
+  Town? _saving;
+
+  /// What [_towns] is the answer to.
+  (TownSearch, String)? _asked;
+  List<Town> _towns = const [];
 
   @override
   void dispose() {
     _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _select(OfflineCity city) async {
+  List<Town> _find(TownSearch search) {
+    final asked = (search, _query.trim());
+    if (asked != _asked) {
+      _asked = asked;
+      _towns = asked.$2.isEmpty
+          ? search.nearestFirst(PrayerTimezoneService.deviceTimezone)
+          : search.find(asked.$2);
+    }
+    return _towns;
+  }
+
+  void _ask(String query) {
+    setState(() => _query = query);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
+  Future<void> _select(Town town) async {
     if (_saving != null) return;
     SolatifyHaptics.selection();
-    setState(() => _saving = city);
+    setState(() => _saving = town);
+    final isEnglish = AppLocalizations.of(context).isEnglish;
+    final city = OfflineCity(
+      name: town.label(isEnglish: isEnglish),
+      country: town.area(isEnglish: isEnglish),
+      latitude: town.latitude,
+      longitude: town.longitude,
+      timezoneName: town.timezoneName,
+    );
     try {
       await ref.read(locationProvider.notifier).setManualCity(city);
     } catch (error) {
@@ -77,12 +112,8 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
     final accent = SolatifyColors.accent(context);
     final muted = SolatifyColors.muted(context);
     final current = ref.read(locationProvider);
-    final query = _query.toLowerCase().trim();
-    final cities = LocationService.defaultCities.where((city) {
-      if (query.isEmpty) return true;
-      return city.name.toLowerCase().contains(query) ||
-          city.country.toLowerCase().contains(query);
-    }).toList();
+    final search = ref.watch(townSearchProvider).valueOrNull;
+    final towns = search == null ? null : _find(search);
     final size = MediaQuery.sizeOf(context);
     final free =
         size.height -
@@ -132,11 +163,11 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                           icon: const Icon(Icons.close_rounded),
                           onPressed: () {
                             _controller.clear();
-                            setState(() => _query = '');
+                            _ask('');
                           },
                         ),
                 ),
-                onChanged: (value) => setState(() => _query = value),
+                onChanged: _ask,
               ),
             ),
             const SizedBox(height: SolatifySpacing.sm),
@@ -144,7 +175,12 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
               child: AnimatedSwitcher(
                 transitionBuilder: SolatifyMotion.fade,
                 duration: SolatifyMotion.of(context, SolatifyMotion.fast),
-                child: cities.isEmpty
+                child: towns == null
+                    ? const Center(
+                        key: ValueKey('loading'),
+                        child: CircularProgressIndicator(),
+                      )
+                    : towns.isEmpty
                     ? SingleChildScrollView(
                         key: const ValueKey('no-city'),
                         child: SolatifyStateView.empty(
@@ -160,17 +196,37 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                       )
                     : ListView.separated(
                         key: const ValueKey('city-list'),
-                        itemCount: cities.length,
+                        controller: _scrollController,
+                        itemCount: towns.length + 1,
                         separatorBuilder: (_, _) => Divider(
                           color: SolatifyColors.border(context),
                           height: 1,
                         ),
                         itemBuilder: (context, index) {
-                          final city = cities[index];
+                          if (index == towns.length) {
+                            return Padding(
+                              padding: const EdgeInsets.all(SolatifySpacing.sm),
+                              child: Text(
+                                '${l.isEnglish ? 'Places' : 'Data kota'}: '
+                                '${BundledTowns.attribution}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: muted,
+                                  fontSize: SolatifyType.caption,
+                                ),
+                              ),
+                            );
+                          }
+                          final town = towns[index];
+                          final area = town.area(isEnglish: l.isEnglish);
+                          final name = town.label(isEnglish: l.isEnglish);
+                          // By name for a place chosen from an older list.
                           final isCurrent =
-                              city.name == current.city &&
-                              city.country == current.country;
-                          final isSaving = identical(_saving, city);
+                              (name == current.city &&
+                                  area == current.country) ||
+                              (town.latitude == current.latitude &&
+                                  town.longitude == current.longitude);
+                          final isSaving = identical(_saving, town);
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 4,
@@ -184,7 +240,7 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                               color: accent,
                             ),
                             title: Text(
-                              city.name,
+                              name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -196,10 +252,10 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                             ),
                             subtitle: Text(
                               isCurrent
-                                  ? '${city.country} • '
+                                  ? '$area • '
                                         '${l.isEnglish ? 'Current' : 'Saat ini'}'
-                                  : city.country,
-                              maxLines: 1,
+                                  : area,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: muted,
@@ -220,7 +276,7 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                                         : Icons.chevron_right_rounded,
                                     color: isCurrent ? accent : muted,
                                   ),
-                            onTap: () => _select(city),
+                            onTap: () => _select(town),
                           );
                         },
                       ),
