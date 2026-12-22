@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/high_latitude_rule_card.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+
+/// What the app has to ask about the times of [day], one question at a time,
+/// on Home and on the schedule page. Takes no room when there is nothing.
+class ScheduleQuestionCard extends ConsumerWidget {
+  const ScheduleQuestionCard({
+    super.key,
+    required this.day,
+    this.margin = EdgeInsets.zero,
+  });
+
+  final DateTime day;
+
+  /// Around the card, and not there when the card is not.
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final country = ref.watch(
+      locationProvider.select((place) => place.country),
+    );
+    // The method goes first: it moves the times that the other one is about.
+    final method = MethodSuggestionCard.pendingFor(
+      ref.watch(settingsProvider),
+      country,
+    );
+    if (method == null) return HighLatitudeRuleCard(day: day, margin: margin);
+    return Padding(
+      padding: margin,
+      child: MethodSuggestionCard(country: country, method: method),
+    );
+  }
+}

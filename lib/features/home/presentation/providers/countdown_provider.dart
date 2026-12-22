@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/core/services/today_provider.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/high_latitude_night.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
 class CountdownState {
@@ -46,7 +47,8 @@ class CountdownState {
 /// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr. The
 /// prayers of yesterday that begin after midnight, [lateTimes], come first.
 /// Where the Fajr of [tomorrow] begins before midnight, it is current from then
-/// on. Null when no prayer follows that could be worked out: [today] and
+/// on. Where the twilight lasts all night, Isha is named after Maghrib although
+/// Fajr begins at the same moment. Null when no prayer follows that could be worked out: [today] and
 /// [tomorrow] are empty where the sun does not rise or not set.
 @visibleForTesting
 ({
@@ -79,8 +81,10 @@ resolvePrayerSlot({
     final time = lateTimes[key];
     if (time == null || !now.isBefore(time)) continue;
     if (subuh != null && !now.isBefore(subuh)) break;
-    // Where the twilight lasts all night, Isha and Fajr begin together.
-    final comes = subuh == null || !time.isAfter(subuh);
+    final comes =
+        subuh == null ||
+        !time.isAfter(subuh) ||
+        (key == 'isya' && ishaComesNext((isha: time, fajr: subuh)));
     return (
       active: before,
       next: comes ? name : 'Subuh',
@@ -103,8 +107,10 @@ resolvePrayerSlot({
     if (time == null) continue;
     if (now.isBefore(time)) {
       if (key == 'dzuhur') return _untilDzuhur(now, time, sunrise: sunrise);
-      // Rounding can put Isha a minute after the Fajr of tomorrow.
-      if (tomorrowSubuh != null && tomorrowSubuh.isBefore(time)) break;
+      if (tomorrowSubuh != null &&
+          !ishaComesNext((isha: time, fajr: tomorrowSubuh))) {
+        break;
+      }
       return (
         active: active,
         next: name,
