@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/utils/approximate_position.dart';
 
 class OfflineCity {
@@ -978,22 +979,44 @@ class LocationService {
     return await Geolocator.checkPermission();
   }
 
+  static const _permissionAskedKey = 'location_permission_asked';
+
+  /// Whether the phone's question for the location was ever shown. Android
+  /// shows it no more after a second refusal, so it must not come by itself
+  /// again.
+  static bool get permissionAsked =>
+      HiveService.getSetting(_permissionAskedKey) == true;
+
   static Future<LocationPermission> requestPermission() async {
+    await HiveService.saveSetting(_permissionAskedKey, true);
     return await Geolocator.requestPermission();
   }
 
-  static Future<Position?> getCurrentPosition() async {
-    try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return null;
+  static bool isAllowed(LocationPermission permission) =>
+      permission == LocationPermission.always ||
+      permission == LocationPermission.whileInUse;
 
+  /// Asks for the permission when it is missing. Kept apart from
+  /// [getCurrentPosition], so that the time someone takes to answer does not
+  /// count as a slow GPS.
+  static Future<bool> ensureAccess() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return false;
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) return null;
+        permission = await requestPermission();
       }
+      return isAllowed(permission);
+    } catch (_) {
+      return false;
+    }
+  }
 
-      if (permission == LocationPermission.deniedForever) return null;
+  /// The position of the phone, or null without access. Never asks for it.
+  static Future<Position?> getCurrentPosition() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      if (!isAllowed(await Geolocator.checkPermission())) return null;
 
       return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
