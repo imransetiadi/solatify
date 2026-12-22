@@ -297,11 +297,11 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
 class SolatifyScrollBehavior extends MaterialScrollBehavior {
   const SolatifyScrollBehavior();
 
+  // Flutter's own set also has the kind that Android's Voice Access scrolls
+  // with; only the mouse is missing from it.
   @override
   Set<PointerDeviceKind> get dragDevices => {
-    PointerDeviceKind.touch,
+    ...super.dragDevices,
     PointerDeviceKind.mouse,
-    PointerDeviceKind.trackpad,
-    PointerDeviceKind.stylus,
   };
 }
