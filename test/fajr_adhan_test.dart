@@ -157,6 +157,26 @@ void main() {
     });
   });
 
+  test('the register describes the files that are in the app', () {
+    final register = File('docs/adhan-recordings.md').readAsStringSync();
+    for (final file in [androidFajr, androidOthers]) {
+      expect(
+        register,
+        contains('| Size in the app | ${file.lengthSync()} bytes |'),
+        reason: file.path,
+      );
+    }
+    expect(
+      File('ios/Runner/adhan.mp3').readAsBytesSync(),
+      androidOthers.readAsBytesSync(),
+    );
+    // Under 30 seconds, or iOS plays its own sound.
+    expect(
+      File('ios/Runner/adhan_short.caf').lengthSync(),
+      inInclusiveRange(20 * 22050, 30 * 22050 - 1),
+    );
+  });
+
   for (final language in ['id', 'en']) {
     testWidgets('the page gives the credit the licence asks for: $language', (
       tester,
