@@ -309,8 +309,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
             child: Column(
               children: [
                 _LocationCard(
-                  city: location.city,
-                  country: location.country,
+                  place: location.label,
                   qiblaAngle: qiblaAngle,
                   isEnglish: l.isEnglish,
                 ),
@@ -497,14 +496,12 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
 
 class _LocationCard extends StatelessWidget {
   const _LocationCard({
-    required this.city,
-    required this.country,
+    required this.place,
     required this.qiblaAngle,
     required this.isEnglish,
   });
 
-  final String city;
-  final String country;
+  final String place;
   final double qiblaAngle;
   final bool isEnglish;
 
@@ -517,8 +514,8 @@ class _LocationCard extends StatelessWidget {
       borderRadius: SolatifyRadius.md,
       padding: SolatifySpacing.compactCard,
       semanticLabel: isEnglish
-          ? 'Location $city, $country. Qibla $bearing from North.'
-          : 'Lokasi $city, $country. Kiblat $bearing dari Utara.',
+          ? 'Location $place. Qibla $bearing from North.'
+          : 'Lokasi $place. Kiblat $bearing dari Utara.',
       child: ExcludeSemantics(
         child: Row(
           children: [
@@ -541,7 +538,7 @@ class _LocationCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$city, $country',
+                    place,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

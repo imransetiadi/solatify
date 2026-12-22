@@ -81,6 +81,7 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
         latitude: location.latitude,
         longitude: location.longitude,
         country: location.country,
+        timezoneName: location.timezoneName,
         method: settings.calculationMethod,
         offsets: settings.prayerOffsets,
         asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),

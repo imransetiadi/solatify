@@ -1000,55 +1000,88 @@ class LocationService {
     }
   }
 
-  static Future<Map<String, String>> getCityCountry(
+  /// City and "Province, Country" of a coordinate from the phone's geocoder,
+  /// or null when it has no answer (no internet, no geocoder on the phone).
+  static Future<({String city, String country})?> geocode(
     double latitude,
     double longitude,
   ) async {
     try {
-      final placemarks = await placemarkFromCoordinates(latitude, longitude);
-      if (placemarks.isNotEmpty) {
-        final placemark = placemarks.first;
-        final city =
-            placemark.locality ??
-            placemark.subAdministrativeArea ??
-            placemark.administrativeArea ??
-            'Unknown City';
-        final countryName = placemark.country ?? 'Unknown Country';
-        final province = placemark.administrativeArea;
-        // Same "Province, Country" shape as the built-in cities, so the
-        // province can be used to pick the right Indonesian timezone.
-        final country =
-            province != null && province.isNotEmpty && province != city
-            ? '$province, $countryName'
-            : countryName;
-        return {'city': city, 'country': country};
-      }
-    } catch (_) {
-      // Return fallback offline city if geocoding fails (e.g. no internet)
-      return _getClosestOfflineCity(latitude, longitude);
-    }
-    return {'city': 'Unknown', 'country': 'Unknown'};
-  }
-
-  static Map<String, String> _getClosestOfflineCity(
-    double latitude,
-    double longitude,
-  ) {
-    double minDistance = double.infinity;
-    OfflineCity closest = defaultCities.first;
-
-    for (var city in defaultCities) {
-      final dist = Geolocator.distanceBetween(
+      final placemarks = await placemarkFromCoordinates(
         latitude,
         longitude,
-        city.latitude,
-        city.longitude,
+      ).timeout(const Duration(seconds: 10));
+      if (placemarks.isEmpty) return null;
+      final placemark = placemarks.first;
+      final city = _firstNonEmpty([
+        placemark.locality,
+        placemark.subAdministrativeArea,
+        placemark.administrativeArea,
+      ]);
+      final country = _firstNonEmpty([placemark.country]);
+      if (city == null || country == null) return null;
+      final province = placemark.administrativeArea;
+      // Same "Province, Country" shape as the built-in cities, so the
+      // province can be used to pick the right Indonesian timezone.
+      return (
+        city: city,
+        country: province != null && province.isNotEmpty && province != city
+            ? '$province, $country'
+            : country,
       );
-      if (dist < minDistance) {
-        minDistance = dist;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _firstNonEmpty(List<String?> values) {
+    for (final value in values) {
+      if (value != null && value.trim().isNotEmpty) return value;
+    }
+    return null;
+  }
+
+  /// How far a built-in city may be and still lend its name to a place.
+  static const double _nearbyCityMeters = 50000;
+
+  /// The built-in city at or near a coordinate, or null when the closest one
+  /// is too far away to be where the user is.
+  static OfflineCity? nearbyCity(double latitude, double longitude) {
+    OfflineCity? closest;
+    var closestMeters = _nearbyCityMeters;
+    for (final city in defaultCities) {
+      final meters = _metersTo(city, latitude, longitude);
+      if (meters <= closestMeters) {
+        closestMeters = meters;
         closest = city;
       }
     }
-    return {'city': closest.name, 'country': closest.country};
+    return closest;
   }
+
+  /// Whether a saved place carries the name of a built-in city it is not
+  /// near. Versions up to 1.0.0+3 named any GPS place after the closest
+  /// built-in city, however far, when the geocoder had no answer.
+  static bool isNamedAfterDistantCity(
+    double latitude,
+    double longitude, {
+    required String city,
+    required String country,
+  }) => defaultCities.any(
+    (c) =>
+        c.name == city &&
+        c.country == country &&
+        _metersTo(c, latitude, longitude) > _nearbyCityMeters,
+  );
+
+  static double _metersTo(
+    OfflineCity city,
+    double latitude,
+    double longitude,
+  ) => Geolocator.distanceBetween(
+    latitude,
+    longitude,
+    city.latitude,
+    city.longitude,
+  );
 }

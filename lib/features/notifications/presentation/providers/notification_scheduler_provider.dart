@@ -151,12 +151,8 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
 
       final today = timesState.todayTimes;
       final tomorrow = timesState.tomorrowTimes;
-      final locationStr = '${location.city}, ${location.country}';
-      final timezoneName = PrayerTimezoneService.inferTimezoneName(
-        latitude: location.latitude,
-        longitude: location.longitude,
-        country: location.country,
-      );
+      final locationStr = location.label;
+      final timezoneName = PrayerTimezoneService.forLocation(location);
 
       if (!_hasAllRequiredTimes(today, tomorrow)) return;
 

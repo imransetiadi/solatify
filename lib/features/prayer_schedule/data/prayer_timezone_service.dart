@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// Resolves the IANA timezone used to display prayer times for a location.
@@ -27,6 +28,55 @@ class PrayerTimezoneService {
     }
   }
 
+  /// The timezone to show prayer times in for [location].
+  static String forLocation(LocationEntity location) =>
+      location.timezoneName ??
+      inferTimezoneName(
+        latitude: location.latitude,
+        longitude: location.longitude,
+        country: location.country,
+      );
+
+  /// The phone's own timezone for a place just found by GPS, or null when
+  /// [country] already settles it (Indonesia's provinces, countries with a
+  /// single zone) or the phone's zone cannot belong to that place.
+  ///
+  /// The phone is where GPS says it is, so its zone is exact where borders
+  /// drawn from coordinates are not (Adelaide, Phoenix, Boise) and where the
+  /// country is unknown or could not be looked up.
+  static String? gpsTimezone({
+    required double latitude,
+    required double longitude,
+    required String country,
+  }) {
+    final settled = countryTimezone(
+      latitude: latitude,
+      longitude: longitude,
+      country: country,
+    );
+    if (settled != null) return null;
+    return _deviceZoneNear(longitude, toleranceMinutes: _gpsToleranceMinutes);
+  }
+
+  /// The zone that [country] settles on its own, or null when it spans
+  /// several or is not known here.
+  static String? countryTimezone({
+    required double latitude,
+    required double longitude,
+    required String country,
+  }) {
+    final normalized = country.toLowerCase();
+    if (normalized.contains('indonesia')) {
+      return _indonesiaByRegion(normalized) ??
+          _indonesiaByCoordinates(latitude, longitude);
+    }
+    return _singleZone(normalized, latitude, longitude);
+  }
+
+  /// Civil time strays furthest from the sun in western China and the
+  /// Aleutians, a little over three hours.
+  static const _gpsToleranceMinutes = 195;
+
   static String inferTimezoneName({
     required double latitude,
     required double longitude,
@@ -34,30 +84,37 @@ class PrayerTimezoneService {
   }) {
     final normalized = country.toLowerCase();
 
-    if (normalized.contains('indonesia')) {
-      return _indonesiaByRegion(normalized) ??
-          _indonesiaByCoordinates(latitude, longitude);
-    }
+    final settled = countryTimezone(
+      latitude: latitude,
+      longitude: longitude,
+      country: country,
+    );
+    if (settled != null) return settled;
 
     // Country names follow the device language ("Deutschland", "Allemagne"),
     // so unknown ones are common. The device's own zone is right when the
     // phone is where the location is (GPS); a fixed offset has no DST.
-    return _byCountry(normalized, latitude, longitude) ??
+    return _multiZone(normalized, latitude, longitude) ??
         _deviceZoneNear(longitude) ??
         _fixedOffsetByLongitude(longitude);
   }
 
-  /// The device timezone when its current UTC offset is within 90 minutes
-  /// of the offset expected at [longitude], i.e. the phone is plausibly at
-  /// the location.
-  static String? _deviceZoneNear(double longitude) {
+  /// The device timezone when its current UTC offset is within
+  /// [toleranceMinutes] of the offset expected at [longitude], i.e. the
+  /// phone is plausibly at the location.
+  static String? _deviceZoneNear(
+    double longitude, {
+    int toleranceMinutes = 90,
+  }) {
     final zone = deviceTimezone;
     if (zone == null || zone.isEmpty) return null;
     try {
       TimezoneDatabase.ensureInitialized();
       final offset = tz.TZDateTime.now(tz.getLocation(zone)).timeZoneOffset;
       final expectedMinutes = longitude / 15 * 60;
-      return (offset.inMinutes - expectedMinutes).abs() <= 90 ? zone : null;
+      // Around the clock: Kiribati is UTC+14 at 157 degrees west.
+      final apart = (offset.inMinutes - expectedMinutes).abs() % 1440;
+      return math.min(apart, 1440 - apart) <= toleranceMinutes ? zone : null;
     } catch (_) {
       return null;
     }
@@ -285,7 +342,7 @@ class PrayerTimezoneService {
     'nepal': 'Asia/Kathmandu',
   };
 
-  static String? _byCountry(
+  static String? _multiZone(
     String normalized,
     double latitude,
     double longitude,
@@ -304,6 +361,16 @@ class PrayerTimezoneService {
     if (RegExp(r'(^|[^a-z])(russia|rusia)($|[^a-z])').hasMatch(normalized)) {
       return _russia(latitude, longitude);
     }
+    return null;
+  }
+
+  /// The zone of a country that has only one, apart from the far-off islands
+  /// of Spain, Portugal and New Zealand.
+  static String? _singleZone(
+    String normalized,
+    double latitude,
+    double longitude,
+  ) {
     // One timezone (UTC+5) since March 2024.
     if (RegExp(
       r'(^|[^a-z])(kazakhstan|kazakstan)($|[^a-z])',
@@ -316,7 +383,14 @@ class PrayerTimezoneService {
       final pattern = RegExp(
         '(^|[^a-z])${RegExp.escape(entry.key)}(\$|[^a-z])',
       );
-      if (pattern.hasMatch(normalized)) return entry.value;
+      if (pattern.hasMatch(normalized)) {
+        return switch (entry.value) {
+          'Europe/Madrid' when longitude < -13 => 'Atlantic/Canary',
+          'Europe/Lisbon' when longitude < -20 => 'Atlantic/Azores',
+          'Pacific/Auckland' when longitude < 0 => 'Pacific/Chatham',
+          _ => entry.value,
+        };
+      }
     }
     return null;
   }
