@@ -23,6 +23,10 @@ import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
+/// Days to look ahead for the return of the prayer times: more than half a
+/// year, the longest that the sun can stay up or away.
+const int _longestTimeWithoutTimes = 200;
+
 class NotificationSchedulerNotifier extends StateNotifier<void> {
   NotificationSchedulerNotifier(this._ref) : super(null) {
     _initializeNotifications();
@@ -209,17 +213,23 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
 
       final clock = _ref.read(clockProvider);
       final now = clock();
+      Map<String, DateTime> timesOn(int day) => _timesOn(
+        day,
+        location: location,
+        settings: settings,
+        timezoneName: timezoneName,
+        now: now,
+      );
+      final laterDays = _calculateLaterDays(timesOn);
 
       final requests = buildPrayerNotificationRequests(
         today: today,
         tomorrow: tomorrow,
         lateTimes: timesState.lateTimes,
-        laterDays: _calculateLaterDays(
-          location: location,
-          settings: settings,
-          timezoneName: timezoneName,
-          now: now,
-        ),
+        laterDays: laterDays,
+        timesAgain: laterDays.lastOrNull?.isEmpty ?? false
+            ? _timesAgain(timesOn, timezoneName: timezoneName, now: now)
+            : null,
         now: now,
         enabledPrayerNotifications: settings.enabledPrayerNotifications,
         preNotificationMinutes: settings.preNotificationMinutes,
@@ -264,7 +274,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         timezoneName: timezoneName,
         soundMode: settings.notificationSoundMode,
         isEnglish: isEnglish,
-        khatamPartOf: (request) => _khatamPartOf(request, isEnglish: isEnglish),
+        detailOf: (request) => _detailOf(request, isEnglish: isEnglish),
       );
       if (notSetAtOnce == null) {
         for (final notificationId in plan.notificationIdsToCancel) {
@@ -285,7 +295,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           timezoneName: timezoneName,
           notificationId: request.notificationId,
           isReminder: request.isReminder,
-          khatamPart: _khatamPartOf(request, isEnglish: isEnglish),
+          detail: _detailOf(request, isEnglish: isEnglish),
           soundMode: settings.notificationSoundMode,
           isEnglish: isEnglish,
         );
@@ -324,32 +334,13 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
   /// Prayer times for day 2 onwards (today and tomorrow come from the prayer
   /// times provider), so notifications keep firing when the app is not
   /// opened for a few days.
-  List<Map<String, DateTime?>> _calculateLaterDays({
-    required LocationEntity location,
-    required SettingsState settings,
-    required String timezoneName,
-    required DateTime now,
-  }) {
+  List<Map<String, DateTime?>> _calculateLaterDays(
+    Map<String, DateTime> Function(int day) timesOn,
+  ) {
     final days = <Map<String, DateTime?>>[];
     for (var day = 2; day < prayerNotificationHorizonDays; day++) {
       try {
-        days.add(
-          PrayerCalculationService.calculatePrayerTimes(
-            latitude: location.latitude,
-            longitude: location.longitude,
-            date: PrayerCalculationService.cityNoon(timezoneName, now, day),
-            method: settings.calculationMethod,
-            asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
-            highLatitudeRule: HighLatitudeRuleKey.fromKey(
-              settings.highLatitudeRule,
-            ),
-            timezoneName: timezoneName,
-            offsets: settings.prayerOffsets,
-          ),
-        );
-      } on SunDoesNotRiseOrSet {
-        // The days after it may have times again.
-        days.add(const {});
+        days.add(timesOn(day));
       } catch (e) {
         // Stop at the first failure; earlier days are still scheduled.
         debugPrint('Could not calculate prayer times for day +$day: $e');
@@ -359,17 +350,76 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     return days;
   }
 
-  String? _khatamPartOf(
+  /// The first day with prayer times after a plan that ends in days without.
+  TimesAgain? _timesAgain(
+    Map<String, DateTime> Function(int day) timesOn, {
+    required String timezoneName,
+    required DateTime now,
+  }) {
+    try {
+      for (
+        var day = prayerNotificationHorizonDays;
+        day < _longestTimeWithoutTimes;
+        day++
+      ) {
+        if (timesOn(day).isEmpty) continue;
+        return (
+          day: PrayerCalculationService.cityNoon(timezoneName, now, day),
+          noticeAt: PrayerCalculationService.cityNoon(
+            timezoneName,
+            now,
+            day - 1,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Could not find the next day with prayer times: $e');
+    }
+    return null;
+  }
+
+  /// Prayer times [day] days from today, empty when the sun does not rise or
+  /// not set on it.
+  Map<String, DateTime> _timesOn(
+    int day, {
+    required LocationEntity location,
+    required SettingsState settings,
+    required String timezoneName,
+    required DateTime now,
+  }) {
+    try {
+      return PrayerCalculationService.calculatePrayerTimes(
+        latitude: location.latitude,
+        longitude: location.longitude,
+        date: PrayerCalculationService.cityNoon(timezoneName, now, day),
+        method: settings.calculationMethod,
+        asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
+        highLatitudeRule: HighLatitudeRuleKey.fromKey(
+          settings.highLatitudeRule,
+        ),
+        timezoneName: timezoneName,
+        offsets: settings.prayerOffsets,
+      );
+    } on SunDoesNotRiseOrSet {
+      return const {};
+    }
+  }
+
+  /// The part of a text that depends on more than the prayer and its time.
+  String? _detailOf(
     PrayerNotificationRequest request, {
     required bool isEnglish,
   }) {
-    final part = request.khatamPart;
-    if (part == null) return null;
-    return khatamPartText(
-      AppLocalizations(Locale(isEnglish ? 'en' : 'id')),
-      part,
-      request.notificationTime,
-    );
+    final l = AppLocalizations(Locale(isEnglish ? 'en' : 'id'));
+    if (request.khatamPart case final part?) {
+      return khatamPartText(l, part, request.notificationTime);
+    }
+    if (request.timesAgainOn case final day?) {
+      return l.adhanCanSoundAgain(
+        DateFormat('d MMMM', isEnglish ? 'en_US' : 'id_ID').format(day),
+      );
+    }
+    return null;
   }
 
   Future<void> _scheduleNotification({
@@ -380,7 +430,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     required String timezoneName,
     required int notificationId,
     required bool isReminder,
-    required String? khatamPart,
+    required String? detail,
     required String soundMode,
     required bool isEnglish,
   }) async {
@@ -397,7 +447,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         timezoneName: timezoneName,
         notificationId: notificationId,
         isReminder: isReminder,
-        khatamPart: khatamPart,
+        detail: detail,
         soundMode: soundMode,
         isEnglish: isEnglish,
         reminderMinutes: isReminder

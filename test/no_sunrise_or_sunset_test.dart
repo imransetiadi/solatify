@@ -174,6 +174,18 @@ void main() {
           (alarm! as Map<Object?, Object?>)['id']! as int,
       ];
 
+      Map<Object?, Object?>? plannedAlarm(int id) =>
+          (alarmSyncs.last['alarms']! as List<Object?>)
+              .cast<Map<Object?, Object?>>()
+              .where((alarm) => alarm['id'] == id)
+              .singleOrNull;
+
+      DateTime timeOf(Map<Object?, Object?> alarm) =>
+          tz.TZDateTime.fromMillisecondsSinceEpoch(
+            oslo,
+            alarm['scheduledAtMillis']! as int,
+          );
+
       test('moving there cancels every adhan of the city before', () async {
         now = at(12, 21);
         final container = await start(_oslo);
@@ -205,7 +217,54 @@ void main() {
         await start(_tromso);
         final ids = planned(alarmSyncs.last);
         // Dhuhr to Isha of today, and nothing says to open the app for more.
-        expect(ids, [for (var i = 1; i < 5; i++) adhanNotificationId(0, i)]);
+        expect(ids.where((id) => id < adhanEndsNotificationId), [
+          for (var i = 1; i < 5; i++) adhanNotificationId(0, i),
+        ]);
+        expect(ids, isNot(contains(adhanEndsNotificationId)));
+      });
+
+      test(
+        'on the last day the user hears that it pauses, and how long',
+        () async {
+          now = at(5, 5, 9);
+          await start(_tromso);
+          final notice = plannedAlarm(adhanPausesNotificationId)!;
+          // Half an hour after the last Dhuhr, on 17 May.
+          final time = timeOf(notice);
+          expect((time.month, time.day, time.hour), (5, 17, 13));
+          expect(notice['title'], 'Mulai besok tidak ada adzan');
+          expect(notice['body'], contains('Tromsø'));
+          expect(notice['body'], contains('Ikuti jadwal masjid setempat.'));
+          expect(notice['body'], contains('mulai 26 Juli.'));
+          expect(notice['isReminder'], isTrue);
+        },
+      );
+
+      test(
+        'the day before it can return, the user is asked to open the app',
+        () async {
+          // Known from the day the app was last opened, before or in the pause.
+          for (final opened in [at(5, 5, 9), at(5, 17, 9), at(6, 20, 9)]) {
+            now = opened;
+            await start(_tromso);
+            final notice = plannedAlarm(adhanReturnsNotificationId)!;
+            final time = timeOf(notice);
+            expect((time.month, time.day, time.hour), (7, 25, 12));
+            expect(notice['title'], 'Besok adzan bisa berbunyi lagi');
+            alarmSyncs.clear();
+          }
+          // In the pause nothing else is planned.
+          now = at(6, 20, 9);
+          await start(_tromso);
+          expect(planned(alarmSyncs.last), [adhanReturnsNotificationId]);
+        },
+      );
+
+      test('no such notices where the sun rises and sets', () async {
+        now = at(6, 20, 9);
+        await start(_oslo);
+        expect(plannedAlarm(adhanPausesNotificationId), isNull);
+        expect(plannedAlarm(adhanReturnsNotificationId), isNull);
       });
 
       test('and starts by itself when the season ends', () async {
@@ -214,6 +273,9 @@ void main() {
         final ids = planned(alarmSyncs.last);
         expect(ids, contains(adhanNotificationId(6, 1)));
         expect(ids.where((id) => id < adhanNotificationId(6, 0)), isEmpty);
+        // The plan has those adhans already: nobody has to open the app first.
+        expect(ids, isNot(contains(adhanReturnsNotificationId)));
+        expect(ids, contains(adhanEndsNotificationId));
       });
 
       test('the widget says that there are no times', () async {
