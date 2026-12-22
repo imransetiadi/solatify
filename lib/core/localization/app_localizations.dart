@@ -326,7 +326,33 @@ class AppLocalizations {
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>
       isEnglish ? 'Keep current' : 'Tetap yang sekarang';
-  String get ramadanTitle => isEnglish ? 'Ramadan' : 'Ramadan';
+  String ramadanTitle(int day, {bool isTomorrow = false}) => isEnglish
+      ? (isTomorrow ? 'Tomorrow is Ramadan day $day' : 'Ramadan day $day')
+      : (isTomorrow ? 'Besok Ramadan hari ke-$day' : 'Ramadan hari ke-$day');
+  String ramadanIftarIn(Duration left) => isEnglish
+      ? 'Iftar in ${_timeLeft(left)}'
+      : 'Berbuka ${_timeLeft(left)} lagi';
+  String ramadanSuhoorEndsIn(Duration left) => isEnglish
+      ? 'Suhoor ends in ${_timeLeft(left)}'
+      : 'Sahur berakhir ${_timeLeft(left)} lagi';
+  String get ramadanStartNote => isEnglish
+      ? 'The official start may differ by a day. Change it in Settings, '
+            'Hijri Date Adjustment.'
+      : 'Awal Ramadan bisa berbeda 1 hari dari penetapan resmi. Ubah di '
+            'Pengaturan, Penyesuaian Tanggal Hijriah.';
+
+  String _timeLeft(Duration left) {
+    final hours = left.inHours;
+    final minutes = left.inMinutes % 60;
+    if (hours == 0 && minutes == 0) {
+      return isEnglish ? 'less than a minute' : 'kurang dari 1 menit';
+    }
+    return [
+      if (hours > 0) isEnglish ? '$hours h' : '$hours jam',
+      if (minutes > 0) isEnglish ? '$minutes min' : '$minutes menit',
+    ].join(' ');
+  }
+
   String ramadanSuhoorEnds(String time) => isEnglish
       ? 'Suhoor ends at Fajr: $time'
       : 'Sahur berakhir saat Subuh: $time';

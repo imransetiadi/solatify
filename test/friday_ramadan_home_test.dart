@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provider.dart';
 
@@ -19,13 +20,10 @@ void main() {
 
   test('the Ramadan card follows the Hijri day adjustment', () {
     // 2027-02-07 is 30 Syaban 1448 (Umm al-Qura); 2027-02-08 is 1 Ramadan.
-    expect(RamadanCard.shows(DateTime(2027, 2, 7)), isFalse);
-    expect(RamadanCard.shows(DateTime(2027, 2, 8)), isTrue);
-    expect(
-      RamadanCard.shows(DateTime(2027, 2, 7), hijriDayAdjustment: 1),
-      isTrue,
-    );
-    expect(RamadanCard.shows(DateTime(2027, 4, 20)), isFalse);
+    expect(ramadanDay(DateTime(2027, 2, 7)), isNull);
+    expect(ramadanDay(DateTime(2027, 2, 8)), 1);
+    expect(ramadanDay(DateTime(2027, 2, 7), hijriDayAdjustment: 1), 1);
+    expect(ramadanDay(DateTime(2027, 4, 20)), isNull);
   });
 
   testWidgets('the Ramadan card shows suhoor and iftar times', (tester) async {
@@ -33,6 +31,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: RamadanCard(
+            day: 13,
             subuh: DateTime(2027, 2, 20, 4, 38),
             magrib: DateTime(2027, 2, 20, 18, 17),
           ),
