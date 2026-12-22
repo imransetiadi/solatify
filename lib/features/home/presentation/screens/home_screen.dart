@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
-import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
@@ -14,6 +13,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
+import 'package:solatify/features/home/presentation/providers/ramadan_moment_provider.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_item_entity.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
@@ -64,22 +64,7 @@ class HomeScreen extends ConsumerWidget {
         nextPrayerAt = item.time;
       }
     }
-    final hijriDayAdjustment = ref.watch(
-      settingsProvider.select((s) => s.hijriDayAdjustment),
-    );
-    DateTime? timeOf(String key) {
-      for (final item in prayerList) {
-        if (item.key == key) return item.time;
-      }
-      return null;
-    }
-
-    final subuh = timeOf('subuh');
-    final magrib = timeOf('magrib');
-    final showRamadan =
-        subuh != null &&
-        magrib != null &&
-        RamadanCard.shows(subuh, hijriDayAdjustment: hijriDayAdjustment);
+    final ramadan = ref.watch(ramadanMomentProvider);
 
     return Scaffold(
       body: IslamicBackground(
@@ -122,14 +107,14 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (showRamadan)
+                if (ramadan != null)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: pagePadding.copyWith(
                         top: SolatifySpacing.md,
                         bottom: 0,
                       ),
-                      child: RamadanCard(subuh: subuh, magrib: magrib),
+                      child: RamadanCard.live(ramadan),
                     ),
                   ),
                 SliverToBoxAdapter(

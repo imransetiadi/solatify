@@ -12,6 +12,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
@@ -541,10 +542,11 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                     ),
                   ),
 
-                if (RamadanCard.shows(
-                  _selectedDate,
-                  hijriDayAdjustment: settings.hijriDayAdjustment,
-                ))
+                if (ramadanDay(
+                      _selectedDate,
+                      hijriDayAdjustment: settings.hijriDayAdjustment,
+                    )
+                    case final day?)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: pagePadding.copyWith(
@@ -552,6 +554,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                         bottom: 0,
                       ),
                       child: RamadanCard(
+                        day: day,
                         subuh: computedTimes['subuh']!,
                         magrib: computedTimes['magrib']!,
                       ),
