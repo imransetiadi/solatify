@@ -61,8 +61,7 @@ void main() {
     expect(store, contains('EXPIRED_LABEL = "expiredLabel"'));
     expect(store, contains('DAYS = "days"'));
     expect(store, contains('COUNTDOWN_FORMAT = "countdownFormat"'));
-    expect(store, contains('fun isExpired(nowMillis: Long)'));
-    expect(provider, contains('data.isExpired('));
+    expect(provider, contains('data.expiredLabel.isNotEmpty()'));
   });
 
   test('Android widget is redrawn after the clock or timezone changes', () {

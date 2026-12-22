@@ -1,4 +1,5 @@
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
+import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -94,7 +95,7 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
   void _scheduleDateRefresh() {
     _dateRefreshTimer?.cancel();
     final now = _ref.read(clockProvider)();
-    final delay = nextScheduleRefresh(state.todayTimes, now).difference(now);
+    final delay = _nextRefresh(now).difference(now);
     // Never re-arm with no delay: if a recalculation still produced a stale
     // schedule, retrying immediately would spin in a tight loop (each pass
     // resyncs every notification).
@@ -102,6 +103,19 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
       delay < _minRefreshDelay ? _minRefreshDelay : delay,
       _recalculate,
     );
+  }
+
+  DateTime _nextRefresh(DateTime now) {
+    if (!state.noTimesToday) return nextScheduleRefresh(state.todayTimes, now);
+    // No times to tell the day of the city from.
+    final timezoneName = PrayerTimezoneService.forLocation(
+      _ref.read(locationProvider),
+    );
+    return PrayerCalculationService.cityDayStart(
+      timezoneName,
+      now,
+      1,
+    ).add(const Duration(minutes: 1));
   }
 
   @override

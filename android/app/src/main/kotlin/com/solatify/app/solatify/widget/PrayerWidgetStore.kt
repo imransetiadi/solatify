@@ -69,12 +69,6 @@ data class PrayerWidgetData(
     /** The first prayer after [nowMillis], or null once the schedule ran out. */
     fun nextSlot(nowMillis: Long): PrayerSlot? = slots.firstOrNull { it.epochMillis > nowMillis }
 
-    /**
-     * True once every synced prayer has passed. The stored labels are then
-     * days old and must not be shown as the next prayer.
-     */
-    fun isExpired(nowMillis: Long): Boolean = slots.isNotEmpty() && nextSlot(nowMillis) == null
-
     /** Null after the last synced day: its Hijri date is then an old one. */
     fun dayAt(millis: Long): PrayerWidgetDay? =
         days.lastOrNull { it.startMillis <= millis }

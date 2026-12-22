@@ -126,6 +126,13 @@ extension HighLatitudeRuleKey on HighLatitudeRule {
   };
 }
 
+/// Thrown for a day on which the sun does not rise or does not set at the
+/// place, as in the summer and winter near the poles. The five times are
+/// worked out from sunrise and sunset, so that day has none.
+class SunDoesNotRiseOrSet implements Exception {
+  const SunDoesNotRiseOrSet();
+}
+
 class PrayerCalculationService {
   static void _ensureTimezonesInitialized() =>
       TimezoneDatabase.ensureInitialized();
@@ -384,7 +391,14 @@ class PrayerCalculationService {
       targetDate.day,
     );
 
-    final prayerTimes = PrayerTimes(coordinates, dateComponents, params);
+    final PrayerTimes prayerTimes;
+    try {
+      prayerTimes = PrayerTimes(coordinates, dateComponents, params);
+    } on ArgumentError {
+      // adhan refuses a time that is not a number: the hour angle of a sunrise
+      // or sunset that does not happen, on this day or the next.
+      throw const SunDoesNotRiseOrSet();
+    }
 
     // Convert UTC times from adhan to TZDateTime for the specific location
     final result = {

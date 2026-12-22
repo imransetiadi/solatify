@@ -227,6 +227,9 @@ PrayerNotificationRequest? _adhanEndsRequest(
     (day) => day[last.prayerKey] == last.prayerTime,
   );
   if (lastDay < 1) return null;
+  // The sun does not rise or not set after it: opening the app changes
+  // nothing.
+  if (days.skip(lastDay + 1).any((day) => day.isEmpty)) return null;
   final time = days[lastDay - 1]['dzuhur']?.add(_adhanEndsAfterDhuhr);
   if (time == null || !time.isAfter(now)) return null;
   return PrayerNotificationRequest(

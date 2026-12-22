@@ -20,7 +20,7 @@ void main() {
       today: today,
       tomorrowSubuh: tomorrowSubuh,
       sunrise: rise,
-    );
+    )!;
     return (active: slot.active, next: slot.next);
   }
 

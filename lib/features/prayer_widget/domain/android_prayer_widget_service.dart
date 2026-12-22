@@ -43,8 +43,8 @@ class PrayerWidgetPayload {
   /// Words around the native countdown, which replaces `%s`.
   final String countdownFormat;
 
-  /// Shown instead of a prayer once every time in [schedule] has passed,
-  /// because the app was not opened for days.
+  /// Shown instead of a prayer once every time in [schedule] has passed:
+  /// the app was not opened for days, or the sun does not rise or not set.
   final String expiredLabel;
 
   Map<String, String> toMap() {
