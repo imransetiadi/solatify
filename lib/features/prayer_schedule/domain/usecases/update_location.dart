@@ -6,8 +6,11 @@ class UpdateLocation {
 
   final LocationRepository repository;
 
-  Future<LocationEntity> executeWithGPS() async {
+  /// Finds the place by GPS and saves it. Null, with nothing saved, when
+  /// [stillWanted] says that something else was chosen while it searched.
+  Future<LocationEntity?> executeWithGPS({bool Function()? stillWanted}) async {
     final location = await repository.getCurrentLocation();
+    if (stillWanted != null && !stillWanted()) return null;
     if (location != null) {
       await repository.cacheLocation(location);
       return location;

@@ -15,7 +15,6 @@ void main() {
     Hive.init(tempDir.path);
     await Hive.openBox<dynamic>('settings');
     await Hive.openBox<dynamic>('location_cache');
-    await Hive.openBox<dynamic>('prayer_schedules');
   });
 
   tearDown(() async {

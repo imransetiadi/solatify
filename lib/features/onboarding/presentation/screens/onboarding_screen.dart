@@ -114,10 +114,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _detectLocationAutomatically() async {
+    final page = _currentPage;
     final success = await ref
         .read(locationProvider.notifier)
         .updateLocationWithGPS();
-    if (!mounted) return;
+    // Someone who chose a city instead of waiting has moved on already.
+    if (!mounted || _currentPage != page) return;
     final messenger = ScaffoldMessenger.of(context);
     if (success) {
       final loc = ref.read(locationProvider);

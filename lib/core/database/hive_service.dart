@@ -9,7 +9,6 @@ class HiveService {
   static const String settingsBoxName = HiveConstants.settingsBox;
   static const String trackerBoxName = HiveConstants.trackerBox;
   static const String locationBoxName = HiveConstants.locationBox;
-  static const String scheduleBoxName = HiveConstants.scheduleBox;
   static const String quranIndexBoxName = HiveConstants.quranIndexBox;
   static const String quranDetailBoxName = HiveConstants.quranDetailBox;
   static const String quranBookmarksBoxName = HiveConstants.quranBookmarksBox;
@@ -31,7 +30,6 @@ class HiveService {
     settingsBoxName,
     trackerBoxName,
     locationBoxName,
-    scheduleBoxName,
     quranIndexBoxName,
     quranBookmarksBoxName,
   ];
@@ -242,35 +240,6 @@ class HiveService {
       }
     }
     return entries;
-  }
-
-  // Schedule helpers
-  static Future<void> cachePrayerSchedules(
-    String dateKey,
-    Map<String, dynamic> schedules,
-  ) async {
-    final box = _tryGetBox(scheduleBoxName);
-    if (box == null) return;
-
-    await box.put(dateKey, schedules);
-
-    // One entry is written per day and nothing reads old ones; keep the box
-    // (loaded into memory at every start) from growing forever. Keys are
-    // date strings, so lexical order is chronological.
-    const keep = 14;
-    if (box.length > keep) {
-      final keys = box.keys.map((key) => key.toString()).toList()..sort();
-      await box.deleteAll(keys.take(keys.length - keep));
-    }
-  }
-
-  static Map<String, dynamic>? getCachedPrayerSchedule(String dateKey) {
-    final box = _tryGetBox(scheduleBoxName);
-    if (box == null) return null;
-
-    final data = box.get(dateKey);
-    if (data == null) return null;
-    return Map<String, dynamic>.from(data);
   }
 
   // Prayer time offsets helpers
