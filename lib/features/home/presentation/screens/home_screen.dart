@@ -18,6 +18,7 @@ import 'package:solatify/features/home/presentation/providers/ramadan_moment_pro
 import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_item_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
@@ -57,6 +58,9 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
     final prayerList = ref.watch(prayerListProvider);
+    final today = ref.watch(
+      prayerTimesProvider.select((times) => scheduleDate(times.todayTimes)),
+    );
     final (:noTimesToday, :noTimesFromTomorrow) = ref.watch(
       prayerTimesProvider.select(
         (times) => (
@@ -109,10 +113,7 @@ class HomeScreen extends ConsumerWidget {
                                 : NoPrayerTimesDays.fromTomorrow,
                           );
                         }
-                        return _PrayerCountdownCard(
-                          countdown: countdown,
-                          sunrise: ref.watch(todaySunriseProvider),
-                        );
+                        return _PrayerCountdownCard(countdown: countdown);
                       },
                     ),
                   ),
@@ -190,6 +191,7 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                                 child: _PrayerRow(
                                   item: item,
+                                  today: today,
                                   nextAt:
                                       countdownMarkers.nextPrayerKey == item.key
                                       ? countdownMarkers.nextPrayerAt
@@ -499,11 +501,15 @@ class _QuickAccessTile extends StatelessWidget {
 class _PrayerRow extends StatelessWidget {
   const _PrayerRow({
     required this.item,
+    required this.today,
     required this.nextAt,
     required this.isActive,
   });
 
   final PrayerItemEntity item;
+
+  /// A moment on the date of the schedule, see [scheduleDate].
+  final DateTime? today;
 
   /// When this prayer is the next one: its time, after Isha that of tomorrow.
   final DateTime? nextAt;
@@ -518,7 +524,12 @@ class _PrayerRow extends StatelessWidget {
         ? l.prayerName(item.key)
         : l.prayerNameOn(item.key, time);
     final isNext = nextAt != null;
-    final isTomorrow = time != null && (nextAt?.isAfter(time) ?? false);
+    final isTomorrow = switch ((nextAt, time, today)) {
+      // The next Fajr can begin tonight, before midnight.
+      (final next?, final time?, final today?) =>
+        next.isAfter(time) && !DateUtils.isSameDay(next, today),
+      _ => false,
+    };
     final shownTime = nextAt ?? time;
     final formattedTime = shownTime == null
         ? '–'
@@ -667,12 +678,9 @@ class _StatusBadge extends StatelessWidget {
 }
 
 class _PrayerCountdownCard extends StatelessWidget {
-  const _PrayerCountdownCard({required this.countdown, this.sunrise});
+  const _PrayerCountdownCard({required this.countdown});
 
   final CountdownState countdown;
-
-  /// Shown once Fajr has ended and no prayer is in progress.
-  final DateTime? sunrise;
 
   String _nextName(AppLocalizations l) => switch (countdown.nextPrayerAt) {
     null => l.prayerName(countdown.nextPrayerName),
@@ -751,9 +759,9 @@ class _PrayerCountdownCard extends StatelessWidget {
                       isWaitingForSchedule
                           ? l.countdownWaiting
                           : countdown.activePrayerName.isEmpty &&
-                                sunrise != null
+                                countdown.sunrise != null
                           ? l.fajrEndedAtSunrise(
-                              DateFormat('HH:mm').format(sunrise!),
+                              DateFormat('HH:mm').format(countdown.sunrise!),
                             )
                           : l.currentPrayerTime(
                               l.prayerName(countdown.activePrayerName),

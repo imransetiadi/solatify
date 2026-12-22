@@ -24,6 +24,7 @@ class CountdownState {
     required this.remainingDuration,
     required this.formattedTime,
     this.nextPrayerAt,
+    this.sunrise,
   });
 
   /// The prayer whose time it is now, or empty between sunrise and Dhuhr,
@@ -34,6 +35,9 @@ class CountdownState {
 
   /// After Isha this is tomorrow's Fajr, not the one in today's times.
   final DateTime? nextPrayerAt;
+
+  /// The one that ended Fajr, when [activePrayerName] is empty.
+  final DateTime? sunrise;
   final Duration remainingDuration;
   final String formattedTime; // HH:mm:ss
 }
@@ -41,17 +45,32 @@ class CountdownState {
 /// The prayer in progress at [now] and the one that follows. `active` is empty
 /// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr. The
 /// prayers of yesterday that begin after midnight, [lateTimes], come first.
-/// Null when no prayer follows that could be worked out: [today] is empty and
-/// [tomorrowSubuh] null where the sun does not rise or not set.
+/// Where the Fajr of [tomorrow] begins before midnight, it is current from then
+/// on. Null when no prayer follows that could be worked out: [today] and
+/// [tomorrow] are empty where the sun does not rise or not set.
 @visibleForTesting
-({String active, String next, String nextKey, DateTime nextTime})?
+({
+  String active,
+  String next,
+  String nextKey,
+  DateTime nextTime,
+  DateTime? sunrise,
+})?
 resolvePrayerSlot({
   required DateTime now,
   required Map<String, DateTime> today,
-  required DateTime? tomorrowSubuh,
+  required Map<String, DateTime> tomorrow,
   DateTime? sunrise,
+  DateTime? tomorrowSunrise,
   Map<String, DateTime> lateTimes = const {},
 }) {
+  final tomorrowSubuh = tomorrow['subuh'];
+  final tomorrowDzuhur = tomorrow['dzuhur'];
+  if (tomorrowSubuh != null &&
+      tomorrowDzuhur != null &&
+      !now.isBefore(tomorrowSubuh)) {
+    return _untilDzuhur(now, tomorrowDzuhur, sunrise: tomorrowSunrise);
+  }
   final subuh = today['subuh'];
   for (final (key, name, before) in const [
     ('magrib', 'Magrib', 'Ashar'),
@@ -67,6 +86,7 @@ resolvePrayerSlot({
       next: comes ? name : 'Subuh',
       nextKey: comes ? key : 'subuh',
       nextTime: comes ? time : subuh,
+      sunrise: null,
     );
   }
   if (subuh == null) return null;
@@ -82,13 +102,15 @@ resolvePrayerSlot({
     final time = today[key];
     if (time == null) continue;
     if (now.isBefore(time)) {
-      final fajrEnded =
-          key == 'dzuhur' && sunrise != null && !now.isBefore(sunrise);
+      if (key == 'dzuhur') return _untilDzuhur(now, time, sunrise: sunrise);
+      // Rounding can put Isha a minute after the Fajr of tomorrow.
+      if (tomorrowSubuh != null && tomorrowSubuh.isBefore(time)) break;
       return (
-        active: fajrEnded ? '' : active,
+        active: active,
         next: name,
         nextKey: key,
         nextTime: time,
+        sunrise: null,
       );
     }
     active = name;
@@ -99,6 +121,26 @@ resolvePrayerSlot({
     next: 'Subuh',
     nextKey: 'subuh',
     nextTime: tomorrowSubuh,
+    sunrise: null,
+  );
+}
+
+/// The slot after Fajr has begun: current until [sunrise], then none is.
+({
+  String active,
+  String next,
+  String nextKey,
+  DateTime nextTime,
+  DateTime? sunrise,
+})
+_untilDzuhur(DateTime now, DateTime dzuhur, {DateTime? sunrise}) {
+  final ended = sunrise != null && !now.isBefore(sunrise);
+  return (
+    active: ended ? '' : 'Subuh',
+    next: 'Dzuhur',
+    nextKey: 'dzuhur',
+    nextTime: dzuhur,
+    sunrise: ended ? sunrise : null,
   );
 }
 
@@ -140,21 +182,17 @@ class CountdownNotifier extends StateNotifier<CountdownState>
     final today = timesState.todayTimes;
     final tomorrow = timesState.tomorrowTimes;
 
-    final tomorrowSubuh = tomorrow['subuh'];
-
     // Not calculated yet.
     if (today.isEmpty && !timesState.noTimesToday) return;
 
-    // Prayer times are absolute instants (TZDateTime compares by instant), so
-    // the device clock is enough here — no timezone database work per tick.
     final now = _ref.read(clockProvider)();
 
     // The schedule is out of date (e.g. the app slept past midnight and the
     // rollover timer was delayed). Ask for a fresh one instead of showing a
     // negative countdown.
-    final outOfDate = tomorrowSubuh != null
-        ? !now.isBefore(tomorrowSubuh)
-        : today.isNotEmpty && isPrayerScheduleStale(today, now);
+    final outOfDate = today.isNotEmpty
+        ? isPrayerScheduleStale(today, now)
+        : tomorrow.isNotEmpty && !isPrayerScheduleStale(tomorrow, now);
     if (outOfDate) {
       _requestFreshSchedule();
       return;
@@ -163,8 +201,9 @@ class CountdownNotifier extends StateNotifier<CountdownState>
     final slot = resolvePrayerSlot(
       now: now,
       today: today,
-      tomorrowSubuh: tomorrowSubuh,
+      tomorrow: tomorrow,
       sunrise: _ref.read(todaySunriseProvider),
+      tomorrowSunrise: _ref.read(tomorrowSunriseProvider),
       lateTimes: timesState.lateTimes,
     );
     if (slot == null) {
@@ -185,6 +224,7 @@ class CountdownNotifier extends StateNotifier<CountdownState>
       nextPrayerName: slot.next,
       nextPrayerKey: slot.nextKey,
       nextPrayerAt: slot.nextTime,
+      sunrise: slot.sunrise,
       remainingDuration: diff,
       formattedTime: '$hours:$minutes:$seconds',
     );

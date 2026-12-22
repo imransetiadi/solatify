@@ -2,12 +2,13 @@ import 'package:solatify/features/prayer_schedule/data/prayer_calculation_servic
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_item_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_times_state_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/prayer_schedule/domain/usecases/calculate_prayer_times.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -130,26 +131,24 @@ class PrayerTimesNotifier extends StateNotifier<PrayerTimesStateEntity> {
 /// True when [todayTimes] is missing or is for a different calendar day than
 /// [now] at the prayer location (times are `TZDateTime`s in that location).
 bool isPrayerScheduleStale(Map<String, DateTime> todayTimes, DateTime now) {
-  final subuh = todayTimes['subuh'];
-  if (subuh == null) return true;
-  final localNow = subuh is tz.TZDateTime
-      ? tz.TZDateTime.from(now, subuh.location)
-      : now;
-  return localNow.year != subuh.year ||
-      localNow.month != subuh.month ||
-      localNow.day != subuh.day;
+  final date = scheduleDate(todayTimes);
+  if (date == null) return true;
+  return !DateUtils.isSameDay(
+    date is tz.TZDateTime ? tz.TZDateTime.from(now, date.location) : now,
+    date,
+  );
 }
 
 /// 00:01 of the next day at the prayer location — not the device's midnight,
 /// which can be hours off when the selected city is in another timezone.
 DateTime nextScheduleRefresh(Map<String, DateTime> todayTimes, DateTime now) {
-  final subuh = todayTimes['subuh'];
-  if (subuh is tz.TZDateTime) {
+  final date = scheduleDate(todayTimes);
+  if (date is tz.TZDateTime) {
     return tz.TZDateTime(
-      subuh.location,
-      subuh.year,
-      subuh.month,
-      subuh.day + 1,
+      date.location,
+      date.year,
+      date.month,
+      date.day + 1,
       0,
       1,
     );
@@ -166,11 +165,19 @@ final prayerTimesProvider =
 /// Today's sunrise at the prayer location: the end of Fajr time. Null while
 /// the schedule is loading or when it does not fall between Fajr and Dhuhr
 /// (polar latitudes), so callers can simply ignore it.
-final todaySunriseProvider = Provider<DateTime?>((ref) {
-  final times = ref.watch(prayerTimesProvider).todayTimes;
+final todaySunriseProvider = Provider<DateTime?>(
+  (ref) => _sunriseOf(ref, ref.watch(prayerTimesProvider).todayTimes),
+);
+
+/// Tomorrow's, which can also come before midnight (Vorkuta).
+final tomorrowSunriseProvider = Provider<DateTime?>(
+  (ref) => _sunriseOf(ref, ref.watch(prayerTimesProvider).tomorrowTimes),
+);
+
+DateTime? _sunriseOf(Ref ref, Map<String, DateTime> times) {
   final subuh = times['subuh'];
   final dzuhur = times['dzuhur'];
-  if (subuh is! tz.TZDateTime || dzuhur == null) return null;
+  if (subuh == null || dzuhur is! tz.TZDateTime) return null;
   final location = ref.watch(locationProvider);
   final (method, highLatitudeRule) = ref.watch(
     settingsProvider.select((s) => (s.calculationMethod, s.highLatitudeRule)),
@@ -179,17 +186,17 @@ final todaySunriseProvider = Provider<DateTime?>((ref) {
     final sunrise = PrayerCalculationService.calculateSunrise(
       latitude: location.latitude,
       longitude: location.longitude,
-      date: subuh,
+      date: dzuhur,
       method: method,
       highLatitudeRule: HighLatitudeRuleKey.fromKey(highLatitudeRule),
-      timezoneName: subuh.location.name,
+      timezoneName: dzuhur.location.name,
     );
     return sunrise.isAfter(subuh) && sunrise.isBefore(dzuhur) ? sunrise : null;
   } catch (e) {
     debugPrint('Sunrise unavailable: $e');
     return null;
   }
-});
+}
 
 final prayerListProvider = Provider<List<PrayerItemEntity>>((ref) {
   final timesState = ref.watch(prayerTimesProvider);

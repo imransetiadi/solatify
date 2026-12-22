@@ -1,4 +1,5 @@
 import 'package:hijri/hijri_calendar.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 
 /// The day of Ramadan (1 to 30) that [civilDate], a date in the city, is on
 /// the Umm al-Qura calendar moved by the user's [hijriDayAdjustment]. Null
@@ -55,8 +56,10 @@ RamadanMoment? ramadanMomentAt(
   RamadanMoment? on(Map<String, DateTime> times, {required bool isTomorrow}) {
     final fajr = times['subuh'];
     final maghrib = times['magrib'];
-    if (fajr == null || maghrib == null || !now.isBefore(maghrib)) return null;
-    final day = ramadanDay(fajr, hijriDayAdjustment: hijriDayAdjustment);
+    final date = scheduleDate(times);
+    if (fajr == null || maghrib == null || date == null) return null;
+    if (!now.isBefore(maghrib)) return null;
+    final day = ramadanDay(date, hijriDayAdjustment: hijriDayAdjustment);
     if (day == null) return null;
     final beforeFajr = now.isBefore(fajr);
     return RamadanMoment(

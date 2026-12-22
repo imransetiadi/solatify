@@ -1,6 +1,7 @@
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
@@ -105,15 +106,18 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
         case ExtraReminder.voluntaryFast:
           // The text names the Fajr of the fasting day, so the last day
           // that is planned gets no reminder yet.
+          if (day + 1 >= days.length) continue;
           final maghrib = times['magrib'];
-          final fajr = day + 1 < days.length ? days[day + 1]['subuh'] : null;
-          if (maghrib == null || fajr == null) continue;
-          final key = switch (fajr.weekday) {
+          final fajr = days[day + 1]['subuh'];
+          final fastDay = scheduleDate(days[day + 1]);
+          if (maghrib == null || fajr == null || fastDay == null) continue;
+          final key = switch (fastDay.weekday) {
             DateTime.monday => mondayFastKey,
             DateTime.thursday => thursdayFastKey,
             _ => null,
           };
-          if (key == null || !_isForVoluntaryFast(fajr, hijriDayAdjustment)) {
+          if (key == null ||
+              !_isForVoluntaryFast(fastDay, hijriDayAdjustment)) {
             continue;
           }
           add(reminder, key, prayerTime: fajr, at: maghrib.add(_afterPrayer));
