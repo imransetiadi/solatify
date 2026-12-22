@@ -13,6 +13,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/tracker/presentation/providers/fasting_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
 
@@ -28,6 +29,7 @@ void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
     trackerWeeklyStatsProvider,
     customHabitProvider,
     customHabitTargetProvider,
+    fastingProvider,
     quranBookmarksProvider,
     quranReaderPreferencesProvider,
   ]) {
