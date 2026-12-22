@@ -39,9 +39,8 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   SettingsState getSettings() {
     try {
-      final themeStr =
-          HiveService.getSetting('theme', defaultValue: 'light')?.toString() ??
-          'light';
+      // Nothing stored: the user never chose, so the app follows the phone.
+      final themeStr = HiveService.getSetting('theme')?.toString();
       final method =
           (HiveService.getSetting(
                     'calculation_method',

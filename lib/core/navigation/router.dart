@@ -37,6 +37,16 @@ final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'shell',
 );
 
+/// A page that is opened on top of [parent]. The parent stays alive under it,
+/// so Back shows it as it was: same place in the list, same search.
+GoRoute _childRoute(String parent, String path, Widget screen) {
+  assert(path.startsWith('$parent/'));
+  return GoRoute(
+    path: path.substring(parent.length + 1),
+    pageBuilder: (context, state) => _buildSeamlessPage(state, screen),
+  );
+}
+
 CustomTransitionPage<void> _buildSeamlessPage(
   GoRouterState state,
   Widget child,
@@ -133,36 +143,38 @@ final goRouter = GoRouter(
           path: AppRoutes.islamicContent,
           pageBuilder: (context, state) =>
               _buildSeamlessPage(state, const IslamicContentScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.asmaulHusna,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const AsmaulHusnaScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.duas,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const DuasScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.hijriCalendar,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const HijriCalendarScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.islamicTips,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const IslamicTipsScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.dhikr,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const DhikrScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.prayerGuide,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const PrayerGuideScreen()),
+          routes: [
+            _childRoute(
+              AppRoutes.islamicContent,
+              AppRoutes.asmaulHusna,
+              const AsmaulHusnaScreen(),
+            ),
+            _childRoute(
+              AppRoutes.islamicContent,
+              AppRoutes.duas,
+              const DuasScreen(),
+            ),
+            _childRoute(
+              AppRoutes.islamicContent,
+              AppRoutes.hijriCalendar,
+              const HijriCalendarScreen(),
+            ),
+            _childRoute(
+              AppRoutes.islamicContent,
+              AppRoutes.islamicTips,
+              const IslamicTipsScreen(),
+            ),
+            _childRoute(
+              AppRoutes.islamicContent,
+              AppRoutes.dhikr,
+              const DhikrScreen(),
+            ),
+            _childRoute(
+              AppRoutes.islamicContent,
+              AppRoutes.prayerGuide,
+              const PrayerGuideScreen(),
+            ),
+          ],
         ),
         GoRoute(
           path: AppRoutes.qibla,
@@ -183,16 +195,18 @@ final goRouter = GoRouter(
           path: AppRoutes.settings,
           pageBuilder: (context, state) =>
               _buildSeamlessPage(state, const SettingsScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.notificationHealth,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const NotificationHealthScreen()),
-        ),
-        GoRoute(
-          path: AppRoutes.privacy,
-          pageBuilder: (context, state) =>
-              _buildSeamlessPage(state, const PrivacyScreen()),
+          routes: [
+            _childRoute(
+              AppRoutes.settings,
+              AppRoutes.notificationHealth,
+              const NotificationHealthScreen(),
+            ),
+            _childRoute(
+              AppRoutes.settings,
+              AppRoutes.privacy,
+              const PrivacyScreen(),
+            ),
+          ],
         ),
       ],
     ),
