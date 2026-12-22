@@ -44,7 +44,7 @@ class AppLocalizations {
       isEnglish ? 'Schedule Calculation' : 'Kalkulasi Jadwal';
   String get calculationMethod =>
       isEnglish ? 'Calculation Method' : 'Metode Perhitungan';
-  String get asrMadhab => isEnglish ? 'Asr Calculation' : 'Perhitungan Asar';
+  String get asrMadhab => isEnglish ? 'Asr Calculation' : 'Perhitungan Ashar';
   String get asrMadhabStandard => isEnglish
       ? 'Standard (Shafi\'i, Maliki, Hanbali)'
       : 'Standar (Syafi\'i, Maliki, Hanbali)';

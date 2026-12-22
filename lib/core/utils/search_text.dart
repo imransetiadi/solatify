@@ -89,6 +89,7 @@ class SearchText {
     'rejeki': 'redeki',
     'ridki': 'redeki',
     'surat': 'surah',
+    'kahfi': 'kahf',
   };
 
   /// [word], one of [words], in the spelling that all others share.

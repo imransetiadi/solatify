@@ -21,6 +21,7 @@ void main() {
       ['wudu', 'wudhu', 'wudlu'],
       ['ramadan', 'ramadhan', 'romadhon'],
       ['duha', 'dhuha', 'dluha'],
+      ['kahf', 'kahfi'],
       ['shalawat', 'salawat', 'sholawat', 'selawat'],
       ['sunnah', 'sunah'],
       ['tahajud', 'tahajjud'],

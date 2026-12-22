@@ -75,9 +75,9 @@ const _prayerSteps = [
   ),
   PrayerGuideStep(
     number: 4,
-    title: 'Al-Fatihah dan Surat Pendek',
+    title: 'Al-Fatihah dan Surah Pendek',
     description:
-        'Baca Al-Fatihah lengkap pada setiap rakaat, lalu surat pendek atau ayat Al-Qur’an yang mudah pada rakaat awal.',
+        'Baca Al-Fatihah lengkap pada setiap rakaat, lalu surah pendek atau ayat Al-Qur’an yang mudah pada rakaat awal.',
     arabicText:
         'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ\nاَلْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِيْنَ\nالرَّحْمٰنِ الرَّحِيْمِ\nمَالِكِ يَوْمِ الدِّيْنِ\nإِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِيْنُ\nاِهْدِنَا الصِّرَاطَ الْمُسْتَقِيْمَ\nصِرَاطَ الَّذِيْنَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوْبِ عَلَيْهِمْ وَلَا الضَّالِّيْنَ',
     latinText:
@@ -85,7 +85,7 @@ const _prayerSteps = [
     meaning:
         'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang. Segala puji bagi Allah, Tuhan seluruh alam. Yang Maha Pengasih, Maha Penyayang. Pemilik hari pembalasan. Hanya kepada-Mu kami menyembah dan hanya kepada-Mu kami memohon pertolongan. Tunjukilah kami jalan yang lurus, yaitu jalan orang-orang yang telah Engkau beri nikmat, bukan jalan mereka yang dimurkai dan bukan pula jalan mereka yang sesat.',
     note:
-        'Setelah Al-Fatihah, baca surat pendek sesuai kemampuan, misalnya Al-Ikhlas: Qul huwallahu ahad, Allahush-shamad, lam yalid wa lam yulad, wa lam yakun lahu kufuwan ahad.',
+        'Setelah Al-Fatihah, baca surah pendek sesuai kemampuan, misalnya Al-Ikhlas: Qul huwallahu ahad, Allahush-shamad, lam yalid wa lam yulad, wa lam yakun lahu kufuwan ahad.',
   ),
   PrayerGuideStep(
     number: 5,

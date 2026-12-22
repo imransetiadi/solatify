@@ -186,7 +186,7 @@ void main() {
     const dataSource = PrayerGuideLocalDataSource();
     final steps = dataSource.getPrayerSteps();
     final fatihah = steps.firstWhere(
-      (step) => step.title == 'Al-Fatihah dan Surat Pendek',
+      (step) => step.title == 'Al-Fatihah dan Surah Pendek',
     );
     final tahiyatAkhir = steps.firstWhere(
       (step) => step.title == 'Tahiyat Akhir',
