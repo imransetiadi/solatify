@@ -92,6 +92,22 @@ class BundledQuran {
     );
   }
 
+  /// Tanzil writes the Basmalah in front of verse 1, although it is not part
+  /// of that verse. Splits its four words from the verse so that each can be
+  /// shown in its place. Joined with a space, the two are Tanzil's exact text.
+  /// Al-Fatihah, where it is verse 1, and At-Tawbah, which has none, are left
+  /// whole.
+  static ({String? basmalah, String verse}) splitBasmalah(
+    int surah,
+    String firstVerse,
+  ) {
+    const whole = {1, 9};
+    if (whole.contains(surah)) return (basmalah: null, verse: firstVerse);
+    final words = firstVerse.split(' ');
+    if (words.length <= 4) return (basmalah: null, verse: firstVerse);
+    return (basmalah: words.take(4).join(' '), verse: words.skip(4).join(' '));
+  }
+
   static Surah _metaToSurah(Map<String, dynamic> m) => Surah(
     number: m['number'] as int,
     name: m['name'] as String,

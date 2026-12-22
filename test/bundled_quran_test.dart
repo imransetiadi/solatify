@@ -61,6 +61,27 @@ void main() {
   });
 
   test(
+    'the Basmalah is split from verse 1 without losing a character',
+    () async {
+      // Tanzil writes the ba with a shadda in surahs 95 and 97.
+      String plain(String s) => s.replaceFirst('\u0628\u0651', '\u0628');
+      final basmalah = (await bundled.surah(1)).verses!.first.arabic;
+      for (var n = 1; n <= 114; n++) {
+        final first = (await bundled.surah(n)).verses!.first.arabic;
+        final split = BundledQuran.splitBasmalah(n, first);
+        if (n == 1 || n == 9) {
+          expect(split.basmalah, isNull, reason: 'surah $n');
+          expect(split.verse, first);
+          continue;
+        }
+        expect(plain(split.basmalah!), plain(basmalah), reason: 'surah $n');
+        expect(split.verse, isNotEmpty);
+        expect('${split.basmalah} ${split.verse}', first);
+      }
+    },
+  );
+
+  test(
     'bundled verses can be recited, by their number in the Qur\'an',
     () async {
       String fileOf(Surah surah, int verse) =>
