@@ -58,6 +58,22 @@ void main() {
       );
     }
   });
+
+  test('the phone font comes before Amiri, which has Latin letters too', () {
+    final glyphs = _codePointsOf(File(_fontPath).readAsBytesSync());
+    expect(glyphs, contains('a'.codeUnitAt(0)));
+
+    for (final ThemeData theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      for (final style in [
+        theme.textTheme.bodyMedium!,
+        theme.textTheme.titleLarge!,
+        theme.textTheme.displaySmall!,
+        theme.primaryTextTheme.titleLarge!,
+      ]) {
+        expect(style.fontFamilyFallback, ['sans-serif', arabicFontFamily]);
+      }
+    }
+  });
 }
 
 /// Code points in the font's Unicode format 4 `cmap` table.

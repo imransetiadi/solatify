@@ -126,8 +126,7 @@ class AppTheme {
     );
 
     return ThemeData(
-      // Arabic inside ordinary text, such as surah names in a list.
-      fontFamilyFallback: const [arabicFontFamily],
+      fontFamilyFallback: interfaceFontFallback,
       useMaterial3: true,
       brightness: p.brightness,
       scaffoldBackgroundColor: p.background,
