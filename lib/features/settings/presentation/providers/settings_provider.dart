@@ -122,6 +122,14 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     state = state.copyWith(preNotificationMinutes: normalized);
   }
 
+  Future<void> updateSuhoorReminderMinutes(int minutes) async {
+    final normalized = SettingsState.suhoorReminderOptions.contains(minutes)
+        ? minutes
+        : 0;
+    await _repository.updateSuhoorReminderMinutes(normalized);
+    state = state.copyWith(suhoorReminderMinutes: normalized);
+  }
+
   Future<void> updateNotificationSoundMode(String mode) async {
     final normalized = const {'adhan', 'beep', 'silent'}.contains(mode)
         ? mode

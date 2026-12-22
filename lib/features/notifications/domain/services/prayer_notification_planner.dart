@@ -1,11 +1,19 @@
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
 /// Number of days (today included) scheduled ahead, so prayers keep firing
 /// even if the app is not opened for several days. 6 days × 5 prayers × 2
-/// (adhan + reminder) = 60, under iOS's limit of 64 pending notifications.
+/// (adhan + reminder) = 60, under [maxPendingNotifications].
 const int prayerNotificationHorizonDays = 6;
+
+/// iOS keeps at most this many pending notifications and silently drops the
+/// rest. Only reached with the suhoor reminder on top of everything else.
+const int maxPendingNotifications = 64;
+
+/// Stands in for a prayer key in suhoor reminders.
+const String suhoorNotificationKey = 'sahur';
 
 const List<String> prayerNotificationKeys = [
   'subuh',
@@ -23,6 +31,9 @@ int adhanNotificationId(int dayIndex, int prayerIndex) =>
 int reminderNotificationId(int dayIndex, int prayerIndex) =>
     5000 + dayIndex * 10 + prayerIndex + 1;
 
+/// Suhoor reminder IDs: today is 6001, tomorrow 6011, and so on.
+int suhoorNotificationId(int dayIndex) => 6000 + dayIndex * 10 + 1;
+
 /// IDs used by earlier versions (tomorrow's Subuh and the reminders). They
 /// must still be cancelled so alarms scheduled by an old build stop firing.
 const Set<int> _legacyPrayerNotificationIds = {
@@ -37,11 +48,13 @@ const Set<int> _legacyPrayerNotificationIds = {
 
 /// Every notification ID this app may have scheduled for prayers.
 final Set<int> managedPrayerNotificationIds = {
-  for (var day = 0; day < prayerNotificationHorizonDays; day++)
+  for (var day = 0; day < prayerNotificationHorizonDays; day++) ...[
+    suhoorNotificationId(day),
     for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) ...[
       adhanNotificationId(day, prayer),
       reminderNotificationId(day, prayer),
     ],
+  ],
   ..._legacyPrayerNotificationIds,
 };
 
@@ -69,6 +82,8 @@ String buildPrayerNotificationKey({
 
 /// Requests for every enabled prayer still ahead of [now], for [today],
 /// [tomorrow] and any [laterDays], capped at [prayerNotificationHorizonDays].
+/// With [suhoorReminderMinutes], Ramadan days also get a reminder that long
+/// before Fajr, whether or not Fajr itself has a notification.
 List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   required Map<String, DateTime?> today,
   required Map<String, DateTime?> tomorrow,
@@ -77,6 +92,8 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   Map<String, bool> enabledPrayerNotifications =
       SettingsState.defaultEnabledPrayerNotifications,
   int preNotificationMinutes = SettingsState.defaultPreNotificationMinutes,
+  int suhoorReminderMinutes = 0,
+  int hijriDayAdjustment = 0,
 }) {
   final days = [
     today,
@@ -86,6 +103,24 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   final requests = <PrayerNotificationRequest>[];
 
   for (var day = 0; day < days.length; day++) {
+    final fajr = days[day]['subuh'];
+    if (suhoorReminderMinutes > 0 && fajr != null) {
+      final reminderTime = fajr.subtract(
+        Duration(minutes: suhoorReminderMinutes),
+      );
+      if (reminderTime.isAfter(now) &&
+          ramadanDay(fajr, hijriDayAdjustment: hijriDayAdjustment) != null) {
+        requests.add(
+          PrayerNotificationRequest(
+            prayerKey: suhoorNotificationKey,
+            prayerTime: fajr,
+            notificationTime: reminderTime,
+            notificationId: suhoorNotificationId(day),
+            isReminder: true,
+          ),
+        );
+      }
+    }
     for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) {
       final key = prayerNotificationKeys[prayer];
       if (enabledPrayerNotifications[key] == false) continue;
@@ -104,6 +139,10 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     }
   }
 
+  if (requests.length > maxPendingNotifications) {
+    requests.sort((a, b) => a.notificationTime.compareTo(b.notificationTime));
+    requests.removeRange(maxPendingNotifications, requests.length);
+  }
   return requests;
 }
 

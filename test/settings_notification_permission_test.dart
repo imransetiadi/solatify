@@ -153,6 +153,9 @@ class _FakeSettingsRepository implements SettingsRepository {
   }
 
   @override
+  Future<void> updateSuhoorReminderMinutes(int minutes) async {}
+
+  @override
   Future<void> updatePreNotificationMinutes(int minutes) async {
     _settings = _settings.copyWith(preNotificationMinutes: minutes);
   }

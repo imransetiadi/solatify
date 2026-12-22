@@ -31,19 +31,20 @@ class _NotificationV2Controls extends StatelessWidget {
     required this.settings,
     required this.onPrayerChanged,
     required this.onReminderChanged,
+    required this.onSuhoorReminderChanged,
     required this.onSoundModeChanged,
   });
 
   final SettingsState settings;
   final Future<void> Function(String prayerKey, bool enabled) onPrayerChanged;
   final Future<void> Function(int minutes) onReminderChanged;
+  final Future<void> Function(int minutes) onSuhoorReminderChanged;
   final Future<void> Function(String mode) onSoundModeChanged;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     const prayerKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
-    const reminderOptions = [0, 5, 10, 15];
     final soundModes = {
       'adhan': l.adhanSoundMode,
       'beep': l.beepSoundMode,
@@ -81,22 +82,18 @@ class _NotificationV2Controls extends StatelessWidget {
           const SizedBox(height: SolatifySpacing.md),
           SettingsSubheading(title: l.preNotificationReminder),
           const SizedBox(height: SolatifySpacing.xs),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: reminderOptions.map((minutes) {
-              final label = minutes == 0
-                  ? l.noReminder
-                  : '$minutes ${l.minutes}';
-              return ChoiceChip(
-                label: Text(label),
-                selected: settings.preNotificationMinutes == minutes,
-                onSelected: (_) {
-                  SolatifyHaptics.selection();
-                  onReminderChanged(minutes);
-                },
-              );
-            }).toList(),
+          _MinutesChips(
+            options: const [0, 5, 10, 15],
+            selected: settings.preNotificationMinutes,
+            onChanged: onReminderChanged,
+          ),
+          const SizedBox(height: SolatifySpacing.md),
+          SettingsSubheading(title: l.suhoorReminder),
+          const SizedBox(height: SolatifySpacing.xs),
+          _MinutesChips(
+            options: SettingsState.suhoorReminderOptions,
+            selected: settings.suhoorReminderMinutes,
+            onChanged: onSuhoorReminderChanged,
           ),
           const SizedBox(height: SolatifySpacing.md),
           SettingsSubheading(title: l.notificationSoundMode),
@@ -117,6 +114,39 @@ class _NotificationV2Controls extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// How many minutes before a prayer to remind, with 0 shown as "off".
+class _MinutesChips extends StatelessWidget {
+  const _MinutesChips({
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<int> options;
+  final int selected;
+  final Future<void> Function(int minutes) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final minutes in options)
+          ChoiceChip(
+            label: Text(minutes == 0 ? l.noReminder : '$minutes ${l.minutes}'),
+            selected: selected == minutes,
+            onSelected: (_) {
+              SolatifyHaptics.selection();
+              onChanged(minutes);
+            },
+          ),
+      ],
     );
   }
 }
@@ -570,6 +600,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                               .read(notificationSchedulerProvider.notifier)
                               .refreshSchedules(force: true);
                         },
+                        // The scheduler follows this setting on its own.
+                        onSuhoorReminderChanged: ref
+                            .read(settingsProvider.notifier)
+                            .updateSuhoorReminderMinutes,
                         onSoundModeChanged: (mode) async {
                           await ref
                               .read(settingsProvider.notifier)

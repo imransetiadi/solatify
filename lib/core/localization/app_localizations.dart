@@ -212,6 +212,9 @@ class AppLocalizations {
       isEnglish ? 'Active prayer times' : 'Waktu salat aktif';
   String get preNotificationReminder =>
       isEnglish ? 'Reminder before prayer' : 'Pengingat sebelum salat';
+  String get suhoorReminder => isEnglish
+      ? 'Suhoor reminder before Fajr, in Ramadan'
+      : 'Pengingat sahur sebelum Subuh, selama Ramadan';
   String get notificationSoundMode =>
       isEnglish ? 'Notification sound' : 'Suara notifikasi';
   String get noReminder => isEnglish ? 'Off' : 'Mati';

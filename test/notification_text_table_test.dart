@@ -49,6 +49,14 @@ void main() {
       'Dzuhur (Jumat) 10 menit lagi - Bekasi',
       'Waktu salat Dzuhur (Jumat) di wilayah Bekasi masuk pukul 12:00. Bersiaplah untuk salat.',
     ],
+    ('sahur', false, false, 45): [
+      'Sahur: Subuh 45 menit lagi - Bekasi',
+      'Sahur di wilayah Bekasi berakhir saat Subuh: 12:00.',
+    ],
+    ('sahur', true, false, 45): [
+      'Suhoor: Fajr in 45 min - Bekasi',
+      'Suhoor in Bekasi ends at Fajr: 12:00.',
+    ],
     ('subuh', true, false, null): [
       'Fajr time - Bekasi',
       'It is now time for Fajr in Bekasi (12:00). Get ready for the Fajr prayer.',
