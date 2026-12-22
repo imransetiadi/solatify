@@ -31,8 +31,11 @@ class CalculatePrayerTimes {
         country: country,
       );
 
-      Map<String, DateTime> timesOn(int daysAhead) =>
-          PrayerCalculationService.calculatePrayerTimes(
+      // Each day by itself: today keeps its times and its adhan when the sun
+      // stops rising or setting tomorrow.
+      Map<String, DateTime>? timesOn(int daysAhead) {
+        try {
+          return PrayerCalculationService.calculatePrayerTimes(
             latitude: latitude,
             longitude: longitude,
             date: PrayerCalculationService.cityNoon(
@@ -46,17 +49,25 @@ class CalculatePrayerTimes {
             asrMadhab: asrMadhab,
             highLatitudeRule: highLatitudeRule,
           );
+        } on SunDoesNotRiseOrSet {
+          return null;
+        }
+      }
 
-      final ishaOfYesterday = timesOn(-1)['isya']!;
+      final today = timesOn(0);
+      final ishaOfYesterday = timesOn(-1)?['isya'];
       final midnight = PrayerCalculationService.cityDayStart(
         timezoneName,
         now,
         0,
       );
       return PrayerTimesStateEntity(
-        todayTimes: timesOn(0),
-        tomorrowTimes: timesOn(1),
-        lateIsha: ishaOfYesterday.isBefore(midnight) ? null : ishaOfYesterday,
+        todayTimes: today ?? const {},
+        tomorrowTimes: timesOn(1) ?? const {},
+        lateIsha: ishaOfYesterday == null || ishaOfYesterday.isBefore(midnight)
+            ? null
+            : ishaOfYesterday,
+        noTimesToday: today == null,
       );
     } catch (e) {
       debugPrint('Prayer time calculation failed: $e');

@@ -41,20 +41,23 @@ class CountdownState {
 /// The prayer in progress at [now] and the one that follows. `active` is empty
 /// between sunrise and Dhuhr: Fajr ends at [sunrise], not at Dhuhr. Until
 /// [lateIsha], the Isha of yesterday that begins after midnight, it is still
-/// Maghrib.
+/// Maghrib. Null when no prayer follows that could be worked out: [today] is
+/// empty and [tomorrowSubuh] null where the sun does not rise or not set.
 @visibleForTesting
-({String active, String next, String nextKey, DateTime nextTime})
+({String active, String next, String nextKey, DateTime nextTime})?
 resolvePrayerSlot({
   required DateTime now,
   required Map<String, DateTime> today,
-  required DateTime tomorrowSubuh,
+  required DateTime? tomorrowSubuh,
   DateTime? sunrise,
   DateTime? lateIsha,
 }) {
-  final subuh = today['subuh']!;
-  if (lateIsha != null && now.isBefore(lateIsha) && now.isBefore(subuh)) {
+  final subuh = today['subuh'];
+  if (lateIsha != null &&
+      now.isBefore(lateIsha) &&
+      (subuh == null || now.isBefore(subuh))) {
     // Where the twilight lasts all night, the two begin together.
-    final ishaComes = !lateIsha.isAfter(subuh);
+    final ishaComes = subuh == null || !lateIsha.isAfter(subuh);
     return (
       active: 'Magrib',
       next: ishaComes ? 'Isya' : 'Subuh',
@@ -62,6 +65,7 @@ resolvePrayerSlot({
       nextTime: ishaComes ? lateIsha : subuh,
     );
   }
+  if (subuh == null) return null;
   const names = {
     'subuh': 'Subuh',
     'dzuhur': 'Dzuhur',
@@ -84,6 +88,7 @@ resolvePrayerSlot({
     }
     active = name;
   }
+  if (tomorrowSubuh == null) return null;
   return (
     active: active,
     next: 'Subuh',
@@ -133,9 +138,9 @@ class CountdownNotifier extends StateNotifier<CountdownState>
     // Safety check: ensure all required keys exist before proceeding
     const requiredKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
     final hasAllToday = requiredKeys.every((k) => today.containsKey(k));
-    final hasTomorrowSubuh = tomorrow.containsKey('subuh');
+    final tomorrowSubuh = tomorrow['subuh'];
 
-    if (!hasAllToday || !hasTomorrowSubuh) return;
+    if (!hasAllToday && !timesState.noTimesToday) return;
 
     // Prayer times are absolute instants (TZDateTime compares by instant), so
     // the device clock is enough here — no timezone database work per tick.
@@ -144,7 +149,10 @@ class CountdownNotifier extends StateNotifier<CountdownState>
     // The schedule is out of date (e.g. the app slept past midnight and the
     // rollover timer was delayed). Ask for a fresh one instead of showing a
     // negative countdown.
-    if (!now.isBefore(tomorrow['subuh']!)) {
+    final outOfDate = tomorrowSubuh != null
+        ? !now.isBefore(tomorrowSubuh)
+        : hasAllToday && isPrayerScheduleStale(today, now);
+    if (outOfDate) {
       _requestFreshSchedule();
       return;
     }
@@ -152,10 +160,14 @@ class CountdownNotifier extends StateNotifier<CountdownState>
     final slot = resolvePrayerSlot(
       now: now,
       today: today,
-      tomorrowSubuh: tomorrow['subuh']!,
+      tomorrowSubuh: tomorrowSubuh,
       sunrise: _ref.read(todaySunriseProvider),
       lateIsha: timesState.lateIsha,
     );
+    if (slot == null) {
+      if (state.nextPrayerKey.isNotEmpty) state = CountdownState.initial();
+      return;
+    }
 
     final rawDiff = slot.nextTime.difference(now);
     final diff = rawDiff.isNegative ? Duration.zero : rawDiff;

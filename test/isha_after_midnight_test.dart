@@ -156,7 +156,7 @@ void main() {
         today: today,
         tomorrowSubuh: at(6, 22, 1, 5),
         lateIsha: lateIsha,
-      );
+      )!;
       return (active: slot.active, next: slot.next);
     }
 

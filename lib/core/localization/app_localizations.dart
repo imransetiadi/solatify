@@ -182,6 +182,29 @@ class AppLocalizations {
   String get greeting => isEnglish ? 'Peace be upon you' : 'Assalamu’alaikum';
   String get preparingPrayerSchedule =>
       isEnglish ? 'Preparing prayer schedule' : 'Menyiapkan jadwal salat';
+  String get noPrayerTimesTitle => isEnglish
+      ? 'Prayer times cannot be calculated here'
+      : 'Waktu salat tidak bisa dihitung di sini';
+  String noPrayerTimesToday(String city) => isEnglish
+      ? 'Today the sun in $city $_sunAsUsualEn'
+      : 'Hari ini matahari di $city $_sunAsUsualId';
+  String noPrayerTimesFromTomorrow(String city) => isEnglish
+      ? 'From tomorrow the sun in $city $_sunAsUsualEn'
+      : 'Mulai besok matahari di $city $_sunAsUsualId';
+  String noPrayerTimesOnDate(String city) => isEnglish
+      ? 'On this date the sun in $city $_sunAsUsualEn'
+      : 'Pada tanggal ini matahari di $city $_sunAsUsualId';
+  // The qibla and the mosques use the same city as the times.
+  static const _sunAsUsualEn =
+      'does not rise or set as usual, so no adhan will sound. Follow the '
+      'timetable of your local mosque. If it uses the times of another city, '
+      'you can choose that city here, but the qibla and the list of mosques '
+      'will then follow that city too.';
+  static const _sunAsUsualId =
+      'tidak terbit atau tidak terbenam seperti biasa, jadi adzan tidak '
+      'berbunyi. Ikuti jadwal masjid setempat. Kalau masjid memakai jadwal '
+      'kota lain, kota itu bisa dipilih di sini, tetapi arah kiblat dan '
+      'daftar masjid juga akan ikut kota itu.';
   String headingToPrayer(String prayerName) =>
       isEnglish ? 'Heading to $prayerName' : 'Menuju $prayerName';
   String get countdownWaiting => isEnglish

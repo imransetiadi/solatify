@@ -17,6 +17,7 @@ import 'package:solatify/features/prayer_schedule/data/prayer_calculation_servic
 import 'package:solatify/features/prayer_schedule/domain/services/high_latitude_night.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/no_prayer_times_notice.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/high_latitude_rule_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
@@ -95,7 +96,12 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
           timezoneName: timezoneName,
           offsets: settings.prayerOffsets,
         );
-    final computedTimes = timesOn(selectedDate);
+    Map<String, DateTime> computedTimes;
+    try {
+      computedTimes = timesOn(selectedDate);
+    } on SunDoesNotRiseOrSet {
+      computedTimes = const {};
+    }
 
     DateTime? sunrise;
     try {
@@ -115,16 +121,15 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
       isha: timesOn(selectedDate, other)['isya']!,
       fajr: timesOn(addCalendarDays(selectedDate, 1), other)['subuh']!,
     );
-    final night = nightUnder(rule);
-
+    IshaAndFajr? night;
     DateTime? lastThird;
-    try {
-      lastThird = lastThirdOfNight(
-        maghrib: computedTimes['magrib']!,
-        nextFajr: night.fajr,
-      );
-    } catch (e) {
-      debugPrint('Last third of the night unavailable: $e');
+    if (computedTimes['magrib'] case final maghrib?) {
+      try {
+        night = nightUnder(rule);
+        lastThird = lastThirdOfNight(maghrib: maghrib, nextFajr: night.fajr);
+      } catch (e) {
+        debugPrint('Last third of the night unavailable: $e');
+      }
     }
 
     final String displayDate = DateFormat(
@@ -468,6 +473,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                   )
                 // One question at a time: the method moves these times too.
                 else if (!settings.highLatitudeRuleChosen &&
+                    night != null &&
                     beginTogether(night))
                   SliverToBoxAdapter(
                     child: Padding(
@@ -492,7 +498,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                       selectedDate,
                       hijriDayAdjustment: settings.hijriDayAdjustment,
                     )
-                    case final day?)
+                    case final day? when computedTimes.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: pagePadding.copyWith(
@@ -514,43 +520,60 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                       top: ResponsiveLayout.itemGap,
                       bottom: ResponsiveLayout.bottomSafeGap,
                     ),
-                    child: GlassContainer(
-                      borderRadius: SolatifyRadius.lg,
-                      padding: ResponsiveLayout.cardPadding,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < _prayerKeys.length; i++) ...[
-                            if (i > 0)
-                              Divider(
-                                color: SolatifyColors.border(context),
-                                height: 20,
-                              ),
-                            _buildPrayerTimeRow(
-                              l.prayerNameOn(_prayerKeys[i], selectedDate),
-                              computedTimes[_prayerKeys[i]]!,
-                              _prayerIcons[_prayerKeys[i]]!,
-                              isNext: nextPrayerKey == _prayerKeys[i],
-                              nextLabel: l.isEnglish ? 'Next' : 'Berikutnya',
+                    child: computedTimes.isEmpty
+                        ? NoPrayerTimesNotice(
+                            city: location.city,
+                            days: isViewingToday
+                                ? NoPrayerTimesDays.today
+                                : NoPrayerTimesDays.chosenDate,
+                          )
+                        : GlassContainer(
+                            borderRadius: SolatifyRadius.lg,
+                            padding: ResponsiveLayout.cardPadding,
+                            child: Column(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < _prayerKeys.length;
+                                  i++
+                                ) ...[
+                                  if (i > 0)
+                                    Divider(
+                                      color: SolatifyColors.border(context),
+                                      height: 20,
+                                    ),
+                                  _buildPrayerTimeRow(
+                                    l.prayerNameOn(
+                                      _prayerKeys[i],
+                                      selectedDate,
+                                    ),
+                                    computedTimes[_prayerKeys[i]]!,
+                                    _prayerIcons[_prayerKeys[i]]!,
+                                    isNext: nextPrayerKey == _prayerKeys[i],
+                                    nextLabel: l.isEnglish
+                                        ? 'Next'
+                                        : 'Berikutnya',
+                                  ),
+                                  if (_prayerKeys[i] == 'subuh' &&
+                                      sunrise != null)
+                                    _buildQuietRow(
+                                      l.sunrise,
+                                      l.sunriseNote,
+                                      sunrise,
+                                      Icons.wb_sunny_outlined,
+                                    ),
+                                ],
+                                if (lastThird != null)
+                                  _buildQuietRow(
+                                    l.lastThirdOfNight,
+                                    l.lastThirdOfNightNote,
+                                    lastThird,
+                                    Icons.bedtime_outlined,
+                                  ),
+                                ..._buildScheduleFootnote(settings),
+                              ],
                             ),
-                            if (_prayerKeys[i] == 'subuh' && sunrise != null)
-                              _buildQuietRow(
-                                l.sunrise,
-                                l.sunriseNote,
-                                sunrise,
-                                Icons.wb_sunny_outlined,
-                              ),
-                          ],
-                          if (lastThird != null)
-                            _buildQuietRow(
-                              l.lastThirdOfNight,
-                              l.lastThirdOfNightNote,
-                              lastThird,
-                              Icons.bedtime_outlined,
-                            ),
-                          ..._buildScheduleFootnote(settings),
-                        ],
-                      ),
-                    ),
+                          ),
                   ),
                 ),
               ],

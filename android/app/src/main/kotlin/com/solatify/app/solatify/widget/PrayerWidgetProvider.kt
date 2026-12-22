@@ -170,7 +170,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             if (next == null) {
                 // The stored labels may be days old: never show them as the
                 // next prayer.
-                val message = if (data.isExpired(now) && data.expiredLabel.isNotEmpty()) {
+                val message = if (data.expiredLabel.isNotEmpty()) {
                     data.expiredLabel
                 } else {
                     context.getString(R.string.prayer_widget_empty)
