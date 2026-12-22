@@ -7,12 +7,13 @@ Template ini bisa di-copy ke WhatsApp, Telegram, atau chat internal untuk membag
 ```text
 Assalamu'alaikum 👋
 
-Aku lagi testing Solatify v1.0.0-rc5. Kalau berkenan, tolong bantu coba APK ini ya.
+Aku lagi testing Solatify v1.0.0-rc6. Kalau berkenan, tolong bantu coba APK ini ya.
 
 Download APK:
-https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc5
+https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc6
 
 Pilih file: solatify-1.0.0.apk
+Kalau sudah punya versi lama, uninstall dulu ya (datanya ikut terhapus).
 
 Yang dicek cepat:
 1. App bisa dibuka tanpa crash
@@ -38,15 +39,15 @@ Makasih banyak 🙏
 ```text
 Assalamu'alaikum 👋
 
-Aku lagi testing Solatify v1.0.0-rc5 sebelum rilis lebih luas. Untuk sekarang belum lewat Play Store, jadi install manual dari APK GitHub Release.
+Aku lagi testing Solatify v1.0.0-rc6 sebelum rilis lebih luas. Untuk sekarang belum lewat Play Store, jadi install manual dari APK GitHub Release.
 
 Download:
-https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc5
+https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc6
 
 File yang di-download:
 solatify-1.0.0.apk
 
-Sudah pasang versi sebelumnya (rc3 atau rc4)? Langsung install di atasnya, tidak perlu uninstall, data tetap aman.
+Sudah pasang versi sebelumnya (rc5 atau lebih lama)? Uninstall dulu ya, baru install yang ini. Data di versi lama ikut terhapus. Ini cuma sekali, versi berikutnya bisa langsung dipasang di atasnya.
 
 Cara install:
 1. Buka link dari HP Android
@@ -71,7 +72,7 @@ Checklist yang perlu dites:
 Format laporan bug:
 Device:
 Android version:
-Solatify version: v1.0.0-rc5
+Solatify version: v1.0.0-rc6
 Fitur yang dites:
 Langkah reproduksi:
 Hasil yang terjadi:
@@ -82,7 +83,7 @@ Catatan tambahan:
 Contoh:
 Device: Redmi Note 13
 Android version: Android 14
-Solatify version: v1.0.0-rc5
+Solatify version: v1.0.0-rc6
 Fitur yang dites: Settings > Test notification
 Langkah reproduksi: Tap Settings, lalu tap Test Notification
 Hasil yang terjadi: Notifikasi tidak muncul
@@ -95,5 +96,5 @@ Makasih banyak sudah bantu test 🙏
 
 ## Link Pendukung
 
-- Release: https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc5
+- Release: https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc6
 - Panduan tester lengkap: `RELEASE_TESTING.md`
