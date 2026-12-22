@@ -50,7 +50,7 @@ class TrackerScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: colorScheme.surface.withValues(alpha: 0.94),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         foregroundColor: colorScheme.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,

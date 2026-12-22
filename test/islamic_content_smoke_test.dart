@@ -235,7 +235,7 @@ void main() {
   });
 
   testWidgets('Dhikr screen renders and tabs switch', (tester) async {
-    await tester.pumpWidget(wrap(const DhikrScreen()));
+    await tester.pumpWidget(wrap(const DhikrScreen(startWithEvening: false)));
     await tester.pumpAndSettle();
 
     expect(find.text('Dzikir Pagi & Petang'), findsOneWidget);
@@ -252,7 +252,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(wrap(const DhikrScreen()));
+    await tester.pumpWidget(wrap(const DhikrScreen(startWithEvening: false)));
     await tester.pumpAndSettle();
 
     await tester.fling(find.byType(ListView), const Offset(0, -500), 1000);
@@ -272,7 +272,7 @@ void main() {
       DuasScreen(),
       HijriCalendarScreen(),
       IslamicTipsScreen(),
-      DhikrScreen(),
+      DhikrScreen(startWithEvening: false),
       PrayerGuideScreen(),
     ]) {
       await tester.pumpWidget(wrap(screen));

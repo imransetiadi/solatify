@@ -240,14 +240,10 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
       _needleTurns = _nextTurns(_needleTurns, qiblaRelativeAngle);
     }
 
-    final appBarColor = Theme.of(context).colorScheme.surface.withValues(
-      alpha: Theme.of(context).brightness == Brightness.dark ? 0.96 : 0.94,
-    );
-
     return Scaffold(
       appBar: AppBar(
         title: Text(l.isEnglish ? 'Qibla Direction' : 'Arah Kiblat'),
-        backgroundColor: appBarColor,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shadowColor: Colors.transparent,

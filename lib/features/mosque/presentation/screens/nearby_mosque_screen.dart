@@ -371,19 +371,15 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
     final l = AppLocalizations.of(context);
     final isEnglish = l.isEnglish;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final primaryColor = AppTheme.readableAccent(context);
     final textColor = SolatifyColors.text(context);
     final mutedColor = SolatifyColors.muted(context);
-    final appBarColor = theme.colorScheme.surface.withValues(
-      alpha: isDark ? 0.96 : 0.94,
-    );
     final filtered = _filteredMosques;
     final showSkeleton = !_hasLoaded || (_isLoading && _mosques.isEmpty);
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: appBarColor,
+        backgroundColor: theme.scaffoldBackgroundColor,
         foregroundColor: textColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
