@@ -213,6 +213,7 @@ class _HabitChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedSwitcher(
+                  transitionBuilder: SolatifyMotion.fade,
                   duration: duration,
                   child: Icon(
                     isDone

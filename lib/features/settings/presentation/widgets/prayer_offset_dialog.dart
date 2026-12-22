@@ -338,6 +338,7 @@ class _PrayerOffsetDialogState extends State<PrayerOffsetDialog> {
           ),
           const SizedBox(height: SolatifySpacing.sm),
           AnimatedSwitcher(
+            transitionBuilder: SolatifyMotion.fade,
             duration: SolatifyMotion.of(context, SolatifyMotion.fast),
             child: Semantics(
               key: ValueKey<int?>(value),
