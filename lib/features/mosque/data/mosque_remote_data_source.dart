@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:solatify/core/utils/approximate_position.dart';
 import 'package:solatify/features/mosque/data/mosque_search_utils.dart';
 
 /// Finds mosques near a point from OpenStreetMap data.
@@ -11,6 +12,8 @@ import 'package:solatify/features/mosque/data/mosque_search_utils.dart';
 /// Photon is the primary source: it answers in about a second. The public
 /// Overpass servers are kept only as a fallback because they regularly need
 /// 30s or more under load, or time out altogether.
+///
+/// The services only get an approximate position ([approximateDegrees]).
 class MosqueRemoteDataSource {
   MosqueRemoteDataSource({http.Client? client}) : _client = client;
 
@@ -27,7 +30,6 @@ class MosqueRemoteDataSource {
   static const _overpassTimeout = Duration(seconds: 30);
   static const _overpassEndpoints = [
     'https://overpass-api.de/api/interpreter',
-    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
     'https://overpass.private.coffee/api/interpreter',
   ];
 
@@ -70,8 +72,8 @@ class MosqueRemoteDataSource {
     required double longitude,
   }) async {
     final uris = buildPhotonMosqueUris(
-      latitude: latitude,
-      longitude: longitude,
+      latitude: approximateDegrees(latitude),
+      longitude: approximateDegrees(longitude),
       radiusMeters: searchRadiusMeters,
     );
 
@@ -192,8 +194,8 @@ class MosqueRemoteDataSource {
   }) async {
     final query = buildMosqueOverpassQuery(
       radiusMeters: radiusMeters,
-      latitude: latitude,
-      longitude: longitude,
+      latitude: approximateDegrees(latitude),
+      longitude: approximateDegrees(longitude),
     );
     final response = await _post(Uri.parse(endpoint), {
       'data': query,
