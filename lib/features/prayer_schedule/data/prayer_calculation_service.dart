@@ -339,6 +339,58 @@ class PrayerCalculationService {
     return (times, Duration(hours: hours));
   }
 
+  /// How long [isha] comes after the next Fajr because of rounding, or zero.
+  ///
+  /// Where the twilight lasts all night, the middle-of-the-night rule puts both
+  /// at the same moment. But adhan measures Isha with this night and Fajr with
+  /// the one after it, a minute or two longer or shorter. A method that sets
+  /// Isha at a fixed time after Maghrib keeps it, and it never moves before
+  /// Maghrib.
+  static Duration _ishaAfterNextFajr(
+    tz.TZDateTime cityDate,
+    Coordinates place,
+    CalculationParameters params, {
+    required DateTime isha,
+    required DateTime maghrib,
+  }) {
+    if (place.latitude.abs() < _allNightTwilightLatitude ||
+        params.ishaInterval > 0) {
+      return Duration.zero;
+    }
+    try {
+      final (next, later) = _adhanTimes(
+        tz.TZDateTime(
+          cityDate.location,
+          cityDate.year,
+          cityDate.month,
+          cityDate.day + 1,
+        ),
+        place,
+        params,
+      );
+      // The user's own corrections are meant as they are.
+      final over = isha
+          .subtract(Duration(minutes: params.adjustments.isha))
+          .difference(
+            next.fajr
+                .add(later)
+                .subtract(Duration(minutes: params.adjustments.fajr)),
+          );
+      return over > Duration.zero &&
+              over <= _ishaRounding &&
+              !isha.subtract(over).isBefore(maghrib)
+          ? over
+          : Duration.zero;
+    } on ArgumentError {
+      return Duration.zero; // No sunrise or sunset on the next day.
+    }
+  }
+
+  /// Nearer to the equator no twilight of any method lasts all night: at 45
+  /// degrees the sun still goes more than 21 degrees below the horizon.
+  static const double _allNightTwilightLatitude = 45;
+  static const Duration _ishaRounding = Duration(minutes: 5);
+
   /// Sunrise (Syuruq) for [date] in the city's timezone: the end of Fajr
   /// time. Informational only; it is not one of the five prayers and is kept
   /// out of [calculatePrayerTimes] so every consumer of that map is unchanged.
@@ -461,6 +513,14 @@ class PrayerCalculationService {
           ),
         );
 
+    final ishaTooLate = _ishaAfterNextFajr(
+      targetDate,
+      coordinates,
+      params,
+      isha: prayerTimes.isha.add(later),
+      maghrib: prayerTimes.maghrib.add(later),
+    );
+
     // Convert UTC times from adhan to TZDateTime for the specific location
     DateTime inCity(DateTime time) =>
         tz.TZDateTime.from(time.add(later), location);
@@ -469,7 +529,7 @@ class PrayerCalculationService {
       'dzuhur': inCity(prayerTimes.dhuhr),
       if (hasAsr) 'ashar': inCity(prayerTimes.asr),
       'magrib': inCity(prayerTimes.maghrib),
-      'isya': inCity(prayerTimes.isha),
+      'isya': inCity(prayerTimes.isha.subtract(ishaTooLate)),
     };
 
     // Cache result for future calls

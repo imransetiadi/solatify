@@ -183,15 +183,14 @@ void main() {
       });
     }
 
-    // Isha 01:06, Fajr 01:05.
     testWidgets('Home asks too, and names Isha after Maghrib', (tester) async {
       now = tz.TZDateTime(tz.getLocation('Europe/London'), 2026, 7, 8, 22);
       await open(tester, screen: const HomeScreen());
       expect(find.text('Saat ini waktu Magrib'), findsOneWidget);
       expect(find.text('Menuju Isya'), findsOneWidget);
-      expect(find.bySemanticsLabel('Isya, 01:06, Berikutnya'), findsOneWidget);
+      expect(find.bySemanticsLabel('Isya, 01:05, Berikutnya'), findsOneWidget);
       expect(card, findsNWidgets(3));
-      expect(find.text('Isya 01:06, Subuh 01:05'), findsOneWidget);
+      expect(find.text('Isya 01:05, Subuh 01:05'), findsOneWidget);
 
       await tester.runAsync(() async {
         await tester.tap(find.text('Sepertujuh malam'));

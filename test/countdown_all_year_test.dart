@@ -6,8 +6,7 @@ import 'package:solatify/features/prayer_schedule/presentation/prayer_times_prov
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
 /// The countdown must always go to the first prayer after now, also where a
-/// prayer begins on another date than its own, or the clocks change. The one
-/// exception is an Isha that rounding puts a few minutes after Fajr.
+/// prayer begins on another date than its own, or the clocks change.
 void main() {
   tzdata.initializeTimeZones();
 
@@ -51,12 +50,9 @@ void main() {
           before = null;
           continue;
         }
-        // An Isha that comes well after the next Fajr is never waited for.
+        // An Isha that comes after the next Fajr is never waited for.
         final fajr = times['subuh']!;
-        final isha = before?['isya'];
-        if (isha != null && isha.difference(fajr).inMinutes > 5) {
-          timeline.removeLast();
-        }
+        if (before?['isya']?.isAfter(fajr) ?? false) timeline.removeLast();
         timeline.addAll([
           for (final MapEntry(:key, :value) in times.entries) (key, value),
         ]);
@@ -96,11 +92,7 @@ void main() {
 
       for (var i = 1; i < timeline.length; i++) {
         final (_, begins) = timeline[i - 1];
-        var (_, ends) = timeline[i];
-        // Fajr ends the wait for an Isha that rounding puts after it.
-        if (i + 1 < timeline.length && timeline[i + 1].$2.isBefore(ends)) {
-          ends = timeline[i + 1].$2;
-        }
+        final (_, ends) = timeline[i];
         if (!begins.isBefore(ends)) continue;
         // When a prayer begins, a minute before the next one, and in between
         // at midnight, when another schedule takes over.
