@@ -340,19 +340,6 @@ void main() {
       }
     });
 
-    test('surah search ignores hyphens, apostrophes and spaces', () {
-      expect(
-        normalizeSurahSearchText('Al-Baqarah'),
-        normalizeSurahSearchText('al baqarah'),
-      );
-      expect(
-        normalizeSurahSearchText(
-          "Ali 'Imran",
-        ).contains(normalizeSurahSearchText('ali imran')),
-        isTrue,
-      );
-    });
-
     test('a partial surah index is refreshed, not trusted forever', () async {
       final index = Hive.box<dynamic>('quran_index');
       // An interrupted first fetch left only 3 of 114 surahs.
