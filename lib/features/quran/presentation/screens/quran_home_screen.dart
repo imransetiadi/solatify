@@ -33,6 +33,10 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
+  /// Of the cards above the tabs. Moving it also moves every list to its
+  /// start.
+  final ScrollController _cardsController = ScrollController();
+
   Color get _textColor => SolatifyColors.text(context);
   Color get _textSecondary => SolatifyColors.muted(context);
   Color get _accentColor => SolatifyColors.accent(context);
@@ -51,6 +55,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     final existingQuery = ref.read(surahSearchQueryProvider);
     if (existingQuery.isNotEmpty) {
       _searchController.text = existingQuery;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToResults());
     }
   }
 
@@ -59,6 +64,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     _tabController.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _cardsController.dispose();
     super.dispose();
   }
 
@@ -69,6 +75,26 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       _tabController.animateTo(0);
     }
     setState(() {});
+    _scrollToResults();
+  }
+
+  /// With the keyboard open there is no room for the cards and the results,
+  /// so the cards are only there without a query.
+  void _scrollToResults() {
+    if (!mounted || !_cardsController.hasClients) return;
+    final offset = _searchController.text.isEmpty
+        ? 0.0
+        : _cardsController.position.maxScrollExtent;
+    final duration = SolatifyMotion.of(context, SolatifyMotion.medium);
+    if (duration == Duration.zero) {
+      _cardsController.jumpTo(offset);
+    } else {
+      _cardsController.animateTo(
+        offset,
+        duration: duration,
+        curve: SolatifyMotion.curve,
+      );
+    }
   }
 
   void _clearSearch() {
@@ -103,6 +129,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   Widget build(BuildContext context) {
     final searchListAsync = ref.watch(filteredSurahListProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
+    final pagePadding = ResponsiveLayout.pagePadding(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -123,105 +150,128 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       body: IslamicBackground(
         child: SafeArea(
           child: ResponsiveCenter(
-            child: NestedScrollView(
-              headerSliverBuilder: (context, innerBoxIsScrolled) {
-                return [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: ResponsiveLayout.pagePadding(context).copyWith(
+            child: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                children: [
+                  // Landscape with the keyboard open leaves less than the
+                  // height of the field.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight,
+                    ),
+                    child: SingleChildScrollView(
+                      primary: false,
+                      padding: pagePadding.copyWith(
                         top: ResponsiveLayout.pageTopGap,
-                        bottom: ResponsiveLayout.itemGap,
+                        bottom: SolatifySpacing.sm,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildSearchField(),
-                          const SizedBox(height: SolatifySpacing.lg),
-
-                          // Continue reading shortcut
-                          AnimatedSwitcher(
-                            transitionBuilder: SolatifyMotion.fade,
-                            duration: SolatifyMotion.of(
-                              context,
-                              SolatifyMotion.medium,
-                            ),
-                            switchInCurve: SolatifyMotion.curve,
-                            child: bookmarksState.lastReadSurah != null
-                                ? _buildLastReadCard(bookmarksState)
-                                : const SizedBox.shrink(),
+                      child: _buildSearchField(),
+                    ),
+                  ),
+                  Expanded(
+                    child: NestedScrollView(
+                      controller: _cardsController,
+                      headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                        SliverPadding(
+                          padding: pagePadding.copyWith(
+                            top: SolatifySpacing.xs,
+                            bottom: ResponsiveLayout.itemGap,
                           ),
-                          KhatamCard(onOpenPart: _openPart),
+                          sliver: SliverToBoxAdapter(
+                            child: _buildCards(bookmarksState),
+                          ),
+                        ),
+                      ],
+                      // Not a Column: while the cards are in view there may
+                      // be less room than the tabs need.
+                      body: Stack(
+                        children: [
+                          Positioned.fill(
+                            top: _tabsHeight,
+                            child: TabBarView(
+                              controller: _tabController,
+                              children: [
+                                _buildSurahListTab(searchListAsync),
+                                _buildJuzTab(),
+                                _buildBookmarksTab(bookmarksState),
+                              ],
+                            ),
+                          ),
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: _tabsHeight,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: pagePadding.horizontal / 2,
+                                vertical: 4,
+                              ),
+                              child: _buildTabs(),
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _SliverTabHeaderDelegate(
-                      child: Container(
-                        color: SolatifyColors.background(context),
-                        padding: EdgeInsets.symmetric(
-                          horizontal:
-                              ResponsiveLayout.pagePadding(context).horizontal /
-                              2,
-                          vertical: 4,
-                        ),
-                        child: TabBar(
-                          controller: _tabController,
-                          indicatorColor: _accentColor,
-                          labelColor: _textColor,
-                          unselectedLabelColor: _textSecondary,
-                          labelStyle: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: SolatifyType.body,
-                          ),
-                          unselectedLabelStyle: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: SolatifyType.body,
-                          ),
-                          labelPadding: const EdgeInsets.symmetric(
-                            horizontal: SolatifySpacing.xs,
-                          ),
-                          onTap: (_) => SolatifyHaptics.selection(),
-                          tabs: [
-                            for (final label in [
-                              _l.isEnglish ? 'Surahs' : 'Surah',
-                              'Juz',
-                              _l.isEnglish ? 'Saved' : 'Tersimpan',
-                            ])
-                              Tab(
-                                height: SolatifyTapTarget.min,
-                                // Never cut off on a small phone with large
-                                // text.
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(label),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ];
-              },
-              body: TabBarView(
-                controller: _tabController,
-                children: [
-                  // Tab 1: Surah list
-                  _buildSurahListTab(searchListAsync),
-
-                  // Tab 2: The 30 juz
-                  _buildJuzTab(),
-
-                  // Tab 3: Bookmarks tab
-                  _buildBookmarksTab(bookmarksState),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// 48 px to tap, with 4 px above and below.
+  static const double _tabsHeight = 56;
+
+  Widget _buildCards(QuranBookmarksState bookmarksState) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Continue reading shortcut
+        AnimatedSwitcher(
+          transitionBuilder: SolatifyMotion.fade,
+          duration: SolatifyMotion.of(context, SolatifyMotion.medium),
+          switchInCurve: SolatifyMotion.curve,
+          child: bookmarksState.lastReadSurah != null
+              ? _buildLastReadCard(bookmarksState)
+              : const SizedBox.shrink(),
+        ),
+        KhatamCard(onOpenPart: _openPart),
+      ],
+    );
+  }
+
+  Widget _buildTabs() {
+    return TabBar(
+      controller: _tabController,
+      indicatorColor: _accentColor,
+      labelColor: _textColor,
+      unselectedLabelColor: _textSecondary,
+      labelStyle: const TextStyle(
+        fontWeight: FontWeight.bold,
+        fontSize: SolatifyType.body,
+      ),
+      unselectedLabelStyle: const TextStyle(
+        fontWeight: FontWeight.w600,
+        fontSize: SolatifyType.body,
+      ),
+      labelPadding: const EdgeInsets.symmetric(horizontal: SolatifySpacing.xs),
+      onTap: (_) => SolatifyHaptics.selection(),
+      tabs: [
+        for (final label in [
+          _l.isEnglish ? 'Surahs' : 'Surah',
+          'Juz',
+          _l.isEnglish ? 'Saved' : 'Tersimpan',
+        ])
+          Tab(
+            height: SolatifyTapTarget.min,
+            // Never cut off on a small phone with large text.
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+          ),
+      ],
     );
   }
 
@@ -892,30 +942,5 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         ),
       ),
     );
-  }
-}
-
-class _SliverTabHeaderDelegate extends SliverPersistentHeaderDelegate {
-  _SliverTabHeaderDelegate({required this.child});
-  final Widget child;
-
-  @override
-  double get minExtent => 56.0; // 48dp tabs + 4dp padding each side
-
-  @override
-  double get maxExtent => 56.0;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return child;
-  }
-
-  @override
-  bool shouldRebuild(covariant _SliverTabHeaderDelegate oldDelegate) {
-    return oldDelegate.child != child;
   }
 }
