@@ -1519,6 +1519,8 @@ class _GoToVerseDialogState extends State<_GoToVerseDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return AlertDialog(
+      // Next to a keyboard there may be less room than the field needs.
+      scrollable: true,
       title: Text(l.goToVerse),
       content: TextField(
         controller: _controller,

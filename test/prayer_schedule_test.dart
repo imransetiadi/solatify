@@ -53,7 +53,7 @@ void main() {
     await tester.tap(find.text('Ubah'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ubah Lokasi'), findsOneWidget);
+    expect(find.text('Pilih kota'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Bekasi');
     await tester.pumpAndSettle();

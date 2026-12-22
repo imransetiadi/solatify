@@ -268,7 +268,6 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
                 ? 'Example: Read Al-Kahf'
                 : 'Contoh: Baca Al-Kahfi',
           ),
-          onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: SolatifySpacing.sm + 2),
         TextField(

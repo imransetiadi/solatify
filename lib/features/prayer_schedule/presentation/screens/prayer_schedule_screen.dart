@@ -6,12 +6,10 @@ import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
-import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
-import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
@@ -55,123 +53,6 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     setState(() {
       _selectedDate = date;
     });
-  }
-
-  void _showManualCityDialog() {
-    SolatifyHaptics.selection();
-    showDialog<void>(
-      context: context,
-      builder: (context) {
-        final l = AppLocalizations.of(context);
-        String searchQuery = '';
-        return StatefulBuilder(
-          builder: (context, setStateBuilder) {
-            final query = searchQuery.toLowerCase().trim();
-            final filteredCities = LocationService.defaultCities.where((city) {
-              return city.name.toLowerCase().contains(query) ||
-                  city.country.toLowerCase().contains(query);
-            }).toList();
-
-            final accent = SolatifyColors.accent(context);
-            final muted = SolatifyColors.muted(context);
-            final bodySize = manualLocationDialogBodySize(context);
-
-            return AlertDialog(
-              insetPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: SolatifySpacing.xl,
-              ),
-              title: Semantics(header: true, child: Text(l.changeLocation)),
-              content: SizedBox(
-                width: bodySize.width,
-                height: bodySize.height,
-                child: Column(
-                  children: [
-                    TextField(
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: l.searchCity,
-                        prefixIcon: const Icon(Icons.search),
-                      ),
-                      onChanged: (val) {
-                        setStateBuilder(() {
-                          searchQuery = val;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: SolatifySpacing.sm),
-                    Expanded(
-                      child: filteredCities.isEmpty
-                          ? SingleChildScrollView(
-                              child: SolatifyStateView.empty(
-                                compact: true,
-                                icon: Icons.location_off_outlined,
-                                title: l.isEnglish
-                                    ? 'City not found'
-                                    : 'Kota tidak ditemukan',
-                                description: l.isEnglish
-                                    ? 'Try another city or province name.'
-                                    : 'Coba nama kota atau provinsi lain.',
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: filteredCities.length,
-                              itemBuilder: (context, index) {
-                                final city = filteredCities[index];
-                                return ListTile(
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  leading: Icon(
-                                    Icons.location_city_rounded,
-                                    color: accent,
-                                  ),
-                                  title: Text(
-                                    city.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: SolatifyColors.text(context),
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    city.country,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: muted,
-                                      fontSize: SolatifyType.caption,
-                                    ),
-                                  ),
-                                  trailing: Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: muted,
-                                  ),
-                                  onTap: () {
-                                    SolatifyHaptics.selection();
-                                    ref
-                                        .read(locationProvider.notifier)
-                                        .setManualCity(city);
-                                    Navigator.pop(context);
-                                  },
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(l.cancel),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
   }
 
   @override
@@ -341,7 +222,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                 size: SolatifyIconSize.inline,
                               ),
                               label: Text(l.isEnglish ? 'Change' : 'Ubah'),
-                              onPressed: _showManualCityDialog,
+                              onPressed: () {
+                                SolatifyHaptics.selection();
+                                showManualLocationDialog(context);
+                              },
                             ),
                           ),
                         ],

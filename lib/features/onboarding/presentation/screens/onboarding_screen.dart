@@ -1,12 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
-import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -16,6 +13,7 @@ import 'package:solatify/features/onboarding/presentation/widgets/onboarding_ste
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
@@ -108,121 +106,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
-  void _showManualCityDialog() {
-    final messenger = ScaffoldMessenger.of(context);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        String searchQuery = '';
-        return StatefulBuilder(
-          builder: (dialogContext, setStateBuilder) {
-            final filteredCities = LocationService.defaultCities.where((city) {
-              return city.name.toLowerCase().contains(
-                    searchQuery.toLowerCase(),
-                  ) ||
-                  city.country.toLowerCase().contains(
-                    searchQuery.toLowerCase(),
-                  );
-            }).toList();
-
-            final media = MediaQuery.of(dialogContext);
-            // Inset 16 + content padding 16 on each side.
-            final dialogWidth = math.min(480.0, media.size.width - 64);
-            final availableHeight =
-                media.size.height - media.viewInsets.bottom - media.padding.top;
-            final dialogHeight = math.max(220.0, availableHeight * 0.55);
-
-            return AlertDialog(
-              scrollable: true,
-              insetPadding: const EdgeInsets.symmetric(
-                horizontal: SolatifySpacing.lg,
-                vertical: SolatifySpacing.xl,
-              ),
-              contentPadding: const EdgeInsets.fromLTRB(
-                SolatifySpacing.lg,
-                SolatifySpacing.lg,
-                SolatifySpacing.lg,
-                0,
-              ),
-              title: Text(_t('Pilih Kota Manual', 'Choose City Manually')),
-              content: SizedBox(
-                width: dialogWidth,
-                height: dialogHeight,
-                child: Column(
-                  children: [
-                    TextField(
-                      autofocus: false,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: _t('Cari Kota...', 'Search city...'),
-                        prefixIcon: const Icon(Icons.search),
-                      ),
-                      onChanged: (val) {
-                        setStateBuilder(() {
-                          searchQuery = val;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: SolatifySpacing.md),
-                    Expanded(
-                      child: filteredCities.isEmpty
-                          ? Center(
-                              child: Text(
-                                _t('Kota tidak ditemukan', 'No matching city'),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: SolatifyColors.muted(dialogContext),
-                                ),
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: filteredCities.length,
-                              itemBuilder: (_, index) {
-                                final city = filteredCities[index];
-                                return ListTile(
-                                  title: Text(city.name),
-                                  subtitle: Text(city.country),
-                                  trailing: Icon(
-                                    Icons.chevron_right,
-                                    color: SolatifyColors.accent(dialogContext),
-                                  ),
-                                  onTap: () {
-                                    ref
-                                        .read(locationProvider.notifier)
-                                        .setManualCity(city);
-                                    Navigator.pop(dialogContext);
-                                    messenger.showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          _t(
-                                            'Lokasi diatur ke ${city.name}, ${city.country}',
-                                            'Location set to ${city.name}, ${city.country}',
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                    if (!mounted) return;
-                                    setState(() => _gpsFailed = false);
-                                    _nextPage();
-                                  },
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(AppLocalizations.of(dialogContext).cancel),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
+  Future<void> _showManualCityDialog() async {
+    final city = await showManualLocationDialog(context);
+    if (city == null || !mounted) return;
+    setState(() => _gpsFailed = false);
+    _nextPage();
   }
 
   Future<void> _detectLocationAutomatically() async {

@@ -71,6 +71,8 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
   final MosqueRemoteDataSource _remoteDataSource = MosqueRemoteDataSource();
 
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  final GlobalKey _searchFieldKey = GlobalKey();
   List<MosqueItem> _mosques = const [];
   bool _isLoading = false;
   bool _hasLoaded = false;
@@ -94,7 +96,22 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  /// The keyboard opened.
+  @override
+  void didChangeMetrics() => _scrollToResults();
+
+  /// The field is halfway down the page. Moved to the top while someone
+  /// types, the mosques found are between it and the keyboard.
+  void _scrollToResults() {
+    if (!_searchFocusNode.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final field = _searchFieldKey.currentContext;
+      if (field != null && field.mounted) Scrollable.ensureVisible(field);
+    });
   }
 
   @override
@@ -458,7 +475,10 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
                             )
                           : const SizedBox.shrink(),
                     ),
-                    if (_errorMessage != null && _mosques.isNotEmpty) ...[
+                    // Not between the field and what someone looks for.
+                    if (_errorMessage != null &&
+                        _mosques.isNotEmpty &&
+                        _query.trim().isEmpty) ...[
                       SolatifyStateView.error(
                         compact: true,
                         title: isEnglish
@@ -656,9 +676,14 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
 
   Widget _buildSearchField(bool isEnglish) {
     return TextField(
+      key: _searchFieldKey,
       controller: _searchController,
+      focusNode: _searchFocusNode,
       textInputAction: TextInputAction.search,
-      onChanged: (value) => setState(() => _query = value),
+      onChanged: (value) {
+        setState(() => _query = value);
+        _scrollToResults();
+      },
       decoration: InputDecoration(
         hintText: isEnglish
             ? 'Search mosque name or address'

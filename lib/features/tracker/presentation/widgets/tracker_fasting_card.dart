@@ -199,6 +199,8 @@ class _OwedFastsDialogState extends State<_OwedFastsDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return AlertDialog(
+      // Next to a keyboard there may be less room than the field needs.
+      scrollable: true,
       title: Text(l.setOwedFasts),
       content: TextField(
         controller: _controller,
