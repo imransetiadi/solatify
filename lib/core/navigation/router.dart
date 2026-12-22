@@ -368,9 +368,13 @@ class MainLayoutScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // Without this a sheet stops at 9/16 of the screen, which cut off
+      // Settings, the last entry, on small phones.
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
