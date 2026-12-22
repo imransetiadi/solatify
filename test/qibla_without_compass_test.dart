@@ -9,6 +9,7 @@ import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/features/qibla/domain/entities/qibla_heading.dart';
 import 'package:solatify/features/qibla/domain/repositories/qibla_heading_repository.dart';
 import 'package:solatify/features/qibla/presentation/providers/qibla_heading_provider.dart';
+import 'package:solatify/features/qibla/presentation/providers/sun_position_provider.dart';
 import 'package:solatify/features/qibla/presentation/screens/qibla_screen.dart';
 import 'package:solatify/features/qibla/presentation/widgets/qibla_without_compass.dart';
 
@@ -22,24 +23,34 @@ class _FakeCompass implements QiblaHeadingRepository {
       stream;
 }
 
-Widget _app(Stream<QiblaHeading> compass, {String language = 'id'}) =>
-    ProviderScope(
-      overrides: [
-        qiblaHeadingRepositoryProvider.overrideWithValue(_FakeCompass(compass)),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.lightTheme,
-        locale: Locale(language),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: const QiblaScreen(),
-      ),
-    );
+/// 20:00 in Jakarta: no sun to point at.
+final _night = DateTime.utc(2026, 12, 22, 13);
+
+/// 08:00 in Jakarta: the sun is 32° high at 113.8° from North.
+final _morning = DateTime.utc(2026, 12, 22, 1);
+
+Widget _app(
+  Stream<QiblaHeading> compass, {
+  String language = 'id',
+  DateTime Function()? clock,
+}) => ProviderScope(
+  overrides: [
+    qiblaHeadingRepositoryProvider.overrideWithValue(_FakeCompass(compass)),
+    qiblaClockProvider.overrideWithValue(clock ?? () => _night),
+  ],
+  child: MaterialApp(
+    theme: AppTheme.lightTheme,
+    locale: Locale(language),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    home: const QiblaScreen(),
+  ),
+);
 
 /// How far the needle is turned from the top of the phone, in degrees.
 double _needleDegrees(WidgetTester tester) {
@@ -87,6 +98,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Arahkan sisi atas HP ke Utara'), findsOneWidget);
+    expect(find.byType(QiblaReferenceSwitch), findsNothing);
     expect(_dialDegrees(tester), 0);
     expect(_needleDegrees(tester), closeTo(295.2, 0.2));
     expect(find.text('295°'), findsOneWidget);
@@ -115,6 +127,75 @@ void main() {
     expect(find.text('Northwest'), findsOneWidget);
     expect(find.text('Phone'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('in daylight the phone is pointed at the sun', (tester) async {
+    await tester.pumpWidget(
+      _app(Stream.value(noCompass), clock: () => _morning),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Arahkan sisi atas HP ke matahari'), findsOneWidget);
+    expect(find.textContaining('bayangan pulpen'), findsOneWidget);
+    expect(find.textContaining('Jangan menatap matahari'), findsOneWidget);
+    // Sun 113.8°, Qibla 295.2°: the needle is 181.4° from the phone's top.
+    expect(_dialDegrees(tester), closeTo(360 - 113.8, 0.2));
+    expect(_needleDegrees(tester), closeTo(181.4, 0.3));
+    expect(
+      find.bySemanticsLabel(
+        RegExp('Bila menghadap matahari, itu 179 derajat ke kiri'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Putar 1'), findsNothing);
+
+    await tester.tap(find.text('Utara'));
+    await tester.pumpAndSettle();
+    expect(find.text('Arahkan sisi atas HP ke Utara'), findsOneWidget);
+    expect(_dialDegrees(tester), closeTo(0, 0.01));
+    expect(_needleDegrees(tester), closeTo(295.2, 0.2));
+  });
+
+  testWidgets('the needle follows the sun and falls back to North at sunset', (
+    tester,
+  ) async {
+    var now = _morning;
+    await tester.pumpWidget(_app(Stream.value(noCompass), clock: () => now));
+    await tester.pumpAndSettle();
+
+    now = DateTime.utc(2026, 12, 22, 8, 30); // 15:30, sun at 245.7°
+    await tester.pump(const Duration(seconds: 21));
+    await tester.pumpAndSettle();
+    expect(_needleDegrees(tester), closeTo(295.2 - 245.7, 0.3));
+
+    now = _night;
+    await tester.pump(const Duration(seconds: 21));
+    await tester.pumpAndSettle();
+    expect(find.byType(QiblaReferenceSwitch), findsNothing);
+    expect(find.text('Arahkan sisi atas HP ke Utara'), findsOneWidget);
+    expect(_needleDegrees(tester), closeTo(295.2, 0.2));
+  });
+
+  testWidgets('the sun steps fit a 320 px phone with large letters', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final language in ['id', 'en']) {
+      await tester.pumpWidget(
+        _app(
+          Stream.value(noCompass),
+          language: language,
+          clock: () => _morning,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(QiblaReferenceSwitch), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('a compass that starts late takes over from the fixed dial', (

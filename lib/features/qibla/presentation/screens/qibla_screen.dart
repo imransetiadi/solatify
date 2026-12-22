@@ -17,6 +17,7 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/qibla/presentation/providers/qibla_heading_provider.dart';
+import 'package:solatify/features/qibla/presentation/providers/sun_position_provider.dart';
 import 'package:solatify/features/qibla/presentation/widgets/qibla_without_compass.dart';
 
 /// Location access as seen by the Qibla screen. Qibla is computed from the
@@ -49,6 +50,10 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
   static const Duration _announceThrottle = Duration(seconds: 2);
 
   bool _isAligned = false;
+
+  /// What the person chose to point a phone without a compass at. Null until
+  /// they choose: then the sun is used whenever it can be.
+  QiblaReference? _chosenReference;
   bool _sensorTimedOut = false;
   bool _isRequestingAccess = false;
   Timer? _sensorTimer;
@@ -207,16 +212,32 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
   }
 
   /// Screen-reader text for the fixed dial shown without a compass.
-  String _fixedDialLabel(AppLocalizations l, double qiblaAngle) {
+  String _fixedDialLabel(
+    AppLocalizations l, {
+    required double qiblaAngle,
+    required double offsetSigned,
+    required QiblaReference reference,
+  }) {
     final degrees = qiblaAngle.round() % 360;
     final point = compassPointName(qiblaAngle, isEnglish: l.isEnglish);
-    return l.isEnglish
-        ? 'Qibla is $degrees degrees clockwise from North, towards the '
-              '$point. With the top of the phone pointing North, the needle '
-              'points to the Qibla.'
+    final bearing = l.isEnglish
+        ? 'Qibla is $degrees degrees clockwise from North, towards the $point.'
         : 'Kiblat $degrees derajat searah jarum jam dari Utara, ke arah '
-              '$point. Bila sisi atas HP menghadap Utara, jarum menunjuk ke '
-              'kiblat.';
+              '$point.';
+    if (reference == QiblaReference.north) {
+      return l.isEnglish
+          ? '$bearing With the top of the phone pointing North, the needle '
+                'points to the Qibla.'
+          : '$bearing Bila sisi atas HP menghadap Utara, jarum menunjuk ke '
+                'kiblat.';
+    }
+    final offset = offsetSigned.abs().round();
+    final right = offsetSigned >= 0;
+    return l.isEnglish
+        ? '$bearing Facing the sun, that is $offset degrees to your '
+              '${right ? 'right' : 'left'}.'
+        : '$bearing Bila menghadap matahari, itu $offset derajat ke '
+              '${right ? 'kanan' : 'kiri'} Anda.';
   }
 
   @override
@@ -237,9 +258,19 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
         !hasSensor &&
         (headingState.hasError || headingState.hasValue || _sensorTimedOut);
     final isCompassLoading = !hasSensor && !sensorUnavailable;
-    // Without a compass the phone's direction is unknown: the dial stays fixed
-    // with North at the top edge and the screen never says which way to turn.
-    final heading = sensorHeading ?? 0;
+    // Without a compass the phone's direction is unknown: the dial shows how
+    // things lie once the person has pointed the top edge North or at the
+    // sun, and the screen never says which way to turn.
+    final sun = hasSensor || isCompassLoading
+        ? null
+        : ref.watch(sunPositionProvider);
+    final canUseSun = sun != null && sun.isUsableForDirection;
+    final reference = canUseSun
+        ? _chosenReference ?? QiblaReference.sun
+        : QiblaReference.north;
+    final heading =
+        sensorHeading ??
+        (canUseSun && reference == QiblaReference.sun ? sun.azimuth : 0.0);
 
     // Qibla direction relative to the top of the phone
     // (Bearing to Mecca - Phone's Heading)
@@ -287,7 +318,11 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                   const SizedBox(height: SolatifySpacing.md),
                   _buildLocationAccessState(l, location.city),
                 ],
-                const SizedBox(height: SolatifySpacing.xl),
+                SizedBox(
+                  height: hasSensor || isCompassLoading
+                      ? SolatifySpacing.xl
+                      : SolatifySpacing.sm,
+                ),
                 if (isCompassLoading)
                   SolatifyStateView.loading(
                     compact: true,
@@ -300,21 +335,11 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                   )
                 else ...[
                   if (!hasSensor) ...[
-                    SolatifyStateView(
-                      variant: SolatifyStateVariant.empty,
-                      compact: true,
-                      icon: Icons.explore_off_outlined,
-                      title: l.isEnglish
-                          ? 'Compass not available'
-                          : 'Sensor kompas tidak tersedia',
-                      description: l.isEnglish
-                          ? 'This phone cannot tell which way it is facing, '
-                                'but you can still find the Qibla from North.'
-                          : 'HP ini tidak tahu sedang menghadap ke mana, '
-                                'tetapi kiblat tetap bisa dicari dari arah '
-                                'Utara.',
+                    QiblaNoCompassNotice(
+                      canUseSun: canUseSun,
+                      isEnglish: l.isEnglish,
                     ),
-                    const SizedBox(height: SolatifySpacing.xl),
+                    const SizedBox(height: SolatifySpacing.md),
                   ],
                   if (hasSensor && needsCalibration) ...[
                     SolatifyStateView(
@@ -338,8 +363,21 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                       offsetSigned: offsetSigned,
                       isEnglish: l.isEnglish,
                     )
-                  else
-                    QiblaReferenceLabel(isEnglish: l.isEnglish),
+                  else ...[
+                    if (canUseSun) ...[
+                      QiblaReferenceSwitch(
+                        selected: reference,
+                        onChanged: (value) =>
+                            setState(() => _chosenReference = value),
+                        isEnglish: l.isEnglish,
+                      ),
+                      const SizedBox(height: SolatifySpacing.sm),
+                    ],
+                    QiblaReferenceLabel(
+                      reference: reference,
+                      isEnglish: l.isEnglish,
+                    ),
+                  ],
                   SizedBox(
                     height: hasSensor
                         ? SolatifySpacing.xxl
@@ -354,7 +392,12 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                             heading: heading,
                             offsetSigned: offsetSigned,
                           )
-                        : _fixedDialLabel(l, qiblaAngle),
+                        : _fixedDialLabel(
+                            l,
+                            qiblaAngle: qiblaAngle,
+                            offsetSigned: offsetSigned,
+                            reference: reference,
+                          ),
                     child: ExcludeSemantics(
                       child: _Compass(
                         dialTurns: _dialTurns,
@@ -394,7 +437,10 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                     const SizedBox(height: SolatifySpacing.lg),
                     _CalibrationHint(isEnglish: l.isEnglish),
                   ] else
-                    QiblaWithoutCompassSteps(isEnglish: l.isEnglish),
+                    QiblaWithoutCompassSteps(
+                      reference: reference,
+                      isEnglish: l.isEnglish,
+                    ),
                 ],
               ],
             ),
