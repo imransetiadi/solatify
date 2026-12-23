@@ -481,8 +481,6 @@ class MainLayoutScreen extends StatelessWidget {
                         ),
                         subtitle: Text(
                           _descriptionForDestination(l, destination),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: SolatifyColors.muted(context),
                           ),

@@ -317,7 +317,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       onTapOutside: (_) => _searchFocusNode.unfocus(),
       decoration: InputDecoration(
         hintText: _l.searchQuran,
-        hintMaxLines: 1,
+        hintMaxLines: 2,
         hintStyle: TextStyle(
           color: SolatifyColors.muted(context),
           fontSize: SolatifyType.body,

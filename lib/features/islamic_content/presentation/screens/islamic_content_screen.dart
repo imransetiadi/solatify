@@ -296,6 +296,9 @@ class _GlobalSearchField extends StatelessWidget {
             hintText: l.isEnglish
                 ? 'Search duas, dhikr, Asmaul Husna...'
                 : 'Cari doa, dzikir, Asmaul Husna...',
+            hintMaxLines: 2,
+            // Results stay above the keyboard on a small phone.
+            maintainHintSize: false,
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
@@ -391,8 +394,6 @@ class _SearchResultsList extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             item.titleFor(english: l.isEnglish),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: SolatifyColors.text(context),
                               fontWeight: FontWeight.w800,
@@ -678,8 +679,6 @@ class _ContentMenuCard extends StatelessWidget {
             const SizedBox(height: SolatifySpacing.sm),
             Text(
               item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: SolatifyType.body,
                 height: 1.2,
@@ -690,8 +689,6 @@ class _ContentMenuCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               item.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: SolatifyType.caption,
                 height: 1.3,

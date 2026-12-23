@@ -804,32 +804,50 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     required Color background,
     required Color foreground,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: foreground),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: foreground,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.4,
-              ),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final style = DefaultTextStyle.of(context).style.merge(
+          TextStyle(
+            color: foreground,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
           ),
-        ],
-      ),
+        );
+        // Beside four buttons a narrow phone has no room for the word.
+        final word = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final wordFits = word.width.ceil() + 32 <= constraints.maxWidth;
+        word.dispose();
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: wordFits ? 8 : 6,
+            vertical: 3,
+          ),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: wordFits ? 12 : 16,
+                color: foreground,
+                semanticLabel: wordFits ? null : label,
+              ),
+              if (wordFits) ...[
+                const SizedBox(width: 4),
+                Flexible(child: Text(label, maxLines: 1, style: style)),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 

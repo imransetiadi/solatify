@@ -725,6 +725,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
         hintText: isEnglish
             ? 'Search mosque name or address'
             : 'Cari nama masjid atau alamat',
+        hintMaxLines: 2,
         prefixIcon: const Icon(Icons.search_rounded),
         suffixIcon: _query.isEmpty
             ? null

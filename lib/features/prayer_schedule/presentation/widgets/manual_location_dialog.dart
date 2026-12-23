@@ -153,6 +153,7 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                   hintText: l.isEnglish
                       ? 'Search city or province...'
                       : 'Cari kota atau provinsi...',
+                  hintMaxLines: 2,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _query.isEmpty
                       ? null
@@ -241,8 +242,6 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                             ),
                             title: Text(
                               name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: SolatifyColors.text(context),
                                 fontWeight: isCurrent
@@ -255,8 +254,6 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                                   ? '$area • '
                                         '${l.isEnglish ? 'Current' : 'Saat ini'}'
                                   : area,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: muted,
                                 fontSize: SolatifyType.caption,
