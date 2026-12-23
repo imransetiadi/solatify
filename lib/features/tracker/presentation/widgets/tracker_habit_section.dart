@@ -361,6 +361,8 @@ class _HabitStepButton extends StatelessWidget {
         tooltip: tooltip,
         padding: EdgeInsets.zero,
         iconSize: 18,
+        // Without it the icon takes the dark text colour of the light theme.
+        color: Theme.of(context).colorScheme.onSecondary,
         onPressed: onPressed,
         icon: Icon(icon),
       ),

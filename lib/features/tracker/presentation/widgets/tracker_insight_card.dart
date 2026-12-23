@@ -282,7 +282,7 @@ class _WeekDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final success = SolatifyColors.success(context);
-    final muted = SolatifyColors.muted(context).withValues(alpha: 0.6);
+    final muted = SolatifyColors.muted(context);
     return ExcludeSemantics(
       child: Wrap(
         spacing: 2,
