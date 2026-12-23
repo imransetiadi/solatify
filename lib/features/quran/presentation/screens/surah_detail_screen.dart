@@ -16,8 +16,10 @@ import 'package:solatify/core/widgets/share_text_button.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
+import 'package:solatify/features/quran/domain/sajdah.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/widgets/sajdah_label.dart';
 
 /// Comfortable reading column width for verses on tablets/desktop.
 const double _readingMaxWidth = 720;
@@ -1135,6 +1137,8 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
               ),
             ),
           ),
+          if (sajdahVerses.contains((surah: surah.number, verse: verse.number)))
+            const SajdahLabel(),
           const SizedBox(height: SolatifySpacing.md),
 
           if (preferences.showTransliteration && verse.latin.isNotEmpty) ...[
