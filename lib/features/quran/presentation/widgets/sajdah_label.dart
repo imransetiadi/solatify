@@ -26,6 +26,7 @@ class SajdahLabel extends StatelessWidget {
         icon: const ExcludeSemantics(
           child: Text(
             _sign,
+            locale: Locale('ar'),
             style: TextStyle(
               fontFamily: arabicFontFamily,
               fontSize: 22,

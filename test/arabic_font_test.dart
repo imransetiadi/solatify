@@ -119,7 +119,7 @@ void main() {
               .where((f) => f.path.endsWith('.dart'))) {
         final source = file.readAsStringSync();
         expect(
-          "locale: const Locale('ar')".allMatches(source).length,
+          RegExp(r"locale: (const )?Locale\('ar'\)").allMatches(source).length,
           greaterThanOrEqualTo(
             'fontFamily: arabicFontFamily'.allMatches(source).length,
           ),
