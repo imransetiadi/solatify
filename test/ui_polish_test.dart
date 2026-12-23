@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
@@ -43,6 +46,12 @@ Widget _app(Widget home, {ThemeData? theme, DateTime? ashar}) => ProviderScope(
 );
 
 void main() {
+  setUp(
+    () =>
+        Hive.openBox<dynamic>(HiveService.trackerBoxName, bytes: Uint8List(0)),
+  );
+  tearDown(Hive.close);
+
   for (final (name, screen) in <(String, Widget)>[
     ('Qibla', const QiblaScreen()),
     ('Tracker', const TrackerScreen()),

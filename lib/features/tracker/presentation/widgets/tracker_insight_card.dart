@@ -87,7 +87,7 @@ class _InsightContent extends StatelessWidget {
         .where((day) => day.counts)
         .toList();
     final countedDays = lastSevenDays.isEmpty ? 7 : lastSevenDays.length;
-    final average = (stats.totalDone / countedDays).toStringAsFixed(1);
+    final average = stats.averagePerDay.toStringAsFixed(1);
     final activeDays = lastSevenDays.where((day) => day.progress > 0).length;
     final isEmpty = _hasData && stats.totalDone == 0 && activeDays == 0;
 
@@ -142,11 +142,12 @@ class _InsightContent extends StatelessWidget {
                   stats.strongestItemLabel,
                   Icons.trending_up_rounded,
                 ),
-                pill(
-                  isEnglish ? 'Needs focus' : 'Perlu fokus',
-                  stats.weakestItemLabel,
-                  Icons.center_focus_strong_outlined,
-                ),
+                if (stats.weakestItemLabel case final weakest?)
+                  pill(
+                    isEnglish ? 'Needs focus' : 'Perlu fokus',
+                    weakest,
+                    Icons.center_focus_strong_outlined,
+                  ),
               ],
             );
           },

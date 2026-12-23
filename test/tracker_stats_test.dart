@@ -113,6 +113,65 @@ void main() {
       expect(stats.completionRates['subuh'], 50.0);
     });
 
+    group('today is in progress:', () {
+      final today = DateTime(2026, 6, 18, 10);
+      const all = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
+      PrayerLogEntity prayed(int daysAgo, List<String> prayers) =>
+          PrayerLogEntity(
+            date: DateTime(2026, 6, 18 - daysAgo),
+            prayers: {for (final prayer in prayers) prayer: true},
+          );
+      bool onlySubuh(String prayer) => prayer == 'subuh';
+
+      test('prayers that have not begun are not missed', () async {
+        repository.mockLogs = [
+          prayed(0, ['subuh']),
+          for (var i = 1; i < 7; i++) prayed(i, all),
+        ];
+
+        final stats = await useCase.execute(today, hasBegun: onlySubuh);
+
+        expect(stats.completionRates.values, everyElement(100));
+        expect(stats.averagePerDay, 5);
+        expect(stats.strongestItemLabel, 'Semua salat');
+        expect(stats.weakestItemLabel, isNull);
+        expect(stats.smartInsightAction, contains('Sampai kemarin'));
+        expect(stats.shareSummaryText, isNot(contains('Perlu fokus')));
+      });
+
+      test('a missed one of the days before is named', () async {
+        repository.mockLogs = [
+          prayed(1, ['subuh', 'dzuhur', 'magrib', 'isya']),
+          for (var i = 2; i < 5; i++) prayed(i, all),
+        ];
+
+        final stats = await useCase.execute(today, hasBegun: onlySubuh);
+
+        expect(stats.completionRates['ashar'], 75);
+        expect(stats.completionRates['isya'], 100);
+        expect(stats.weakestItemLabel, 'Ashar');
+        expect(stats.smartInsightAction, contains('kuatkan Ashar'));
+        // 19 of the 21 that have begun: Subuh of today is not ticked yet.
+        expect(stats.averagePerDay, closeTo(19 / 21 * 5, 0.001));
+      });
+
+      test('on the first day nothing is called complete', () async {
+        repository.mockLogs = [
+          prayed(0, ['subuh']),
+        ];
+
+        final stats = await useCase.execute(
+          DateTime(2026, 6, 18, 22),
+          isEnglish: true,
+        );
+
+        expect(stats.averagePerDay, 1);
+        expect(stats.strongestItemLabel, 'Fajr');
+        expect(stats.weakestItemLabel, isNull);
+        expect(stats.smartInsightAction, contains('Pick one light practice'));
+      });
+    });
+
     test('logs older than 7 days only feed the heatmap and streak', () async {
       final today = DateTime(2026, 6, 18);
       repository.mockLogs = [

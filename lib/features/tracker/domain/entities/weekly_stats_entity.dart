@@ -21,6 +21,7 @@ class WeeklyStatsEntity {
   const WeeklyStatsEntity({
     required this.completionRates, // e.g. {'subuh': 85.0, ...}
     required this.totalDone,
+    this.averagePerDay = 0,
     this.statusCounts = const {},
     this.heatmap = const [],
     this.currentStreakDays = 0,
@@ -34,12 +35,17 @@ class WeeklyStatsEntity {
 
   final Map<String, double> completionRates;
   final int totalDone;
+
+  /// Of the days since the user began, today as far as it has gone.
+  final double averagePerDay;
   final Map<PrayerStatus, int> statusCounts;
   final List<TrackerHeatmapDayEntity> heatmap;
   final int currentStreakDays;
   final String bestDayLabel;
   final String strongestItemLabel;
-  final String weakestItemLabel;
+
+  /// Null when nothing needs more care.
+  final String? weakestItemLabel;
   final String smartInsightMessage;
   final String smartInsightAction;
 
@@ -54,7 +60,7 @@ class WeeklyStatsEntity {
         'Streak: $currentStreakDays days',
         'Best day: $bestDayLabel',
         'Strongest: $strongestItemLabel',
-        'Needs focus: $weakestItemLabel',
+        if (weakestItemLabel != null) 'Needs focus: $weakestItemLabel',
         '',
         smartInsightMessage,
         smartInsightAction,
@@ -68,7 +74,7 @@ class WeeklyStatsEntity {
       'Streak: $currentStreakDays hari',
       'Hari terbaik: $bestDayLabel',
       'Terkuat: $strongestItemLabel',
-      'Perlu fokus: $weakestItemLabel',
+      if (weakestItemLabel != null) 'Perlu fokus: $weakestItemLabel',
       '',
       smartInsightMessage,
       smartInsightAction,

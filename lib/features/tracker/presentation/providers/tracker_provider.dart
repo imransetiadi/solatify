@@ -193,10 +193,14 @@ final trackerWeeklyStatsProvider = FutureProvider<WeeklyStatsEntity>((ref) {
     settingsProvider.select((settings) => settings.language == 'en'),
   );
   final excusedDays = ref.watch(excusedDaysProvider);
+  final todayTimes = ref.watch(trackerTodayTimesProvider);
+  final now = DateTime.now();
   return GetWeeklyStats(repository).execute(
-    DateTime.now(),
+    now,
     isEnglish: isEnglish,
     isExcused: excusedDays.contains,
+    // A time that is unknown, near the poles, counts as begun.
+    hasBegun: (prayer) => !now.isBefore(todayTimes[prayer] ?? now),
   );
 });
 
