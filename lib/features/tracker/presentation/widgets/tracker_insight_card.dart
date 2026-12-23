@@ -436,7 +436,7 @@ class _PrayerRateChart extends StatelessWidget {
                   ),
                   const SizedBox(width: SolatifySpacing.xs + 2),
                   SizedBox(
-                    width: 44,
+                    width: MediaQuery.textScalerOf(context).scale(44),
                     child: Text(
                       '${(rates[entry.key] ?? 0).round()}%',
                       textAlign: TextAlign.end,

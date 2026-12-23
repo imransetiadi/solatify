@@ -171,9 +171,8 @@ class AppLocalizations {
   String get offsetNegativeHint => isEnglish
       ? 'Use negative values to make it earlier.'
       : 'Gunakan nilai minus untuk memajukan waktu.';
-  String get prayerOffsetLimitHint => isEnglish
-      ? 'Allowed range: -60 to +60 minutes.'
-      : 'Batas input: -60 sampai +60 menit.';
+  String get prayerOffsetLimitHint =>
+      isEnglish ? 'Range: ±60 minutes.' : 'Batas: ±60 menit.';
   String get generalSettings => isEnglish ? 'GENERAL' : 'UMUM';
   String get prayerTimeCorrection =>
       isEnglish ? 'PRAYER TIME CORRECTION' : 'KOREKSI WAKTU SALAT';

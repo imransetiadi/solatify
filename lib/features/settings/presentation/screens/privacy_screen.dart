@@ -18,12 +18,8 @@ class PrivacyScreen extends StatelessWidget {
     final l = AppLocalizations.of(context);
     String t(String id, String en) => l.isEnglish ? en : id;
 
-    Widget stays(IconData icon, String title, String text) => SettingsTile(
-      icon: icon,
-      title: title,
-      value: text,
-      valueMaxLines: null,
-    );
+    Widget stays(IconData icon, String title, String text) =>
+        SettingsTile(icon: icon, title: title, value: text);
 
     Widget leaves(
       IconData icon,

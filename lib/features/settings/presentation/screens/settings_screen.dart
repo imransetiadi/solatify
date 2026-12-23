@@ -664,7 +664,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: Icons.send_outlined,
                         title: l.sendTestNotificationTitle,
                         value: l.sendTestNotificationSubtitle,
-                        valueMaxLines: null,
                         onTap: () async {
                           SolatifyHaptics.selection();
                           await _sendTestNotification(context, ref);
@@ -747,7 +746,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         iconColor: SolatifyColors.warning(context),
                         title: l.forceStopWarningTitle,
                         value: reliabilityMessage,
-                        valueMaxLines: null,
                       ),
                       _buildSettingsShortcutTile(
                         title: l.openNotificationPermission,
