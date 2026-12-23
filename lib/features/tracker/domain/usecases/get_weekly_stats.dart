@@ -23,8 +23,6 @@ class GetWeeklyStats {
     bool Function(String prayer) hasBegun = _always,
   }) async {
     final logs = await repository.getWeeklyLogs(endDate);
-    // The streak can be longer than the two weeks above.
-    final streakLogs = await repository.getLogsBack(endDate, _maxStreakDays);
     String t(String id, String en) => isEnglish ? en : id;
 
     final prayers = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
@@ -106,9 +104,8 @@ class GetWeeklyStats {
       );
     });
 
-    final currentStreakDays = _calculateCurrentStreak(
-      endDate,
-      {for (final log in streakLogs) _dateKey(log.date): log},
+    final currentStreakDays = await _calculateCurrentStreak(
+      today,
       prayers,
       habitKeys,
       isExcused,
@@ -185,32 +182,40 @@ class GetWeeklyStats {
   static bool _never(DateTime date) => false;
   static bool _always(String prayer) => true;
 
-  /// How far back the streak is counted.
-  static const _maxStreakDays = 366;
+  /// How many days are read at a time to count the streak. Most streaks end
+  /// within the first ones, so the days of years are not read for nothing.
+  static const _streakStep = 120;
 
-  int _calculateCurrentStreak(
-    DateTime endDate,
-    Map<String, PrayerLogEntity> logsByDate,
+  /// Counts the days back from [today], however many they are. Today is in
+  /// progress: until it is complete, the streak is that of yesterday instead
+  /// of dropping to 0 every morning.
+  Future<int> _calculateCurrentStreak(
+    DateTime today,
     List<String> prayers,
     List<String> habitKeys,
     bool Function(DateTime date) isExcused,
-  ) {
-    bool isComplete(int daysAgo) {
-      final date = _daysBefore(endDate, daysAgo);
-      final log = logsByDate[_dateKey(date)];
-      return log != null && _completedCount(log, prayers, habitKeys) >= 3;
-    }
-
-    // Today still counts as "in progress": until it is complete, the streak
-    // is counted from yesterday instead of dropping to 0 every morning.
-    final start = isComplete(0) ? 0 : 1;
+  ) async {
     var streak = 0;
-    for (var index = start; index < _maxStreakDays; index++) {
-      if (isExcused(_daysBefore(endDate, index))) continue;
-      if (!isComplete(index)) break;
-      streak++;
+    for (var from = 0; ; from += _streakStep) {
+      final logs = await repository.getLogsBack(
+        _daysBefore(today, from),
+        _streakStep,
+      );
+      final logsByDate = {for (final log in logs) _dateKey(log.date): log};
+      var hasLogs = false;
+      for (var index = from; index < from + _streakStep; index++) {
+        final date = _daysBefore(today, index);
+        final log = logsByDate[_dateKey(date)];
+        if (log != null) hasLogs = true;
+        if (isExcused(date)) continue;
+        if (log != null && _completedCount(log, prayers, habitKeys) >= 3) {
+          streak++;
+        } else if (index > 0) {
+          return streak;
+        }
+      }
+      if (!hasLogs) return streak;
     }
-    return streak;
   }
 
   String _bestDayLabel(

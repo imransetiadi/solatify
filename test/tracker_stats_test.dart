@@ -44,8 +44,19 @@ class MockTrackerRepository implements TrackerRepository {
   }) async {}
 
   @override
-  Future<List<PrayerLogEntity>> getLogsBack(DateTime endDate, int days) async =>
-      mockLogs;
+  Future<List<PrayerLogEntity>> getLogsBack(DateTime endDate, int days) async {
+    final end = DateTime.utc(endDate.year, endDate.month, endDate.day);
+    return [
+      for (final log in mockLogs)
+        if (end
+                .difference(
+                  DateTime.utc(log.date.year, log.date.month, log.date.day),
+                )
+                .inDays
+            case >= 0 && final ago when ago < days)
+          log,
+    ];
+  }
 
   final renamed = <(String, String)>[];
 
@@ -234,6 +245,41 @@ void main() {
       final stats = await useCase.execute(today);
 
       expect(stats.currentStreakDays, 60);
+    });
+
+    test('streak goes on after a year, and past excused days', () async {
+      // Two years and more, with six excused days every second month: these
+      // used to push the oldest days out of the year that was counted.
+      final today = DateTime(2026, 12, 23);
+      bool excused(DateTime day) =>
+          day.month.isEven && day.day >= 3 && day.day <= 8;
+      final days = [
+        for (var i = 0; i < 800; i++)
+          DateTime(today.year, today.month, today.day - i),
+      ];
+      repository.mockLogs = [
+        for (final day in days)
+          if (!excused(day))
+            PrayerLogEntity(
+              date: day,
+              // Today is not complete yet.
+              prayers: {'subuh': true, 'dzuhur': day != today, 'ashar': true},
+            ),
+      ];
+
+      final stats = await useCase.execute(today, isExcused: excused);
+      expect(stats.currentStreakDays, repository.mockLogs.length - 1);
+
+      // Never a day less from one day to the next.
+      var before = 0;
+      for (final day in days.take(60).toList().reversed) {
+        final streak = (await useCase.execute(
+          day,
+          isExcused: excused,
+        )).currentStreakDays;
+        expect(streak, greaterThanOrEqualTo(before), reason: '$day');
+        before = streak;
+      }
     });
 
     test('insights and share text follow the app language', () async {
