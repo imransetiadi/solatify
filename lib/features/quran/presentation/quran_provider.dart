@@ -49,12 +49,23 @@ final filteredSurahListProvider = Provider<AsyncValue<List<Surah>>>((ref) {
 });
 
 /// Fetches the details (verses) of a specific Surah.
-final surahDetailProvider = FutureProvider.family<Surah, int>((
+///
+/// Kept while the app runs, but not the bundled copy, which stands in when
+/// there is no internet: the next opening asks for the full one again.
+final surahDetailProvider = FutureProvider.autoDispose.family<Surah, int>((
   ref,
   number,
 ) async {
   final repo = ref.watch(quranRepositoryProvider);
-  return await repo.getSurahDetail(number);
+  final kept = ref.keepAlive();
+  var complete = false;
+  try {
+    final surah = await repo.getSurahDetail(number);
+    complete = !surah.bundled;
+    return surah;
+  } finally {
+    if (!complete) kept.close();
+  }
 });
 
 class QuranReaderPreferences {
