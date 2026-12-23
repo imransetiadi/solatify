@@ -9,7 +9,6 @@ class HiveService {
   static const String settingsBoxName = HiveConstants.settingsBox;
   static const String trackerBoxName = HiveConstants.trackerBox;
   static const String locationBoxName = HiveConstants.locationBox;
-  static const String quranIndexBoxName = HiveConstants.quranIndexBox;
   static const String quranDetailBoxName = HiveConstants.quranDetailBox;
   static const String quranBookmarksBoxName = HiveConstants.quranBookmarksBox;
 
@@ -27,7 +26,6 @@ class HiveService {
     settingsBoxName,
     trackerBoxName,
     locationBoxName,
-    quranIndexBoxName,
     quranBookmarksBoxName,
   ];
 
