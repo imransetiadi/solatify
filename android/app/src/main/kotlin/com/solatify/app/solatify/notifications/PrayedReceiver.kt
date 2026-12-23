@@ -26,47 +26,61 @@ class PrayedReceiver : BroadcastReceiver() {
         val logDate = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_LOG_DATE) ?: return
         val isEnglish = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_LANGUAGE) == "en"
 
-        PrayedStore.add(context, prayerKey, logDate)
+        val isKept = PrayedStore.add(context, prayerKey, logDate)
         AdhanPlaybackService.stopForTicked(context, prayerKey, id)
-        showTicked(context, id, prayerKey, isEnglish)
-        Log.d(TAG, "Prayed $prayerKey of $logDate")
+        showAnswer(context, id, prayerKey, isKept, isEnglish)
+        Log.d(TAG, "Prayed $prayerKey of $logDate, kept: $isKept")
     }
 
-    /** Takes the place of the prayer notification for a moment; a tap on it
-     *  opens the tracker, where the tick can be taken back. */
-    private fun showTicked(context: Context, id: Int, prayerKey: String, isEnglish: Boolean) {
+    /** Takes the place of the prayer notification: for a moment when the tick
+     *  is kept. A tap on it opens the tracker, where the tick can be taken back
+     *  or set. */
+    private fun showAnswer(
+        context: Context,
+        id: Int,
+        prayerKey: String,
+        isKept: Boolean,
+        isEnglish: Boolean,
+    ) {
         val manager = NotificationManagerCompat.from(context)
         manager.cancel(id)
         val name = prayerName(prayerKey, isEnglish)
+        val title = when {
+            isKept -> if (isEnglish) "$name marked done" else "$name ditandai selesai"
+            else -> if (isEnglish) "$name not marked yet" else "$name belum tercatat"
+        }
+        val text = when {
+            isKept -> if (isEnglish) "Tap to open the Worship Tracker." else "Ketuk untuk membuka Tracker Ibadah."
+            isEnglish ->
+                "Your phone may be out of storage. Free up some space, then tick it in the Worship Tracker."
+            else ->
+                "Mungkin ruang di HP sudah penuh. Kosongkan sedikit, lalu centang di Tracker Ibadah."
+        }
         val openTracker = PrayerAlarmScheduler.openAppIntent(context)
             .putExtra("route", PrayerAlarmScheduler.TRACKER_ROUTE)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        try {
-            manager.notify(
-                id,
-                NotificationCompat.Builder(context, SILENT_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_stat_solatify)
-                    .setContentTitle(if (isEnglish) "$name marked done" else "$name ditandai selesai")
-                    .setContentText(
-                        if (isEnglish) "Tap to open the Worship Tracker." else "Ketuk untuk membuka Tracker Ibadah.",
-                    )
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
-                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                    .setAutoCancel(true)
-                    .setTimeoutAfter(TICKED_SHOWN_FOR)
-                    .setContentIntent(
-                        PendingIntent.getActivity(
-                            context,
-                            TICKED_REQUEST_CODE,
-                            openTracker,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                        ),
-                    )
-                    .build(),
+        val notification = NotificationCompat.Builder(context, SILENT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_solatify)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    TICKED_REQUEST_CODE,
+                    openTracker,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
             )
+        if (isKept) notification.setTimeoutAfter(TICKED_SHOWN_FOR)
+        try {
+            manager.notify(id, notification.build())
         } catch (exception: SecurityException) {
             // Notifications were turned off in the meantime.
-            Log.w(TAG, "Could not show that $prayerKey is ticked", exception)
+            Log.w(TAG, "Could not show whether $prayerKey is ticked", exception)
         }
     }
 
@@ -126,12 +140,14 @@ object PrayedStore {
     private fun preferences(context: Context) = context.createDeviceProtectedStorageContext()
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Returns whether it is kept: a phone that is full cannot store it. */
     @Synchronized
-    fun add(context: Context, prayerKey: String, logDate: String) {
+    fun add(context: Context, prayerKey: String, logDate: String): Boolean {
         val prayed = read(context).put(JSONObject().put(PRAYER, prayerKey).put(DAY, logDate))
         // Written at once: the process may end as soon as the receiver returns.
-        preferences(context).edit().putString(KEY_PRAYED, prayed.toString()).commit()
+        val isKept = preferences(context).edit().putString(KEY_PRAYED, prayed.toString()).commit()
         onAdded?.invoke()
+        return isKept
     }
 
     /** The prayers that wait for the tracker, oldest first. */

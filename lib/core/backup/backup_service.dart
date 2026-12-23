@@ -111,13 +111,24 @@ class BackupService {
     final boxes = decoded['boxes'];
     if (boxes is! Map) throw const BackupException(BackupError.notSolatify);
 
+    final contents = [
+      for (final name in boxNames)
+        if (boxes[name] case final Map<dynamic, dynamic> entries)
+          (name: name, entries: entries),
+    ];
+    // The largest first: on a phone that is full it is the one that fails, and
+    // nothing has been changed by then.
+    contents.sort((a, b) => b.entries.length.compareTo(a.entries.length));
     var restored = 0;
-    for (final name in boxNames) {
-      final entries = boxes[name];
-      if (entries is! Map) continue;
+    for (final (:name, :entries) in contents) {
       final box = await _open(name);
-      await box.clear();
-      await box.putAll(Map<dynamic, dynamic>.from(entries));
+      // Emptying the box first would lose what it holds when the entries of the
+      // backup cannot be written.
+      await box.putAll(entries);
+      await box.deleteAll([
+        for (final key in box.keys)
+          if (!entries.containsKey(key)) key,
+      ]);
       restored += entries.length;
     }
     // The file was made before its own date was noted, so without this the app
