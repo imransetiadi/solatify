@@ -49,21 +49,6 @@ class TrackerScreen extends ConsumerWidget {
     final customHabitTargets = ref.watch(customHabitTargetProvider);
     final colorScheme = Theme.of(context).colorScheme;
 
-    ref.listen<int>(trackerWriteFailureProvider, (previous, next) {
-      if (previous == null || next <= previous) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              isEnglish
-                  ? 'Could not save the change. Please try again.'
-                  : 'Perubahan gagal disimpan. Silakan coba lagi.',
-            ),
-          ),
-        );
-    });
-
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,

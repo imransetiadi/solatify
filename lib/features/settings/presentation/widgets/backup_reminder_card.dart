@@ -44,7 +44,8 @@ class _BackupReminderCardState extends ConsumerState<BackupReminderCard> {
       }
     } catch (error) {
       debugPrint('Backup failed: $error');
-      messenger.showSnackBar(SnackBar(content: Text(l.backupFailed)));
+      final text = await backupFailureText(l);
+      messenger.showSnackBar(SnackBar(content: Text(text)));
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }

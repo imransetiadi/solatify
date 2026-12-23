@@ -13,6 +13,7 @@ import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/dhikr/domain/models/dhikr_model.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_provider.dart';
+import 'package:solatify/features/dhikr/presentation/providers/dhikr_tally_provider.dart';
 import 'package:solatify/features/dhikr/presentation/widgets/dhikr_tally_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
@@ -202,6 +203,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen>
       if (stale.isNotEmpty) await box.deleteAll(stale);
     } catch (e) {
       debugPrint('Saving dhikr counts failed: $e');
+      reportCountNotSaved(e);
     }
   }
 

@@ -66,6 +66,17 @@ class _File implements File {
   }
 
   @override
+  Future<File> writeAsBytes(
+    List<int> bytes, {
+    FileMode mode = FileMode.write,
+    bool flush = false,
+  }) async {
+    _phone.write(path);
+    await _file.writeAsBytes(bytes, mode: mode, flush: flush);
+    return this;
+  }
+
+  @override
   Future<File> rename(String newPath) async {
     if (path == _phone.broken) _phone.broken = null;
     return _File(await _file.rename(newPath), _phone);

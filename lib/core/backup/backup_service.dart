@@ -69,6 +69,9 @@ class BackupService {
   Future<Box<dynamic>> _open(String name) async =>
       Hive.isBoxOpen(name) ? Hive.box<dynamic>(name) : Hive.openBox(name);
 
+  /// Bytes enough to save or restore a backup of some years.
+  static const int roomNeeded = 2 * 1024 * 1024;
+
   /// The backup as pretty-printed JSON. Entries that are not plain JSON
   /// data are skipped rather than failing the whole backup.
   Future<String> export({DateTime? now}) async {

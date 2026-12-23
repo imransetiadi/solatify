@@ -59,7 +59,7 @@ class LocationRepositoryImpl implements LocationRepository {
             location.longitude,
             phoneZone: PrayerTimezoneService.deviceTimezone,
           );
-          await cacheLocation(repaired);
+          await _noteLocation(repaired);
           return repaired;
         }
         return location;
@@ -85,6 +85,15 @@ class LocationRepositoryImpl implements LocationRepository {
       'timezone': location.timezoneName,
       'updated_at': DateTime.now().toIso8601String(),
     });
+  }
+
+  /// Saves the better name of a place, which can be found again when that fails.
+  Future<void> _noteLocation(LocationEntity location) async {
+    try {
+      await cacheLocation(location);
+    } catch (e) {
+      debugPrint('Could not save the name of the place: $e');
+    }
   }
 
   @override
@@ -155,7 +164,7 @@ class LocationRepositoryImpl implements LocationRepository {
         timezoneName: countrySettlesZone ? null : location.timezoneName,
       );
     }
-    await cacheLocation(named);
+    await _noteLocation(named);
     return named;
   }
 
