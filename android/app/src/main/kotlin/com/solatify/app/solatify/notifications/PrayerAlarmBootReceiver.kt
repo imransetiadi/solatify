@@ -7,17 +7,27 @@ import android.content.Intent
 import android.util.Log
 import kotlin.concurrent.thread
 
-/** Android forgets the alarms at a restart and at an update of the app, and
- *  only takes exact ones from the moment the user allows them. */
+/** Android forgets the alarms at a restart and at an update of the app, takes
+ *  exact ones only from the moment the user allows them, and deletes them when
+ *  that permission goes. */
 class PrayerAlarmBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
-        if (action !in ACTIONS) return
+        if (action !in ACTIONS && action != PrayerAlarmScheduler.ACTION_WATCH) return
 
         val pendingResult = goAsync()
         thread {
             try {
-                val count = PrayerAlarmScheduler(context).rescheduleStoredAlarms()
+                val scheduler = PrayerAlarmScheduler(context)
+                if (action == PrayerAlarmScheduler.ACTION_WATCH) {
+                    scheduler.checkAlarms()
+                    return@thread
+                }
+                val nowExact =
+                    action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+                if (nowExact) dismissNotOnTime(context)
+                // An inexact alarm may still have been on its way.
+                val count = scheduler.rescheduleStoredAlarms(showMissed = nowExact)
                 Log.d(TAG, "Rescheduled $count prayer alarms after $action")
             } finally {
                 pendingResult.finish()

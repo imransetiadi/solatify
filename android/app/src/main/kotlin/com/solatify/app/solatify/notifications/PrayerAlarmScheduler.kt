@@ -56,6 +56,7 @@ class PrayerAlarmScheduler(private val context: Context) {
         }
 
         updateStoredAlarms { stored -> stored.filterNot { it.id in replacedIds } + set }
+        watchOverAlarms()
         // By age, not by id: the prayer that has just begun was often planned
         // the day before, with the id that tomorrow gets now.
         dismissOldNotifications(context)
@@ -100,13 +101,62 @@ class PrayerAlarmScheduler(private val context: Context) {
     fun cancelAll() {
         getStoredAlarms().forEach { cancelPendingIntent(it.id) }
         updateStoredAlarms { emptyList() }
+        watchOverAlarms()
     }
 
-    fun rescheduleStoredAlarms(): Int {
+    /**
+     * Sets the stored alarms again. With [showMissed], prayers whose time came
+     * while Android had no alarm for them are shown now, unless it is too late
+     * for that ([PrayerAlarmReceiver] decides).
+     */
+    fun rescheduleStoredAlarms(showMissed: Boolean = false): Int {
         val now = System.currentTimeMillis()
         val (future, past) = getStoredAlarms().partition { it.scheduledAtMillis > now }
         sync(cancelIds = past.map { it.id }, alarms = future)
+        if (showMissed) past.forEach { context.sendBroadcast(alarmIntent(it)) }
         return future.size
+    }
+
+    /**
+     * Android 12 lets the user, and Android itself, take back the permission
+     * for exact alarms. It then deletes every exact alarm and tells the app
+     * nothing, so no adhan would come until the app is opened or the phone
+     * restarts. Inexact alarms are not deleted: one at the next prayer finds
+     * out. From Android 13 on the permission cannot be taken back.
+     */
+    private fun watchOverAlarms() {
+        if (Build.VERSION.SDK_INT !in Build.VERSION_CODES.S..Build.VERSION_CODES.S_V2) return
+        val now = System.currentTimeMillis()
+        val next = getStoredAlarms().map { it.scheduledAtMillis }.filter { it > now }.minOrNull()
+        val watch = PendingIntent.getBroadcast(
+            context,
+            WATCH_REQUEST_CODE,
+            Intent(context, PrayerAlarmBootReceiver::class.java).setAction(ACTION_WATCH),
+            PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag(),
+        )
+        if (next == null || !canScheduleExactAlarms()) {
+            alarmManager.cancel(watch)
+        } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, watch)
+        }
+    }
+
+    /** The answer to [ACTION_WATCH]. */
+    fun checkAlarms() {
+        if (canScheduleExactAlarms()) {
+            watchOverAlarms()
+            return
+        }
+        val alarms = getStoredAlarms()
+        rescheduleStoredAlarms(showMissed = true)
+        Log.w(TAG, "Exact alarms were taken away; ${alarms.size} prayers are inexact now")
+        if (alarms.isNotEmpty()) {
+            showNotOnTime(
+                context,
+                withAdhan = alarms.any { it.soundMode == "adhan" },
+                isEnglish = alarms.first().language == "en",
+            )
+        }
     }
 
     fun getPendingIds(): List<Int> {
@@ -118,7 +168,11 @@ class PrayerAlarmScheduler(private val context: Context) {
     }
 
     private fun buildPendingIntent(alarm: PrayerAlarm, flags: Int): PendingIntent {
-        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+        return PendingIntent.getBroadcast(context, alarm.id, alarmIntent(alarm), flags or immutableFlag())
+    }
+
+    private fun alarmIntent(alarm: PrayerAlarm): Intent {
+        return Intent(context, PrayerAlarmReceiver::class.java).apply {
             action = ACTION_PRAYER_ALARM
             putExtra(EXTRA_ID, alarm.id)
             putExtra(EXTRA_PRAYER_KEY, alarm.prayerKey)
@@ -130,7 +184,6 @@ class PrayerAlarmScheduler(private val context: Context) {
             putExtra(EXTRA_LANGUAGE, alarm.language)
             putExtra(EXTRA_LOG_DATE, alarm.logDate)
         }
-        return PendingIntent.getBroadcast(context, alarm.id, intent, flags or immutableFlag())
     }
 
     private fun buildPendingIntentForId(id: Int, flags: Int): PendingIntent? {
@@ -192,6 +245,7 @@ class PrayerAlarmScheduler(private val context: Context) {
         private const val KEY_ALARMS = "alarms"
         private val STORE_LOCK = Any()
         private const val SHOW_INTENT_OFFSET = 100000
+        private const val WATCH_REQUEST_CODE = 99002
         private const val SCHEDULE_ROUTE = "/schedule"
 
         /** Kept where it can be read before the phone is unlocked for the first
@@ -228,6 +282,7 @@ class PrayerAlarmScheduler(private val context: Context) {
         fun routeFor(prayerKey: String): String = REMINDER_ROUTES[prayerKey] ?: SCHEDULE_ROUTE
 
         const val ACTION_PRAYER_ALARM = "com.solatify.app.solatify.PRAYER_ALARM"
+        const val ACTION_WATCH = "com.solatify.app.solatify.WATCH_ALARMS"
         const val EXTRA_ID = "id"
         const val EXTRA_PRAYER_KEY = "prayerKey"
         const val EXTRA_TITLE = "title"
