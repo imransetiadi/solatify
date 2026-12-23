@@ -7,6 +7,16 @@ class TrackerHeatmapDayEntity {
     this.isExcused = false,
   });
 
+  /// What was ticked on [date], of which [log] is null when nothing was.
+  TrackerHeatmapDayEntity.of(
+    this.date,
+    PrayerLogEntity? log, {
+    this.isExcused = false,
+  }) : progress =
+           (log?.completedCount ?? 0) /
+           (PrayerLogEntity.prayerKeys.length +
+               PrayerLogEntity.habitKeys.length);
+
   final DateTime date;
   final double progress;
 

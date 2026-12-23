@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -407,7 +409,11 @@ class _PrayerRateChart extends StatelessWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 64,
+                    // Room for "Maghrib" in large text.
+                    width: math.max(
+                      64,
+                      MediaQuery.textScalerOf(context).scale(50),
+                    ),
                     child: Text(
                       entry.value,
                       maxLines: 1,

@@ -26,6 +26,7 @@ import 'package:solatify/features/quran/presentation/screens/surah_detail_screen
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/tracker/domain/entities/excused_days.dart';
+import 'package:solatify/features/tracker/domain/services/day_key.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
@@ -280,7 +281,17 @@ void main() {
             'Istigfar': {'target': 100, 'unit': 'kali'},
           },
         });
+        final old = DateTime.now().subtract(const Duration(days: 40));
+        await Hive.box<dynamic>(HiveService.trackerBoxName).put(dayKey(old), {
+          'date': old.toIso8601String(),
+          'prayers': {'subuh': true, 'dzuhur': true, 'ashar': true},
+        });
         await show(tester, const TrackerScreen());
+        // A month before the last 14 days, with days to come in it or not.
+        await tap(tester, find.byIcon(Icons.chevron_left_rounded));
+        await check(tester);
+        await tap(tester, find.byIcon(Icons.chevron_left_rounded));
+        await check(tester);
         Finder change(Type card) => find.descendant(
           of: find.byType(card),
           matching: find.text('Ubah jumlah'),

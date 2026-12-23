@@ -113,6 +113,9 @@ class TrackerRepositoryImpl implements TrackerRepository {
   }
 
   @override
+  Future<DateTime?> getFirstDate() => localDataSource.getFirstDate();
+
+  @override
   Future<void> renameHabitKey(String oldKey, String newKey) {
     return localDataSource.renameHabitKey(oldKey, newKey);
   }
