@@ -739,6 +739,15 @@ class AppLocalizations {
       : 'Belum pernah dicadangkan. Cadangkan sebelum ganti HP.';
   String lastBackup(String date) =>
       isEnglish ? 'Last backup: $date' : 'Terakhir dicadangkan: $date';
+  String get backupReminderTitle => isEnglish
+      ? 'Keep a copy of your worship record'
+      : 'Simpan salinan catatan ibadahmu';
+  String get backupReminderNote => isEnglish
+      ? 'This record is stored on this phone. With a backup file it is not '
+            'lost when the phone breaks, is lost, or is replaced.'
+      : 'Catatan ini tersimpan di HP ini. Dengan file cadangan, catatanmu '
+            'tidak hilang saat HP rusak, hilang, atau diganti.';
+  String get backupReminderLater => isEnglish ? 'Later' : 'Nanti saja';
   String get backupFailed => isEnglish
       ? 'Could not create the backup.'
       : 'Cadangan belum bisa dibuat.';
