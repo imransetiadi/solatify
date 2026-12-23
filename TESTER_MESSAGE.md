@@ -7,12 +7,12 @@ Template ini bisa di-copy ke WhatsApp, Telegram, atau chat internal untuk membag
 ```text
 Assalamu'alaikum 👋
 
-Aku lagi testing Solatify 1.3.0. Kalau berkenan, tolong bantu coba APK ini ya.
+Aku lagi testing Solatify 1.4.0. Kalau berkenan, tolong bantu coba APK ini ya.
 
 Download APK:
-https://github.com/imransetiadi/solatify/releases/tag/v1.3.0
+https://github.com/imransetiadi/solatify/releases/tag/v1.4.0
 
-Pilih file: solatify-1.3.0.apk
+Pilih file: solatify-1.4.0.apk
 Kalau sudah punya versi lama, uninstall dulu ya (datanya ikut terhapus).
 
 Yang dicek cepat:
@@ -39,19 +39,19 @@ Makasih banyak 🙏
 ```text
 Assalamu'alaikum 👋
 
-Aku lagi testing Solatify 1.3.0 sebelum rilis lebih luas. Untuk sekarang belum lewat Play Store, jadi install manual dari APK GitHub Release.
+Aku lagi testing Solatify 1.4.0 sebelum rilis lebih luas. Untuk sekarang belum lewat Play Store, jadi install manual dari APK GitHub Release.
 
 Download:
-https://github.com/imransetiadi/solatify/releases/tag/v1.3.0
+https://github.com/imransetiadi/solatify/releases/tag/v1.4.0
 
 File yang di-download:
-solatify-1.3.0.apk
+solatify-1.4.0.apk
 
 Sudah pasang versi sebelumnya (rc5 atau lebih lama)? Uninstall dulu ya, baru install yang ini. Data di versi lama ikut terhapus. Ini cuma sekali, versi berikutnya bisa langsung dipasang di atasnya.
 
 Cara install:
 1. Buka link dari HP Android
-2. Download solatify-1.3.0.apk
+2. Download solatify-1.4.0.apk
 3. Kalau Android minta izin install dari browser/file manager, izinkan dulu
 4. Install APK
 5. Buka Solatify dari launcher
@@ -72,7 +72,7 @@ Checklist yang perlu dites:
 Format laporan bug:
 Device:
 Android version:
-Solatify version: 1.3.0 (8)
+Solatify version: 1.4.0 (9)
 Fitur yang dites:
 Langkah reproduksi:
 Hasil yang terjadi:
@@ -83,7 +83,7 @@ Catatan tambahan:
 Contoh:
 Device: Redmi Note 13
 Android version: Android 14
-Solatify version: 1.3.0 (8)
+Solatify version: 1.4.0 (9)
 Fitur yang dites: Settings > Test notification
 Langkah reproduksi: Tap Settings, lalu tap Test Notification
 Hasil yang terjadi: Notifikasi tidak muncul
@@ -96,5 +96,5 @@ Makasih banyak sudah bantu test 🙏
 
 ## Link Pendukung
 
-- Release: https://github.com/imransetiadi/solatify/releases/tag/v1.3.0
+- Release: https://github.com/imransetiadi/solatify/releases/tag/v1.4.0
 - Panduan tester lengkap: `RELEASE_TESTING.md`

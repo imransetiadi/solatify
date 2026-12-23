@@ -8,7 +8,7 @@
 </p>
 <p align="center">
   <a href="https://solatify.my.id">solatify.my.id</a> ·
-  <a href="https://github.com/imransetiadi/solatify/releases/tag/v1.3.0">Unduh APK Android (1.3.0)</a>
+  <a href="https://github.com/imransetiadi/solatify/releases/tag/v1.4.0">Unduh APK Android (1.4.0)</a>
 </p>
 
 ---
@@ -19,10 +19,10 @@
 
 | Platform | Status |
 |---|---|
-| Android | APK versi `1.3.0` tersedia di [GitHub Releases](https://github.com/imransetiadi/solatify/releases/tag/v1.3.0) |
+| Android | APK versi `1.4.0` tersedia di [GitHub Releases](https://github.com/imransetiadi/solatify/releases/tag/v1.4.0) |
 | iOS | Segera hadir |
 
-> **Catatan 1.3.0:** mulai versi ini, APK ditandatangani dengan kunci rilis tetap, bukan lagi debug key. Karena itu 1.3.0 **tidak bisa dipasang di atas v1.0.0-rc5 atau versi sebelumnya**: hapus dulu versi lama, dan data di dalamnya ikut terhapus. Versi setelah 1.3.0 bisa dipasang langsung di atasnya. Lihat [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) untuk signing rilis.
+> **Catatan 1.4.0:** mulai versi ini, APK ditandatangani dengan kunci rilis tetap, bukan lagi debug key. Karena itu 1.4.0 **tidak bisa dipasang di atas v1.0.0-rc5 atau versi sebelumnya**: hapus dulu versi lama, dan data di dalamnya ikut terhapus. Versi setelah 1.4.0 bisa dipasang langsung di atasnya. Lihat [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) untuk signing rilis.
 
 ## ✨ Fitur Utama
 
@@ -83,7 +83,7 @@ Untuk Android, notifikasi salat memakai channel "Waktu salat dengan adzan" (`pra
 
 ## ✅ QA & Kesiapan Build
 
-Status `main` untuk rilis `v1.3.0`:
+Status `main` untuk rilis `v1.4.0`:
 
 - `flutter analyze`: no issues.
 - `flutter test`: 1.292 tests passed.
