@@ -21,8 +21,6 @@ class AppLocalizations {
 
   bool get isEnglish => locale.languageCode == 'en';
 
-  String get appTitle => 'Solatify';
-
   String get navHome => isEnglish ? 'Home' : 'Beranda';
   String get navSchedule => isEnglish ? 'Schedule' : 'Jadwal';
   String get navQuran => isEnglish ? 'Qur\'an' : 'Qur\'an';
@@ -41,9 +39,6 @@ class AppLocalizations {
   String get navSettingsHint =>
       isEnglish ? 'Method, notifications, theme' : 'Metode, notifikasi, tema';
 
-  String get settingsTitle => isEnglish ? 'Settings' : 'Pengaturan';
-  String get calculationSchedule =>
-      isEnglish ? 'Schedule Calculation' : 'Kalkulasi Jadwal';
   String get calculationMethod =>
       isEnglish ? 'Calculation Method' : 'Metode Perhitungan';
   String get asrMadhab => isEnglish ? 'Asr Calculation' : 'Perhitungan Ashar';
@@ -119,12 +114,8 @@ class AppLocalizations {
       : 'Tanggal acara mengikuti kalender Umm al-Qura. Rukyat setempat atau '
             'pengumuman pemerintah negaramu bisa berbeda satu atau dua hari; '
             'geser tanggal di sini agar sesuai.';
-  String get prayerTimeOffsets =>
-      isEnglish ? 'Prayer Time Corrections' : 'Koreksi Waktu Salat';
   String prayerCorrectionTitle(String prayerName) =>
       isEnglish ? '$prayerName correction' : 'Koreksi $prayerName';
-  String get displayAndLanguage =>
-      isEnglish ? 'Display & Language' : 'Tampilan & Bahasa';
   String get language => isEnglish ? 'Language' : 'Bahasa';
   String get chooseLanguage => isEnglish ? 'Choose Language' : 'Pilih Bahasa';
   String get theme => isEnglish ? 'Theme' : 'Tema';
@@ -143,7 +134,6 @@ class AppLocalizations {
   String get lightTheme => isEnglish ? 'Light' : 'Terang';
   String get darkTheme => isEnglish ? 'Dark' : 'Gelap';
   String get systemTheme => isEnglish ? 'System' : 'Sistem';
-  String get aboutApp => isEnglish ? 'About App' : 'Tentang Aplikasi';
   String appVersion(String version) =>
       '${isEnglish ? 'Version' : 'Versi'} $version'.trim();
   String get copyForBugReport => isEnglish
@@ -171,9 +161,8 @@ class AppLocalizations {
   String get offsetNegativeHint => isEnglish
       ? 'Use negative values to make it earlier.'
       : 'Gunakan nilai minus untuk memajukan waktu.';
-  String get prayerOffsetLimitHint => isEnglish
-      ? 'Allowed range: -60 to +60 minutes.'
-      : 'Batas input: -60 sampai +60 menit.';
+  String get prayerOffsetLimitHint =>
+      isEnglish ? 'Range: ±60 minutes.' : 'Batas: ±60 menit.';
   String get generalSettings => isEnglish ? 'GENERAL' : 'UMUM';
   String get prayerTimeCorrection =>
       isEnglish ? 'PRAYER TIME CORRECTION' : 'KOREKSI WAKTU SALAT';
@@ -252,17 +241,7 @@ class AppLocalizations {
       ? 'Fajr ended at sunrise, $time'
       : 'Waktu Subuh berakhir saat Terbit, $time';
   String get remainingTime => isEnglish ? 'Remaining time' : 'Sisa waktu';
-  String prayerTimeLabel(String prayerName) =>
-      isEnglish ? '$prayerName time' : 'Waktu $prayerName';
-  String activePrayerInProgress(String prayerName) => isEnglish
-      ? '$prayerName prayer is in progress'
-      : 'Salat $prayerName sedang berlangsung';
   String get islamicContent => isEnglish ? 'Islamic Content' : 'Konten Islami';
-  String get spiritualExplore =>
-      isEnglish ? 'Explore Spirituality' : 'Jelajahi Spiritual';
-  String get spiritualExploreSubtitle => isEnglish
-      ? 'Knowledge, duas, dhikr, and daily deeds'
-      : 'Ilmu, doa, dzikir, dan amalan harian';
   String get dailyTip => isEnglish ? 'Daily Tip' : 'Tip Harian';
   String get contentMenu => isEnglish ? 'Content Menu' : 'Menu Konten';
   String get failedToLoadTip =>
@@ -308,20 +287,8 @@ class AppLocalizations {
   String get appErrorMessage => isEnglish
       ? 'Please try again or reopen the app.'
       : 'Silakan coba lagi atau buka ulang aplikasi.';
-  String get exactAlarmTitle =>
-      isEnglish ? 'Enable Exact Alarms' : 'Aktifkan Alarm Tepat Waktu';
-  String get exactAlarmMessage => isEnglish
-      ? 'To show prayer notifications exactly on time, enable Alarms & reminders / Exact alarms for Solatify.'
-      : 'Agar notifikasi waktu salat muncul tepat saat masuk waktu, aktifkan izin Alarms & reminders / Alarm tepat waktu untuk Solatify.';
   String get later => isEnglish ? 'Later' : 'Nanti';
   String get enable => isEnglish ? 'Enable' : 'Aktifkan';
-  String get backgroundPermissionTitle => isEnglish
-      ? 'Allow Background Running'
-      : 'Izinkan Berjalan di Latar Belakang';
-  String get backgroundPermissionMessage => isEnglish
-      ? 'So adhan can still appear when the app is closed, set Solatify battery usage to Unrestricted.'
-      : 'Agar adzan tetap muncul saat aplikasi ditutup, atur battery usage Solatify ke Unrestricted / Tidak dibatasi.';
-  String get openSettings => isEnglish ? 'Open Settings' : 'Buka Pengaturan';
   String get automaticAdhanNotifications =>
       isEnglish ? 'Automatic adhan notifications' : 'Notifikasi adzan otomatis';
   String get automaticAdhanNotificationsDescription => isEnglish
@@ -450,9 +417,6 @@ class AppLocalizations {
       isEnglish ? 'Notification Health Center' : 'Pusat Kesehatan Notifikasi';
   String get notificationHealthEntryTitle =>
       isEnglish ? 'Notification Health Center' : 'Pusat Kesehatan Notifikasi';
-  String get notificationHealthEntrySubtitle => isEnglish
-      ? 'Check permission, schedule history, and recovery actions.'
-      : 'Cek izin, riwayat jadwal, dan aksi pemulihan.';
   String get sendTestNotificationTitle =>
       isEnglish ? 'Send Test Notification' : 'Kirim Test Notifikasi';
   String get sendTestNotificationSubtitle => isEnglish
@@ -617,12 +581,18 @@ class AppLocalizations {
   String sourceIs(String source) =>
       isEnglish ? 'Source: $source' : 'Sumber: $source';
   String get searchQuran => isEnglish
-      ? 'Search surahs or Arabic words...'
-      : 'Cari surah atau isi ayat...';
+      ? 'Search a surah, Arabic or 2:255'
+      : 'Cari surah, isi ayat, atau 2:255';
   String get searchingVerses =>
       isEnglish ? 'Searching the verses...' : 'Mencari di isi ayat...';
   String versesFound(int count) =>
       isEnglish ? 'In the verses: $count' : 'Di isi ayat: $count hasil';
+  String surahHasVerses(String surah, int count) => isEnglish
+      ? 'Surah $surah has $count verses'
+      : 'Surah $surah punya $count ayat';
+  String surahLacksVerse(int verse) => isEnglish
+      ? 'There is no verse $verse in it.'
+      : 'Tidak ada ayat $verse di dalamnya.';
   String get nothingFound => isEnglish ? 'Nothing found' : 'Tidak ditemukan';
   String nothingFoundFor(String query) => isEnglish
       ? 'Nothing matches "$query". Try a surah name, its meaning, a number '
@@ -631,8 +601,42 @@ class AppLocalizations {
             'nomor 1–114, atau kata lain dari isi ayat.';
   String verseOf(String surah, int verse) =>
       isEnglish ? 'Surah $surah, verse $verse' : 'Surah $surah, ayat $verse';
+  String get sajdahVerse => isEnglish ? 'Verse of prostration' : 'Ayat sajdah';
+  String get sajdahVerseNote => isEnglish
+      ? 'Solatify marks 15 verses of prostration, from the list of Tanzil '
+            '(tanzil.net). Scholars differ on some of them.'
+      : 'Solatify menandai 15 ayat sajdah menurut daftar Tanzil (tanzil.net). '
+            'Para ulama berbeda pendapat tentang beberapa di antaranya.';
   String get goToVerse => isEnglish ? 'Go to verse' : 'Pindah ke ayat';
   String get verseNumber => isEnglish ? 'Verse number' : 'Nomor ayat';
+  String get noTransliterationOffline => isEnglish
+      ? 'Not in the offline copy. Open this surah again with internet to get it.'
+      : 'Tidak ada di salinan offline. Buka lagi surah ini dengan internet untuk '
+            'mendapatkannya.';
+
+  String get noEnglishOffline => isEnglish
+      ? 'The offline copy is in Indonesian. Open this surah again with internet '
+            'to get English.'
+      : 'Salinan offline berbahasa Indonesia. Buka lagi surah ini dengan '
+            'internet untuk mendapatkan bahasa Inggris.';
+
+  String reciteFrom(int verse) =>
+      isEnglish ? 'Play from verse $verse' : 'Putar dari ayat $verse';
+
+  String get repeatVerses => isEnglish ? 'Repeat verses' : 'Ulangi ayat';
+  String get repeatVersesNote => isEnglish
+      ? 'To memorise or revise: the recitation starts again until you stop it.'
+      : 'Untuk hafalan atau murajaah: murotal diputar lagi sampai dihentikan.';
+  String get firstVerse => isEnglish ? 'From' : 'Dari';
+  String get lastVerse => isEnglish ? 'To' : 'Sampai';
+  String get wholeSurah => isEnglish ? 'Whole surah' : 'Seluruh surah';
+  String get startRepeating => isEnglish ? 'Play' : 'Putar';
+  String repeating(({int first, int last}) verses) {
+    final (:first, :last) = verses;
+    if (first == last) return isEnglish ? 'on repeat' : 'diulang';
+    return isEnglish ? 'repeating $first–$last' : 'ulang $first–$last';
+  }
+
   String get excusedDaysSetting =>
       isEnglish ? 'Menstruation and postnatal days' : 'Hari haid dan nifas';
   String get excusedDaysSettingNote => isEnglish
@@ -733,6 +737,17 @@ class AppLocalizations {
       : 'Belum pernah dicadangkan. Cadangkan sebelum ganti HP.';
   String lastBackup(String date) =>
       isEnglish ? 'Last backup: $date' : 'Terakhir dicadangkan: $date';
+  String get backupReminderTitle => isEnglish
+      ? 'Keep a copy of your worship record'
+      : 'Simpan salinan catatan ibadahmu';
+  String get backupReminderNote => isEnglish
+      ? 'This record is stored on this phone. With a backup file it is not '
+            'lost when the phone breaks, is lost, or is replaced.'
+      : 'Catatan ini tersimpan di HP ini. Dengan file cadangan, catatanmu '
+            'tidak hilang saat HP rusak, hilang, atau diganti.';
+  String get backupReminderLater => isEnglish ? 'Later' : 'Nanti saja';
+  String get backupDone =>
+      isEnglish ? 'The backup is saved.' : 'Cadangan sudah tersimpan.';
   String get backupFailed => isEnglish
       ? 'Could not create the backup.'
       : 'Cadangan belum bisa dibuat.';
@@ -791,28 +806,41 @@ class AppLocalizations {
   String get indonesiaLanguage => 'Bahasa Indonesia';
   String get englishLanguage => 'English';
 
-  String calculationMethodLabel(String value) {
-    switch (value) {
-      case 'Kemenag':
-        return isEnglish ? 'Kemenag RI (Indonesia)' : 'Kemenag RI (Indonesia)';
-      case 'MuslimWorldLeague':
-        return 'Muslim World League (MWL)';
-      case 'Egypt':
-        return isEnglish ? 'Egyptian General Authority' : 'Otoritas Umum Mesir';
-      case 'Karachi':
-        return isEnglish
-            ? 'University of Islamic Sciences, Karachi'
-            : 'Universitas Ilmu Islam, Karachi';
-      case 'UmmAlQura':
-        return isEnglish
-            ? 'Umm Al-Qura University, Makkah'
-            : 'Universitas Umm Al-Qura, Makkah';
-      case 'NorthAmerica':
-        return isEnglish ? 'ISNA (North America)' : 'ISNA (Amerika Utara)';
-      default:
-        return value;
-    }
-  }
+  // Recitations kept on the phone.
+  String keepRecitation(String surah, String size) => isEnglish
+      ? 'Keep the recitation of $surah on this phone, $size'
+      : 'Simpan murotal $surah di HP, $size';
+  String stopRecitation(String surah, String progress) => isEnglish
+      ? 'Stop the download of $surah, $progress'
+      : 'Hentikan unduhan $surah, $progress';
+  String goOnWithRecitation(String surah, String progress) => isEnglish
+      ? 'Continue the download of $surah, $progress'
+      : 'Lanjutkan unduhan $surah, $progress';
+  String recitationIsKept(String surah) => isEnglish
+      ? 'The recitation of $surah is on this phone'
+      : 'Murotal $surah tersimpan di HP';
+  String versesKept(int verses, int all) =>
+      isEnglish ? '$verses of $all verses' : '$verses dari $all ayat';
+  String get recitationWaits => isEnglish ? 'Queued' : 'Antre';
+  String get recitationKept => isEnglish ? 'Saved' : 'Tersimpan';
+  String get recitationsOnPhone =>
+      isEnglish ? 'Recitation without internet' : 'Murotal tanpa internet';
+  String surahCount(int count) =>
+      isEnglish ? '$count ${count == 1 ? 'surah' : 'surahs'}' : '$count surah';
+  String get deleteRecitation => isEnglish ? 'Delete' : 'Hapus';
+  String deleteRecitationOf(String surah) =>
+      isEnglish ? 'Delete the recitation of $surah' : 'Hapus murotal $surah';
+  String deleteRecitationQuestion(String surah) =>
+      isEnglish ? 'Delete the recitation of $surah?' : 'Hapus murotal $surah?';
+  String get deleteRecitationNote => isEnglish
+      ? 'With internet you can still listen to it, or download it again.'
+      : 'Dengan internet kamu tetap bisa mendengarnya atau mengunduhnya lagi.';
+  String get recitationBrokenOff => isEnglish
+      ? 'The download stopped. Check your connection.'
+      : 'Unduhan murotal terhenti. Periksa koneksi internet.';
+  String get recitationHasNoRoom => isEnglish
+      ? 'The recitation could not be saved. The phone may be full.'
+      : 'Murotal tidak bisa disimpan. Mungkin ruang di HP sudah penuh.';
 
   String languageLabel(String value) =>
       value == 'en' ? englishLanguage : indonesiaLanguage;

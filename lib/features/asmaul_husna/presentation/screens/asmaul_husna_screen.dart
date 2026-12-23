@@ -73,6 +73,9 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
               hintText: l.isEnglish
                   ? 'Search names or meanings...'
                   : 'Cari nama atau makna...',
+              hintMaxLines: 2,
+              // What is typed takes one line, level with the icon.
+              maintainHintSize: false,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchQuery.isEmpty
                   ? null
@@ -233,6 +236,7 @@ class _AsmaulHusnaCard extends ConsumerWidget {
                 arabicName,
                 textAlign: TextAlign.right,
                 textDirection: TextDirection.rtl,
+                locale: const Locale('ar'),
                 style: TextStyle(
                   fontFamily: arabicFontFamily,
                   // Short names: a little larger than running text.

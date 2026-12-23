@@ -23,14 +23,10 @@ class VerseHitCard extends StatelessWidget {
   final String query;
   final VoidCallback onTap;
 
-  /// Text before the first word found, so that this word is in view.
-  static const int _lead = 60;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final accent = AppTheme.readableAccent(context);
-    final showArabic = l.isEnglish || VerseSearch.isArabic(query);
     final place = l.verseSource(surahName, hit.verse);
 
     return Padding(
@@ -57,46 +53,75 @@ class VerseHitCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: SolatifySpacing.xs),
-              if (showArabic) ...[
-                Text(
-                  hit.arabic,
-                  textDirection: TextDirection.rtl,
-                  locale: const Locale('ar'),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: arabicFontFamily,
-                    color: SolatifyColors.text(context),
-                    fontSize: 20,
-                    height: 1.9,
-                  ),
-                ),
-                // Room for the marks below the last line.
-                const SizedBox(height: SolatifySpacing.sm),
-              ],
-              if (!l.isEnglish)
-                Text.rich(
-                  _translation(accent),
-                  maxLines: showArabic ? 2 : 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: showArabic
-                        ? SolatifyColors.muted(context)
-                        : SolatifyColors.text(context),
-                    fontSize: SolatifyType.body,
-                    height: 1.45,
-                  ),
-                ),
+              VerseExcerpt(verse: hit, query: query),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// The beginning of a verse, or the part of it with the words of [query]: the
+/// translation, and the Arabic when there is none in the language of the app
+/// or when [query] is Arabic.
+class VerseExcerpt extends StatelessWidget {
+  const VerseExcerpt({super.key, required this.verse, this.query = ''});
+
+  final VerseText verse;
+  final String query;
+
+  /// Text before the first word found, so that this word is in view.
+  static const int _lead = 60;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final accent = AppTheme.readableAccent(context);
+    final showArabic = l.isEnglish || VerseSearch.isArabic(query);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showArabic) ...[
+          Text(
+            verse.arabic,
+            textDirection: TextDirection.rtl,
+            locale: const Locale('ar'),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: arabicFontFamily,
+              color: SolatifyColors.text(context),
+              fontSize: 20,
+              height: 1.9,
+            ),
+          ),
+          // Room for the marks below the last line.
+          const SizedBox(height: SolatifySpacing.sm),
+        ],
+        if (!l.isEnglish)
+          Text.rich(
+            _translation(accent),
+            maxLines: showArabic ? 2 : 4,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: showArabic
+                  ? SolatifyColors.muted(context)
+                  : SolatifyColors.text(context),
+              fontSize: SolatifyType.body,
+              height: 1.45,
+            ),
+          ),
+      ],
+    );
+  }
 
   TextSpan _translation(Color accent) {
-    final text = hit.translation;
-    if (VerseSearch.isArabic(query) || VerseSearch.isName(query)) {
+    final text = verse.translation;
+    if (query.isEmpty ||
+        VerseSearch.isArabic(query) ||
+        VerseSearch.isName(query)) {
       return TextSpan(text: text);
     }
 

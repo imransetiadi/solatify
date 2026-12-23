@@ -25,6 +25,17 @@ class PrayerLogEntity {
     this.habitProgress = const {},
   });
 
+  /// What a day is measured by, by the keys stored in Hive.
+  static const prayerKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
+  static const habitKeys = [
+    'tahajud',
+    'dhuha',
+    'shalawat',
+    'sedekah',
+    'puasa_sunnah',
+    'murojaah',
+  ];
+
   final DateTime date;
   final Map<String, bool> prayers;
   final Map<String, PrayerStatus> prayerStatuses;
@@ -47,6 +58,11 @@ class PrayerLogEntity {
       habitProgress: habitProgress ?? Map<String, int>.from(this.habitProgress),
     );
   }
+
+  /// How many of [prayerKeys] and [habitKeys] are ticked.
+  int get completedCount =>
+      prayerKeys.where(isPrayerDone).length +
+      habitKeys.where(isHabitDone).length;
 
   bool isPrayerDone(String prayerKey) => prayers[prayerKey] ?? false;
 

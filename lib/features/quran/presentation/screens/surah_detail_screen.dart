@@ -16,8 +16,11 @@ import 'package:solatify/core/widgets/share_text_button.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
+import 'package:solatify/features/quran/domain/sajdah.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/widgets/sajdah_label.dart';
+import 'package:solatify/features/quran/presentation/widgets/repeat_verses_dialog.dart';
 
 /// Comfortable reading column width for verses on tablets/desktop.
 const double _readingMaxWidth = 720;
@@ -35,7 +38,12 @@ class SurahDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<SurahDetailScreen> createState() => _SurahDetailScreenState();
 }
 
-typedef _Recitation = ({int? surah, int? verse, bool isPlaying});
+typedef _Recitation = ({
+  int? surah,
+  int? verse,
+  bool isPlaying,
+  bool isLoading,
+});
 
 class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   final ScrollController _scrollController = ScrollController();
@@ -45,11 +53,17 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   /// The verse the list is laid out from, see [build].
   late int _startVerse = widget.initialScrollVerse ?? 1;
   late final ValueNotifier<int> _currentVerse = ValueNotifier(_startVerse);
+
+  /// Where the recitation begins when it is started from the top bar.
+  late final ValueNotifier<int> _reciteFrom = ValueNotifier(_startVerse);
   bool _progressUpdateScheduled = false;
 
   /// The recited verse the list goes to after the next frame, see
   /// [_followRecitation].
   int? _followTarget;
+
+  /// Started, but nothing is heard yet.
+  bool _isAboutToRecite = false;
 
   /// Room below the last verse for the audio panel, which covers that part
   /// of the list while a recitation is loaded.
@@ -82,6 +96,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   void dispose() {
     _scrollController.dispose();
     _currentVerse.dispose();
+    _reciteFrom.dispose();
     super.dispose();
   }
 
@@ -93,6 +108,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       _verseKeys.clear();
     });
     _currentVerse.value = verse;
+    _reciteFrom.value = verse;
   }
 
   Future<void> _askForVerse(int totalVerses) async {
@@ -102,6 +118,30 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       builder: (_) => _GoToVerseDialog(totalVerses: totalVerses),
     );
     if (verse != null && mounted) _goToVerse(verse);
+  }
+
+  /// Suggests the part that is repeated already, or else the verse that is
+  /// recited or being read.
+  Future<void> _askToRepeat(Surah surah) async {
+    final total = surah.verses!.length;
+    final audio = ref.read(quranAudioProvider);
+    final isLoaded = audio.playingSurah == surah.number;
+    final verse =
+        ((isLoaded ? audio.playingVerse : null) ?? _currentVerse.value).clamp(
+          1,
+          total,
+        );
+    final range = await showDialog<VerseRange>(
+      context: context,
+      builder: (_) => RepeatVersesDialog(
+        initial:
+            (isLoaded ? audio.repeating : null) ?? (first: verse, last: verse),
+        totalVerses: total,
+      ),
+    );
+    if (range == null || !mounted) return;
+    SolatifyHaptics.selection();
+    await ref.read(quranAudioProvider.notifier).repeatVerses(surah, range);
   }
 
   /// The list has moved to its new place only after the frame.
@@ -124,10 +164,14 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     final lastVerse = _verseKeys.length;
 
     int? current;
+    var reciteFrom = 1;
+    var seesFirst = false;
     for (final MapEntry(key: verse, value: key) in _verseKeys.entries) {
       final box = key.currentContext?.findRenderObject();
       if (box is! RenderBox || !box.hasSize) continue;
       final start = box.localToGlobal(Offset.zero).dy;
+      if (verse == 1 && start >= top) seesFirst = true;
+      if (start <= readingLine && verse > reciteFrom) reciteFrom = verse;
       final endIsInView =
           verse == lastVerse &&
           start + box.size.height <= top + list.size.height;
@@ -136,6 +180,8 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       }
     }
     if (current != null) _currentVerse.value = current;
+    // Not the last verse of a short surah that can be seen whole.
+    _reciteFrom.value = seesFirst ? 1 : reciteFrom;
   }
 
   /// Where [verse] is, measured from the top of the list, and the height of
@@ -162,13 +208,21 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   /// Keeps the recited verse on the screen for people who read along.
   ///
   /// Whoever has scrolled away from it is left alone until they start or
-  /// resume the recitation.
+  /// resume the recitation. The list moves only when it is heard: without
+  /// internet nobody loses their place for nothing.
   void _followRecitation(_Recitation? before, _Recitation now) {
     final verse = now.verse;
-    if (now.surah != widget.surahId || verse == null) return;
+    if (now.surah != widget.surahId || verse == null) {
+      _isAboutToRecite = false;
+      return;
+    }
 
     final sameSurah = before != null && before.surah == now.surah;
-    final started = !sameSurah || (now.isPlaying && !before.isPlaying);
+    if (!sameSurah || (now.isPlaying && !before.isPlaying)) {
+      _isAboutToRecite = true;
+    }
+    final started = _isAboutToRecite && now.isPlaying && !now.isLoading;
+    if (started) _isAboutToRecite = false;
     final previous = before?.verse;
     final movedOn = sameSurah && previous != null && previous != verse;
     final readsAlong =
@@ -216,14 +270,14 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     } else if (audioState.playingSurah == surah.number) {
       notifier.resume();
     } else {
-      notifier.playSurahSequentially(surah);
+      notifier.playSurahSequentially(surah, from: _reciteFrom.value);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final surahAsync = ref.watch(surahDetailProvider(widget.surahId));
-    // Position ticks up to 60 times a second while playing; only rebuild
+    // Position ticks five times a second while playing; only rebuild
     // the screen when what it shows changes. The panel's progress bar
     // watches the position on its own (_AudioProgressBar).
     final audioView = ref.watch(
@@ -235,6 +289,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           isPlaying: s.isPlaying,
           isLoading: s.isLoading,
           failures: s.failureCount,
+          repeating: s.repeating,
         ),
       ),
     );
@@ -244,6 +299,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           surah: s.playingSurah,
           verse: s.playingVerse,
           isPlaying: s.isPlaying,
+          isLoading: s.isLoading,
         ),
       ),
       _followRecitation,
@@ -255,6 +311,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       isPlaying: audioView.isPlaying,
       isLoading: audioView.isLoading,
       failureCount: audioView.failures,
+      repeating: audioView.repeating,
     );
     final readerPreferences = ref.watch(quranReaderPreferencesProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
@@ -313,14 +370,16 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Text(
-              'Aa',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            icon: const ExcludeSemantics(
+              child: Text(
+                'Aa',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
             ),
             tooltip: _l.isEnglish ? 'Reading display' : 'Tampilan baca',
             onPressed: () {
               SolatifyHaptics.selection();
-              _showReaderControls(context);
+              _showReaderControls(context, surahAsync.valueOrNull);
             },
           ),
           surahAsync.when(
@@ -537,20 +596,27 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     final isLoading = isThisSurah && audioState.isLoading;
     final color = focusMode ? _textSecondary : _redAccent;
 
-    final String tooltip;
-    if (isPlaying) {
-      tooltip = _l.isEnglish ? 'Pause recitation' : 'Jeda murotal';
-    } else if (isThisSurah) {
-      tooltip = _l.isEnglish ? 'Resume recitation' : 'Lanjutkan murotal';
-    } else {
-      tooltip = _l.isEnglish
+    String tooltip(int from) {
+      if (isPlaying) {
+        return _l.isEnglish ? 'Pause recitation' : 'Jeda murotal';
+      }
+      if (isThisSurah) {
+        return _l.isEnglish ? 'Resume recitation' : 'Lanjutkan murotal';
+      }
+      if (from > 1) return _l.reciteFrom(from);
+      return _l.isEnglish
           ? 'Play all verses (${surah.numberOfVerses} verses)'
           : 'Putar Semua Ayat (${surah.numberOfVerses} Ayat)';
     }
 
-    return IconButton(
-      tooltip: tooltip,
-      icon: AnimatedSwitcher(
+    return ValueListenableBuilder<int>(
+      valueListenable: _reciteFrom,
+      builder: (context, from, icon) => IconButton(
+        tooltip: tooltip(from),
+        onPressed: () => _toggleSurahPlayback(surah, audioState),
+        icon: icon!,
+      ),
+      child: AnimatedSwitcher(
         transitionBuilder: SolatifyMotion.fade,
         duration: SolatifyMotion.of(context, SolatifyMotion.fast),
         child: isLoading
@@ -570,7 +636,6 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                 size: 28,
               ),
       ),
-      onPressed: () => _toggleSurahPlayback(surah, audioState),
     );
   }
 
@@ -804,32 +869,50 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     required Color background,
     required Color foreground,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: foreground),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: foreground,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.4,
-              ),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final style = DefaultTextStyle.of(context).style.merge(
+          TextStyle(
+            color: foreground,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
           ),
-        ],
-      ),
+        );
+        // Beside four buttons a narrow phone has no room for the word.
+        final word = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final wordFits = word.width.ceil() + 32 <= constraints.maxWidth;
+        word.dispose();
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: wordFits ? 8 : 6,
+            vertical: 3,
+          ),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: wordFits ? 12 : 16,
+                color: foreground,
+                semanticLabel: wordFits ? null : label,
+              ),
+              if (wordFits) ...[
+                const SizedBox(width: 4),
+                Flexible(child: Text(label, maxLines: 1, style: style)),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -978,22 +1061,19 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                           foreground: _onReadableAccent,
                         ),
                       if (isCurrentlyPlaying)
-                        Semantics(
-                          liveRegion: true,
-                          child: _statusPill(
-                            icon: isVerseLoading
-                                ? Icons.hourglass_top_rounded
-                                : isVersePlaying
-                                ? Icons.graphic_eq_rounded
-                                : Icons.pause_rounded,
-                            label: isVerseLoading
-                                ? (_l.isEnglish ? 'LOADING' : 'MEMUAT')
-                                : isVersePlaying
-                                ? (_l.isEnglish ? 'PLAYING' : 'DIPUTAR')
-                                : (_l.isEnglish ? 'PAUSED' : 'DIJEDA'),
-                            background: _redAccent,
-                            foreground: SolatifyColors.onAccent(context),
-                          ),
+                        _statusPill(
+                          icon: isVerseLoading
+                              ? Icons.hourglass_top_rounded
+                              : isVersePlaying
+                              ? Icons.graphic_eq_rounded
+                              : Icons.pause_rounded,
+                          label: isVerseLoading
+                              ? (_l.isEnglish ? 'LOADING' : 'MEMUAT')
+                              : isVersePlaying
+                              ? (_l.isEnglish ? 'PLAYING' : 'DIPUTAR')
+                              : (_l.isEnglish ? 'PAUSED' : 'DIJEDA'),
+                          background: _redAccent,
+                          foreground: SolatifyColors.onAccent(context),
                         ),
                     ],
                   ),
@@ -1135,6 +1215,8 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
               ),
             ),
           ),
+          if (sajdahVerses.contains((surah: surah.number, verse: verse.number)))
+            const SajdahLabel(),
           const SizedBox(height: SolatifySpacing.md),
 
           if (preferences.showTransliteration && verse.latin.isNotEmpty) ...[
@@ -1176,7 +1258,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     );
   }
 
-  void _showReaderControls(BuildContext context) {
+  void _showReaderControls(BuildContext context, Surah? surah) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1187,7 +1269,17 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           builder: (context, ref, _) {
             final preferences = ref.watch(quranReaderPreferencesProvider);
             final notifier = ref.read(quranReaderPreferencesProvider.notifier);
-            final isEnglish = AppLocalizations.of(context).isEnglish;
+            final l = AppLocalizations.of(context);
+            final isEnglish = l.isEnglish;
+            // The copy inside the app has the Arabic and the Indonesian
+            // translation only.
+            final verses = surah?.verses ?? const <Verse>[];
+            final withoutLatin =
+                verses.isNotEmpty && verses.every((v) => v.latin.isEmpty);
+            final withoutEnglish =
+                isEnglish &&
+                verses.isNotEmpty &&
+                verses.every((v) => v.translationEn.isEmpty);
             return SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -1225,6 +1317,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                               ? 'Show transliteration'
                               : 'Tampilkan transliterasi',
                         ),
+                        subtitle: withoutLatin
+                            ? Text(l.noTransliterationOffline)
+                            : null,
                         value: preferences.showTransliteration,
                         onChanged: (value) {
                           SolatifyHaptics.light();
@@ -1238,6 +1333,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                               ? 'Show translation'
                               : 'Tampilkan terjemahan',
                         ),
+                        subtitle: withoutEnglish
+                            ? Text(l.noEnglishOffline)
+                            : null,
                         value: preferences.showTranslation,
                         onChanged: (value) {
                           SolatifyHaptics.light();
@@ -1258,6 +1356,21 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                           notifier.updateFocusMode(value);
                         },
                       ),
+                      if (surah?.verses?.isNotEmpty ?? false)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(_l.repeatVerses),
+                          subtitle: Text(_l.repeatVersesNote),
+                          trailing: Icon(
+                            Icons.repeat_rounded,
+                            color: _redAccent,
+                          ),
+                          onTap: () {
+                            SolatifyHaptics.selection();
+                            Navigator.of(sheetContext).pop();
+                            _askToRepeat(surah!);
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -1276,6 +1389,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     final surahLabel = loadedSurah != null && loadedSurah.number == playingSurah
         ? loadedSurah.name
         : '$playingSurah';
+    final repeating = state.repeating;
     final verseLabel = _l.isEnglish
         ? 'Verse ${state.playingVerse}'
         : 'Ayat ${state.playingVerse}';
@@ -1315,8 +1429,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
               ),
               const SizedBox(width: SolatifySpacing.sm),
               Expanded(
-                child: Semantics(
-                  liveRegion: true,
+                // Not a live region: a screen reader would speak at every new
+                // verse, over the recitation.
+                child: MergeSemantics(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1331,8 +1446,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                         ),
                       ),
                       Text(
-                        '$status · $verseLabel',
-                        maxLines: 1,
+                        // The button beside it says whether it plays.
+                        repeating == null
+                            ? '$status · $verseLabel'
+                            : '$verseLabel · ${_l.repeating(repeating)}',
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: _textSecondary,
@@ -1424,11 +1542,13 @@ class _AudioProgressBar extends ConsumerWidget {
         return (s.progress.inMilliseconds / total).clamp(0.0, 1.0);
       }),
     );
-    return LinearProgressIndicator(
-      value: isLoading ? null : fraction,
-      minHeight: 3,
-      backgroundColor: SolatifyColors.raisedSurface(context),
-      valueColor: AlwaysStoppedAnimation<Color>(color),
+    return ExcludeSemantics(
+      child: LinearProgressIndicator(
+        value: isLoading ? null : fraction,
+        minHeight: 3,
+        backgroundColor: SolatifyColors.raisedSurface(context),
+        valueColor: AlwaysStoppedAnimation<Color>(color),
+      ),
     );
   }
 }

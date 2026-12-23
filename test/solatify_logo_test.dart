@@ -26,7 +26,6 @@ void main() {
     const screens = [
       'lib/features/onboarding/presentation/screens/splash_screen.dart',
       'lib/features/onboarding/presentation/screens/onboarding_screen.dart',
-      'lib/features/onboarding/presentation/screens/get_started_screen.dart',
       'lib/features/home/presentation/screens/home_screen.dart',
     ];
     for (final path in screens) {

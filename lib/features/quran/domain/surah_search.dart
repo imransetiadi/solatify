@@ -17,9 +17,15 @@ List<Surah> searchSurahs(List<Surah> surahs, String text) {
   ];
 }
 
+/// The surah whose whole name was typed, with or without its article.
+List<Surah> surahsWithWholeName(List<Surah> surahs, String text) =>
+    surahs.where(_SurahQuery(text).isNameOf).toList(growable: false);
+
 class _SurahQuery {
   _SurahQuery(String text)
-    : _number = int.tryParse(text.trim()),
+    : _number = int.tryParse(
+        text.toLowerCase().replaceFirst(_surahWord, '').trim(),
+      ),
       _plain = _squeeze(text),
       _names = _foldedQueries(text);
 
@@ -74,7 +80,7 @@ class _SurahQuery {
   };
 
   static final _notLetters = RegExp(r"[-'’‘`ʿʾ\s]");
-  static final _surahWord = RegExp(r'^\s*(surat|surah|sura|qs\.?)\s+');
+  static final _surahWord = RegExp(r'^\s*(surat|surah|sura|q\.?s\.?)\s+');
   static final _article = RegExp(
     r'^\s*(al|ar|an|as|asy|ash|at|ath|ats|ad|adh|adz|az)[\s-]+',
   );

@@ -202,8 +202,6 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                   header: true,
                                   child: Text(
                                     l.prayerSchedule,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: textColor,
                                       fontSize: SolatifyType.sectionTitle,
@@ -224,7 +222,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                                     Flexible(
                                       child: Text(
                                         location.label,
-                                        maxLines: 1,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           color: mutedColor,
@@ -420,8 +418,6 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                               child: Text(
                                 displayDate,
                                 key: ValueKey(displayDate),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: textColor,
                                   fontWeight: FontWeight.w600,
@@ -717,8 +713,6 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                 children: [
                   Text(
                     name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: SolatifyType.cardTitle,
                       fontWeight: isNext ? FontWeight.w800 : FontWeight.w600,

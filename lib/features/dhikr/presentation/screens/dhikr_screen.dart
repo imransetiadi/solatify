@@ -663,6 +663,9 @@ class _DhikrCounter extends StatelessWidget {
       children: [
         Expanded(
           child: Semantics(
+            // Its own part: every count is read aloud, and with the text above
+            // in one piece all of that would be read again each time.
+            container: true,
             button: true,
             enabled: !done,
             liveRegion: true,
@@ -684,10 +687,7 @@ class _DhikrCounter extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 64),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SolatifySpacing.md,
-                      vertical: SolatifySpacing.sm,
-                    ),
+                    padding: const EdgeInsets.all(SolatifySpacing.sm),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -703,11 +703,9 @@ class _DhikrCounter extends StatelessWidget {
                             ),
                             const SizedBox(width: SolatifySpacing.sm),
                             Expanded(
-                              flex: 3,
+                              flex: 5,
                               child: Text(
                                 hint,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: color,
                                   fontWeight: FontWeight.w700,
@@ -718,7 +716,7 @@ class _DhikrCounter extends StatelessWidget {
                             // Large text: shrink the count instead of
                             // pushing the row past the card edge.
                             Flexible(
-                              flex: 2,
+                              flex: 3,
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: FittedBox(

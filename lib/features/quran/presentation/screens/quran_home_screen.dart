@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,11 +14,15 @@ import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
+import 'package:solatify/features/quran/domain/verse_place.dart';
 import 'package:solatify/features/quran/domain/verse_search.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/recitation_provider.dart';
 import 'package:solatify/features/quran/presentation/verse_search_provider.dart';
+import 'package:solatify/features/quran/presentation/widgets/kept_recitations_card.dart';
 import 'package:solatify/features/quran/presentation/widgets/khatam_card.dart';
+import 'package:solatify/features/quran/presentation/widgets/recitation_button.dart';
 import 'package:solatify/features/quran/presentation/widgets/verse_hit_card.dart';
 
 class QuranHomeScreen extends ConsumerStatefulWidget {
@@ -125,8 +130,33 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     }
   }
 
+  void _showDownloadFailure() {
+    final isFull =
+        ref.read(recitationsProvider).failure == RecitationFailure.space;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            isFull ? _l.recitationHasNoRoom : _l.recitationBrokenOff,
+          ),
+          duration: const Duration(seconds: 6),
+          persist: false,
+          action: isFull
+              ? null
+              : SnackBarAction(
+                  label: _l.isEnglish ? 'Retry' : 'Coba lagi',
+                  onPressed: ref.read(recitationsProvider.notifier).goOn,
+                ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(recitationsProvider.select((s) => s.failureCount), (_, _) {
+      _showDownloadFailure();
+    });
     final searchListAsync = ref.watch(filteredSurahListProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
     final pagePadding = ResponsiveLayout.pagePadding(context);
@@ -287,7 +317,9 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       onTapOutside: (_) => _searchFocusNode.unfocus(),
       decoration: InputDecoration(
         hintText: _l.searchQuran,
-        hintMaxLines: 1,
+        hintMaxLines: 2,
+        // What is typed takes one line, level with the icon.
+        maintainHintSize: false,
         hintStyle: TextStyle(
           color: SolatifyColors.muted(context),
           fontSize: SolatifyType.body,
@@ -454,16 +486,29 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         final verses = canSearch
             ? hits.valueOrNull ?? const <VerseText>[]
             : const <VerseText>[];
-        final searching = canSearch && hits.isLoading;
-        if (list.isEmpty && verses.isEmpty && !searching) {
+        final place = ref.watch(versePlaceProvider);
+        final atPlace = ref.watch(versesAtPlaceProvider);
+        final asked = place == null
+            ? const <VerseText>[]
+            : atPlace.valueOrNull ?? const <VerseText>[];
+        final searching =
+            (canSearch && hits.isLoading) ||
+            (place != null && atPlace.isLoading);
+        if (list.isEmpty && asked.isEmpty && verses.isEmpty && !searching) {
+          final surah = place?.surahs.first;
+          final lacksVerse = surah != null && !surah.hasVerse(place!.verse);
           return _scrollableState(
             SolatifyStateView.empty(
               icon: Icons.search_off_rounded,
-              title: _l.nothingFound,
+              title: lacksVerse
+                  ? _l.surahHasVerses(surah.name, surah.numberOfVerses)
+                  : _l.nothingFound,
               description: query.isEmpty
                   ? (_l.isEnglish
                         ? 'The surah list is empty right now.'
                         : 'Daftar Surah sedang kosong.')
+                  : lacksVerse
+                  ? _l.surahLacksVerse(place.verse)
                   : _l.nothingFoundFor(query),
               actionLabel: query.isEmpty
                   ? null
@@ -474,35 +519,32 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
           );
         }
 
+        Widget hitCard(VerseText hit, {required String words}) => VerseHitCard(
+          hit: hit,
+          surahName: _surahName(hit.surah),
+          query: words,
+          onTap: () => _openSurah(hit.surah, scrollTo: hit.verse),
+        );
+
+        final items = <Widget Function()>[
+          if (asked.isNotEmpty) () => _buildVersesHeading(_l.goToVerse),
+          for (final hit in asked) () => hitCard(hit, words: ''),
+          for (final surah in list) () => _buildSurahCard(surah),
+          if (verses.isNotEmpty)
+            () => _buildVersesHeading(_l.versesFound(verses.length))
+          else if (searching)
+            () => _buildVersesHeading(_l.searchingVerses),
+          for (final hit in verses) () => hitCard(hit, words: query),
+          if (asked.isNotEmpty || verses.isNotEmpty) _buildVersesSource,
+        ];
         return ListView.builder(
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: ResponsiveLayout.pagePadding(
             context,
           ).copyWith(top: SolatifySpacing.md, bottom: 80),
-          // Below the surahs a heading, the verses and where they are from.
-          itemCount:
-              list.length +
-              (verses.isNotEmpty ? verses.length + 2 : (searching ? 1 : 0)),
-          itemBuilder: (context, index) {
-            if (index < list.length) return _buildSurahCard(list[index]);
-            final position = index - list.length;
-            if (position == 0) {
-              return _buildVersesHeading(
-                verses.isEmpty
-                    ? _l.searchingVerses
-                    : _l.versesFound(verses.length),
-              );
-            }
-            if (position > verses.length) return _buildVersesSource();
-            final hit = verses[position - 1];
-            return VerseHitCard(
-              hit: hit,
-              surahName: _surahName(hit.surah),
-              query: query,
-              onTap: () => _openSurah(hit.surah, scrollTo: hit.verse),
-            );
-          },
+          itemCount: items.length,
+          itemBuilder: (context, index) => items[index](),
         );
       },
     );
@@ -693,7 +735,10 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         bookmarkedKeys,
       );
 
-      if (parsedBookmarks.isEmpty) {
+      final hasRecitations = ref.watch(
+        recitationsProvider.select((s) => s.bySurah.isNotEmpty),
+      );
+      if (parsedBookmarks.isEmpty && !hasRecitations) {
         return _scrollableState(
           SolatifyStateView.empty(
             icon: Icons.bookmark_outline_rounded,
@@ -705,13 +750,30 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         );
       }
 
+      final verseAt = ref.watch(verseLookupProvider).valueOrNull;
+      final showSource = parsedBookmarks.isNotEmpty && verseAt != null;
       return ListView.builder(
         physics: const BouncingScrollPhysics(),
         padding: ResponsiveLayout.pagePadding(
           context,
         ).copyWith(top: SolatifySpacing.md, bottom: 96),
-        itemCount: parsedBookmarks.length,
-        itemBuilder: (context, index) {
+        itemCount:
+            parsedBookmarks.length +
+            (hasRecitations ? 1 : 0) +
+            (showSource ? 1 : 0),
+        itemBuilder: (context, position) {
+          if (hasRecitations && position == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: SolatifySpacing.sm),
+              child: KeptRecitationsCard(
+                surahs: allSurahs,
+                isOpen: parsedBookmarks.isEmpty,
+                onOpenSurah: _openSurah,
+              ),
+            );
+          }
+          final index = position - (hasRecitations ? 1 : 0);
+          if (index == parsedBookmarks.length) return _buildVersesSource();
           final surahNum = parsedBookmarks[index][0];
           final verseNum = parsedBookmarks[index][1];
 
@@ -725,13 +787,23 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
               revelation: '',
             ),
           );
-          return _buildBookmarkCard(surah, surahNum, verseNum);
+          return _buildBookmarkCard(
+            surah,
+            surahNum,
+            verseNum,
+            verseAt?.call(surahNum, verseNum),
+          );
         },
       );
     });
   }
 
-  Widget _buildBookmarkCard(Surah surah, int surahNum, int verseNum) {
+  Widget _buildBookmarkCard(
+    Surah surah,
+    int surahNum,
+    int verseNum,
+    VerseText? text,
+  ) {
     final verseLabel = _l.isEnglish ? 'Verse $verseNum' : 'Ayat $verseNum';
 
     return Padding(
@@ -745,69 +817,86 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
           SolatifySpacing.xs,
           SolatifySpacing.xs,
         ),
-        semanticLabel: _l.isEnglish
-            ? 'Open Surah ${surah.name}, $verseLabel'
-            : 'Buka Surah ${surah.name}, $verseLabel',
+        semanticLabel: [
+          _l.isEnglish
+              ? 'Open Surah ${surah.name}, $verseLabel'
+              : 'Buka Surah ${surah.name}, $verseLabel',
+          if (text != null) _l.isEnglish ? text.arabic : text.translation,
+        ].join('. '),
         onTap: () => _openSurah(surahNum, scrollTo: verseNum),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ExcludeSemantics(child: _numberBadge(surah.number)),
-            const SizedBox(width: SolatifySpacing.md),
-            Expanded(
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      surah.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _textColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: SolatifyType.cardTitle,
-                      ),
+            Row(
+              children: [
+                ExcludeSemantics(child: _numberBadge(surah.number)),
+                const SizedBox(width: SolatifySpacing.md),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          surah.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: _textColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: SolatifyType.cardTitle,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          verseLabel,
+                          style: TextStyle(
+                            color: _accentColor,
+                            fontSize: SolatifyType.caption,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      verseLabel,
-                      style: TextStyle(
-                        color: _accentColor,
-                        fontSize: SolatifyType.caption,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                IconButton(
+                  tooltip: _l.isEnglish
+                      ? 'Remove saved verse'
+                      : 'Hapus dari simpanan',
+                  constraints: const BoxConstraints(
+                    minWidth: SolatifyTapTarget.min,
+                    minHeight: SolatifyTapTarget.min,
+                  ),
+                  icon: Icon(
+                    Icons.bookmark_remove_outlined,
+                    color: _textSecondary,
+                    size: SolatifyIconSize.cardIcon + 2,
+                  ),
+                  onPressed: () {
+                    SolatifyHaptics.light();
+                    ref
+                        .read(quranBookmarksProvider.notifier)
+                        .toggleBookmark(surahNum, verseNum);
+                  },
+                ),
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: _accentColor,
+                    size: SolatifyIconSize.heroIcon,
+                  ),
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: _l.isEnglish
-                  ? 'Remove saved verse'
-                  : 'Hapus dari simpanan',
-              constraints: const BoxConstraints(
-                minWidth: SolatifyTapTarget.min,
-                minHeight: SolatifyTapTarget.min,
+            if (text != null)
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: SolatifySpacing.xs,
+                  right: SolatifySpacing.sm,
+                  bottom: SolatifySpacing.xs,
+                ),
+                child: ExcludeSemantics(child: VerseExcerpt(verse: text)),
               ),
-              icon: Icon(
-                Icons.bookmark_remove_outlined,
-                color: _textSecondary,
-                size: SolatifyIconSize.cardIcon + 2,
-              ),
-              onPressed: () {
-                SolatifyHaptics.light();
-                ref
-                    .read(quranBookmarksProvider.notifier)
-                    .toggleBookmark(surahNum, verseNum);
-              },
-            ),
-            ExcludeSemantics(
-              child: Icon(
-                Icons.chevron_right_rounded,
-                color: _accentColor,
-                size: SolatifyIconSize.heroIcon,
-              ),
-            ),
           ],
         ),
       ),
@@ -861,13 +950,12 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         padding: ResponsiveLayout.listCardPadding,
         semanticLabel: '${surah.number}. ${semanticParts.join(', ')}',
         onTap: () => _openSurah(surah.number),
-        child: ExcludeSemantics(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _numberBadge(surah.number),
-              const SizedBox(width: SolatifySpacing.md),
-              Expanded(
+        child: Row(
+          children: [
+            ExcludeSemantics(child: _numberBadge(surah.number)),
+            const SizedBox(width: SolatifySpacing.md),
+            Expanded(
+              child: ExcludeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -931,14 +1019,11 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                   ],
                 ),
               ),
-              const SizedBox(width: SolatifySpacing.sm),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: _accentColor,
-                size: SolatifyIconSize.heroIcon,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: SolatifySpacing.xs),
+            // A browser has no place for the files.
+            if (!kIsWeb) RecitationButton(surah: surah),
+          ],
         ),
       ),
     );

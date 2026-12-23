@@ -202,27 +202,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: SafeArea(
             child: ResponsiveCenter(
               maxWidth: 600,
-              child: Column(
-                children: [
-                  _buildHeader(isShort),
-                  Expanded(
-                    child: PageView(
-                      controller: _pageController,
-                      onPageChanged: (page) {
-                        setState(() {
-                          _currentPage = page;
-                        });
-                      },
-                      children: [
-                        _buildWelcomeSlide(isShort),
-                        _buildLocationSlide(location, isShort),
-                        _buildNotificationSlide(isShort),
-                        _buildSummarySlide(location, isShort),
-                      ],
-                    ),
-                  ),
-                  _buildFooter(),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final pinActions = _hasRoomForActions(constraints.maxHeight);
+                  return Column(
+                    children: [
+                      _buildHeader(isShort),
+                      Expanded(
+                        child: PageView(
+                          controller: _pageController,
+                          onPageChanged: (page) {
+                            setState(() {
+                              _currentPage = page;
+                            });
+                          },
+                          children: [
+                            _buildWelcomeSlide(isShort, pinActions),
+                            _buildLocationSlide(location, isShort, pinActions),
+                            _buildNotificationSlide(isShort, pinActions),
+                            _buildSummarySlide(location, isShort),
+                          ],
+                        ),
+                      ),
+                      _buildFooter(location, pinActions),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -230,6 +235,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
     );
   }
+
+  /// Whether the actions of a step can stand still below its card, so that
+  /// they stay in sight when large text makes the card scroll. In a very low
+  /// window (split screen) they scroll with the card instead.
+  bool _hasRoomForActions(double height) =>
+      height >= 300 + MediaQuery.textScalerOf(context).scale(160);
+
+  Widget? _stepActions(int step, LocationEntity location) => switch (step) {
+    _welcomeStep => _buildLanguageSwitch(),
+    _locationStep => _buildLocationActions(location),
+    _notificationStep => _buildNotificationAction(),
+    _ => null,
+  };
 
   Widget _buildHeader(bool isShort) {
     return Semantics(
@@ -267,16 +285,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildFooter() {
+  Widget _buildFooter(LocationEntity location, bool pinActions) {
     final padding = ResponsiveLayout.pagePadding(context);
     final showBack = _currentPage > _welcomeStep;
+    final actions = pinActions ? _stepActions(_currentPage, location) : null;
 
     final Widget primary;
     switch (_currentPage) {
       case _locationStep:
       case _notificationStep:
-        // The step's own card holds the primary action; the footer only
-        // offers a way to move on without granting anything.
+        // The step has its own primary action; this is only a way to move on
+        // without granting anything.
         primary = Align(
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
@@ -318,6 +337,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             stepCount: _stepCount,
           ),
           const SizedBox(height: SolatifySpacing.md),
+          if (actions != null) ...[
+            actions,
+            const SizedBox(height: SolatifySpacing.sm),
+          ],
           Row(
             children: [
               if (showBack) ...[
@@ -396,7 +419,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildWelcomeSlide(bool isShort) {
+  Widget _buildWelcomeSlide(bool isShort, bool pinActions) {
     return OnboardingSlideFrame(
       padding: _slidePadding(),
       child: _slideCard(
@@ -418,8 +441,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               'Setup takes about a minute.',
             ),
           ),
-          SizedBox(height: isShort ? SolatifySpacing.lg : SolatifySpacing.xl),
-          _buildLanguageSwitch(),
+          if (!pinActions) ...[
+            const SizedBox(height: SolatifySpacing.lg),
+            _buildLanguageSwitch(),
+          ],
         ],
       ),
     );
@@ -447,7 +472,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildLocationSlide(LocationEntity location, bool isShort) {
+  Widget _buildLocationSlide(
+    LocationEntity location,
+    bool isShort,
+    bool pinActions,
+  ) {
     final hasCity = location.city.trim().isNotEmpty;
     return OnboardingSlideFrame(
       padding: _slidePadding(),
@@ -490,67 +519,68 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
           ],
-          const SizedBox(height: SolatifySpacing.xl),
-          if (location.isLoading)
-            Semantics(
-              liveRegion: true,
-              label: _t('Mendeteksi lokasi…', 'Detecting location…'),
-              child: ExcludeSemantics(
-                child: Column(
-                  children: [
-                    const SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
-                    const SizedBox(height: SolatifySpacing.sm),
-                    Text(
-                      _t('Mendeteksi lokasi…', 'Detecting location…'),
-                      style: TextStyle(color: SolatifyColors.muted(context)),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _detectLocationAutomatically,
-                icon: const Icon(Icons.my_location),
-                label: Text(
-                  _gpsFailed
-                      ? _t('Coba Deteksi Lagi', 'Try Detecting Again')
-                      : _t(
-                          'Deteksi Lokasi Otomatis (GPS)',
-                          'Detect Location Automatically (GPS)',
-                        ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-            const SizedBox(height: SolatifySpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _showManualCityDialog,
-                icon: const Icon(Icons.map_outlined),
-                label: Text(
-                  _t(
-                    'Pilih Kota Manual (Offline)',
-                    'Choose City Manually (Offline)',
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
+          if (!pinActions) ...[
+            const SizedBox(height: SolatifySpacing.xl),
+            _buildLocationActions(location),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildNotificationSlide(bool isShort) {
+  Widget _buildLocationActions(LocationEntity location) {
+    if (location.isLoading) {
+      return Semantics(
+        liveRegion: true,
+        label: _t('Mendeteksi lokasi…', 'Detecting location…'),
+        child: ExcludeSemantics(
+          child: Column(
+            children: [
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              const SizedBox(height: SolatifySpacing.sm),
+              Text(
+                _t('Mendeteksi lokasi…', 'Detecting location…'),
+                style: TextStyle(color: SolatifyColors.muted(context)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          onPressed: _detectLocationAutomatically,
+          icon: const Icon(Icons.my_location),
+          label: Text(
+            _gpsFailed
+                ? _t('Coba Deteksi Lagi', 'Try Detecting Again')
+                : _t(
+                    'Deteksi Lokasi Otomatis (GPS)',
+                    'Detect Location Automatically (GPS)',
+                  ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: SolatifySpacing.sm),
+        OutlinedButton.icon(
+          onPressed: _showManualCityDialog,
+          icon: const Icon(Icons.map_outlined),
+          label: Text(
+            _t('Pilih Kota Manual (Offline)', 'Choose City Manually (Offline)'),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNotificationSlide(bool isShort, bool pinActions) {
     return OnboardingSlideFrame(
       padding: _slidePadding(),
       child: _slideCard(
@@ -573,26 +603,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               'You can adjust or turn off reminders anytime in Settings.',
             ),
           ),
-          const SizedBox(height: SolatifySpacing.xl),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _isRequestingNotifications
-                  ? null
-                  : _requestNotificationPermission,
-              icon: _isRequestingNotifications
-                  ? const SizedBox.square(
-                      dimension: SolatifyIconSize.inline,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.check_circle_outline),
-              label: Text(
-                _t('Izinkan Notifikasi', 'Allow Notifications'),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
+          if (!pinActions) ...[
+            const SizedBox(height: SolatifySpacing.xl),
+            _buildNotificationAction(),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildNotificationAction() {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: _isRequestingNotifications
+            ? null
+            : _requestNotificationPermission,
+        icon: _isRequestingNotifications
+            ? const SizedBox.square(
+                dimension: SolatifyIconSize.inline,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.check_circle_outline),
+        label: Text(
+          _t('Izinkan Notifikasi', 'Allow Notifications'),
+          textAlign: TextAlign.center,
+        ),
       ),
     );
   }

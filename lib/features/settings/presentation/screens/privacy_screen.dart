@@ -18,12 +18,8 @@ class PrivacyScreen extends StatelessWidget {
     final l = AppLocalizations.of(context);
     String t(String id, String en) => l.isEnglish ? en : id;
 
-    Widget stays(IconData icon, String title, String text) => SettingsTile(
-      icon: icon,
-      title: title,
-      value: text,
-      valueMaxLines: null,
-    );
+    Widget stays(IconData icon, String title, String text) =>
+        SettingsTile(icon: icon, title: title, value: text);
 
     Widget leaves(
       IconData icon,
@@ -169,8 +165,13 @@ class PrivacyScreen extends StatelessWidget {
               leaves(
                 Icons.headphones_outlined,
                 t('Murotal', 'Recitation'),
-                when: t('murotal diputar', 'a recitation is played'),
-                what: t('ayat yang diputar', 'the verse that is played'),
+                when: t(
+                  'murotal diputar atau diunduh; yang sudah diunduh '
+                      'diputar dari HP',
+                  'a recitation is played or downloaded; a downloaded one '
+                      'is played from the phone',
+                ),
+                what: t('ayat itu', 'that verse'),
                 to: 'cdn.islamic.network',
               ),
               leaves(

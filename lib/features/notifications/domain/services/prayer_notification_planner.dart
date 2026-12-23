@@ -170,7 +170,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     khatamReminderMinutes: khatamReminderMinutes,
   );
 
-  void addPrayers(int day, Map<String, DateTime?> times) {
+  void addPrayers(int day, Map<String, DateTime?> times, DateTime? logDate) {
     for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) {
       final key = prayerNotificationKeys[prayer];
       if (enabledPrayerNotifications[key] == false) continue;
@@ -181,6 +181,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
         requests: requests,
         prayerKey: key,
         prayerTime: prayerTime,
+        logDate: logDate,
         now: now,
         notificationId: adhanNotificationId(day, prayer),
         reminderNotificationId: reminderNotificationId(day, prayer),
@@ -189,7 +190,14 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     }
   }
 
-  addPrayers(_yesterday, lateTimes);
+  final dhuhrToday = scheduleDate(today);
+  addPrayers(
+    _yesterday,
+    lateTimes,
+    dhuhrToday == null
+        ? null
+        : DateTime(dhuhrToday.year, dhuhrToday.month, dhuhrToday.day - 1),
+  );
   for (var day = 0; day < days.length; day++) {
     final fajr = days[day]['subuh'];
     final date = scheduleDate(days[day]);
@@ -210,7 +218,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
         );
       }
     }
-    addPrayers(day, days[day]);
+    addPrayers(day, days[day], date);
   }
 
   int byTime(PrayerNotificationRequest a, PrayerNotificationRequest b) =>
@@ -310,6 +318,7 @@ void _addPrayerNotificationRequests({
   required List<PrayerNotificationRequest> requests,
   required String prayerKey,
   required DateTime prayerTime,
+  required DateTime? logDate,
   required DateTime now,
   required int notificationId,
   required int reminderNotificationId,
@@ -338,6 +347,7 @@ void _addPrayerNotificationRequests({
       prayerTime: prayerTime,
       notificationTime: prayerTime,
       notificationId: notificationId,
+      logDate: logDate,
     ),
   );
 }

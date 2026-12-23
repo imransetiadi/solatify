@@ -17,12 +17,8 @@ class AdhanRecordingsScreen extends StatelessWidget {
     final l = AppLocalizations.of(context);
     String t(String id, String en) => l.isEnglish ? en : id;
 
-    Widget row(IconData icon, String title, String text) => SettingsTile(
-      icon: icon,
-      title: title,
-      value: text,
-      valueMaxLines: null,
-    );
+    Widget row(IconData icon, String title, String text) =>
+        SettingsTile(icon: icon, title: title, value: text);
 
     return SolatifyScreenScaffold(
       title: l.adhanRecordingsTitle,

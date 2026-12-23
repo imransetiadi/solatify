@@ -102,4 +102,28 @@ void main() {
     expect(BackupService.isStale(last, DateTime.utc(2026, 12, 20)), isFalse);
     expect(BackupService.isStale(last, DateTime.utc(2027, 1, 5)), isTrue);
   });
+
+  test('after a restore the date is that of the file', () async {
+    final settings = await Hive.openBox<dynamic>('settings');
+    await settings.put(
+      BackupService.lastBackupKey,
+      DateTime.utc(2026, 10).toIso8601String(),
+    );
+    final json = await service.export(now: DateTime.utc(2026, 12, 20));
+    await settings.clear();
+    await service.restore(json);
+    expect((await service.lastBackupAt())!.toUtc(), DateTime.utc(2026, 12, 20));
+
+    // A file without a readable date says nothing about it.
+    await settings.clear();
+    await service.restore(
+      jsonEncode({
+        'app': 'solatify',
+        'version': 1,
+        'createdAt': 'yesterday',
+        'boxes': {'settings': <String, dynamic>{}},
+      }),
+    );
+    expect(await service.lastBackupAt(), isNull);
+  });
 }

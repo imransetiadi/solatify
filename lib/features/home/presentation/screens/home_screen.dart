@@ -320,7 +320,7 @@ class _HomeHeader extends StatelessWidget {
                   Flexible(
                     child: Text(
                       locationLabel,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: SolatifyColors.text(context),
@@ -388,8 +388,6 @@ class _SectionTitle extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: SolatifyColors.text(context),
                 fontSize: SolatifyType.sectionTitle,
@@ -619,8 +617,6 @@ class _PrayerRow extends StatelessWidget {
                 children: [
                   Text(
                     name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: isActive ? accent : SolatifyColors.text(context),
                       fontSize: SolatifyType.cardTitle,
@@ -766,8 +762,6 @@ class _PrayerCountdownCard extends StatelessWidget {
                       isWaitingForSchedule
                           ? l.preparingPrayerSchedule
                           : l.headingToPrayer(_nextName(l)),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: SolatifyColors.text(context),
                         fontSize: SolatifyType.cardTitle,
@@ -786,8 +780,6 @@ class _PrayerCountdownCard extends StatelessWidget {
                           : l.currentPrayerTime(
                               l.prayerName(countdown.activePrayerName),
                             ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: muted,
                         fontSize: SolatifyType.caption,

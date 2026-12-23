@@ -6,6 +6,7 @@ abstract class TrackerLocalDataSource {
   Future<PrayerLogDto?> getLog(String dateKey);
   Future<void> saveLog(PrayerLogDto log);
   Future<List<PrayerLogDto>> getLogsRange(List<String> dateKeys);
+  Future<DateTime?> getFirstDate();
 
   /// Moves a habit's ticks and progress from [oldKey] to [newKey] in every
   /// stored day (used when a custom habit is renamed).
@@ -41,6 +42,17 @@ class TrackerLocalDataSourceImpl implements TrackerLocalDataSource {
       }
     }
     return logs;
+  }
+
+  @override
+  Future<DateTime?> getFirstDate() async {
+    final box = await Hive.openBox<dynamic>(HiveConstants.trackerBox);
+    DateTime? first;
+    for (final key in box.keys) {
+      final date = DateTime.tryParse('$key');
+      if (date != null && (first == null || date.isBefore(first))) first = date;
+    }
+    return first;
   }
 
   @override

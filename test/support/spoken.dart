@@ -8,7 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// * a part that is read twice: a name around something of the same size that
 ///   has a name of its own, or a hint that repeats the text before it;
-/// * a button that cannot be pressed: it says it is one, but offers no action.
+/// * a button that cannot be pressed: it says it is one, but offers no action;
+/// * a button in one piece with the text above it, so that all of it is read
+///   for the button, and again at every change when it is a live region;
+/// * a number without a name, such as "45" for a progress bar.
 List<String> spokenFaults(WidgetTester tester) {
   final found = <String>[];
   String nameOf(SemanticsData data) => [
@@ -25,6 +28,12 @@ List<String> spokenFaults(WidgetTester tester) {
           flags.isEnabled != Tristate.isFalse &&
           !data.hasAction(SemanticsAction.tap)) {
         found.add('"$name" is a button without an action');
+      }
+      if (flags.isButton && flags.isHeader) {
+        found.add('"$name" is a heading and a button in one');
+      }
+      if (data.value.isNotEmpty && name.isEmpty && !flags.isTextField) {
+        found.add('"${data.value}" has no name');
       }
       if (data.hint.isNotEmpty && data.label.contains(data.hint)) {
         found.add('"$name" repeats its hint');

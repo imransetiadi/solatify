@@ -67,9 +67,6 @@ lib/
 │   ├── prayer_schedule/               # Prayer Times Management
 │   │   ├── data/
 │   │   │   ├── prayer_calculation_service.dart
-│   │   │   ├── prayer_time_validator.dart
-│   │   │   ├── prayer_time_utilities.dart
-│   │   │   ├── prayer_time_error_handler.dart
 │   │   │   └── prayer_timezone_service.dart
 │   │   ├── presentation/
 │   │   │   ├── screens/
@@ -170,8 +167,7 @@ lib/
 │   ├── onboarding/                    # Onboarding Flow
 │   │   └── presentation/
 │   │       ├── screens/
-│   │       │   ├── onboarding_screen.dart
-│   │       │   └── get_started_screen.dart
+│   │       │   └── onboarding_screen.dart
 │   │       └── providers/             # ✨ NEW
 │   │
 │   └── reminder/                      # (Reserved for future use)

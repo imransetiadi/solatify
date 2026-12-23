@@ -27,6 +27,8 @@
         android:label="Solatify"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="false">
         <activity
             android:name=".MainActivity"
@@ -104,6 +106,10 @@
         <receiver
             android:name=".notifications.PrayerAlarmReceiver"
             android:enabled="true"
+            android:directBootAware="true"
+            android:exported="false" />
+        <receiver
+            android:name=".notifications.PrayedReceiver"
             android:directBootAware="true"
             android:exported="false" />
         <receiver
