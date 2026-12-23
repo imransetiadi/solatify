@@ -666,13 +666,15 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     );
   }
 
-  Future<void> playSurahSequentially(Surah surah) async {
+  /// Recites [surah] to its end, beginning with verse [from].
+  Future<void> playSurahSequentially(Surah surah, {int from = 1}) async {
     final verses = surah.verses;
     if (verses == null || verses.isEmpty) return;
     await _play(
       surahNumber: surah.number,
       surahName: surah.name,
       verses: verses,
+      startAtVerse: from,
     );
   }
 

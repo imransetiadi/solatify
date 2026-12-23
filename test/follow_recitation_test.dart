@@ -14,13 +14,26 @@ import 'support/spoken.dart';
 class _FakeAudio extends QuranAudioNotifier {
   _FakeAudio() : super.withoutPlayer(QuranAudioState());
 
-  void recite(int surah, int verse, {bool isPlaying = true}) =>
-      state = QuranAudioState(
-        playingSurah: surah,
-        playingSurahName: 'Surah',
-        playingVerse: verse,
-        isPlaying: isPlaying,
-      );
+  void recite(
+    int surah,
+    int verse, {
+    bool isPlaying = true,
+    bool isLoading = false,
+  }) => state = QuranAudioState(
+    playingSurah: surah,
+    playingSurahName: 'Surah',
+    playingVerse: verse,
+    isPlaying: isPlaying,
+    isLoading: isLoading,
+  );
+
+  void fail() => state = QuranAudioState(failureCount: 1);
+
+  final startedFrom = <int>[];
+
+  @override
+  Future<void> playSurahSequentially(Surah surah, {int from = 1}) async =>
+      startedFrom.add(from);
 }
 
 void main() {
@@ -204,6 +217,67 @@ void main() {
       await tester.pump();
     }
     expect(topOf(tester, 253), inInclusiveRange(0, heightOf(tester) - 170));
+  });
+
+  testWidgets('nobody loses their place when nothing can be heard', (
+    tester,
+  ) async {
+    final audio = await open(tester, verse: 250);
+    audio.recite(2, 1, isPlaying: false, isLoading: true);
+    await tester.pump(const Duration(seconds: 1));
+    expect(topOf(tester, 250), inInclusiveRange(0, 60));
+    audio.fail();
+    await tester.pump(const Duration(seconds: 1));
+    expect(topOf(tester, 250), inInclusiveRange(0, 60));
+
+    // Started, but the sound has yet to arrive.
+    audio.recite(2, 100, isPlaying: false, isLoading: true);
+    await tester.pump(const Duration(seconds: 1));
+    audio.recite(2, 100, isLoading: true);
+    await tester.pump(const Duration(seconds: 1));
+    expect(topOf(tester, 250), inInclusiveRange(0, 60));
+    audio.recite(2, 100);
+    await tester.pumpAndSettle();
+    expect(topOf(tester, 100), inInclusiveRange(0, 60));
+
+    // A pause in the sound is not a new start for someone who scrolled away.
+    await tester.drag(list, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.text('100'), findsNothing);
+    audio.recite(2, 100, isLoading: true);
+    await tester.pump(const Duration(seconds: 1));
+    audio.recite(2, 100);
+    await tester.pumpAndSettle();
+    expect(find.text('100'), findsNothing);
+  });
+
+  testWidgets('the recitation begins with the verse being read', (
+    tester,
+  ) async {
+    final audio = await open(tester, verse: 250);
+    await tester.tap(find.byTooltip('Putar dari ayat 250'));
+    expect(audio.startedFrom, [250]);
+
+    await tester.drag(list, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    final read = tester
+        .widgetList<Text>(find.textContaining(RegExp(r'Ayat \d+ / 286')))
+        .single
+        .data!;
+    final verse = int.parse(RegExp(r'\d+').firstMatch(read)![0]!);
+    expect(verse, greaterThan(250));
+    await tester.tap(find.byTooltip('Putar dari ayat $verse'));
+    expect(audio.startedFrom, [250, verse]);
+  });
+
+  testWidgets('a surah that can be seen whole is recited from its beginning', (
+    tester,
+  ) async {
+    final audio = await open(tester, surah: 112, height: 1100);
+    await tester.drag(list, const Offset(0, -60));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Putar Semua Ayat (4 Ayat)'));
+    expect(audio.startedFrom, [1]);
   });
 
   testWidgets('a screen reader does not speak over the recitation', (

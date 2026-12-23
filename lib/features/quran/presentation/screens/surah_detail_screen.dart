@@ -38,7 +38,12 @@ class SurahDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<SurahDetailScreen> createState() => _SurahDetailScreenState();
 }
 
-typedef _Recitation = ({int? surah, int? verse, bool isPlaying});
+typedef _Recitation = ({
+  int? surah,
+  int? verse,
+  bool isPlaying,
+  bool isLoading,
+});
 
 class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   final ScrollController _scrollController = ScrollController();
@@ -48,11 +53,17 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   /// The verse the list is laid out from, see [build].
   late int _startVerse = widget.initialScrollVerse ?? 1;
   late final ValueNotifier<int> _currentVerse = ValueNotifier(_startVerse);
+
+  /// Where the recitation begins when it is started from the top bar.
+  late final ValueNotifier<int> _reciteFrom = ValueNotifier(_startVerse);
   bool _progressUpdateScheduled = false;
 
   /// The recited verse the list goes to after the next frame, see
   /// [_followRecitation].
   int? _followTarget;
+
+  /// Started, but nothing is heard yet.
+  bool _isAboutToRecite = false;
 
   /// Room below the last verse for the audio panel, which covers that part
   /// of the list while a recitation is loaded.
@@ -85,6 +96,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   void dispose() {
     _scrollController.dispose();
     _currentVerse.dispose();
+    _reciteFrom.dispose();
     super.dispose();
   }
 
@@ -96,6 +108,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       _verseKeys.clear();
     });
     _currentVerse.value = verse;
+    _reciteFrom.value = verse;
   }
 
   Future<void> _askForVerse(int totalVerses) async {
@@ -151,10 +164,14 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     final lastVerse = _verseKeys.length;
 
     int? current;
+    var reciteFrom = 1;
+    var seesFirst = false;
     for (final MapEntry(key: verse, value: key) in _verseKeys.entries) {
       final box = key.currentContext?.findRenderObject();
       if (box is! RenderBox || !box.hasSize) continue;
       final start = box.localToGlobal(Offset.zero).dy;
+      if (verse == 1 && start >= top) seesFirst = true;
+      if (start <= readingLine && verse > reciteFrom) reciteFrom = verse;
       final endIsInView =
           verse == lastVerse &&
           start + box.size.height <= top + list.size.height;
@@ -163,6 +180,8 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       }
     }
     if (current != null) _currentVerse.value = current;
+    // Not the last verse of a short surah that can be seen whole.
+    _reciteFrom.value = seesFirst ? 1 : reciteFrom;
   }
 
   /// Where [verse] is, measured from the top of the list, and the height of
@@ -189,13 +208,21 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   /// Keeps the recited verse on the screen for people who read along.
   ///
   /// Whoever has scrolled away from it is left alone until they start or
-  /// resume the recitation.
+  /// resume the recitation. The list moves only when it is heard: without
+  /// internet nobody loses their place for nothing.
   void _followRecitation(_Recitation? before, _Recitation now) {
     final verse = now.verse;
-    if (now.surah != widget.surahId || verse == null) return;
+    if (now.surah != widget.surahId || verse == null) {
+      _isAboutToRecite = false;
+      return;
+    }
 
     final sameSurah = before != null && before.surah == now.surah;
-    final started = !sameSurah || (now.isPlaying && !before.isPlaying);
+    if (!sameSurah || (now.isPlaying && !before.isPlaying)) {
+      _isAboutToRecite = true;
+    }
+    final started = _isAboutToRecite && now.isPlaying && !now.isLoading;
+    if (started) _isAboutToRecite = false;
     final previous = before?.verse;
     final movedOn = sameSurah && previous != null && previous != verse;
     final readsAlong =
@@ -243,7 +270,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     } else if (audioState.playingSurah == surah.number) {
       notifier.resume();
     } else {
-      notifier.playSurahSequentially(surah);
+      notifier.playSurahSequentially(surah, from: _reciteFrom.value);
     }
   }
 
@@ -272,6 +299,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           surah: s.playingSurah,
           verse: s.playingVerse,
           isPlaying: s.isPlaying,
+          isLoading: s.isLoading,
         ),
       ),
       _followRecitation,
@@ -568,20 +596,27 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     final isLoading = isThisSurah && audioState.isLoading;
     final color = focusMode ? _textSecondary : _redAccent;
 
-    final String tooltip;
-    if (isPlaying) {
-      tooltip = _l.isEnglish ? 'Pause recitation' : 'Jeda murotal';
-    } else if (isThisSurah) {
-      tooltip = _l.isEnglish ? 'Resume recitation' : 'Lanjutkan murotal';
-    } else {
-      tooltip = _l.isEnglish
+    String tooltip(int from) {
+      if (isPlaying) {
+        return _l.isEnglish ? 'Pause recitation' : 'Jeda murotal';
+      }
+      if (isThisSurah) {
+        return _l.isEnglish ? 'Resume recitation' : 'Lanjutkan murotal';
+      }
+      if (from > 1) return _l.reciteFrom(from);
+      return _l.isEnglish
           ? 'Play all verses (${surah.numberOfVerses} verses)'
           : 'Putar Semua Ayat (${surah.numberOfVerses} Ayat)';
     }
 
-    return IconButton(
-      tooltip: tooltip,
-      icon: AnimatedSwitcher(
+    return ValueListenableBuilder<int>(
+      valueListenable: _reciteFrom,
+      builder: (context, from, icon) => IconButton(
+        tooltip: tooltip(from),
+        onPressed: () => _toggleSurahPlayback(surah, audioState),
+        icon: icon!,
+      ),
+      child: AnimatedSwitcher(
         transitionBuilder: SolatifyMotion.fade,
         duration: SolatifyMotion.of(context, SolatifyMotion.fast),
         child: isLoading
@@ -601,7 +636,6 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                 size: 28,
               ),
       ),
-      onPressed: () => _toggleSurahPlayback(surah, audioState),
     );
   }
 

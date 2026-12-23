@@ -50,6 +50,7 @@ class _NativePlayer {
   int? loopMode;
   bool isPlaying = false;
   final loaded = <List<String>>[];
+  int? startIndex;
 
   Future<Object?> _handle(MethodCall call) async {
     final arguments = call.arguments as Map;
@@ -61,6 +62,7 @@ class _NativePlayer {
         for (final child in source['children'] as List)
           (child as Map)['uri'] as String,
       ]);
+      startIndex = arguments['initialIndex'] as int?;
       const ready = 3;
       _events?.success({
         'processingState': ready,
@@ -179,6 +181,14 @@ void main() {
       await audio.playSurahSequentially(baqarah);
       expect(native.loopMode, once);
       expect(native.loaded.last, hasLength(286));
+      expect(native.startIndex, 0);
+    });
+
+    test('begins with the verse asked for and has the others too', () async {
+      await audio.playSurahSequentially(baqarah, from: 255);
+      expect(native.loaded.last, hasLength(286));
+      expect(native.startIndex, 254);
+      expect(container.read(quranAudioProvider).playingVerse, 255);
     });
 
     test('tells the progress a few times a second', () async {
