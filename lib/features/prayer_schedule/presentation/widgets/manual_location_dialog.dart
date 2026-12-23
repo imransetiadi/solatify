@@ -154,6 +154,8 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
                       ? 'Search city or province...'
                       : 'Cari kota atau provinsi...',
                   hintMaxLines: 2,
+                  // What is typed takes one line, level with the icon.
+                  maintainHintSize: false,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _query.isEmpty
                       ? null

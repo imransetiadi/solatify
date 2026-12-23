@@ -318,6 +318,8 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       decoration: InputDecoration(
         hintText: _l.searchQuran,
         hintMaxLines: 2,
+        // What is typed takes one line, level with the icon.
+        maintainHintSize: false,
         hintStyle: TextStyle(
           color: SolatifyColors.muted(context),
           fontSize: SolatifyType.body,
