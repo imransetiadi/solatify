@@ -195,7 +195,23 @@ void main() {
     expect(find.text('Buka pengaturan'), findsOneWidget);
   });
 
-  test('only the adhan asks whether the app is restricted', () async {
+  testWidgets('total silence and an alarm volume of zero are named', (
+    tester,
+  ) async {
+    problem = AdhanProblem.totalSilence;
+    await open(tester, const HomeScreen());
+    expect(find.text('Adzan tidak akan berbunyi'), findsOneWidget);
+    expect(find.textContaining('"senyap total"'), findsOneWidget);
+    expect(find.text('Buka pengaturan'), findsOneWidget);
+
+    problem = AdhanProblem.alarmVolumeZero;
+    await comeBack(tester);
+    expect(find.text('Adzan tidak akan berbunyi'), findsOneWidget);
+    expect(find.textContaining('volume alarmnya nol'), findsOneWidget);
+    expect(find.text('Atur volume'), findsOneWidget);
+  });
+
+  test('only the adhan asks whether it can be heard', () async {
     const alarms = MethodChannel('solatify/android_prayer_alarms');
     const plugin = MethodChannel('dexterous.com/flutter/local_notifications');
     final messenger =
@@ -203,12 +219,11 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     FlutterLocalNotificationsPlatform.instance =
         AndroidFlutterLocalNotificationsPlugin();
-    String? whileRestricted = 'byNotification';
+    String? soundProblem = 'byNotification';
     messenger
       ..setMockMethodCallHandler(
         alarms,
-        (call) async =>
-            call.method == 'adhanWhileRestricted' ? whileRestricted : true,
+        (call) async => call.method == 'adhanProblem' ? soundProblem : true,
       )
       ..setMockMethodCallHandler(
         plugin,
@@ -227,9 +242,13 @@ void main() {
 
     expect(await check('adhan'), AdhanProblem.softer);
     expect(await check('beep'), isNull);
-    whileRestricted = 'cutShort';
+    soundProblem = 'cutShort';
     expect(await check('adhan'), AdhanProblem.cutShort);
-    whileRestricted = null;
+    soundProblem = 'totalSilence';
+    expect(await check('adhan'), AdhanProblem.totalSilence);
+    soundProblem = 'alarmVolumeZero';
+    expect(await check('adhan'), AdhanProblem.alarmVolumeZero);
+    soundProblem = null;
     expect(await check('adhan'), isNull);
   });
 

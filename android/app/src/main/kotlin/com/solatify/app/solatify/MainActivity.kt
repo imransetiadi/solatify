@@ -7,9 +7,12 @@ import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 import com.solatify.app.solatify.qibla.CompassStreamHandler
 import com.solatify.app.solatify.widget.PrayerWidgetStore
 import android.app.ActivityManager
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -177,7 +180,9 @@ class MainActivity : AudioServiceActivity() {
                     }
                 }
 
-                "adhanWhileRestricted" -> result.success(adhanWhileRestricted())
+                "adhanProblem" -> result.success(adhanProblem())
+
+                "openSoundSettings" -> result.success(openSoundSettings())
 
                 "isIgnoringBatteryOptimizations" -> {
                     result.success(isIgnoringBatteryOptimizations())
@@ -289,15 +294,45 @@ class MainActivity : AudioServiceActivity() {
         )
     }
 
-    /** What is left of the adhan while the app is restricted in the background,
-     *  null when it is not. Android 9 to 11 do not start the service at all;
-     *  later ones start it after an exact alarm, but not as a foreground
-     *  service, and stop it after about a minute. */
-    private fun adhanWhileRestricted(): String? = when {
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.P -> null
-        !getSystemService(ActivityManager::class.java).isBackgroundRestricted -> null
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> "byNotification"
-        else -> "cutShort"
+    /** What keeps the user from hearing the whole adhan although its alarm and
+     *  its notification are allowed; null when nothing does. */
+    private fun adhanProblem(): String? {
+        // Android 9 to 11 do not start the service of the adhan at all while
+        // the app is restricted in the background; its notification sounds.
+        // Later ones start it after an exact alarm, but not as a foreground
+        // service, and stop it after about a minute.
+        val isRestricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            getSystemService(ActivityManager::class.java).isBackgroundRestricted
+        return when {
+            isTotalSilence() -> "totalSilence"
+            isRestricted && Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> "byNotification"
+            getSystemService(AudioManager::class.java)
+                .getStreamVolume(AudioManager.STREAM_ALARM) == 0 -> "alarmVolumeZero"
+            isRestricted -> "cutShort"
+            else -> null
+        }
+    }
+
+    /** The strictest kind of "Do not disturb". It mutes alarms as well. */
+    private fun isTotalSilence(): Boolean =
+        getSystemService(NotificationManager::class.java).currentInterruptionFilter ==
+            NotificationManager.INTERRUPTION_FILTER_NONE
+
+    /** Opens what makes the alarms audible again. */
+    private fun openSoundSettings(): Boolean {
+        val page = when {
+            isTotalSilence() -> ZEN_MODE_SETTINGS
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> Settings.Panel.ACTION_VOLUME
+            else -> Settings.ACTION_SOUND_SETTINGS
+        }
+        return listOf(page, Settings.ACTION_SOUND_SETTINGS).any {
+            try {
+                startActivity(Intent(it))
+                true
+            } catch (exception: ActivityNotFoundException) {
+                false
+            }
+        }
     }
 
     private fun isIgnoringBatteryOptimizations(): Boolean {
@@ -353,5 +388,9 @@ class MainActivity : AudioServiceActivity() {
         /** Lives as long as the process: the alarms still have to be written
          *  when the activity is closed right after a change. */
         val alarmExecutor = Executors.newSingleThreadExecutor()
+
+        /** The page of "Do not disturb". Android has it since 6.0 but gives
+         *  it no public name; [openSoundSettings] has another one ready. */
+        const val ZEN_MODE_SETTINGS = "android.settings.ZEN_MODE_SETTINGS"
     }
 }

@@ -364,22 +364,38 @@ class NotificationService {
     }
   }
 
-  /// What the adhan suffers from while the app is restricted in the
-  /// background; null when it is not.
-  Future<AdhanProblem?> adhanProblemWhileRestricted() async {
+  /// What keeps the user from hearing the whole adhan although its alarm and
+  /// its notification are allowed; null when nothing does.
+  Future<AdhanProblem?> soundProblem() async {
     if (defaultTargetPlatform != TargetPlatform.android) return null;
 
     try {
       return switch (await _androidPrayerAlarmChannel.invokeMethod<String>(
-        'adhanWhileRestricted',
+        'adhanProblem',
       )) {
+        'totalSilence' => AdhanProblem.totalSilence,
+        'alarmVolumeZero' => AdhanProblem.alarmVolumeZero,
         'byNotification' => AdhanProblem.softer,
         'cutShort' => AdhanProblem.cutShort,
         _ => null,
       };
     } catch (e) {
-      debugPrint('Error checking the background restriction: $e');
+      debugPrint('Error checking the sound of the adhan: $e');
       return null;
+    }
+  }
+
+  Future<bool> openAndroidSoundSettings() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+
+    try {
+      return await _androidPrayerAlarmChannel.invokeMethod<bool>(
+            'openSoundSettings',
+          ) ??
+          false;
+    } catch (e) {
+      debugPrint('Error opening Android sound settings: $e');
+      return false;
     }
   }
 
