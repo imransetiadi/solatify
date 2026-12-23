@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/database/hive_service.dart';
 import '../domain/models/quran_models.dart';
@@ -150,81 +151,100 @@ class QuranRepository {
     }
   }
 
-  /// Fetch the details (verses) of a specific Surah by number.
-  /// Tries loading from local Hive cache first.
-  Future<Surah> getSurahDetail(int number) async {
+  /// The surah with its verses, from the phone if it was fetched before.
+  ///
+  /// If not, the server may take long to answer or not answer at all. So the
+  /// copy inside the app comes first, for people to begin reading, and the
+  /// full surah when it is there. Ends without it when it cannot be fetched.
+  Stream<Surah> readSurah(int number) async* {
     final box = await HiveService.openBoxOnDemand(
       HiveService.quranDetailBoxName,
     );
-    final key = number.toString();
-
-    Surah? cached;
-    var cacheIsCurrent = false;
-    if (box != null && box.containsKey(key)) {
-      try {
-        final data = box.get(key);
-        if (data != null) {
-          // Large surahs (Al-Baqarah) are hundreds of KB of JSON: decode off
-          // the UI isolate so opening them does not stall the transition.
-          final decoded = await compute(_decodeJsonMap, data as String);
-          final surah = Surah.fromJson(decoded);
-          if (surah.verses?.isNotEmpty ?? false) {
-            cached = surah;
-            cacheIsCurrent = surah.verses!.first.translationEn.isNotEmpty;
-          }
-        }
-      } catch (e) {
-        debugPrint('Surah $number cache is corrupt: $e');
-        await box.delete(key);
-      }
+    final cached = await _cachedSurah(box, number);
+    // Older versions did not store English.
+    if (cached?.verses?.first.translationEn.isNotEmpty ?? false) {
+      yield cached!;
+      return;
     }
-    if (cacheIsCurrent) return cached!;
+
+    final fetching = _fetchSurah(number, box);
+    var isOver = false;
+    unawaited(
+      fetching.then<void>(
+        (_) => isOver = true,
+        // Told below.
+        onError: (Object _) {},
+      ),
+    );
+    final copy = cached ?? await _bundledOrNull((b) => b.surah(number));
+    if (copy != null && !isOver) yield copy;
 
     try {
-      final response = await _get(
-        Uri.parse('$_baseUrl/surah/$number'),
-        hasFallback: _bundled != null || cached != null,
-      );
-      if (response.statusCode != 200) {
-        throw QuranLoadException(
-          QuranLoadFailure.server,
-          'HTTP ${response.statusCode}',
-        );
-      }
-      final body = await compute(_decodeJsonMap, response.body);
-      final rawDetail = body['data'];
-      final Map<String, dynamic> detailMap;
-      if (rawDetail is Map) {
-        detailMap = Map<String, dynamic>.from(rawDetail);
-      } else if (rawDetail is List && rawDetail.isNotEmpty) {
-        detailMap = Map<String, dynamic>.from(rawDetail.first as Map);
-      } else {
-        throw QuranLoadException(
-          QuranLoadFailure.format,
-          'detail is ${rawDetail.runtimeType}',
-        );
-      }
-
-      final surah = Surah.fromJson(detailMap);
-      // An empty surah would otherwise be served from the cache forever,
-      // so "Try again" could never fix it.
-      if (surah.verses?.isEmpty ?? true) {
-        throw const QuranLoadException(QuranLoadFailure.format, 'no verses');
-      }
-      if (box != null) {
-        try {
-          await box.put(key, jsonEncode(surah.toJson()));
-        } catch (e) {
-          debugPrint('Caching surah $number failed: $e');
-        }
-      }
-      return surah;
+      yield await fetching;
     } catch (e) {
-      if (cached != null) return cached;
-      final bundledSurah = await _bundledOrNull((b) => b.surah(number));
-      if (bundledSurah != null) return bundledSurah;
-      throw QuranLoadException.from(e);
+      final failure = QuranLoadException.from(e);
+      if (copy == null) throw failure;
     }
+  }
+
+  Future<Surah?> _cachedSurah(Box<dynamic>? box, int number) async {
+    final key = number.toString();
+    if (box == null || !box.containsKey(key)) return null;
+    try {
+      final data = box.get(key);
+      if (data == null) return null;
+      // Large surahs (Al-Baqarah) are hundreds of KB of JSON: decode off
+      // the UI isolate so opening them does not stall the transition.
+      final surah = Surah.fromJson(
+        await compute(_decodeJsonMap, data as String),
+      );
+      return (surah.verses?.isNotEmpty ?? false) ? surah : null;
+    } catch (e) {
+      debugPrint('Surah $number cache is corrupt: $e');
+      await box.delete(key);
+      return null;
+    }
+  }
+
+  Future<Surah> _fetchSurah(int number, Box<dynamic>? box) async {
+    final response = await _get(
+      Uri.parse('$_baseUrl/surah/$number'),
+      hasFallback: false,
+    );
+    if (response.statusCode != 200) {
+      throw QuranLoadException(
+        QuranLoadFailure.server,
+        'HTTP ${response.statusCode}',
+      );
+    }
+    final body = await compute(_decodeJsonMap, response.body);
+    final rawDetail = body['data'];
+    final Map<String, dynamic> detailMap;
+    if (rawDetail is Map) {
+      detailMap = Map<String, dynamic>.from(rawDetail);
+    } else if (rawDetail is List && rawDetail.isNotEmpty) {
+      detailMap = Map<String, dynamic>.from(rawDetail.first as Map);
+    } else {
+      throw QuranLoadException(
+        QuranLoadFailure.format,
+        'detail is ${rawDetail.runtimeType}',
+      );
+    }
+
+    final surah = Surah.fromJson(detailMap);
+    // An empty surah would otherwise be served from the cache forever,
+    // so "Try again" could never fix it.
+    if (surah.verses?.isEmpty ?? true) {
+      throw const QuranLoadException(QuranLoadFailure.format, 'no verses');
+    }
+    if (box != null) {
+      try {
+        await box.put(number.toString(), jsonEncode(surah.toJson()));
+      } catch (e) {
+        debugPrint('Caching surah $number failed: $e');
+      }
+    }
+    return surah;
   }
 }
 

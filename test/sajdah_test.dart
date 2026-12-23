@@ -34,7 +34,9 @@ void main() {
       ProviderScope(
         key: UniqueKey(),
         overrides: [
-          surahDetailProvider.overrideWith((ref, number) => surahs[number]!),
+          surahDetailProvider.overrideWith(
+            (ref, number) => Stream.value(surahs[number]!),
+          ),
         ],
         child: MaterialApp(
           locale: Locale(language),

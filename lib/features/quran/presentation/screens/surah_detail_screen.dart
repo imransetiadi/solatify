@@ -244,6 +244,30 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
+  /// The full surah takes the place of the copy inside the app. Its verses are
+  /// higher, but what is read stays where it is on the screen.
+  void _keepPlace() {
+    if (!_scrollController.hasClients) return;
+    // Nobody reads while the list moves, and this would stop it.
+    if (_scrollController.position.isScrollingNotifier.value) return;
+    int? verse;
+    var top = double.infinity;
+    for (final candidate in _verseKeys.keys) {
+      final place = _placeOf(candidate);
+      if (place == null || place.top < 0 || place.top >= top) continue;
+      verse = candidate;
+      top = place.top;
+    }
+    if (verse == null) return;
+    final anchor = verse;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final place = _placeOf(anchor);
+      if (place == null || place.top == top) return;
+      _scrollController.jumpTo(_scrollController.offset + place.top - top);
+    });
+  }
+
   bool get _isDragging =>
       _scrollController.hasClients &&
       _scrollController.position.userScrollDirection != ScrollDirection.idle;
@@ -277,6 +301,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final surahAsync = ref.watch(surahDetailProvider(widget.surahId));
+    ref.listen(surahDetailProvider(widget.surahId), (before, now) {
+      if ((before?.hasValue ?? false) && now.hasValue) _keepPlace();
+    });
     // Position ticks five times a second while playing; only rebuild
     // the screen when what it shows changes. The panel's progress bar
     // watches the position on its own (_AudioProgressBar).
@@ -379,7 +406,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
             tooltip: _l.isEnglish ? 'Reading display' : 'Tampilan baca',
             onPressed: () {
               SolatifyHaptics.selection();
-              _showReaderControls(context, surahAsync.valueOrNull);
+              _showReaderControls(context);
             },
           ),
           surahAsync.when(
@@ -599,6 +626,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     String tooltip(int from) {
       if (isPlaying) {
         return _l.isEnglish ? 'Pause recitation' : 'Jeda murotal';
+      }
+      if (isLoading) {
+        return _l.isEnglish ? 'Loading audio' : 'Memuat audio';
       }
       if (isThisSurah) {
         return _l.isEnglish ? 'Resume recitation' : 'Lanjutkan murotal';
@@ -1258,7 +1288,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     );
   }
 
-  void _showReaderControls(BuildContext context, Surah? surah) {
+  void _showReaderControls(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1273,6 +1303,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
             final isEnglish = l.isEnglish;
             // The copy inside the app has the Arabic and the Indonesian
             // translation only.
+            final surah = ref
+                .watch(surahDetailProvider(widget.surahId))
+                .valueOrNull;
             final verses = surah?.verses ?? const <Verse>[];
             final withoutLatin =
                 verses.isNotEmpty && verses.every((v) => v.latin.isEmpty);

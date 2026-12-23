@@ -307,7 +307,9 @@ void main() {
   Widget app(_FakeAudio audio, Widget home, {String language = 'id'}) =>
       ProviderScope(
         overrides: [
-          surahDetailProvider.overrideWith((ref, number) => baqarah),
+          surahDetailProvider.overrideWith(
+            (ref, number) => Stream.value(baqarah),
+          ),
           quranAudioProvider.overrideWith((ref) => audio),
         ],
         child: MaterialApp(
