@@ -160,33 +160,36 @@ class _MiniPlayerCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: SolatifySpacing.sm),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'QS. $name',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: SolatifyType.cardTitle,
-                            fontWeight: FontWeight.w700,
-                            color: SolatifyColors.text(context),
+                    // Said by the card itself.
+                    child: ExcludeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'QS. $name',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: SolatifyType.cardTitle,
+                              fontWeight: FontWeight.w700,
+                              color: SolatifyColors.text(context),
+                            ),
                           ),
-                        ),
-                        Text(
-                          // The button beside it says whether it plays.
-                          repeating == null
-                              ? '$verseLabel · $status'
-                              : '$verseLabel · ${l.repeating(repeating)}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: SolatifyType.caption,
-                            color: SolatifyColors.muted(context),
+                          Text(
+                            // The button beside it says whether it plays.
+                            repeating == null
+                                ? '$verseLabel · $status'
+                                : '$verseLabel · ${l.repeating(repeating)}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: SolatifyType.caption,
+                              color: SolatifyColors.muted(context),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   if (isLoading)
@@ -259,11 +262,13 @@ class _VerseProgressBar extends ConsumerWidget {
       borderRadius: const BorderRadius.vertical(
         top: Radius.circular(SolatifyRadius.md),
       ),
-      child: LinearProgressIndicator(
-        value: fraction,
-        minHeight: 3,
-        backgroundColor: SolatifyColors.accentSoft(context),
-        color: Theme.of(context).colorScheme.tertiary,
+      child: ExcludeSemantics(
+        child: LinearProgressIndicator(
+          value: fraction,
+          minHeight: 3,
+          backgroundColor: SolatifyColors.accentSoft(context),
+          color: Theme.of(context).colorScheme.tertiary,
+        ),
       ),
     );
   }
