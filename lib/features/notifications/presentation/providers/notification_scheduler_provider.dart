@@ -177,6 +177,13 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
 
     _schedulingInProgress = true;
     try {
+      // Without them everything would be planned a second time through the
+      // plugin, and two adhans would call at once.
+      if (!await NotificationService().canReachPrayerAlarms()) {
+        debugPrint('No window: the planned prayers stay as they are.');
+        return;
+      }
+
       final timesState = _ref.read(prayerTimesProvider);
       final location = _ref.read(locationProvider);
       final settings = _ref.read(settingsProvider);

@@ -332,6 +332,23 @@ class NotificationService {
     }
   }
 
+  /// False when Android runs the app without its window, for example for a
+  /// button of a headset after the app was closed. The native alarms belong to
+  /// the window: they cannot be read or changed then, and go on as planned.
+  Future<bool> canReachPrayerAlarms() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      await _androidPrayerAlarmChannel.invokeMethod<void>(
+        'canScheduleExactAlarms',
+      );
+      return true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return true;
+    }
+  }
+
   Future<List<int>> getPendingAndroidPrayerAlarmIds() async {
     if (defaultTargetPlatform != TargetPlatform.android) return const [];
 
