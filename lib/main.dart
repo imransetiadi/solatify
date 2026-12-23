@@ -277,6 +277,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: goRouter,
+      restorationScopeId: placeScopeId,
       scrollBehavior: const SolatifyScrollBehavior(),
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);

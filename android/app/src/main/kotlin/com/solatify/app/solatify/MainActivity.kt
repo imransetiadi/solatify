@@ -16,7 +16,9 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.Surface
 import com.ryanheise.audioservice.AudioServiceActivity
+import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
@@ -24,8 +26,20 @@ import java.util.concurrent.Executors
 // AudioServiceActivity (a FlutterActivity) lets just_audio_background keep
 // Quran recitation playing in the background with media controls.
 class MainActivity : AudioServiceActivity() {
+    /** While this activity starts and the app itself was not ended. */
+    private var isStillRunning = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (savedInstanceState != null) {
+            // Android had ended the app in the background. It opens on the page
+            // where it was (see start_page.dart), not on the one that its first
+            // intent asked for back then. New intents come through onNewIntent.
+            intent = Intent(Intent.ACTION_MAIN)
+        }
+        isStillRunning = AudioServicePlugin.getFlutterEngineId()
+            .let(FlutterEngineCache.getInstance()::contains)
         super.onCreate(savedInstanceState)
+        isStillRunning = false
         // From Android 15 on this colour is not drawn. But while an app names
         // none, Android goes by the phone's theme: on a light phone it forces
         // dark navigation buttons, unreadable when the app itself is dark.
@@ -35,6 +49,10 @@ class MainActivity : AudioServiceActivity() {
             window.navigationBarColor = Color.TRANSPARENT
         }
     }
+
+    /** An app that still runs knows its page better than Android does. */
+    override fun shouldRestoreAndSaveState(): Boolean =
+        !isStillRunning && super.shouldRestoreAndSaveState()
 
     private fun screenRotation(): Int {
         val screen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

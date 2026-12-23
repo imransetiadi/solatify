@@ -45,7 +45,8 @@ typedef _Recitation = ({
   bool isLoading,
 });
 
-class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
+class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
+    with RestorationMixin {
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
   GlobalKey _listKey = GlobalKey();
@@ -57,6 +58,22 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   /// Where the recitation begins when it is started from the top bar.
   late final ValueNotifier<int> _reciteFrom = ValueNotifier(_startVerse);
   bool _progressUpdateScheduled = false;
+
+  /// The verse being read, or null, for when Android ends the app meanwhile.
+  final RestorableIntN _keptVerse = RestorableIntN(null);
+
+  @override
+  String get restorationId => 'surah';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_keptVerse, 'verse');
+    final verse = _keptVerse.value;
+    if (verse == null) return;
+    _startVerse = verse;
+    _currentVerse.value = verse;
+    _reciteFrom.value = verse;
+  }
 
   /// The recited verse the list goes to after the next frame, see
   /// [_followRecitation].
@@ -73,6 +90,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_scheduleProgressUpdate);
+    _currentVerse.addListener(() => _keptVerse.value = _currentVerse.value);
   }
 
   Color get _textColor => SolatifyColors.text(context);
@@ -97,6 +115,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     _scrollController.dispose();
     _currentVerse.dispose();
     _reciteFrom.dispose();
+    _keptVerse.dispose();
     super.dispose();
   }
 
