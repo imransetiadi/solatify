@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:solatify/core/backup/backup_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/theme/theme.dart';
@@ -24,7 +25,7 @@ void main() {
 
   const service = BackupService();
   late Directory folder;
-  late ShareResultStatus answer;
+  late bool isKept;
   late List<String> shared;
 
   setUpAll(() => initializeDateFormatting('id_ID'));
@@ -32,7 +33,7 @@ void main() {
     folder = await Directory.systemTemp.createTemp('backup_reminder');
     Hive.init(folder.path);
     await Hive.openBox<dynamic>('settings');
-    answer = ShareResultStatus.success;
+    isKept = true;
     shared = [];
   });
   tearDown(() async {
@@ -64,7 +65,7 @@ void main() {
       ProviderScope(
         key: UniqueKey(),
         overrides: [
-          backupSharerProvider.overrideWithValue(({
+          backupSaverProvider.overrideWithValue(({
             required name,
             required contents,
             required title,
@@ -73,7 +74,7 @@ void main() {
             expect(name, matches(r'^solatify-backup-\d{4}-\d\d-\d\d\.json$'));
             expect(origin, isNotNull);
             shared.add(contents);
-            return answer;
+            return isKept;
           }),
         ],
         child: MaterialApp(
@@ -117,16 +118,18 @@ void main() {
     expect(title, findsOneWidget);
     expect(find.textContaining('Terakhir'), findsNothing);
 
-    // The share sheet was closed: nothing was saved.
-    answer = ShareResultStatus.dismissed;
+    // The user went back: nothing was saved.
+    isKept = false;
     await tap(tester, 'Cadangkan ke file');
     expect(shared, hasLength(1));
     expect(title, findsOneWidget);
+    expect(find.text('Cadangan sudah tersimpan.'), findsNothing);
 
-    answer = ShareResultStatus.success;
+    isKept = true;
     await tap(tester, 'Cadangkan ke file');
     expect((jsonDecode(shared.last) as Map)['app'], 'solatify');
     expect(title, findsNothing);
+    expect(find.text('Cadangan sudah tersimpan.'), findsOneWidget);
     await pump(tester);
     expect(title, findsNothing);
   });
@@ -175,6 +178,45 @@ void main() {
       tester.getTopLeft(title).dy,
       greaterThan(tester.getBottomLeft(find.text('Insight 7 Hari')).dy),
     );
+  });
+
+  group('on Android', () {
+    late List<MethodCall> calls;
+    late Future<Object?> Function() chosen;
+    setUp(() {
+      calls = [];
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(saveFileChannel, (call) {
+            calls.add(call);
+            return chosen();
+          });
+    });
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(saveFileChannel, null);
+    });
+    Future<bool> save() =>
+        saveBackupFile(name: 'a.json', contents: '{}', title: 'Cadangkan');
+
+    test('the user chooses a place with the "save as" screen', () async {
+      chosen = () async => true;
+      expect(await save(), isTrue);
+      expect(calls.single.method, 'save');
+      expect(calls.single.arguments, {
+        'name': 'a.json',
+        'type': 'application/json',
+        'contents': '{}',
+      });
+      chosen = () async => false;
+      expect(await save(), isFalse);
+    });
+
+    test('a file that was not written is not a backup', () async {
+      chosen = () async => throw PlatformException(code: 'not_written');
+      await expectLater(save(), throwsA(isA<PlatformException>()));
+    });
   });
 
   for (final (name, theme) in [

@@ -1,5 +1,6 @@
 package com.solatify.app.solatify
 
+import com.solatify.app.solatify.backup.FileSaver
 import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
@@ -187,6 +188,26 @@ class MainActivity : AudioServiceActivity() {
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            "solatify/android_save_file",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "save" -> {
+                    val name = call.argument<String>("name")
+                    val type = call.argument<String>("type")
+                    val contents = call.argument<String>("contents")
+                    if (name == null || type == null || contents == null) {
+                        result.error("invalid_arguments", "Missing file fields", null)
+                        return@setMethodCallHandler
+                    }
+                    FileSaver.save(this, name, type, contents, result)
+                }
+
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             "solatify/android_prayer_widget",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -205,6 +226,13 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (FileSaver.onActivityResult(this, requestCode, resultCode, data)) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
