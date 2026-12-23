@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 
@@ -12,8 +10,6 @@ class AppBreakpoints {
 class ResponsiveLayout {
   static double itemGapFor(BuildContext context) =>
       isCompact(context) ? 10 : 12;
-  static double sectionGapFor(BuildContext context) =>
-      isCompact(context) ? 16 : 22;
   static const double itemGap = 12;
   static const double sectionGap = 22;
   static const double pageTopGap = 12;
@@ -43,13 +39,6 @@ class ResponsiveLayout {
       horizontal: horizontal,
       vertical: itemGapFor(context),
     );
-  }
-
-  static double constrainedWidth(
-    BuildContext context, {
-    double maxWidth = AppBreakpoints.maxContentWidth,
-  }) {
-    return math.min(MediaQuery.sizeOf(context).width, maxWidth);
   }
 }
 

@@ -33,19 +33,33 @@ class BackupService {
   /// Settings key holding when the user last shared a backup (UTC ISO).
   static const String lastBackupKey = 'last_backup_at';
 
-  /// After this long without a backup, the settings row asks for one.
+  /// Settings key holding when the user put the reminder off (UTC ISO).
+  static const String reminderPutOffKey = 'backup_reminder_put_off_at';
+
+  /// After this long without a backup, the app asks for one, and after this
+  /// long again when the user put it off.
   static const Duration staleAfter = Duration(days: 30);
 
   /// When the user last shared a backup, or null if never.
-  Future<DateTime?> lastBackupAt() async {
-    final value = (await _open(HiveConstants.settingsBox)).get(lastBackupKey);
+  Future<DateTime?> lastBackupAt() => _date(lastBackupKey);
+
+  Future<void> recordBackup({DateTime? now}) => _setDate(lastBackupKey, now);
+
+  /// When the user last put the reminder off, or null if never.
+  Future<DateTime?> reminderPutOffAt() => _date(reminderPutOffKey);
+
+  Future<void> putReminderOff({DateTime? now}) =>
+      _setDate(reminderPutOffKey, now);
+
+  Future<DateTime?> _date(String key) async {
+    final value = (await _open(HiveConstants.settingsBox)).get(key);
     return value is String ? DateTime.tryParse(value)?.toLocal() : null;
   }
 
-  Future<void> recordBackup({DateTime? now}) async {
+  Future<void> _setDate(String key, DateTime? now) async {
     await (await _open(
       HiveConstants.settingsBox,
-    )).put(lastBackupKey, (now ?? DateTime.now()).toUtc().toIso8601String());
+    )).put(key, (now ?? DateTime.now()).toUtc().toIso8601String());
   }
 
   /// Whether to nudge for a backup: never made, or older than [staleAfter].
@@ -106,6 +120,10 @@ class BackupService {
       await box.putAll(Map<dynamic, dynamic>.from(entries));
       restored += entries.length;
     }
+    // The file was made before its own date was noted, so without this the app
+    // would say that there never was a backup.
+    final createdAt = DateTime.tryParse('${decoded['createdAt']}');
+    if (createdAt != null) await recordBackup(now: createdAt);
     return restored;
   }
 

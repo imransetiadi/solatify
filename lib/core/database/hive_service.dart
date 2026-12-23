@@ -13,14 +13,11 @@ class HiveService {
   static const String quranDetailBoxName = HiveConstants.quranDetailBox;
   static const String quranBookmarksBoxName = HiveConstants.quranBookmarksBox;
 
-  static bool _initialized = false;
   static bool _hiveInitialized = false;
   static const String _adhanNotificationsEnabledKey =
       'adhan_notifications_enabled';
   static const String _manualAdhanNotificationDefaultMigratedKey =
       'adhan_notifications_manual_default_migrated';
-
-  static bool get isInitialized => _initialized;
 
   /// Boxes opened at startup. The Quran surah-detail cache is left out on
   /// purpose: Hive reads a whole box into memory when it opens, and that
@@ -56,7 +53,6 @@ class HiveService {
         await _openBoxSafe(name);
       }
       await ensureManualAdhanNotificationDefault();
-      _initialized = true;
     } catch (e) {
       debugPrint('Error ensuring boxes are open: $e');
     }
@@ -72,7 +68,6 @@ class HiveService {
       await _openBoxSafe(name);
     }
     await ensureManualAdhanNotificationDefault();
-    _initialized = true;
   }
 
   static Future<void> ensureManualAdhanNotificationDefault() async {
@@ -149,17 +144,6 @@ class HiveService {
     }
   }
 
-  // Generic helpers — now safe against uninitialized state
-  static Box<dynamic> getBox(String name) {
-    if (!Hive.isBoxOpen(name)) {
-      // Return a fallback: try to get it, but if it fails, we handle gracefully
-      throw HiveError(
-        'Box "$name" is not open. Call HiveService.ensureBoxesOpen() first.',
-      );
-    }
-    return Hive.box<dynamic>(name);
-  }
-
   /// Safe version of getBox that returns null if the box is not open.
   static Box<dynamic>? tryGetBox(String name) {
     if (!Hive.isBoxOpen(name)) return null;
@@ -204,42 +188,6 @@ class HiveService {
     final data = box.get('current');
     if (data == null) return null;
     return Map<String, dynamic>.from(data);
-  }
-
-  // Tracker helpers
-  static Future<void> saveTrackerEntry(String key, String status) async {
-    final box = _tryGetBox(trackerBoxName);
-    if (box == null) return;
-
-    await box.put(key, {
-      'status': status,
-      'timestamp': DateTime.now().toIso8601String(),
-    });
-  }
-
-  static Map<String, dynamic>? getTrackerEntry(String key) {
-    final box = _tryGetBox(trackerBoxName);
-    if (box == null) return null;
-
-    final data = box.get(key);
-    if (data == null) return null;
-    return Map<String, dynamic>.from(data);
-  }
-
-  static List<Map<String, dynamic>> getAllTrackerEntries() {
-    final box = _tryGetBox(trackerBoxName);
-    if (box == null) return const [];
-
-    final entries = <Map<String, dynamic>>[];
-    for (var key in box.keys) {
-      final value = box.get(key);
-      if (value != null) {
-        final map = Map<String, dynamic>.from(value);
-        map['key'] = key;
-        entries.add(map);
-      }
-    }
-    return entries;
   }
 
   // Prayer time offsets helpers

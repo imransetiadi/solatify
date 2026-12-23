@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Recitations can be downloaded again, and with more
+     than 25 MB of files Android would make no backup of the app at all, so also
+     not of the tracker and the bookmarks. -->
+<full-backup-content>
+    <exclude domain="file" path="recitations" />
+</full-backup-content>

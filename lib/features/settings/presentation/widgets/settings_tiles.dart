@@ -143,7 +143,6 @@ class SettingsTile extends StatelessWidget {
     required this.icon,
     required this.title,
     this.value,
-    this.valueMaxLines = 2,
     this.highlightValue = false,
     this.iconColor,
     this.trailing,
@@ -156,7 +155,6 @@ class SettingsTile extends StatelessWidget {
 
   /// Current value / description rendered under the title.
   final String? value;
-  final int? valueMaxLines;
 
   /// Render [value] in the accent color (e.g. a non-default value).
   final bool highlightValue;
@@ -221,10 +219,6 @@ class SettingsTile extends StatelessWidget {
                       child: Text(
                         value!,
                         key: ValueKey<String>(value!),
-                        maxLines: valueMaxLines,
-                        overflow: valueMaxLines == null
-                            ? null
-                            : TextOverflow.ellipsis,
                         style: TextStyle(
                           color: valueColor,
                           fontSize: SolatifyType.caption,
@@ -294,7 +288,6 @@ class SettingsSwitchTile extends StatelessWidget {
       icon: icon,
       title: title,
       value: description,
-      valueMaxLines: null,
       onTap: onChanged == null ? null : () => onChanged(!value),
       trailing: Switch.adaptive(value: value, onChanged: onChanged),
     );

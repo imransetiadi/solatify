@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer, see backup_rules.xml. Moving to a new phone by cable
+     has no limit, so there the recitations go along. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="recitations" />
+    </cloud-backup>
+</data-extraction-rules>

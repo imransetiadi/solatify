@@ -58,6 +58,7 @@ class QuranMiniPlayer extends ConsumerWidget {
           verse: s.playingVerse,
           isPlaying: s.isPlaying,
           isLoading: s.isLoading,
+          repeating: s.repeating,
         ),
       ),
     );
@@ -75,6 +76,7 @@ class QuranMiniPlayer extends ConsumerWidget {
               verse: info.verse,
               isPlaying: info.isPlaying,
               isLoading: info.isLoading,
+              repeating: info.repeating,
             ),
     );
   }
@@ -87,6 +89,7 @@ class _MiniPlayerCard extends ConsumerWidget {
     required this.verse,
     required this.isPlaying,
     required this.isLoading,
+    required this.repeating,
   });
 
   final int surah;
@@ -94,15 +97,20 @@ class _MiniPlayerCard extends ConsumerWidget {
   final int? verse;
   final bool isPlaying;
   final bool isLoading;
+  final VerseRange? repeating;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final notifier = ref.read(quranAudioProvider.notifier);
     final accent = Theme.of(context).colorScheme.tertiary;
+    final repeating = this.repeating;
     final verseLabel = verse == null
         ? (l.isEnglish ? 'Recitation' : 'Murotal')
         : (l.isEnglish ? 'Verse $verse' : 'Ayat $verse');
+    final spokenVerse = repeating == null
+        ? verseLabel
+        : '$verseLabel, ${l.repeating(repeating)}';
     final status = isLoading
         ? (l.isEnglish ? 'Loading' : 'Memuat')
         : isPlaying
@@ -122,8 +130,8 @@ class _MiniPlayerCard extends ConsumerWidget {
         borderColor: SolatifyColors.border(context),
         padding: EdgeInsets.zero,
         semanticLabel: l.isEnglish
-            ? 'Now playing $name, $verseLabel, $status. Opens the surah.'
-            : 'Sedang diputar $name, $verseLabel, $status. Membuka surah.',
+            ? 'Now playing $name, $spokenVerse, $status. Opens the surah.'
+            : 'Sedang diputar $name, $spokenVerse, $status. Membuka surah.',
         onTap: () {
           SolatifyHaptics.selection();
           context.push(AppRoutes.quranSurah(surah, scrollTo: verse));
@@ -167,8 +175,11 @@ class _MiniPlayerCard extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          '$verseLabel · $status',
-                          maxLines: 1,
+                          // The button beside it says whether it plays.
+                          repeating == null
+                              ? '$verseLabel · $status'
+                              : '$verseLabel · ${l.repeating(repeating)}',
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: SolatifyType.caption,

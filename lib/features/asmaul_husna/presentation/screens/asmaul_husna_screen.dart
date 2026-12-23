@@ -73,6 +73,9 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
               hintText: l.isEnglish
                   ? 'Search names or meanings...'
                   : 'Cari nama atau makna...',
+              hintMaxLines: 2,
+              // What is typed takes one line, level with the icon.
+              maintainHintSize: false,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchQuery.isEmpty
                   ? null

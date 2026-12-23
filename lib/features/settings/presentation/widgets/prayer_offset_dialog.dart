@@ -291,6 +291,8 @@ class _PrayerOffsetDialogState extends State<PrayerOffsetDialog> {
                   tooltip: l.isEnglish
                       ? 'Earlier by 1 minute'
                       : 'Majukan 1 menit',
+                  // Without it the icon takes the dark text colour of the light theme.
+                  color: Theme.of(context).colorScheme.onSecondary,
                   onPressed: canDecrease ? () => _step(-1) : null,
                   icon: const Icon(Icons.remove_rounded),
                 ),
@@ -330,6 +332,8 @@ class _PrayerOffsetDialogState extends State<PrayerOffsetDialog> {
                   tooltip: l.isEnglish
                       ? 'Later by 1 minute'
                       : 'Mundurkan 1 menit',
+                  // Without it the icon takes the dark text colour of the light theme.
+                  color: Theme.of(context).colorScheme.onSecondary,
                   onPressed: canIncrease ? () => _step(1) : null,
                   icon: const Icon(Icons.add_rounded),
                 ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,7 +89,7 @@ class _InsightContent extends StatelessWidget {
         .where((day) => day.counts)
         .toList();
     final countedDays = lastSevenDays.isEmpty ? 7 : lastSevenDays.length;
-    final average = (stats.totalDone / countedDays).toStringAsFixed(1);
+    final average = stats.averagePerDay.toStringAsFixed(1);
     final activeDays = lastSevenDays.where((day) => day.progress > 0).length;
     final isEmpty = _hasData && stats.totalDone == 0 && activeDays == 0;
 
@@ -142,11 +144,12 @@ class _InsightContent extends StatelessWidget {
                   stats.strongestItemLabel,
                   Icons.trending_up_rounded,
                 ),
-                pill(
-                  isEnglish ? 'Needs focus' : 'Perlu fokus',
-                  stats.weakestItemLabel,
-                  Icons.center_focus_strong_outlined,
-                ),
+                if (stats.weakestItemLabel case final weakest?)
+                  pill(
+                    isEnglish ? 'Needs focus' : 'Perlu fokus',
+                    weakest,
+                    Icons.center_focus_strong_outlined,
+                  ),
               ],
             );
           },
@@ -281,7 +284,7 @@ class _WeekDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final success = SolatifyColors.success(context);
-    final muted = SolatifyColors.muted(context).withValues(alpha: 0.6);
+    final muted = SolatifyColors.muted(context);
     return ExcludeSemantics(
       child: Wrap(
         spacing: 2,
@@ -406,7 +409,11 @@ class _PrayerRateChart extends StatelessWidget {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 64,
+                    // Room for "Maghrib" in large text.
+                    width: math.max(
+                      64,
+                      MediaQuery.textScalerOf(context).scale(50),
+                    ),
                     child: Text(
                       entry.value,
                       maxLines: 1,
@@ -436,7 +443,7 @@ class _PrayerRateChart extends StatelessWidget {
                   ),
                   const SizedBox(width: SolatifySpacing.xs + 2),
                   SizedBox(
-                    width: 44,
+                    width: MediaQuery.textScalerOf(context).scale(44),
                     child: Text(
                       '${(rates[entry.key] ?? 0).round()}%',
                       textAlign: TextAlign.end,

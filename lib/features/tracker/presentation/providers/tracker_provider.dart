@@ -193,12 +193,51 @@ final trackerWeeklyStatsProvider = FutureProvider<WeeklyStatsEntity>((ref) {
     settingsProvider.select((settings) => settings.language == 'en'),
   );
   final excusedDays = ref.watch(excusedDaysProvider);
+  final todayTimes = ref.watch(trackerTodayTimesProvider);
+  final now = DateTime.now();
   return GetWeeklyStats(repository).execute(
-    DateTime.now(),
+    now,
     isEnglish: isEnglish,
     isExcused: excusedDays.contains,
+    // A time that is unknown, near the poles, counts as begun.
+    hasBegun: (prayer) => !now.isBefore(todayTimes[prayer] ?? now),
   );
 });
+
+/// The month shown in the consistency calendar, by its first day; null for the
+/// last 14 days.
+final trackerCalendarMonthProvider = StateProvider.autoDispose<DateTime?>(
+  (ref) => null,
+);
+
+/// The oldest day with a log: the calendar goes back as far as that.
+final trackerFirstDateProvider = FutureProvider<DateTime?>((ref) {
+  // Again whenever something was ticked or restored.
+  ref.watch(trackerWeeklyStatsProvider);
+  return ref.watch(trackerRepositoryProvider).getFirstDate();
+});
+
+/// Every day of the month that begins on the given date.
+final trackerMonthProvider = FutureProvider.autoDispose
+    .family<List<TrackerHeatmapDayEntity>, DateTime>((ref, month) async {
+      ref.watch(trackerWeeklyStatsProvider);
+      final excusedDays = ref.watch(excusedDaysProvider);
+      final last = DateTime(month.year, month.month + 1, 0);
+      final logs = await ref
+          .watch(trackerRepositoryProvider)
+          .getLogsBack(last, last.day);
+      final byDay = {for (final log in logs) log.date.day: log};
+      return [
+        for (var day = 1; day <= last.day; day++)
+          TrackerHeatmapDayEntity.of(
+            DateTime(month.year, month.month, day),
+            byDay[day],
+            isExcused: excusedDays.contains(
+              DateTime(month.year, month.month, day),
+            ),
+          ),
+      ];
+    });
 
 class CustomHabitNotifier extends StateNotifier<List<String>> {
   CustomHabitNotifier(super.initialHabits, {this.persistChanges = false});

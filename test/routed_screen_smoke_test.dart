@@ -330,7 +330,6 @@ void main() {
   test('Priority navigation uses AppRoutes instead of raw internal paths', () {
     final sourcePaths = [
       'lib/features/onboarding/presentation/screens/splash_screen.dart',
-      'lib/features/onboarding/presentation/screens/get_started_screen.dart',
       'lib/features/onboarding/presentation/screens/onboarding_screen.dart',
       'lib/features/settings/presentation/screens/settings_screen.dart',
       'lib/features/islamic_content/presentation/screens/islamic_content_screen.dart',

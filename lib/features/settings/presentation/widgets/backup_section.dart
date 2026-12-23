@@ -1,19 +1,17 @@
-import 'dart:io';
-
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:solatify/core/backup/backup_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/arabic_text_size.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
+import 'package:solatify/features/dhikr/presentation/providers/dhikr_tally_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/settings/presentation/providers/backup_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/fasting_provider.dart';
@@ -40,6 +38,8 @@ void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
     quranBookmarksProvider,
     khatamPlanProvider,
     quranReaderPreferencesProvider,
+    dhikrTallyProvider,
+    backupProvider,
   ]) {
     invalidate(provider);
   }
@@ -48,9 +48,7 @@ void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
 /// Settings section to back up the user's data to a file and restore it,
 /// e.g. when moving to a new phone.
 class BackupSection extends ConsumerStatefulWidget {
-  const BackupSection({super.key, this.service = const BackupService()});
-
-  final BackupService service;
+  const BackupSection({super.key});
 
   @override
   ConsumerState<BackupSection> createState() => _BackupSectionState();
@@ -58,22 +56,6 @@ class BackupSection extends ConsumerStatefulWidget {
 
 class _BackupSectionState extends ConsumerState<BackupSection> {
   bool _busy = false;
-  DateTime? _lastBackup;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadLastBackup();
-  }
-
-  Future<void> _loadLastBackup() async {
-    try {
-      final last = await widget.service.lastBackupAt();
-      if (mounted) setState(() => _lastBackup = last);
-    } catch (error) {
-      debugPrint('Could not read last backup date: $error');
-    }
-  }
 
   void _snack(String text) {
     if (!mounted) return;
@@ -88,23 +70,10 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
         : box.localToGlobal(Offset.zero) & box.size;
     setState(() => _busy = true);
     try {
-      final json = await widget.service.export();
-      final dir = await getTemporaryDirectory();
-      final stamp = DateTime.now().toIso8601String().substring(0, 10);
-      final file = File('${dir.path}/solatify-backup-$stamp.json');
-      await file.writeAsString(json);
-      final result = await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path, mimeType: 'application/json')],
-          title: l.backupData,
-          sharePositionOrigin: origin,
-        ),
-      );
-      // Dismissing the share sheet saves nothing; anything else may have.
-      if (result.status != ShareResultStatus.dismissed) {
-        await widget.service.recordBackup();
-        await _loadLastBackup();
-      }
+      final isKept = await ref
+          .read(backupProvider.notifier)
+          .backUp(title: l.backupData, origin: origin);
+      if (isKept) _snack(l.backupDone);
     } catch (error) {
       debugPrint('Backup failed: $error');
       _snack(l.backupFailed);
@@ -141,13 +110,17 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           XTypeGroup(
             label: 'JSON',
             extensions: ['json'],
-            mimeTypes: ['application/json'],
+            // Before Android 10 phones do not know the ending ".json" and
+            // take the file for "octet-stream".
+            mimeTypes: ['application/json', 'application/octet-stream'],
             uniformTypeIdentifiers: ['public.json'],
           ),
         ],
       );
       if (picked == null) return;
-      await widget.service.restore(await picked.readAsString());
+      await ref
+          .read(backupServiceProvider)
+          .restore(await picked.readAsString());
       refreshRestoredData(ref.invalidate);
       _snack(l.restoreDone);
     } on BackupException catch (error) {
@@ -163,6 +136,8 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final backup = ref.watch(backupProvider);
+    final last = backup.last;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -177,17 +152,14 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
             SettingsTile(
               icon: Icons.upload_file_outlined,
               title: l.backupData,
-              value: _lastBackup == null
+              value: last == null
                   ? l.neverBackedUp
                   : l.lastBackup(
                       DateFormat.yMMMd(
                         l.isEnglish ? 'en_US' : 'id_ID',
-                      ).format(_lastBackup!),
+                      ).format(last),
                     ),
-              highlightValue: BackupService.isStale(
-                _lastBackup,
-                DateTime.now(),
-              ),
+              highlightValue: backup.isStale(DateTime.now()),
               onTap: _busy
                   ? null
                   : () {

@@ -695,7 +695,7 @@ class _HealthActionButton extends StatelessWidget {
       minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48)),
       alignment: AlignmentDirectional.centerStart,
     );
-    final text = Text(label, maxLines: 2, overflow: TextOverflow.ellipsis);
+    final text = Text(label);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: SolatifySpacing.sm),

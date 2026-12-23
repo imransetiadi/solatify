@@ -20,6 +20,7 @@ import 'package:solatify/features/quran/domain/sajdah.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/widgets/sajdah_label.dart';
+import 'package:solatify/features/quran/presentation/widgets/repeat_verses_dialog.dart';
 
 /// Comfortable reading column width for verses on tablets/desktop.
 const double _readingMaxWidth = 720;
@@ -104,6 +105,30 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       builder: (_) => _GoToVerseDialog(totalVerses: totalVerses),
     );
     if (verse != null && mounted) _goToVerse(verse);
+  }
+
+  /// Suggests the part that is repeated already, or else the verse that is
+  /// recited or being read.
+  Future<void> _askToRepeat(Surah surah) async {
+    final total = surah.verses!.length;
+    final audio = ref.read(quranAudioProvider);
+    final isLoaded = audio.playingSurah == surah.number;
+    final verse =
+        ((isLoaded ? audio.playingVerse : null) ?? _currentVerse.value).clamp(
+          1,
+          total,
+        );
+    final range = await showDialog<VerseRange>(
+      context: context,
+      builder: (_) => RepeatVersesDialog(
+        initial:
+            (isLoaded ? audio.repeating : null) ?? (first: verse, last: verse),
+        totalVerses: total,
+      ),
+    );
+    if (range == null || !mounted) return;
+    SolatifyHaptics.selection();
+    await ref.read(quranAudioProvider.notifier).repeatVerses(surah, range);
   }
 
   /// The list has moved to its new place only after the frame.
@@ -225,7 +250,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final surahAsync = ref.watch(surahDetailProvider(widget.surahId));
-    // Position ticks up to 60 times a second while playing; only rebuild
+    // Position ticks five times a second while playing; only rebuild
     // the screen when what it shows changes. The panel's progress bar
     // watches the position on its own (_AudioProgressBar).
     final audioView = ref.watch(
@@ -237,6 +262,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           isPlaying: s.isPlaying,
           isLoading: s.isLoading,
           failures: s.failureCount,
+          repeating: s.repeating,
         ),
       ),
     );
@@ -257,6 +283,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       isPlaying: audioView.isPlaying,
       isLoading: audioView.isLoading,
       failureCount: audioView.failures,
+      repeating: audioView.repeating,
     );
     final readerPreferences = ref.watch(quranReaderPreferencesProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
@@ -322,7 +349,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
             tooltip: _l.isEnglish ? 'Reading display' : 'Tampilan baca',
             onPressed: () {
               SolatifyHaptics.selection();
-              _showReaderControls(context);
+              _showReaderControls(context, surahAsync.valueOrNull);
             },
           ),
           surahAsync.when(
@@ -806,32 +833,50 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     required Color background,
     required Color foreground,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: foreground),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: foreground,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.4,
-              ),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final style = DefaultTextStyle.of(context).style.merge(
+          TextStyle(
+            color: foreground,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
           ),
-        ],
-      ),
+        );
+        // Beside four buttons a narrow phone has no room for the word.
+        final word = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final wordFits = word.width.ceil() + 32 <= constraints.maxWidth;
+        word.dispose();
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: wordFits ? 8 : 6,
+            vertical: 3,
+          ),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: wordFits ? 12 : 16,
+                color: foreground,
+                semanticLabel: wordFits ? null : label,
+              ),
+              if (wordFits) ...[
+                const SizedBox(width: 4),
+                Flexible(child: Text(label, maxLines: 1, style: style)),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -1180,7 +1225,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     );
   }
 
-  void _showReaderControls(BuildContext context) {
+  void _showReaderControls(BuildContext context, Surah? surah) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1262,6 +1307,21 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                           notifier.updateFocusMode(value);
                         },
                       ),
+                      if (surah?.verses?.isNotEmpty ?? false)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(_l.repeatVerses),
+                          subtitle: Text(_l.repeatVersesNote),
+                          trailing: Icon(
+                            Icons.repeat_rounded,
+                            color: _redAccent,
+                          ),
+                          onTap: () {
+                            SolatifyHaptics.selection();
+                            Navigator.of(sheetContext).pop();
+                            _askToRepeat(surah!);
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -1280,6 +1340,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     final surahLabel = loadedSurah != null && loadedSurah.number == playingSurah
         ? loadedSurah.name
         : '$playingSurah';
+    final repeating = state.repeating;
     final verseLabel = _l.isEnglish
         ? 'Verse ${state.playingVerse}'
         : 'Ayat ${state.playingVerse}';
@@ -1335,8 +1396,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                         ),
                       ),
                       Text(
-                        '$status · $verseLabel',
-                        maxLines: 1,
+                        // The button beside it says whether it plays.
+                        repeating == null
+                            ? '$status · $verseLabel'
+                            : '$verseLabel · ${_l.repeating(repeating)}',
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: _textSecondary,
