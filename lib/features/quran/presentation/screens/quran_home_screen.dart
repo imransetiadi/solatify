@@ -477,7 +477,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                         ? 'The surah list is empty right now.'
                         : 'Daftar Surah sedang kosong.')
                   : lacksVerse
-                  ? _l.surahLacksVerse(place!.verse)
+                  ? _l.surahLacksVerse(place.verse)
                   : _l.nothingFoundFor(query),
               actionLabel: query.isEmpty
                   ? null
