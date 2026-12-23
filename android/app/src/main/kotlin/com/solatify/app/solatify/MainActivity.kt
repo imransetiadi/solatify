@@ -299,8 +299,9 @@ class MainActivity : AudioServiceActivity() {
     private fun adhanProblem(): String? {
         // Android 9 to 11 do not start the service of the adhan at all while
         // the app is restricted in the background; its notification sounds.
-        // Later ones start it after an exact alarm, but not as a foreground
-        // service, and stop it after about a minute.
+        // Android 12 and 13 start it after an exact alarm, but not as a
+        // foreground service, and stop it after about a minute. From Android
+        // 14 on the alarm of a clock is an exception to that.
         val isRestricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             getSystemService(ActivityManager::class.java).isBackgroundRestricted
         return when {
@@ -308,7 +309,7 @@ class MainActivity : AudioServiceActivity() {
             isRestricted && Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> "byNotification"
             getSystemService(AudioManager::class.java)
                 .getStreamVolume(AudioManager.STREAM_ALARM) == 0 -> "alarmVolumeZero"
-            isRestricted -> "cutShort"
+            isRestricted && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> "cutShort"
             else -> null
         }
     }

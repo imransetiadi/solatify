@@ -20,7 +20,7 @@ enum AdhanProblem {
   /// the adhan by itself, at its own volume and the same one for every prayer.
   softer,
 
-  /// Restricted in the background on Android 12 and later: Android stops the
-  /// adhan after about a minute.
+  /// Restricted in the background on Android 12 and 13: Android stops the adhan
+  /// after about a minute. From 14 on it plays to its end.
   cutShort,
 }
