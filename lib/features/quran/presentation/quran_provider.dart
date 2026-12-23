@@ -439,18 +439,27 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     });
 
     // Errors while a later verse loads (e.g. the network drops mid-surah).
-    _eventSub = _audioPlayer.playbackEventStream.listen(
-      (_) {},
-      onError: (Object error, StackTrace _) {
-        if (mounted && state.isActive) _reportFailure(error);
-      },
-    );
+    // The player itself only goes idle, still "playing".
+    _errorSub = _audioPlayer.errorStream.listen((error) {
+      // [_play] hears by itself that a new recitation cannot be loaded. Until
+      // then the error of the one before may come once more.
+      if (!mounted || !state.isActive || _loadedGeneration != _generation) {
+        return;
+      }
+      if (error.code != _aborted) _reportFailure(error);
+    });
   }
+
+  /// just_audio's code for loading that was ended on purpose.
+  static const int _aborted = 10000000;
 
   AudioPlayer? _player;
   AudioPlayer get _audioPlayer => _player ??= AudioPlayer();
   List<int> _verseNumbers = const [];
   int _generation = 0;
+
+  /// The generation whose verses the player has.
+  int _loadedGeneration = -1;
   bool _sessionConfigured = false;
   int _failureCount = 0;
 
@@ -458,7 +467,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   StreamSubscription<int?>? _indexSub;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<Duration?>? _durationSub;
-  StreamSubscription<PlaybackEvent>? _eventSub;
+  StreamSubscription<PlayerException>? _errorSub;
 
   /// Without an explicit session, iOS uses a category that is muted by the
   /// ring/silent switch, so recitation plays with no sound on silenced
@@ -634,8 +643,9 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
           ),
       ], initialIndex: startIndex);
       if (!mounted || generation != _generation) return;
+      _loadedGeneration = generation;
       // play() completes only when playback pauses or stops, so it is not
-      // awaited; its errors still surface through playbackEventStream.
+      // awaited; its errors still surface through errorStream.
       unawaited(_audioPlayer.play().catchError((Object _) {}));
     } catch (error) {
       // A newer request superseded this one: its error is expected.
@@ -747,7 +757,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     _indexSub?.cancel();
     _positionSub?.cancel();
     _durationSub?.cancel();
-    _eventSub?.cancel();
+    _errorSub?.cancel();
     _player?.dispose();
     super.dispose();
   }
