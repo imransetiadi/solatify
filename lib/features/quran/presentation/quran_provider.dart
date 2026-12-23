@@ -415,7 +415,9 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
       );
     });
 
-    _positionSub = _audioPlayer.positionStream.listen((position) {
+    // Five times a second. The usual positionStream ticks 60 times a second in
+    // a short verse, also while the phone is in a pocket.
+    _positionSub = _audioPlayer.createPositionStream().listen((position) {
       if (!mounted || !state.isActive) return;
       state = state.copyWith(progress: position);
     });
