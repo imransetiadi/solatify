@@ -334,6 +334,7 @@ class QuranAudioState {
     this.totalDuration = Duration.zero,
     this.failureCount = 0,
     this.repeating,
+    this.stopsIn,
   });
   final int? playingSurah;
 
@@ -353,6 +354,10 @@ class QuranAudioState {
   /// Null while the recitation goes through once.
   final VerseRange? repeating;
 
+  /// Minutes until the sleep timer ends the recitation, rounded up; 0 while
+  /// the last verse is recited. Null without a timer.
+  final int? stopsIn;
+
   /// True while something is loaded (playing or paused).
   bool get isActive => playingSurah != null;
 
@@ -365,6 +370,7 @@ class QuranAudioState {
     Duration? progress,
     Duration? totalDuration,
     int? failureCount,
+    int? Function()? stopsIn,
   }) {
     // [repeating] belongs to the playback that was started with it.
     return QuranAudioState(
@@ -377,6 +383,7 @@ class QuranAudioState {
       totalDuration: totalDuration ?? this.totalDuration,
       failureCount: failureCount ?? this.failureCount,
       repeating: repeating,
+      stopsIn: stopsIn == null ? this.stopsIn : stopsIn(),
     );
   }
 }
@@ -411,6 +418,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
         stop();
         return;
       }
+      if (playerState.playing && !state.isPlaying) _forgetPastSleepTime();
       state = state.copyWith(
         isPlaying: playerState.playing,
         isLoading:
@@ -518,7 +526,87 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     _generation++;
     _verseNumbers = const [];
     _audioPlayer.stop().catchError((Object _) {});
-    state = QuranAudioState(failureCount: _failureCount);
+    // The timer goes on for whoever tries again.
+    state = QuranAudioState(failureCount: _failureCount, stopsIn: _takeTimer());
+  }
+
+  DateTime? _sleepAt;
+  Timer? _sleepTimer;
+
+  /// True while the last verse before the end of the sleep timer is recited.
+  /// The player no longer has the verses after it.
+  bool _isLastVerse = false;
+
+  /// Ends the recitation after [time], when the verse of that moment is
+  /// finished. Null takes the timer away.
+  Future<void> setSleepTimer(Duration? time) async {
+    if (!mounted) return;
+    _sleepAt = time == null ? null : DateTime.now().add(time);
+    final verse = state.playingVerse;
+    final request = _isLastVerse ? _lastRequest : null;
+    _isLastVerse = false;
+    _countDown();
+    if (request == null) return;
+    // Brings back the verses that were taken from the player.
+    await _play(
+      surahNumber: request.surahNumber,
+      surahName: request.surahName,
+      verses: request.verses,
+      startAtVerse: verse,
+      repeat: request.repeat,
+    );
+  }
+
+  /// Keeps [QuranAudioState.stopsIn] right: wakes up once a minute.
+  void _countDown() {
+    _sleepTimer?.cancel();
+    if (!mounted) return;
+    final left = _sleepAt?.difference(DateTime.now());
+    if (left != null && left <= Duration.zero) {
+      unawaited(_stopAfterThisVerse());
+      return;
+    }
+    final minutes = left == null
+        ? null
+        : (left.inMicroseconds / Duration.microsecondsPerMinute).ceil();
+    state = state.copyWith(stopsIn: () => minutes);
+    if (left == null || minutes == null) return;
+    _sleepTimer = Timer(left - Duration(minutes: minutes - 1), _countDown);
+  }
+
+  Future<void> _stopAfterThisVerse() async {
+    _sleepAt = null;
+    if (state.isLoading) return stop();
+    if (!state.isPlaying) {
+      state = state.copyWith(stopsIn: () => null);
+      return;
+    }
+    final generation = _generation;
+    final next = (_audioPlayer.currentIndex ?? 0) + 1;
+    _isLastVerse = true;
+    state = state.copyWith(stopsIn: () => 0);
+    try {
+      await _audioPlayer.setLoopMode(LoopMode.off);
+      if (!mounted || generation != _generation) return;
+      final count = _audioPlayer.audioSources.length;
+      if (next < count) await _audioPlayer.removeAudioSourceRange(next, count);
+    } catch (error) {
+      debugPrint('Ending the recitation after this verse failed: $error');
+      if (mounted && generation == _generation) await stop();
+    }
+  }
+
+  /// While the recitation is paused the phone may sleep, and the timer with
+  /// it. Whoever goes on after its time is awake.
+  void _forgetPastSleepTime() {
+    if (_sleepAt?.isBefore(DateTime.now()) ?? false) setSleepTimer(null);
+  }
+
+  /// The minutes left for the recitation that follows the present one.
+  int? _takeTimer() {
+    final stopsIn = _isLastVerse ? null : state.stopsIn;
+    _isLastVerse = false;
+    return stopsIn;
   }
 
   static AudioSource _sourceFor({
@@ -624,6 +712,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
       repeating: repeat
           ? (first: _verseNumbers.first, last: _verseNumbers.last)
           : null,
+      stopsIn: _takeTimer(),
     );
 
     try {
@@ -708,7 +797,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   /// then start a new playback.
   Future<bool> seekToVerse(int surahNumber, int verseNumber) async {
     if (!mounted || state.playingSurah != surahNumber) return false;
-    if (_verseNumbers.length < 2) return false;
+    if (_verseNumbers.length < 2 || _isLastVerse) return false;
     final index = _verseNumbers.indexOf(verseNumber);
     if (index < 0) return false;
     // The part is about to start.
@@ -744,6 +833,9 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     _generation++;
     _endFetching();
     _verseNumbers = const [];
+    _sleepTimer?.cancel();
+    _sleepAt = null;
+    _isLastVerse = false;
     if (mounted) state = QuranAudioState(failureCount: _failureCount);
     try {
       await _audioPlayer.stop();
@@ -755,6 +847,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   @override
   void dispose() {
     _endFetching();
+    _sleepTimer?.cancel();
     _playerStateSub?.cancel();
     _indexSub?.cancel();
     _positionSub?.cancel();

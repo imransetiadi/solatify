@@ -21,6 +21,7 @@ import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/widgets/sajdah_label.dart';
 import 'package:solatify/features/quran/presentation/widgets/repeat_verses_dialog.dart';
+import 'package:solatify/features/quran/presentation/widgets/sleep_timer_dialog.dart';
 
 /// Comfortable reading column width for verses on tablets/desktop.
 const double _readingMaxWidth = 720;
@@ -161,6 +162,27 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     if (range == null || !mounted) return;
     SolatifyHaptics.selection();
     await ref.read(quranAudioProvider.notifier).repeatVerses(surah, range);
+  }
+
+  /// The timer is for whoever listens, so it lets the recitation play too.
+  Future<void> _askForSleepTimer(Surah surah) async {
+    final notifier = ref.read(quranAudioProvider.notifier);
+    final time = await showDialog<Duration>(
+      context: context,
+      builder: (_) =>
+          SleepTimerDialog(stopsIn: ref.read(quranAudioProvider).stopsIn),
+    );
+    if (time == null || !mounted) return;
+    SolatifyHaptics.selection();
+    if (time == Duration.zero) return notifier.setSleepTimer(null);
+    await notifier.setSleepTimer(time);
+    if (!mounted) return;
+    final audio = ref.read(quranAudioProvider);
+    if (!audio.isActive) {
+      await notifier.playSurahSequentially(surah, from: _reciteFrom.value);
+    } else if (!audio.isPlaying) {
+      await notifier.resume();
+    }
   }
 
   /// The list has moved to its new place only after the frame.
@@ -336,6 +358,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
           isLoading: s.isLoading,
           failures: s.failureCount,
           repeating: s.repeating,
+          stopsIn: s.stopsIn,
         ),
       ),
     );
@@ -358,6 +381,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
       isLoading: audioView.isLoading,
       failureCount: audioView.failures,
       repeating: audioView.repeating,
+      stopsIn: audioView.stopsIn,
     );
     final readerPreferences = ref.watch(quranReaderPreferencesProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
@@ -1423,6 +1447,21 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                             _askToRepeat(surah!);
                           },
                         ),
+                      if (surah?.verses?.isNotEmpty ?? false)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(_l.sleepTimer),
+                          subtitle: Text(_l.sleepTimerNote),
+                          trailing: Icon(
+                            Icons.bedtime_outlined,
+                            color: _redAccent,
+                          ),
+                          onTap: () {
+                            SolatifyHaptics.selection();
+                            Navigator.of(sheetContext).pop();
+                            _askForSleepTimer(surah!);
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -1442,6 +1481,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
         ? loadedSurah.name
         : '$playingSurah';
     final repeating = state.repeating;
+    final stopsIn = state.stopsIn;
+    final extras = [
+      if (repeating != null) _l.repeating(repeating),
+      if (stopsIn != null) _l.stopsIn(stopsIn),
+    ];
     final verseLabel = _l.isEnglish
         ? 'Verse ${state.playingVerse}'
         : 'Ayat ${state.playingVerse}';
@@ -1499,10 +1543,10 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                       ),
                       Text(
                         // The button beside it says whether it plays.
-                        repeating == null
+                        extras.isEmpty
                             ? '$status · $verseLabel'
-                            : '$verseLabel · ${_l.repeating(repeating)}',
-                        maxLines: 2,
+                            : [verseLabel, ...extras].join(' · '),
+                        maxLines: extras.length > 1 ? 3 : 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: _textSecondary,

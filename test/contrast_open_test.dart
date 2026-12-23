@@ -169,6 +169,12 @@ void main() {
         await check(tester, within: BottomSheet);
         await tap(tester, find.text('Ulangi ayat'));
         await check(tester, within: AlertDialog);
+        await tap(tester, find.text('Batal'));
+        await tap(tester, find.text('Aa'));
+        final timer = find.text('Timer tidur');
+        await tester.ensureVisible(timer);
+        await tap(tester, timer);
+        await check(tester, within: AlertDialog);
       });
 
       testWidgets('go to a verse', (tester) async {
