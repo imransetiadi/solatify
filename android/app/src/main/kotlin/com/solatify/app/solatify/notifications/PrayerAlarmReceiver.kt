@@ -140,24 +140,6 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         return channel?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    /**
-     * Takes away the notifications from the same prayer of the day before and
-     * older: Android drops new ones of an app that already shows 50. Also the
-     * "in 10 minutes" of [begunPrayer].
-     */
-    private fun dismissOldNotifications(context: Context, begunPrayer: String?) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        val yesterday = System.currentTimeMillis() - ALMOST_A_DAY
-        manager.activeNotifications
-            .filter {
-                val shown = it.notification.extras
-                val prayerKey = shown.getString("prayerKey") ?: return@filter false
-                it.postTime <= yesterday ||
-                    (prayerKey == begunPrayer && shown.getBoolean("isReminder"))
-            }
-            .forEach { manager.cancel(it.tag, it.id) }
-    }
-
     private fun NotificationCompat.Builder.applySoundAndVibration(
         context: Context,
         soundMode: String,
@@ -213,7 +195,6 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         private const val CONTENT_INTENT_OFFSET = 200000
 
         private const val MINUTE = 60_000L
-        private const val ALMOST_A_DAY = 23 * 60 * MINUTE
         private const val SERVICE_START_TIMEOUT = 10_000L
 
         /** The adhan still sounds this long after the prayer time. */
@@ -236,6 +217,30 @@ const val SILENT_CHANNEL_ID = "prayer_times_silent_channel"
 private const val SOUND_MODE_ADHAN = "adhan"
 private const val SOUND_MODE_BEEP = "beep"
 private const val SOUND_MODE_SILENT = "silent"
+private const val ALMOST_A_DAY = 23 * 60 * 60_000L
+
+/** Reminders of what ends when Fajr begins. */
+private val UNTIL_FAJR_KEYS = setOf("sahur", "sepertiga_malam")
+
+/**
+ * Takes away the notifications from the same prayer of the day before and
+ * older: Android drops new ones of an app that already shows 50. When
+ * [begunPrayer] has just begun, also what only counted until then: its "in 10
+ * minutes" and, at Fajr, suhoor and the last third of the night.
+ */
+fun dismissOldNotifications(context: Context, begunPrayer: String? = null) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    val yesterday = System.currentTimeMillis() - ALMOST_A_DAY
+    manager.activeNotifications
+        .filter {
+            val shown = it.notification.extras
+            val prayerKey = shown.getString("prayerKey") ?: return@filter false
+            it.postTime <= yesterday ||
+                (prayerKey == begunPrayer && shown.getBoolean("isReminder")) ||
+                (begunPrayer == "subuh" && prayerKey in UNTIL_FAJR_KEYS)
+        }
+        .forEach { manager.cancel(it.tag, it.id) }
+}
 
 /** Creates the categories that are not there yet. The app does so at its first
  *  start and renames them with its language, so the names here are only for the
