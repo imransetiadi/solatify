@@ -121,14 +121,14 @@ void main() {
 
       await audio.playSurahSequentially(baqarah);
       expect(native.loopMode, once);
-      expect(native.loaded.last, hasLength(286));
+      expect(native.loaded.last, hasLength(287));
       expect(native.startIndex, 0);
     });
 
     test('begins with the verse asked for and has the others too', () async {
       await audio.playSurahSequentially(baqarah, from: 255);
-      expect(native.loaded.last, hasLength(286));
-      expect(native.startIndex, 254);
+      expect(native.loaded.last, hasLength(287));
+      expect(native.startIndex, 255);
       expect(container.read(quranAudioProvider).playingVerse, 255);
     });
 
@@ -141,7 +141,7 @@ void main() {
       await settle();
       expect(now().isPlaying, isTrue);
 
-      native.breakOff(255);
+      native.breakOff(256);
       await settle();
       expect(now().isActive, isFalse, reason: 'it does not go on "playing"');
       expect(now().failureCount, 1);
@@ -150,8 +150,8 @@ void main() {
       // "Try again" goes on with the verse that was missing.
       await audio.retryAfterFailure();
       await settle();
-      expect(native.loaded.last, hasLength(286));
-      expect(native.startIndex, 255);
+      expect(native.loaded.last, hasLength(287));
+      expect(native.startIndex, 256);
       expect(now().isPlaying, isTrue);
       expect(now().playingVerse, 256);
       expect(now().failureCount, 1);
@@ -201,6 +201,7 @@ void main() {
       await audio.repeatVerses(baqarah, (first: 1, last: 21));
       expect(native.loopMode, again);
       expect(native.loaded.last, [
+        Verse.recitationUrl(1),
         for (final verse in baqarah.verses!.take(21)) verse.audioUrl,
       ]);
     });

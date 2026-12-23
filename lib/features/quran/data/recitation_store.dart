@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:solatify/features/quran/domain/basmalah.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 
 /// What is on the phone of the recitation of one surah.
@@ -16,7 +17,7 @@ typedef KeptFiles = ({int verses, int bytes, bool isComplete});
 ///
 /// A surah is downloaded into the folder "2.part", which is called "2" once all
 /// of its verses are there. So a download that was interrupted goes on where it
-/// stopped.
+/// stopped. The basmalah before verse 1 lies beside the folders, once for all.
 class RecitationStore {
   RecitationStore({
     Future<Directory> Function()? parentFolder,
@@ -31,6 +32,9 @@ class RecitationStore {
   final Future<Directory> Function() _temporaryFolder;
   final http.Client Function() _newClient;
   final Duration pauseBeforeRetry;
+
+  /// Stands for the basmalah in the place of a verse number.
+  static const int basmalah = 0;
 
   static const int _atOnce = 3;
   static const Duration _patience = Duration(seconds: 30);
@@ -77,12 +81,15 @@ class RecitationStore {
     return kept;
   }
 
-  /// Gives the file of a verse of [surah], or null when it has to be streamed.
+  /// Gives the file of a verse of [surah] or of its [basmalah], or null when it
+  /// has to be streamed.
   Future<Uri? Function(int verse)> filesOf(int surah) async {
-    final folder = '${await _root}/$surah';
+    final root = await _root;
+    final folder = '$root/$surah';
     final repeated = '${await _repeated}/$surah';
     return (verse) {
       for (final path in [
+        if (verse == basmalah) ...['$root/$basmalah.mp3', '$root/1/1.mp3'],
         '$folder/$verse.mp3',
         '$folder$_part/$verse.mp3',
         '$repeated/$verse.mp3',
@@ -127,9 +134,26 @@ class RecitationStore {
       onFetched: () => onProgress(++there),
       stopped: stopped,
     );
-    if (isDone && (await missingVerses()).isEmpty) {
-      await part.rename(folder.path);
+    if (!isDone || (await missingVerses()).isNotEmpty) return;
+    if (opensWithBasmalah(surah) && !await keepBasmalah(stopped: stopped)) {
+      return;
     }
+    await part.rename(folder.path);
+  }
+
+  /// Downloads the basmalah unless it is there. Returns false when [stopped]
+  /// completed first.
+  Future<bool> keepBasmalah({required Future<void> stopped}) async {
+    final root = Directory(await _root);
+    if (await File('${root.path}/$basmalah.mp3').exists()) return true;
+    await root.create(recursive: true);
+    return _fetchAll(
+      Queue.of([basmalah]),
+      root,
+      urlOf: (_) => Verse.recitationUrl(1),
+      onFetched: () {},
+      stopped: stopped,
+    );
   }
 
   /// Fetches the verses in [urls], by their number in [surah], that are not on
@@ -255,6 +279,8 @@ class RecitationStore {
       final folder = Directory('${await _root}/$name');
       if (await folder.exists()) await folder.delete(recursive: true);
     }
+    final rest = File('${await _root}/$basmalah.mp3');
+    if ((await all()).isEmpty && await rest.exists()) await rest.delete();
   }
 
   static const _part = '.part';
