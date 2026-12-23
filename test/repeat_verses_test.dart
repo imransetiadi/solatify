@@ -52,6 +52,19 @@ class _NativePlayer {
   final loaded = <List<String>>[];
   int? startIndex;
 
+  /// What ExoPlayer and AVPlayer report when verse number [index] of the list
+  /// cannot be loaded, or [code] for another reason.
+  void breakOff(int index, {int code = 0}) => _events?.success({
+    'processingState': 0,
+    'updateTime': DateTime.now().millisecondsSinceEpoch,
+    'updatePosition': 0,
+    'bufferedPosition': 0,
+    'duration': null,
+    'currentIndex': index,
+    'errorCode': code,
+    'errorMessage': 'Source error',
+  });
+
   Future<Object?> _handle(MethodCall call) async {
     final arguments = call.arguments as Map;
     if (call.method == 'setLoopMode') loopMode = arguments['loopMode'] as int;
@@ -189,6 +202,59 @@ void main() {
       expect(native.loaded.last, hasLength(286));
       expect(native.startIndex, 254);
       expect(container.read(quranAudioProvider).playingVerse, 255);
+    });
+
+    test('says so when the internet is lost in the middle', () async {
+      QuranAudioState now() => container.read(quranAudioProvider);
+      Future<void> settle() =>
+          Future<void>.delayed(const Duration(milliseconds: 50));
+
+      await audio.playSurahSequentially(baqarah, from: 255);
+      await settle();
+      expect(now().isPlaying, isTrue);
+
+      native.breakOff(255);
+      await settle();
+      expect(now().isActive, isFalse, reason: 'it does not go on "playing"');
+      expect(now().failureCount, 1);
+      expect(audio.canRetry, isTrue);
+
+      // "Try again" goes on with the verse that was missing.
+      await audio.retryAfterFailure();
+      await settle();
+      expect(native.loaded.last, hasLength(286));
+      expect(native.startIndex, 255);
+      expect(now().isPlaying, isTrue);
+      expect(now().playingVerse, 256);
+      expect(now().failureCount, 1);
+
+      // The old error does not end a new recitation.
+      native.breakOff(255);
+      await settle();
+      expect(now().failureCount, 2);
+      await audio.playSurahSequentially(baqarah);
+      await settle();
+      expect(now().isPlaying, isTrue);
+      expect(now().playingVerse, 1);
+      expect(now().failureCount, 2);
+
+      // Nor does it end one whose verses are still being fetched.
+      internet = Completer();
+      final repeating = audio.repeatVerses(baqarah, (first: 3, last: 3));
+      await settle();
+      native.breakOff(0);
+      await settle();
+      expect(now().failureCount, 2);
+      internet.complete();
+      await repeating;
+      await settle();
+      expect(now().isPlaying, isTrue);
+      expect(now().playingVerse, 3);
+
+      // Loading that was ended on purpose is no failure.
+      native.breakOff(0, code: 10000000);
+      await settle();
+      expect(now().failureCount, 2);
     });
 
     test('tells the progress a few times a second', () async {
