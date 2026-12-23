@@ -692,6 +692,12 @@ class AppLocalizations {
     return isEnglish ? 'repeating $first–$last' : 'ulang $first–$last';
   }
 
+  String get nextSurah =>
+      isEnglish ? 'Go on with the next surah' : 'Lanjut ke surah berikutnya';
+  String get nextSurahNote => isEnglish
+      ? 'When a surah ends, the recitation goes on, up to An-Nas.'
+      : 'Setelah satu surah selesai, murotal berlanjut, sampai An-Nas.';
+
   String get sleepTimer => isEnglish ? 'Sleep timer' : 'Timer tidur';
   String get sleepTimerNote => isEnglish
       ? 'The recitation ends by itself after this time, when the verse is '

@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:solatify/features/quran/presentation/quran_error_message.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
+import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/arabic_size_slider.dart';
@@ -256,6 +258,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     final verse = now.verse;
     if (now.surah != widget.surahId || verse == null) {
       _isAboutToRecite = false;
+      if (now.surah == widget.surahId + 1 &&
+          before?.surah == widget.surahId &&
+          _readsAlong(before?.verse)) {
+        _openRecitedSurah();
+      }
       return;
     }
 
@@ -267,11 +274,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     if (started) _isAboutToRecite = false;
     final previous = before?.verse;
     final movedOn = sameSurah && previous != null && previous != verse;
-    final readsAlong =
-        movedOn &&
-        // No frame since the last verse: the app is in the background.
-        (_followTarget != null || (_isOnScreen(previous) && !_isDragging));
-    if (!started && !readsAlong) return;
+    if (!started && !(movedOn && _readsAlong(previous))) return;
     // Resumed while reading further down in a long verse.
     if (!movedOn && _isOnScreen(verse) && _placeOf(verse)!.top < 0) return;
 
@@ -282,6 +285,27 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
       final target = _followTarget;
       _followTarget = null;
       if (mounted && target != null) _showVerse(target);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// Whether [verse], the one recited until now, is before the reader's eyes.
+  bool _readsAlong(int? verse) =>
+      // No frame since the last verse: the app is in the background.
+      _followTarget != null ||
+      (verse != null && _isOnScreen(verse) && !_isDragging);
+
+  /// The recitation went on with the next surah. In the background there is no
+  /// frame, and by the next one it may be several surahs further.
+  void _openRecitedSurah() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      final audio = ref.read(quranAudioProvider);
+      final surah = audio.playingSurah;
+      if (surah == null || surah == widget.surahId) return;
+      context.pushReplacement(
+        AppRoutes.quranSurah(surah, scrollTo: audio.playingVerse),
+      );
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
@@ -1433,6 +1457,16 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                           notifier.updateFocusMode(value);
                         },
                       ),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l.nextSurah),
+                        subtitle: Text(l.nextSurahNote),
+                        value: preferences.goesOnWithNextSurah,
+                        onChanged: (value) {
+                          SolatifyHaptics.light();
+                          notifier.updateGoesOnWithNextSurah(value);
+                        },
+                      ),
                       if (surah?.verses?.isNotEmpty ?? false)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -1480,7 +1514,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     final playingSurah = state.playingSurah;
     final surahLabel = loadedSurah != null && loadedSurah.number == playingSurah
         ? loadedSurah.name
-        : '$playingSurah';
+        : state.playingSurahName ?? '$playingSurah';
     final repeating = state.repeating;
     final stopsIn = state.stopsIn;
     final extras = [

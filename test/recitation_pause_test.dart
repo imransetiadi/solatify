@@ -36,6 +36,7 @@ void main() {
         parentFolder: () async => folder,
         temporaryFolder: () async => folder,
       ),
+      () => false,
       longestPause: longest,
     );
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);

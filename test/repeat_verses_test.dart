@@ -269,6 +269,7 @@ void main() {
   Future<void> openDialog(WidgetTester tester) async {
     await tester.tap(find.text('Aa'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Ulangi ayat'));
     await tester.tap(find.text('Ulangi ayat'));
     await tester.pumpAndSettle();
   }
