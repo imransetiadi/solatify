@@ -37,6 +37,8 @@ class TrackerScreen extends ConsumerWidget {
     final trackerAsync = ref.watch(trackerProvider);
     final weeklyStatsAsync = ref.watch(trackerWeeklyStatsProvider);
     final selectedDate = ref.watch(trackerSelectedDateProvider);
+    // Kept while another day is loading and the calendar is not there.
+    final calendarMonth = ref.watch(trackerCalendarMonthProvider);
     final fastingDay = ramadanDay(
       selectedDate,
       hijriDayAdjustment: ref.watch(
@@ -91,6 +93,7 @@ class TrackerScreen extends ConsumerWidget {
                 customHabits: customHabits,
                 customHabitTargets: customHabitTargets,
                 weeklyStatsAsync: weeklyStatsAsync,
+                calendarMonth: calendarMonth,
                 onTogglePrayer: (prayer) =>
                     _togglePrayer(context, ref, log, prayer),
                 onUpdateStatus: (prayer, status) {
@@ -103,6 +106,9 @@ class TrackerScreen extends ConsumerWidget {
                 onSelectDate: (date) {
                   SolatifyHaptics.selection();
                   ref.read(trackerSelectedDateProvider.notifier).state = date;
+                  if (trackerIsSameDay(date, DateTime.now())) {
+                    ref.invalidate(trackerCalendarMonthProvider);
+                  }
                   ref.read(trackerProvider.notifier).loadLogForDate(date);
                 },
                 onToggleHabit: (habit) async {
@@ -301,6 +307,7 @@ class _TrackerContent extends ConsumerWidget {
     required this.customHabits,
     required this.customHabitTargets,
     required this.weeklyStatsAsync,
+    required this.calendarMonth,
     required this.onTogglePrayer,
     required this.onUpdateStatus,
     required this.onSelectDate,
@@ -319,6 +326,9 @@ class _TrackerContent extends ConsumerWidget {
   final List<String> customHabits;
   final Map<String, CustomHabitTarget> customHabitTargets;
   final AsyncValue<WeeklyStatsEntity> weeklyStatsAsync;
+
+  /// Month shown in the consistency calendar, or null for the last 14 days.
+  final DateTime? calendarMonth;
   final ValueChanged<String> onTogglePrayer;
   final void Function(String prayer, PrayerStatus status) onUpdateStatus;
   final ValueChanged<DateTime> onSelectDate;
@@ -356,6 +366,15 @@ class _TrackerContent extends ConsumerWidget {
           weeklyStatsAsync: weeklyStatsAsync,
           selectedDate: selectedDate,
           onSelectDate: onSelectDate,
+          firstDate: ref.watch(trackerFirstDateProvider).value,
+          month: calendarMonth,
+          monthAsync: calendarMonth == null
+              ? null
+              : ref.watch(trackerMonthProvider(calendarMonth!)),
+          onChangeMonth: (month) {
+            SolatifyHaptics.selection();
+            ref.read(trackerCalendarMonthProvider.notifier).state = month;
+          },
         ),
         SizedBox(height: gap),
         TrackerProgressCard(

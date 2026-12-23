@@ -1,26 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/domain/entities/weekly_stats_entity.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
 
-/// 14-day consistency calendar. Each cell shows the day number and the
-/// percentage as text, so the intensity color is never the only signal.
+/// Consistency calendar: the last 14 days, and month by month what was before
+/// them. Each cell shows the day number and the percentage as text, so the
+/// intensity color is never the only signal.
 class TrackerHeatmapCard extends StatelessWidget {
   const TrackerHeatmapCard({
     super.key,
     required this.weeklyStatsAsync,
     required this.selectedDate,
     required this.onSelectDate,
+    this.firstDate,
+    this.month,
+    this.monthAsync,
+    this.onChangeMonth,
   });
 
   final AsyncValue<WeeklyStatsEntity> weeklyStatsAsync;
   final DateTime selectedDate;
   final ValueChanged<DateTime> onSelectDate;
+
+  /// The oldest day with a log; there is nothing to go back to before it.
+  final DateTime? firstDate;
+
+  /// First day of the month shown, or null for the last 14 days.
+  final DateTime? month;
+  final AsyncValue<List<TrackerHeatmapDayEntity>>? monthAsync;
+  final ValueChanged<DateTime?>? onChangeMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +46,14 @@ class TrackerHeatmapCard extends StatelessWidget {
       fontSize: SolatifyType.caption + 1,
     );
 
+    final month = this.month;
+    final days = month == null
+        ? weeklyStatsAsync.whenData((stats) => stats.heatmap)
+        : monthAsync == null || monthAsync!.isLoading && !monthAsync!.hasValue
+        // For the moment until they are read, so that nothing jumps.
+        ? AsyncValue.data(_blankDays(month))
+        : monthAsync!;
+
     return GlassContainer(
       padding: ResponsiveLayout.cardPadding,
       child: Column(
@@ -39,13 +62,18 @@ class TrackerHeatmapCard extends StatelessWidget {
           TrackerCardHeader(
             icon: Icons.calendar_month_outlined,
             title: isEnglish ? 'Consistency Calendar' : 'Kalender Konsistensi',
-            subtitle: isEnglish ? 'Last 14 days' : '14 hari terakhir',
+            subtitle: month == null
+                ? _last14Days(isEnglish)
+                : (isEnglish ? 'Month by month' : 'Per bulan'),
           ),
           const SizedBox(height: SolatifySpacing.md),
-          weeklyStatsAsync.when(
+          days.when(
             skipLoadingOnReload: true,
-            data: (stats) => _HeatmapBody(
-              days: stats.heatmap,
+            data: (days) => _HeatmapBody(
+              days: days,
+              month: month,
+              firstDate: firstDate,
+              onChangeMonth: onChangeMonth,
               selectedDate: selectedDate,
               onSelectDate: onSelectDate,
             ),
@@ -68,14 +96,30 @@ class TrackerHeatmapCard extends StatelessWidget {
   }
 }
 
+String _last14Days(bool isEnglish) =>
+    isEnglish ? 'Last 14 days' : '14 hari terakhir';
+
+DateTime _monthOf(DateTime date) => DateTime(date.year, date.month);
+
+List<TrackerHeatmapDayEntity> _blankDays(DateTime month) => [
+  for (var day = month; day.month == month.month; day = addCalendarDays(day, 1))
+    TrackerHeatmapDayEntity.of(day, null),
+];
+
 class _HeatmapBody extends StatelessWidget {
   const _HeatmapBody({
     required this.days,
+    required this.month,
+    required this.firstDate,
+    required this.onChangeMonth,
     required this.selectedDate,
     required this.onSelectDate,
   });
 
   final List<TrackerHeatmapDayEntity> days;
+  final DateTime? month;
+  final DateTime? firstDate;
+  final ValueChanged<DateTime?>? onChangeMonth;
   final DateTime selectedDate;
   final ValueChanged<DateTime> onSelectDate;
 
@@ -90,18 +134,30 @@ class _HeatmapBody extends StatelessWidget {
         : '$activeDays dari $countedDays hari ada catatan';
     final today = trackerDateOnly(DateTime.now());
 
+    final month = this.month;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          summary,
-          style: TextStyle(
-            color: SolatifyColors.text(context),
-            fontSize: SolatifyType.body,
-            fontWeight: FontWeight.w700,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                liveRegion: month != null,
+                child: Text(
+                  month == null ? summary : _monthLabel(month, isEnglish),
+                  style: TextStyle(
+                    color: SolatifyColors.text(context),
+                    fontSize: SolatifyType.body,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            ..._arrows(today, isEnglish),
+          ],
         ),
-        if (activeDays == 0 && countedDays > 0) ...[
+        if (month == null && activeDays == 0 && countedDays > 0) ...[
           const SizedBox(height: 4),
           Text(
             isEnglish
@@ -115,22 +171,72 @@ class _HeatmapBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: SolatifySpacing.sm),
-        Wrap(
-          spacing: SolatifySpacing.xs + 2,
-          runSpacing: SolatifySpacing.xs + 2,
-          children: days.map((day) {
-            return _HeatmapCell(
-              day: day,
-              isSelected: trackerIsSameDay(day.date, selectedDate),
-              isToday: trackerIsSameDay(day.date, today),
-              onTap: () => _showDayDetail(context, day),
-            );
-          }).toList(),
-        ),
+        if (month == null)
+          Wrap(
+            spacing: SolatifySpacing.xs + 2,
+            runSpacing: SolatifySpacing.xs + 2,
+            children: [for (final day in days) _cell(context, day, today)],
+          )
+        else
+          _MonthGrid(
+            days: days,
+            cell: (day) => day.date.isAfter(today)
+                ? _FutureCell(day: day.date.day)
+                : _cell(context, day, today),
+          ),
         const SizedBox(height: SolatifySpacing.sm),
         const _HeatmapLegend(),
       ],
     );
+  }
+
+  Widget _cell(
+    BuildContext context,
+    TrackerHeatmapDayEntity day,
+    DateTime today,
+  ) => _HeatmapCell(
+    day: day,
+    isSelected: trackerIsSameDay(day.date, selectedDate),
+    isToday: trackerIsSameDay(day.date, today),
+    onTap: () => _showDayDetail(context, day),
+  );
+
+  static String _monthLabel(DateTime month, bool isEnglish) =>
+      DateFormat('MMMM yyyy', isEnglish ? 'en_US' : 'id_ID').format(month);
+
+  /// Back to the months before, and forward again to the last 14 days. Not
+  /// there until something is older than those.
+  List<Widget> _arrows(DateTime today, bool isEnglish) {
+    final month = this.month;
+    final firstDate = this.firstDate;
+    final onChangeMonth = this.onChangeMonth;
+    final newestBefore = addCalendarDays(today, -14);
+    final hasOlder = firstDate != null && !firstDate.isAfter(newestBefore);
+    if (onChangeMonth == null || (month == null && !hasOlder)) return const [];
+
+    final newest = _monthOf(newestBefore);
+    final older = month == null
+        ? newest
+        : DateTime(month.year, month.month - 1);
+    final canGoBack = hasOlder && (month == null || firstDate.isBefore(month));
+    final newer = month == null || !month.isBefore(newest)
+        ? null
+        : DateTime(month.year, month.month + 1);
+
+    return [
+      IconButton(
+        onPressed: canGoBack ? () => onChangeMonth(older) : null,
+        tooltip: _monthLabel(older, isEnglish),
+        icon: const Icon(Icons.chevron_left_rounded),
+      ),
+      IconButton(
+        onPressed: month == null ? null : () => onChangeMonth(newer),
+        tooltip: newer == null
+            ? _last14Days(isEnglish)
+            : _monthLabel(newer, isEnglish),
+        icon: const Icon(Icons.chevron_right_rounded),
+      ),
+    ];
   }
 
   void _showDayDetail(BuildContext context, TrackerHeatmapDayEntity day) {
@@ -143,19 +249,22 @@ class _HeatmapBody extends StatelessWidget {
       builder: (context) {
         final isEnglish = trackerIsEnglish(context);
         final progressPercent = (day.progress * 100).round();
-        final dateLabel = trackerHistoryLabel(
+        final relative = trackerHistoryLabel(
           day.date,
           trackerDateOnly(DateTime.now()),
           isEnglish: isEnglish,
         );
+        final dateLabel = month != null
+            ? trackerLongDate(day.date, isEnglish: isEnglish, withYear: true)
+            : '$relative · '
+                  '${trackerWeekdayLong(day.date, isEnglish: isEnglish)}';
 
         return TrackerSheetFrame(
           title: isEnglish ? 'Day Details' : 'Detail Hari',
           showCloseButton: true,
           children: [
             Text(
-              '$dateLabel · '
-              '${trackerWeekdayLong(day.date, isEnglish: isEnglish)}',
+              dateLabel,
               style: TextStyle(
                 color: SolatifyColors.text(context),
                 fontSize: SolatifyType.sectionTitle,
@@ -215,6 +324,95 @@ class _HeatmapBody extends StatelessWidget {
       },
     );
   }
+}
+
+/// The days of a month below the days of the week.
+class _MonthGrid extends StatelessWidget {
+  const _MonthGrid({required this.days, required this.cell});
+
+  final List<TrackerHeatmapDayEntity> days;
+  final Widget Function(TrackerHeatmapDayEntity day) cell;
+
+  static const _gap = 4.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (days.isEmpty) return const SizedBox.shrink();
+    final isEnglish = trackerIsEnglish(context);
+    // 0 is Sunday; the same first day as in the date pickers.
+    final firstWeekday = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+    final before = (days.first.date.weekday - firstWeekday) % 7;
+    final cells = [
+      for (var i = 0; i < before; i++) null,
+      ...days,
+      for (var i = before + days.length; i % 7 != 0; i++) null,
+    ];
+
+    Widget row(List<Widget> children) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, child) in children.indexed) ...[
+          if (index > 0) const SizedBox(width: _gap),
+          Expanded(child: child),
+        ],
+      ],
+    );
+
+    return Column(
+      children: [
+        // Every day is read out with its weekday.
+        ExcludeSemantics(
+          child: row([
+            for (var i = 0; i < 7; i++)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  // 6 December 2026 is a Sunday.
+                  trackerWeekdayShort(
+                    DateTime(2026, 12, 6 + firstWeekday + i),
+                    isEnglish: isEnglish,
+                  ),
+                  style: TextStyle(
+                    color: SolatifyColors.muted(context),
+                    fontSize: SolatifyType.caption,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+          ]),
+        ),
+        for (var start = 0; start < cells.length; start += 7) ...[
+          const SizedBox(height: _gap),
+          row([
+            for (final day in cells.sublist(start, start + 7))
+              day == null ? const SizedBox.shrink() : cell(day),
+          ]),
+        ],
+      ],
+    );
+  }
+}
+
+/// A day that is still to come.
+class _FutureCell extends StatelessWidget {
+  const _FutureCell({required this.day});
+
+  final int day;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        '$day',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: SolatifyColors.muted(context),
+          fontSize: SolatifyType.caption + 1,
+        ),
+      ),
+    ),
+  );
 }
 
 /// Fill opacity for a given completion ratio (0..1).
@@ -297,12 +495,15 @@ class _HeatmapCell extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  day.counts ? '$percent%' : '–',
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    day.counts ? '$percent%' : '–',
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (isToday)

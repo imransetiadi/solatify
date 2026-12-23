@@ -58,6 +58,9 @@ class MockTrackerRepository implements TrackerRepository {
     ];
   }
 
+  @override
+  Future<DateTime?> getFirstDate() async => null;
+
   final renamed = <(String, String)>[];
 
   @override

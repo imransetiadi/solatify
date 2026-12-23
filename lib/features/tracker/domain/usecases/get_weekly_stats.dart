@@ -25,15 +25,7 @@ class GetWeeklyStats {
     final logs = await repository.getWeeklyLogs(endDate);
     String t(String id, String en) => isEnglish ? en : id;
 
-    final prayers = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
-    final habitKeys = [
-      'tahajud',
-      'dhuha',
-      'shalawat',
-      'sedekah',
-      'puasa_sunnah',
-      'murojaah',
-    ];
+    const prayers = PrayerLogEntity.prayerKeys;
     final rates = <String, double>{};
     final statusCounts = {for (final status in PrayerStatus.values) status: 0};
     int totalDone = 0;
@@ -88,35 +80,17 @@ class GetWeeklyStats {
         statusCounts[status] = (statusCounts[status] ?? 0) + 1;
       }
     }
-    final dailyTargetCount = prayers.length + habitKeys.length;
     final heatmap = List.generate(14, (index) {
       final date = _daysBefore(endDate, index);
-      final log = logsByDate[_dateKey(date)];
-      final completedCount = log == null
-          ? 0
-          : prayers.where(log.isPrayerDone).length +
-                habitKeys.where(log.isHabitDone).length;
-
-      return TrackerHeatmapDayEntity(
-        date: date,
-        progress: dailyTargetCount == 0 ? 0 : completedCount / dailyTargetCount,
+      return TrackerHeatmapDayEntity.of(
+        date,
+        logsByDate[_dateKey(date)],
         isExcused: isExcused(date),
       );
     });
 
-    final currentStreakDays = await _calculateCurrentStreak(
-      today,
-      prayers,
-      habitKeys,
-      isExcused,
-    );
-    final bestDayLabel = _bestDayLabel(
-      endDate,
-      weekLogs,
-      prayers,
-      habitKeys,
-      isEnglish,
-    );
+    final currentStreakDays = await _calculateCurrentStreak(today, isExcused);
+    final bestDayLabel = _bestDayLabel(endDate, weekLogs, isEnglish);
     final allKept = finishedDays > 0 && rates.values.every((r) => r == 100);
     final strongestPrayer = weekLogs.isEmpty
         ? t('Mulai hari ini', 'Start today')
@@ -191,8 +165,6 @@ class GetWeeklyStats {
   /// of dropping to 0 every morning.
   Future<int> _calculateCurrentStreak(
     DateTime today,
-    List<String> prayers,
-    List<String> habitKeys,
     bool Function(DateTime date) isExcused,
   ) async {
     var streak = 0;
@@ -208,7 +180,7 @@ class GetWeeklyStats {
         final log = logsByDate[_dateKey(date)];
         if (log != null) hasLogs = true;
         if (isExcused(date)) continue;
-        if (log != null && _completedCount(log, prayers, habitKeys) >= 3) {
+        if (log != null && log.completedCount >= 3) {
           streak++;
         } else if (index > 0) {
           return streak;
@@ -221,8 +193,6 @@ class GetWeeklyStats {
   String _bestDayLabel(
     DateTime endDate,
     List<PrayerLogEntity> logs,
-    List<String> prayers,
-    List<String> habitKeys,
     bool isEnglish,
   ) {
     final noData = isEnglish ? 'No data yet' : 'Belum ada data';
@@ -231,10 +201,9 @@ class GetWeeklyStats {
     PrayerLogEntity? bestLog;
     var bestCount = -1;
     for (final log in logs) {
-      final completedCount = _completedCount(log, prayers, habitKeys);
-      if (completedCount > bestCount) {
+      if (log.completedCount > bestCount) {
         bestLog = log;
-        bestCount = completedCount;
+        bestCount = log.completedCount;
       }
     }
     if (bestLog == null) return noData;
@@ -276,15 +245,6 @@ class GetWeeklyStats {
       }
     }
     return selectedKey == null ? null : _prayerLabel(selectedKey, isEnglish);
-  }
-
-  int _completedCount(
-    PrayerLogEntity log,
-    List<String> prayers,
-    List<String> habitKeys,
-  ) {
-    return prayers.where(log.isPrayerDone).length +
-        habitKeys.where(log.isHabitDone).length;
   }
 
   String _prayerLabel(String key, bool isEnglish) {

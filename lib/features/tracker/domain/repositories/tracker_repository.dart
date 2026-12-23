@@ -21,5 +21,8 @@ abstract class TrackerRepository {
   /// skipped). Used for the streak, which can be longer than two weeks.
   Future<List<PrayerLogEntity>> getLogsBack(DateTime endDate, int days);
 
+  /// The oldest day with a log, or null when there is none.
+  Future<DateTime?> getFirstDate();
+
   Future<void> renameHabitKey(String oldKey, String newKey);
 }
