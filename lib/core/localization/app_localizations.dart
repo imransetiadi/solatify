@@ -411,6 +411,14 @@ class AppLocalizations {
       isEnglish
           ? 'Solatify is not allowed to use exact alarms on this phone.'
           : 'Solatify tidak diizinkan memakai alarm tepat waktu di HP ini.',
+    AdhanProblem.totalSilence =>
+      isEnglish
+          ? 'This phone is in "total silence", which also mutes alarms. The adhan uses the volume of alarms.'
+          : 'HP ini sedang dalam mode "senyap total", yang juga membisukan alarm. Adzan memakai volume alarm.',
+    AdhanProblem.alarmVolumeZero =>
+      isEnglish
+          ? 'The adhan uses the volume of alarms, and on this phone that is at zero.'
+          : 'Adzan memakai volume alarm, dan di HP ini volume alarmnya nol.',
     AdhanProblem.cutShort =>
       isEnglish
           ? 'This phone restricts Solatify in the background and stops the adhan after about a minute. Lift the restriction under "Battery" on the settings page.'
@@ -423,8 +431,11 @@ class AppLocalizations {
   String adhanProblemFix(AdhanProblem problem) => switch (problem) {
     AdhanProblem.notificationsOff =>
       isEnglish ? 'Allow notifications' : 'Izinkan notifikasi',
+    AdhanProblem.alarmVolumeZero =>
+      isEnglish ? 'Set the volume' : 'Atur volume',
     AdhanProblem.categoryOff ||
     AdhanProblem.notOnTime ||
+    AdhanProblem.totalSilence ||
     AdhanProblem.softer ||
     AdhanProblem.cutShort => isEnglish ? 'Open settings' : 'Buka pengaturan',
   };

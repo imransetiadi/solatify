@@ -22,7 +22,7 @@ final adhanProblemCheckProvider =
                 : readiness.status != NotificationReadinessStatus.ready
                 ? AdhanProblem.notOnTime
                 : soundMode == SettingsState.defaultNotificationSoundMode
-                ? await service.adhanProblemWhileRestricted()
+                ? await service.soundProblem()
                 : null,
         };
       },

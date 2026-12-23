@@ -10,6 +10,12 @@ enum AdhanProblem {
   /// late, without its sound.
   notOnTime,
 
+  /// "Do not disturb" in its strictest kind, which mutes alarms as well.
+  totalSilence,
+
+  /// The adhan uses the volume of alarms, and that is at zero.
+  alarmVolumeZero,
+
   /// Restricted in the background on Android 9 to 11: the notification plays
   /// the adhan by itself, at its own volume and the same one for every prayer.
   softer,
