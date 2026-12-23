@@ -1,7 +1,7 @@
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -13,7 +13,7 @@ class BackupState {
   /// False until the dates have been read.
   final bool isRead;
 
-  /// When the user last shared a backup, or null if never.
+  /// When the user last kept a backup, or null if never.
   final DateTime? last;
 
   /// When the user last put the reminder off.
@@ -30,39 +30,65 @@ final backupServiceProvider = Provider<BackupService>(
   (ref) => const BackupService(),
 );
 
-/// Hands a file to the share sheet. Its own provider so that tests need no
-/// share sheet.
-typedef FileSharer =
-    Future<ShareResultStatus> Function({
+/// Lets the user keep a file somewhere, and returns whether they did.
+typedef FileSaver =
+    Future<bool> Function({
       required String name,
       required String contents,
       required String title,
       Rect? origin,
     });
 
-final backupSharerProvider = Provider<FileSharer>(
-  (ref) => ({required name, required contents, required title, origin}) async {
-    final folder = await getTemporaryDirectory();
-    final file = File('${folder.path}/$name');
-    await file.writeAsString(contents);
-    final result = await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'application/json')],
-        title: title,
-        sharePositionOrigin: origin,
-      ),
-    );
-    return result.status;
-  },
-);
+/// Its own provider so that tests need no phone.
+final backupSaverProvider = Provider<FileSaver>((ref) => saveBackupFile);
+
+@visibleForTesting
+const saveFileChannel = MethodChannel('solatify/android_save_file');
+
+/// On Android with the "save as" screen: the share sheet there only has other
+/// apps, not the phone itself. On iPhone the share sheet has "Save to Files".
+@visibleForTesting
+Future<bool> saveBackupFile({
+  required String name,
+  required String contents,
+  required String title,
+  Rect? origin,
+}) async {
+  const type = 'application/json';
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    try {
+      return await saveFileChannel.invokeMethod<bool>('save', {
+            'name': name,
+            'type': type,
+            'contents': contents,
+          }) ??
+          false;
+    } on PlatformException catch (error) {
+      if (error.code != 'no_chooser') rethrow;
+      debugPrint('No "save as" screen, sharing instead: ${error.message}');
+    }
+  }
+  final folder = await getTemporaryDirectory();
+  final file = File('${folder.path}/$name');
+  await file.writeAsString(contents);
+  final result = await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(file.path, mimeType: type)],
+      title: title,
+      sharePositionOrigin: origin,
+    ),
+  );
+  // Dismissing the share sheet saves nothing; anything else may have.
+  return result.status != ShareResultStatus.dismissed;
+}
 
 class BackupNotifier extends StateNotifier<BackupState> {
-  BackupNotifier(this._service, this._share) : super(const BackupState()) {
+  BackupNotifier(this._service, this._save) : super(const BackupState()) {
     _read();
   }
 
   final BackupService _service;
-  final FileSharer _share;
+  final FileSaver _save;
 
   Future<void> _read() async {
     try {
@@ -75,20 +101,20 @@ class BackupNotifier extends StateNotifier<BackupState> {
     }
   }
 
-  /// Opens the share sheet with a new backup. On a tablet it points to
-  /// [origin].
-  Future<void> backUp({required String title, Rect? origin}) async {
+  /// Makes a backup and lets the user keep it, and returns whether they did.
+  /// On a tablet the share sheet points to [origin].
+  Future<bool> backUp({required String title, Rect? origin}) async {
     final stamp = DateTime.now().toIso8601String().substring(0, 10);
-    final status = await _share(
+    final isKept = await _save(
       name: 'solatify-backup-$stamp.json',
       contents: await _service.export(),
       title: title,
       origin: origin,
     );
-    // Dismissing the share sheet saves nothing; anything else may have.
-    if (status == ShareResultStatus.dismissed) return;
+    if (!isKept) return false;
     await _service.recordBackup();
     await _read();
+    return true;
   }
 
   Future<void> remindLater() async {
@@ -100,6 +126,6 @@ class BackupNotifier extends StateNotifier<BackupState> {
 final backupProvider = StateNotifierProvider<BackupNotifier, BackupState>(
   (ref) => BackupNotifier(
     ref.watch(backupServiceProvider),
-    ref.watch(backupSharerProvider),
+    ref.watch(backupSaverProvider),
   ),
 );

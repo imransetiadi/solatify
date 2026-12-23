@@ -70,9 +70,10 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
         : box.localToGlobal(Offset.zero) & box.size;
     setState(() => _busy = true);
     try {
-      await ref
+      final isKept = await ref
           .read(backupProvider.notifier)
           .backUp(title: l.backupData, origin: origin);
+      if (isKept) _snack(l.backupDone);
     } catch (error) {
       debugPrint('Backup failed: $error');
       _snack(l.backupFailed);
@@ -109,7 +110,9 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           XTypeGroup(
             label: 'JSON',
             extensions: ['json'],
-            mimeTypes: ['application/json'],
+            // Before Android 10 phones do not know the ending ".json" and
+            // take the file for "octet-stream".
+            mimeTypes: ['application/json', 'application/octet-stream'],
             uniformTypeIdentifiers: ['public.json'],
           ),
         ],

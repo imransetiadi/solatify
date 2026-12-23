@@ -31,7 +31,7 @@ class _BackupReminderCardState extends ConsumerState<BackupReminderCard> {
     final box = context.findRenderObject() as RenderBox?;
     setState(() => _isBusy = true);
     try {
-      await ref
+      final isKept = await ref
           .read(backupProvider.notifier)
           .backUp(
             title: l.backupData,
@@ -39,6 +39,9 @@ class _BackupReminderCardState extends ConsumerState<BackupReminderCard> {
                 ? null
                 : box.localToGlobal(Offset.zero) & box.size,
           );
+      if (isKept) {
+        messenger.showSnackBar(SnackBar(content: Text(l.backupDone)));
+      }
     } catch (error) {
       debugPrint('Backup failed: $error');
       messenger.showSnackBar(SnackBar(content: Text(l.backupFailed)));

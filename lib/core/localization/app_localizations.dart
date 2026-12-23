@@ -748,6 +748,8 @@ class AppLocalizations {
       : 'Catatan ini tersimpan di HP ini. Dengan file cadangan, catatanmu '
             'tidak hilang saat HP rusak, hilang, atau diganti.';
   String get backupReminderLater => isEnglish ? 'Later' : 'Nanti saja';
+  String get backupDone =>
+      isEnglish ? 'The backup is saved.' : 'Cadangan sudah tersimpan.';
   String get backupFailed => isEnglish
       ? 'Could not create the backup.'
       : 'Cadangan belum bisa dibuat.';
