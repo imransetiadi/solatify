@@ -139,8 +139,14 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     enabled ? next.add(reminder) : next.remove(reminder);
     // Shown first: a second switch tapped while this is being saved then
     // starts from the new choice.
+    final previous = state.extraReminders;
     state = state.copyWith(extraReminders: next);
-    await _repository.updateExtraReminders(next);
+    try {
+      await _repository.updateExtraReminders(next);
+    } catch (_) {
+      if (mounted) state = state.copyWith(extraReminders: previous);
+      rethrow;
+    }
   }
 
   Future<void> updateKhatamReminderMinutes(int minutes) async {

@@ -988,7 +988,7 @@ class LocationService {
       HiveService.getSetting(_permissionAskedKey) == true;
 
   static Future<LocationPermission> requestPermission() async {
-    await HiveService.saveSetting(_permissionAskedKey, true);
+    await HiveService.noteSetting(_permissionAskedKey, true);
     return await Geolocator.requestPermission();
   }
 

@@ -6,6 +6,7 @@ import 'package:solatify/core/backup/backup_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/arabic_text_size.dart';
+import 'package:solatify/core/utils/full_storage.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_tally_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
@@ -76,7 +77,7 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
       if (isKept) _snack(l.backupDone);
     } catch (error) {
       debugPrint('Backup failed: $error');
-      _snack(l.backupFailed);
+      _snack(await backupFailureText(l));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -105,6 +106,11 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
 
     setState(() => _busy = true);
     try {
+      // Choosing a file ends without an answer when the copy of it does not fit.
+      if (!await hasRoomFor(BackupService.roomNeeded)) {
+        _snack(l.phoneIsFull);
+        return;
+      }
       final picked = await openFile(
         acceptedTypeGroups: const [
           XTypeGroup(
@@ -127,7 +133,11 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
       _snack(l.restoreError(error.error));
     } catch (error) {
       debugPrint('Restore failed: $error');
-      _snack(l.restoreError(BackupError.notJson));
+      _snack(
+        isStorageFull(error)
+            ? l.phoneIsFull
+            : l.restoreError(BackupError.notJson),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }

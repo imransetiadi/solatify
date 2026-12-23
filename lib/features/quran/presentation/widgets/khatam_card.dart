@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -71,7 +73,7 @@ class KhatamCard extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final notifier = ref.read(khatamPlanProvider.notifier);
-    await notifier.set(null);
+    unawaited(notifier.set(null));
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(

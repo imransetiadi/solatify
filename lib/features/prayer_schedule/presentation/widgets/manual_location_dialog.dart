@@ -87,14 +87,13 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
       longitude: town.longitude,
       timezoneName: town.timezoneName,
     );
-    try {
-      await ref.read(locationProvider.notifier).setManualCity(city);
-    } catch (error) {
-      debugPrint('Manual location update failed: $error');
-    }
+    final isChanged = await ref
+        .read(locationProvider.notifier)
+        .setManualCity(city);
     if (!mounted) return;
     final l = AppLocalizations.of(context);
-    Navigator.pop(context, city);
+    Navigator.pop(context, isChanged ? city : null);
+    if (!isChanged) return;
     widget.messenger?.showSnackBar(
       SnackBar(
         content: Text(

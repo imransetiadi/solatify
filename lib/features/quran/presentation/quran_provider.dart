@@ -258,7 +258,13 @@ class QuranBookmarksNotifier extends StateNotifier<QuranBookmarksState> {
       'surahName': surahName,
       'timestamp': DateTime.now().toIso8601String(),
     };
-    await box.put('last_read', data);
+    try {
+      await box.put('last_read', data);
+    } catch (e) {
+      debugPrint('Saving the last read verse failed: $e');
+      HiveService.reportSaveFailure(e);
+      return;
+    }
     state = state.copyWith(
       lastReadSurah: surahNumber,
       lastReadVerse: verseNumber,
@@ -287,6 +293,7 @@ class QuranBookmarksNotifier extends StateNotifier<QuranBookmarksState> {
       await box.put('list', updatedKeys.toList());
     } catch (e) {
       debugPrint('Saving bookmarks failed: $e');
+      HiveService.reportSaveFailure(e);
       if (mounted) state = previous;
     }
   }

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:solatify/core/database/hive_constants.dart';
+import 'package:solatify/core/utils/full_storage.dart';
 
 class HiveService {
   static const String settingsBoxName = HiveConstants.settingsBox;
@@ -82,8 +84,8 @@ class HiveService {
     await box.put(_manualAdhanNotificationDefaultMigratedKey, true);
   }
 
-  /// Boxes holding data the user created; they are never deleted without a
-  /// backup. The other boxes are caches that can be rebuilt.
+  /// Boxes holding data the user created; their files are never deleted. The
+  /// other boxes are caches that can be rebuilt.
   static const Set<String> _userDataBoxNames = {
     settingsBoxName,
     trackerBoxName,
@@ -96,8 +98,9 @@ class HiveService {
   /// Hive already repairs truncated writes on its own, so an error here is
   /// often transient (e.g. a file lock right after resume). It is retried
   /// once before recovery. Recovery recreates the box so the app keeps
-  /// working; for user-data boxes the old file is first kept as a
-  /// `.corrupt-<timestamp>` backup instead of being deleted outright.
+  /// working; for user-data boxes the old file is first moved aside as
+  /// `.corrupt-<timestamp>` instead of being deleted. On a phone that is full
+  /// nothing is wrong with the file, so it is left for the next start.
   static Future<void> _openBoxSafe(String name) async {
     if (Hive.isBoxOpen(name)) return;
 
@@ -113,12 +116,13 @@ class HiveService {
       await Hive.openBox<dynamic>(name);
       return;
     } catch (e) {
-      debugPrint('Box "$name" still cannot be opened: $e. Recovering...');
+      debugPrint('Box "$name" still cannot be opened: $e');
+      if (isStorageFull(e)) return;
     }
 
     try {
       if (_userDataBoxNames.contains(name)) {
-        await _backUpBoxFile(name);
+        await _moveBoxFileAside(name);
       }
       await Hive.deleteBoxFromDisk(name);
       await Hive.openBox<dynamic>(name);
@@ -128,18 +132,14 @@ class HiveService {
     }
   }
 
-  static Future<void> _backUpBoxFile(String name) async {
-    try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$name.hive');
-      if (!await file.exists()) return;
-      final stamp = DateTime.now().millisecondsSinceEpoch;
-      final backup = await file.copy('${file.path}.corrupt-$stamp');
-      debugPrint('Backed up unreadable box "$name" to ${backup.path}');
-    } catch (e) {
-      // A failed backup must not block recovery; the app has to start.
-      debugPrint('Could not back up box "$name": $e');
-    }
+  /// Renames the file, which works without any room left, unlike a copy.
+  static Future<void> _moveBoxFileAside(String name) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final file = File('${directory.path}/$name.hive');
+    if (!await file.exists()) return;
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final kept = await file.rename('${file.path}.corrupt-$stamp');
+    debugPrint('Moved unreadable box "$name" to ${kept.path}');
   }
 
   /// Safe version of getBox that returns null if the box is not open.
@@ -156,8 +156,37 @@ class HiveService {
   // Keep internal reference for backward compat
   static Box<dynamic>? _tryGetBox(String name) => tryGetBox(name);
 
+  static final _saveFailures = StreamController<Object>.broadcast();
+
+  /// Why something that the user changed could not be saved, for the app to
+  /// tell them.
+  static Stream<Object> get saveFailures => _saveFailures.stream;
+
+  static void reportSaveFailure(Object error) => _saveFailures.add(error);
+
   // Settings helpers
+
+  /// Saves what the user changed. A failure is reported to them.
   static Future<void> saveSetting(String key, dynamic value) async {
+    try {
+      await _putSetting(key, value);
+    } catch (error) {
+      reportSaveFailure(error);
+      rethrow;
+    }
+  }
+
+  /// Saves what the app notes down for itself, and goes on without it when that
+  /// fails.
+  static Future<void> noteSetting(String key, dynamic value) async {
+    try {
+      await _putSetting(key, value);
+    } catch (error) {
+      debugPrint('Could not note down "$key": $error');
+    }
+  }
+
+  static Future<void> _putSetting(String key, dynamic value) async {
     final box = _tryGetBox(settingsBoxName);
     if (box == null) return;
 
