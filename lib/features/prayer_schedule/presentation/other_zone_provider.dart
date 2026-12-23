@@ -12,12 +12,14 @@ final phoneZoneCheckProvider = Provider<Future<String?> Function()>(
   },
 );
 
-/// The time zone of the phone: at first as found when the app started, asked
-/// again when it comes back. After a flight it changes in the meantime.
+/// The time zone of the phone: at first as found when the app started, or asked
+/// for when a slow phone had not answered by then. Asked again when the app
+/// comes back: after a flight it has changed in the meantime.
 class PhoneZoneNotifier extends StateNotifier<String?>
     with WidgetsBindingObserver {
   PhoneZoneNotifier(this._check) : super(PrayerTimezoneService.deviceTimezone) {
     WidgetsBinding.instance.addObserver(this);
+    if (state == null) _refresh();
   }
 
   final Future<String?> Function() _check;
