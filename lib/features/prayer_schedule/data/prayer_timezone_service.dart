@@ -17,12 +17,11 @@ class PrayerTimezoneService {
   /// unavailable (tests, desktop).
   static String? deviceTimezone;
 
+  /// Takes a second or more on a slow phone. Whoever cannot wait that long
+  /// goes on without it; the answer is still kept when it comes.
   static Future<void> loadDeviceTimezone() async {
     try {
-      // Bounded so a slow platform answer can never delay app start.
-      deviceTimezone = (await FlutterTimezone.getLocalTimezone().timeout(
-        const Duration(milliseconds: 300),
-      )).identifier;
+      deviceTimezone = (await FlutterTimezone.getLocalTimezone()).identifier;
     } catch (e) {
       debugPrint('Device timezone unavailable: $e');
     }

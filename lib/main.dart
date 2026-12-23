@@ -91,7 +91,11 @@ void main() {
 
       // Used to pick the right timezone for locations whose country name
       // (in the device language) is not recognised.
-      await PrayerTimezoneService.loadDeviceTimezone();
+      // A slow answer must not delay the start.
+      await PrayerTimezoneService.loadDeviceTimezone().timeout(
+        const Duration(milliseconds: 300),
+        onTimeout: () {},
+      );
 
       LicenseRegistry.addLicense(() async* {
         yield LicenseEntryWithLineBreaks(const [
