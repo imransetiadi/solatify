@@ -15,7 +15,8 @@ class AppRoutes {
   static const islamicTips = '/islamic-content/tips';
   static const dhikr = '/islamic-content/dhikr';
 
-  /// The free counter, a tab of [dhikr].
+  /// Tabs of [dhikr]: the dhikr after the prayer and the free counter.
+  static const dhikrAfterPrayer = '/islamic-content/dhikr?tab=after-prayer';
   static const dhikrTally = '/islamic-content/dhikr?tab=counter';
   static const prayerGuide = '/islamic-content/prayer-guide';
   static const qibla = '/qibla';

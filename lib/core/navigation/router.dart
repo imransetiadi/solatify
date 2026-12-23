@@ -186,9 +186,11 @@ final goRouter = GoRouter(
               AppRoutes.islamicContent,
               AppRoutes.dhikr,
               (uri) => DhikrScreen(
-                startTab: uri == Uri.parse(AppRoutes.dhikrTally)
-                    ? DhikrTab.tally
-                    : null,
+                startTab: switch ('$uri') {
+                  AppRoutes.dhikrAfterPrayer => DhikrTab.afterPrayer,
+                  AppRoutes.dhikrTally => DhikrTab.tally,
+                  _ => null,
+                },
               ),
             ),
             _childRoute(
