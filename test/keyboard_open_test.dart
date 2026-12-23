@@ -340,6 +340,18 @@ void main() {
           expectInView(tester, find.text('Putar'));
         });
 
+        testWidgets('the sleep timer', (tester) async {
+          await show(tester, const SurahDetailScreen(surahId: 1));
+          await tester.tap(find.text('Aa'));
+          await settle(tester);
+          final timer = find.text('Timer tidur');
+          await tester.ensureVisible(timer);
+          await tester.tap(timer);
+          await settle(tester);
+          await type(tester, '20');
+          expectInView(tester, find.text('Mulai'));
+        });
+
         Future<void> openNumbers(WidgetTester tester, Type card) async {
           await show(tester, const TrackerScreen());
           final change = find.descendant(

@@ -16,79 +16,7 @@ import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 import 'package:solatify/features/quran/presentation/widgets/quran_mini_player.dart';
 
-/// Stands in for the native side of just_audio and notes what it is told.
-class _NativePlayer {
-  _NativePlayer(this.messenger) {
-    messenger.setMockMethodCallHandler(
-      const MethodChannel('com.ryanheise.just_audio.methods'),
-      (call) async {
-        if (call.method == 'init') {
-          final id = (call.arguments as Map)['id'];
-          messenger
-            ..setMockMethodCallHandler(
-              MethodChannel('com.ryanheise.just_audio.methods.$id'),
-              _handle,
-            )
-            ..setMockStreamHandler(
-              EventChannel('com.ryanheise.just_audio.events.$id'),
-              MockStreamHandler.inline(
-                onListen: (_, events) => _events = events,
-              ),
-            )
-            ..setMockStreamHandler(
-              EventChannel('com.ryanheise.just_audio.data.$id'),
-              MockStreamHandler.inline(onListen: (_, _) {}),
-            );
-        }
-        return <String, Object?>{};
-      },
-    );
-  }
-
-  final TestDefaultBinaryMessenger messenger;
-  MockStreamHandlerEventSink? _events;
-  int? loopMode;
-  bool isPlaying = false;
-  final loaded = <List<String>>[];
-  int? startIndex;
-
-  /// What ExoPlayer and AVPlayer report when verse number [index] of the list
-  /// cannot be loaded, or [code] for another reason.
-  void breakOff(int index, {int code = 0}) => _events?.success({
-    'processingState': 0,
-    'updateTime': DateTime.now().millisecondsSinceEpoch,
-    'updatePosition': 0,
-    'bufferedPosition': 0,
-    'duration': null,
-    'currentIndex': index,
-    'errorCode': code,
-    'errorMessage': 'Source error',
-  });
-
-  Future<Object?> _handle(MethodCall call) async {
-    final arguments = call.arguments as Map;
-    if (call.method == 'setLoopMode') loopMode = arguments['loopMode'] as int;
-    if (call.method == 'play') isPlaying = true;
-    if (call.method == 'load') {
-      final source = arguments['audioSource'] as Map;
-      loaded.add([
-        for (final child in source['children'] as List)
-          (child as Map)['uri'] as String,
-      ]);
-      startIndex = arguments['initialIndex'] as int?;
-      const ready = 3;
-      _events?.success({
-        'processingState': ready,
-        'updateTime': DateTime.now().millisecondsSinceEpoch,
-        'updatePosition': 0,
-        'bufferedPosition': 0,
-        'duration': 5000000,
-        'currentIndex': arguments['initialIndex'],
-      });
-    }
-    return <String, Object?>{'duration': 5000000};
-  }
-}
+import 'support/native_player.dart';
 
 class _FakeAudio extends QuranAudioNotifier {
   _FakeAudio() : super.withoutPlayer(QuranAudioState());
@@ -122,14 +50,14 @@ void main() {
     const once = 0;
     const again = 2;
 
-    late _NativePlayer native;
+    late NativePlayer native;
     late Directory folder;
     late ProviderContainer container;
     late QuranAudioNotifier audio;
     late Completer<void> internet;
 
     setUp(() async {
-      native = _NativePlayer(
+      native = NativePlayer(
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger,
       );
       folder = await Directory.systemTemp.createTemp('repeat');

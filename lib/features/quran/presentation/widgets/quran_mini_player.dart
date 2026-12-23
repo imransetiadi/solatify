@@ -59,6 +59,7 @@ class QuranMiniPlayer extends ConsumerWidget {
           isPlaying: s.isPlaying,
           isLoading: s.isLoading,
           repeating: s.repeating,
+          stopsIn: s.stopsIn,
         ),
       ),
     );
@@ -77,6 +78,7 @@ class QuranMiniPlayer extends ConsumerWidget {
               isPlaying: info.isPlaying,
               isLoading: info.isLoading,
               repeating: info.repeating,
+              stopsIn: info.stopsIn,
             ),
     );
   }
@@ -90,6 +92,7 @@ class _MiniPlayerCard extends ConsumerWidget {
     required this.isPlaying,
     required this.isLoading,
     required this.repeating,
+    required this.stopsIn,
   });
 
   final int surah;
@@ -98,6 +101,7 @@ class _MiniPlayerCard extends ConsumerWidget {
   final bool isPlaying;
   final bool isLoading;
   final VerseRange? repeating;
+  final int? stopsIn;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -105,12 +109,15 @@ class _MiniPlayerCard extends ConsumerWidget {
     final notifier = ref.read(quranAudioProvider.notifier);
     final accent = Theme.of(context).colorScheme.tertiary;
     final repeating = this.repeating;
+    final stopsIn = this.stopsIn;
     final verseLabel = verse == null
         ? (l.isEnglish ? 'Recitation' : 'Murotal')
         : (l.isEnglish ? 'Verse $verse' : 'Ayat $verse');
-    final spokenVerse = repeating == null
-        ? verseLabel
-        : '$verseLabel, ${l.repeating(repeating)}';
+    final extras = [
+      if (repeating != null) l.repeating(repeating),
+      if (stopsIn != null) l.stopsIn(stopsIn),
+    ];
+    final spokenVerse = [verseLabel, ...extras].join(', ');
     final status = isLoading
         ? (l.isEnglish ? 'Loading' : 'Memuat')
         : isPlaying
@@ -178,10 +185,11 @@ class _MiniPlayerCard extends ConsumerWidget {
                           ),
                           Text(
                             // The button beside it says whether it plays.
-                            repeating == null
-                                ? '$verseLabel · $status'
-                                : '$verseLabel · ${l.repeating(repeating)}',
-                            maxLines: 2,
+                            [
+                              verseLabel,
+                              if (extras.isEmpty) status else ...extras,
+                            ].join(' · '),
+                            maxLines: extras.length > 1 ? 3 : 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: SolatifyType.caption,

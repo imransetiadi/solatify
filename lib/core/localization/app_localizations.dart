@@ -637,6 +637,35 @@ class AppLocalizations {
     return isEnglish ? 'repeating $first–$last' : 'ulang $first–$last';
   }
 
+  String get sleepTimer => isEnglish ? 'Sleep timer' : 'Timer tidur';
+  String get sleepTimerNote => isEnglish
+      ? 'The recitation ends by itself after this time, when the verse is '
+            'finished.'
+      : 'Murotal berhenti sendiri setelah waktu ini, saat ayatnya selesai.';
+  String sleepTimerNow(int minutesLeft) {
+    if (minutesLeft == 0) {
+      return isEnglish
+          ? 'It ends after this verse.'
+          : 'Sekarang: berhenti setelah ayat ini.';
+    }
+    final unit = isEnglish && minutesLeft == 1 ? 'minute' : minutes;
+    return isEnglish
+        ? 'Now: $minutesLeft $unit left.'
+        : 'Sekarang: $minutesLeft $unit lagi.';
+  }
+
+  String get sleepTimerMinutes => isEnglish ? 'Minutes' : 'Menit';
+  String get sleepTimerStart => isEnglish ? 'Start' : 'Mulai';
+  String get sleepTimerOff => isEnglish ? 'Turn off' : 'Matikan';
+  String stopsIn(int minutesLeft) {
+    if (minutesLeft == 0) {
+      return isEnglish ? 'stops after this verse' : 'berhenti setelah ayat ini';
+    }
+    return isEnglish
+        ? 'stops in $minutesLeft min'
+        : 'berhenti $minutesLeft menit lagi';
+  }
+
   String get excusedDaysSetting =>
       isEnglish ? 'Menstruation and postnatal days' : 'Hari haid dan nifas';
   String get excusedDaysSettingNote => isEnglish
