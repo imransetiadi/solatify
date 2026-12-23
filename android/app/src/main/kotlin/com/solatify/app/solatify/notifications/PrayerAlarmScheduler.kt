@@ -1,7 +1,6 @@
 package com.solatify.app.solatify.notifications
 
 import android.app.AlarmManager
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -57,7 +56,9 @@ class PrayerAlarmScheduler(private val context: Context) {
         }
 
         updateStoredAlarms { stored -> stored.filterNot { it.id in replacedIds } + set }
-        dismissShown(replacedIds)
+        // By age, not by id: the prayer that has just begun was often planned
+        // the day before, with the id that tomorrow gets now.
+        dismissOldNotifications(context)
         Log.d(TAG, "Set ${set.size} prayer alarms, cancelled ${cancelIds.size}, exact=${canScheduleExactAlarms()}")
         return failedIds
     }
@@ -83,15 +84,6 @@ class PrayerAlarmScheduler(private val context: Context) {
             Log.e(TAG, "Unable to schedule prayer alarm id=${alarm.id}", exception)
             false
         }
-    }
-
-    /** Takes yesterday's notifications out of the tray once the same prayer is
-     *  planned again. */
-    private fun dismissShown(ids: Set<Int>) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        manager.activeNotifications
-            .filter { it.tag == null && it.id in ids }
-            .forEach { manager.cancel(it.id) }
     }
 
     fun cancel(id: Int) {
