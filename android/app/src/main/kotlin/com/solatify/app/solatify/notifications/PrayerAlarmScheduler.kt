@@ -35,32 +35,39 @@ class PrayerAlarmScheduler(private val context: Context) {
      * ids. The stored list is written once: it holds a month of prayers, too
      * much to write again for each of them. Call it off the main thread.
      *
+     * An id in both lists is not cancelled first: Android puts the new alarm in
+     * the place of the old one in one step. The app can be closed at any moment
+     * here, and what is cancelled by then would stay away for days.
+     *
      * Returns the ids that could not be set. Alarms already past are left out.
      */
     fun sync(cancelIds: List<Int>, alarms: List<PrayerAlarm>): List<Int> {
         ensureNotificationChannels(context, isEnglish = alarms.firstOrNull()?.language == "en")
         val now = System.currentTimeMillis()
         val replacedIds = (cancelIds + alarms.map { it.id }).toSet()
-        cancelIds.forEach(::cancelPendingIntent)
+        val wanted = alarms.filter { it.scheduledAtMillis > now }.sortedBy { it.scheduledAtMillis }
+        val wantedIds = wanted.map { it.id }.toSet()
+        (replacedIds - wantedIds).forEach(::cancelPendingIntent)
 
         val set = mutableListOf<PrayerAlarm>()
         val failedIds = mutableListOf<Int>()
         try {
             // Nearest first, so a full alarm list costs the days furthest ahead.
-            for (alarm in alarms.sortedBy { it.scheduledAtMillis }) {
-                if (alarm.scheduledAtMillis <= now) continue
+            for (alarm in wanted) {
                 if (setAlarm(alarm)) set.add(alarm) else failedIds.add(alarm.id)
             }
         } catch (exception: IllegalStateException) {
             Log.e(TAG, "Android takes no more alarms after ${set.size}", exception)
         }
+        // What could not be set must not go off at its old time.
+        (wantedIds - set.map { it.id }.toSet()).forEach(::cancelPendingIntent)
 
         updateStoredAlarms { stored -> stored.filterNot { it.id in replacedIds } + set }
         watchOverAlarms()
         // By age, not by id: the prayer that has just begun was often planned
         // the day before, with the id that tomorrow gets now.
         dismissOldNotifications(context)
-        Log.d(TAG, "Set ${set.size} prayer alarms, cancelled ${cancelIds.size}, exact=${canScheduleExactAlarms()}")
+        Log.d(TAG, "Set ${set.size} prayer alarms, cancelled ${(replacedIds - wantedIds).size}, exact=${canScheduleExactAlarms()}")
         return failedIds
     }
 

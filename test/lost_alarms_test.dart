@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 
-/// Android 12 deletes all exact alarms when their permission goes. The Kotlin
-/// side that finds out cannot run here; these keep its texts and its parts in
-/// step.
+/// No prayer may lose its alarm: Android 12 deletes all exact ones when their
+/// permission goes, and the app can be closed while it plans them again. The
+/// Kotlin side cannot run here; these keep its texts and its parts in step.
 void main() {
   String kotlin(String name) => File(
     'android/app/src/main/kotlin/com/solatify/app/solatify/notifications/'
@@ -31,6 +31,25 @@ void main() {
         contains('"${l.adhanProblemReason(AdhanProblem.notOnTime)} '),
       );
     }
+  });
+
+  test('a prayer that is planned again keeps its alarm all the time', () {
+    final scheduler = kotlin('PrayerAlarmScheduler');
+    final beforeSetting = scheduler.substring(
+      scheduler.indexOf('fun sync('),
+      scheduler.indexOf('for (alarm in wanted)'),
+    );
+    expect(
+      beforeSetting,
+      contains('(replacedIds - wantedIds).forEach(::cancelPendingIntent)'),
+    );
+    expect(
+      'cancelPendingIntent'.allMatches(beforeSetting),
+      hasLength(1),
+      reason:
+          'cancelling all first leaves days without an adhan when the '
+          'app is closed at that moment',
+    );
   });
 
   test('every change of the alarms moves the one that watches over them', () {
