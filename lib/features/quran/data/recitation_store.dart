@@ -20,17 +20,19 @@ typedef KeptFiles = ({int verses, int bytes, bool isComplete});
 class RecitationStore {
   RecitationStore({
     Future<Directory> Function()? parentFolder,
+    Future<Directory> Function()? temporaryFolder,
     http.Client Function()? newClient,
     this.pauseBeforeRetry = const Duration(seconds: 2),
   }) : _parentFolder = parentFolder ?? _defaultFolder,
+       _temporaryFolder = temporaryFolder ?? getTemporaryDirectory,
        _newClient = newClient ?? http.Client.new;
 
   final Future<Directory> Function() _parentFolder;
+  final Future<Directory> Function() _temporaryFolder;
   final http.Client Function() _newClient;
   final Duration pauseBeforeRetry;
 
   static const int _atOnce = 3;
-  static const int _attempts = 3;
   static const Duration _patience = Duration(seconds: 30);
 
   /// On Android left out of the backup, see res/xml/backup_rules.xml: with
@@ -44,6 +46,11 @@ class RecitationStore {
 
   late final Future<String> _root = _parentFolder().then(
     (parent) => '${parent.path}/recitations/ar.alafasy',
+  );
+
+  /// The verses of [fetchForRepeating].
+  late final Future<String> _repeated = _temporaryFolder().then(
+    (parent) => '${parent.path}/repeated/ar.alafasy',
   );
 
   /// By surah number.
@@ -73,8 +80,13 @@ class RecitationStore {
   /// Gives the file of a verse of [surah], or null when it has to be streamed.
   Future<Uri? Function(int verse)> filesOf(int surah) async {
     final folder = '${await _root}/$surah';
+    final repeated = '${await _repeated}/$surah';
     return (verse) {
-      for (final path in ['$folder/$verse.mp3', '$folder$_part/$verse.mp3']) {
+      for (final path in [
+        '$folder/$verse.mp3',
+        '$folder$_part/$verse.mp3',
+        '$repeated/$verse.mp3',
+      ]) {
         if (File(path).existsSync()) return Uri.file(path);
       }
       return null;
@@ -108,6 +120,61 @@ class RecitationStore {
     var there = verses - missing.length;
     onProgress(there);
 
+    final isDone = await _fetchAll(
+      missing,
+      part,
+      urlOf: (verse) => Verse.recitationUrl(firstAyah + verse - 1),
+      onFetched: () => onProgress(++there),
+      stopped: stopped,
+    );
+    if (isDone && (await missingVerses()).isEmpty) {
+      await part.rename(folder.path);
+    }
+  }
+
+  /// Fetches the verses in [urls], by their number in [surah], that are not on
+  /// the phone, because a part that is repeated would otherwise be streamed
+  /// again in every round. They take the place of the part before, in a folder
+  /// that the phone may empty. Ends early, without an error, when [stopped]
+  /// completes.
+  Future<void> fetchForRepeating(
+    int surah,
+    Map<int, String> urls, {
+    required Future<void> stopped,
+  }) async {
+    final root = Directory(await _repeated);
+    final folder = Directory('${root.path}/$surah');
+    final wanted = {for (final verse in urls.keys) '${folder.path}/$verse.mp3'};
+    if (await root.exists()) {
+      await for (final entry in root.list(recursive: true)) {
+        if (entry is File && !wanted.contains(entry.path)) await entry.delete();
+      }
+    }
+    final fileOf = await filesOf(surah);
+    final missing = Queue.of(urls.keys.where((verse) => fileOf(verse) == null));
+    if (missing.isEmpty) return;
+    await folder.create(recursive: true);
+    await _fetchAll(
+      missing,
+      folder,
+      urlOf: (verse) => urls[verse]!,
+      onFetched: () {},
+      stopped: stopped,
+      // Somebody waits, and what is missing is streamed.
+      attempts: 1,
+    );
+  }
+
+  /// Puts the files of [verses] into [folder], a few at a time. Returns whether
+  /// it came to the end before [stopped] completed.
+  Future<bool> _fetchAll(
+    Queue<int> verses,
+    Directory folder, {
+    required String Function(int verse) urlOf,
+    required void Function() onFetched,
+    required Future<void> stopped,
+    int attempts = 3,
+  }) async {
     final client = _newClient();
     var isOver = false;
     unawaited(
@@ -118,16 +185,17 @@ class RecitationStore {
     );
     (Object, StackTrace)? failure;
     Future<void> work() async {
-      while (!isOver && missing.isNotEmpty) {
-        final verse = missing.removeFirst();
+      while (!isOver && verses.isNotEmpty) {
+        final verse = verses.removeFirst();
         try {
           await _fetch(
             client,
-            Verse.recitationUrl(firstAyah + verse - 1),
-            '${part.path}/$verse.mp3',
+            urlOf(verse),
+            '${folder.path}/$verse.mp3',
+            attempts: attempts,
             isOver: () => isOver,
           );
-          if (!isOver) onProgress(++there);
+          if (!isOver) onFetched();
         } catch (error, stack) {
           if (!isOver) failure = (error, stack);
           isOver = true;
@@ -143,15 +211,14 @@ class RecitationStore {
     if (failure case (final error, final stack)?) {
       Error.throwWithStackTrace(error, stack);
     }
-    if (!isOver && (await missingVerses()).isEmpty) {
-      await part.rename(folder.path);
-    }
+    return !isOver;
   }
 
   Future<void> _fetch(
     http.Client client,
     String url,
     String path, {
+    required int attempts,
     required bool Function() isOver,
   }) async {
     for (var attempt = 1; ; attempt++) {
@@ -177,7 +244,7 @@ class RecitationStore {
       } on FileSystemException {
         rethrow;
       } catch (_) {
-        if (attempt == _attempts || isOver()) rethrow;
+        if (attempt == attempts || isOver()) rethrow;
         await Future<void>.delayed(pauseBeforeRetry * attempt);
       }
     }

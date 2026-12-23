@@ -326,6 +326,18 @@ void main() {
           expectInView(tester, find.text('Buka'));
         });
 
+        testWidgets('the verses to repeat', (tester) async {
+          await show(tester, const SurahDetailScreen(surahId: 1));
+          await tester.tap(find.text('Aa'));
+          await settle(tester);
+          final repeat = find.text('Ulangi ayat');
+          await tester.ensureVisible(repeat);
+          await tester.tap(repeat);
+          await settle(tester);
+          await type(tester, '3');
+          expectInView(tester, find.text('Putar'));
+        });
+
         Future<void> openNumbers(WidgetTester tester, Type card) async {
           await show(tester, const TrackerScreen());
           final change = find.descendant(

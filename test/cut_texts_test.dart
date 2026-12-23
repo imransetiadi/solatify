@@ -32,6 +32,7 @@ import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
+import 'package:solatify/features/quran/presentation/widgets/repeat_verses_dialog.dart';
 import 'package:solatify/features/settings/presentation/screens/adhan_recordings_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/notification_health_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/privacy_screen.dart';
@@ -47,8 +48,9 @@ class _FakeAudio extends QuranAudioNotifier {
         QuranAudioState(
           playingSurah: 2,
           playingSurahName: 'Al-Baqarah',
-          playingVerse: 2,
+          playingVerse: 255,
           isPlaying: true,
+          repeating: (first: 255, last: 286),
         ),
       );
 }
@@ -155,6 +157,15 @@ void main() {
       ),
     ),
     'Cities': () => const _Opened(showManualLocationDialog),
+    'Verses to repeat': () => _Opened(
+      (context) => showDialog<void>(
+        context: context,
+        builder: (_) => const RepeatVersesDialog(
+          initial: (first: 255, last: 286),
+          totalVerses: 286,
+        ),
+      ),
+    ),
     'More menu': () => Router.withConfig(config: goRouter),
   };
 

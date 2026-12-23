@@ -18,6 +18,7 @@ import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/widgets/repeat_verses_dialog.dart';
 
 /// Comfortable reading column width for verses on tablets/desktop.
 const double _readingMaxWidth = 720;
@@ -102,6 +103,30 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       builder: (_) => _GoToVerseDialog(totalVerses: totalVerses),
     );
     if (verse != null && mounted) _goToVerse(verse);
+  }
+
+  /// Suggests the part that is repeated already, or else the verse that is
+  /// recited or being read.
+  Future<void> _askToRepeat(Surah surah) async {
+    final total = surah.verses!.length;
+    final audio = ref.read(quranAudioProvider);
+    final isLoaded = audio.playingSurah == surah.number;
+    final verse =
+        ((isLoaded ? audio.playingVerse : null) ?? _currentVerse.value).clamp(
+          1,
+          total,
+        );
+    final range = await showDialog<VerseRange>(
+      context: context,
+      builder: (_) => RepeatVersesDialog(
+        initial:
+            (isLoaded ? audio.repeating : null) ?? (first: verse, last: verse),
+        totalVerses: total,
+      ),
+    );
+    if (range == null || !mounted) return;
+    SolatifyHaptics.selection();
+    await ref.read(quranAudioProvider.notifier).repeatVerses(surah, range);
   }
 
   /// The list has moved to its new place only after the frame.
@@ -235,6 +260,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           isPlaying: s.isPlaying,
           isLoading: s.isLoading,
           failures: s.failureCount,
+          repeating: s.repeating,
         ),
       ),
     );
@@ -255,6 +281,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
       isPlaying: audioView.isPlaying,
       isLoading: audioView.isLoading,
       failureCount: audioView.failures,
+      repeating: audioView.repeating,
     );
     final readerPreferences = ref.watch(quranReaderPreferencesProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
@@ -320,7 +347,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
             tooltip: _l.isEnglish ? 'Reading display' : 'Tampilan baca',
             onPressed: () {
               SolatifyHaptics.selection();
-              _showReaderControls(context);
+              _showReaderControls(context, surahAsync.valueOrNull);
             },
           ),
           surahAsync.when(
@@ -1194,7 +1221,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     );
   }
 
-  void _showReaderControls(BuildContext context) {
+  void _showReaderControls(BuildContext context, Surah? surah) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1276,6 +1303,21 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                           notifier.updateFocusMode(value);
                         },
                       ),
+                      if (surah?.verses?.isNotEmpty ?? false)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(_l.repeatVerses),
+                          subtitle: Text(_l.repeatVersesNote),
+                          trailing: Icon(
+                            Icons.repeat_rounded,
+                            color: _redAccent,
+                          ),
+                          onTap: () {
+                            SolatifyHaptics.selection();
+                            Navigator.of(sheetContext).pop();
+                            _askToRepeat(surah!);
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -1294,6 +1336,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
     final surahLabel = loadedSurah != null && loadedSurah.number == playingSurah
         ? loadedSurah.name
         : '$playingSurah';
+    final repeating = state.repeating;
     final verseLabel = _l.isEnglish
         ? 'Verse ${state.playingVerse}'
         : 'Ayat ${state.playingVerse}';
@@ -1349,8 +1392,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                         ),
                       ),
                       Text(
-                        '$status · $verseLabel',
-                        maxLines: 1,
+                        // The button beside it says whether it plays.
+                        repeating == null
+                            ? '$status · $verseLabel'
+                            : '$verseLabel · ${_l.repeating(repeating)}',
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: _textSecondary,
