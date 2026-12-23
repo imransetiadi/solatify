@@ -22,7 +22,7 @@ class NativePlayer {
             )
             ..setMockStreamHandler(
               EventChannel('com.ryanheise.just_audio.data.$id'),
-              MockStreamHandler.inline(onListen: (_, _) {}),
+              MockStreamHandler.inline(onListen: (_, data) => _data = data),
             );
         }
         return <String, Object?>{};
@@ -32,6 +32,7 @@ class NativePlayer {
 
   final TestDefaultBinaryMessenger messenger;
   MockStreamHandlerEventSink? _events;
+  MockStreamHandlerEventSink? _data;
   int? loopMode;
   bool isPlaying = false;
   final loaded = <List<String>>[];
@@ -42,6 +43,13 @@ class NativePlayer {
 
   /// How many verses the player still has.
   int get count => sounds.length;
+
+  /// The play button of the notification reaches the player directly; the app
+  /// only hears of it.
+  void startFromNotification() {
+    isPlaying = true;
+    _data?.success({'playing': true});
+  }
 
   /// Verse number [index] of the list is recited, or [finished].
   void reach(int index, {bool finished = false}) {
