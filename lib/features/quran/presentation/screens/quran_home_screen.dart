@@ -750,12 +750,17 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         );
       }
 
+      final verseAt = ref.watch(verseLookupProvider).valueOrNull;
+      final showSource = parsedBookmarks.isNotEmpty && verseAt != null;
       return ListView.builder(
         physics: const BouncingScrollPhysics(),
         padding: ResponsiveLayout.pagePadding(
           context,
         ).copyWith(top: SolatifySpacing.md, bottom: 96),
-        itemCount: parsedBookmarks.length + (hasRecitations ? 1 : 0),
+        itemCount:
+            parsedBookmarks.length +
+            (hasRecitations ? 1 : 0) +
+            (showSource ? 1 : 0),
         itemBuilder: (context, position) {
           if (hasRecitations && position == 0) {
             return Padding(
@@ -768,6 +773,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
             );
           }
           final index = position - (hasRecitations ? 1 : 0);
+          if (index == parsedBookmarks.length) return _buildVersesSource();
           final surahNum = parsedBookmarks[index][0];
           final verseNum = parsedBookmarks[index][1];
 
@@ -781,13 +787,23 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
               revelation: '',
             ),
           );
-          return _buildBookmarkCard(surah, surahNum, verseNum);
+          return _buildBookmarkCard(
+            surah,
+            surahNum,
+            verseNum,
+            verseAt?.call(surahNum, verseNum),
+          );
         },
       );
     });
   }
 
-  Widget _buildBookmarkCard(Surah surah, int surahNum, int verseNum) {
+  Widget _buildBookmarkCard(
+    Surah surah,
+    int surahNum,
+    int verseNum,
+    VerseText? text,
+  ) {
     final verseLabel = _l.isEnglish ? 'Verse $verseNum' : 'Ayat $verseNum';
 
     return Padding(
@@ -801,69 +817,86 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
           SolatifySpacing.xs,
           SolatifySpacing.xs,
         ),
-        semanticLabel: _l.isEnglish
-            ? 'Open Surah ${surah.name}, $verseLabel'
-            : 'Buka Surah ${surah.name}, $verseLabel',
+        semanticLabel: [
+          _l.isEnglish
+              ? 'Open Surah ${surah.name}, $verseLabel'
+              : 'Buka Surah ${surah.name}, $verseLabel',
+          if (text != null) _l.isEnglish ? text.arabic : text.translation,
+        ].join('. '),
         onTap: () => _openSurah(surahNum, scrollTo: verseNum),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ExcludeSemantics(child: _numberBadge(surah.number)),
-            const SizedBox(width: SolatifySpacing.md),
-            Expanded(
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      surah.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _textColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: SolatifyType.cardTitle,
-                      ),
+            Row(
+              children: [
+                ExcludeSemantics(child: _numberBadge(surah.number)),
+                const SizedBox(width: SolatifySpacing.md),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          surah.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: _textColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: SolatifyType.cardTitle,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          verseLabel,
+                          style: TextStyle(
+                            color: _accentColor,
+                            fontSize: SolatifyType.caption,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      verseLabel,
-                      style: TextStyle(
-                        color: _accentColor,
-                        fontSize: SolatifyType.caption,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                IconButton(
+                  tooltip: _l.isEnglish
+                      ? 'Remove saved verse'
+                      : 'Hapus dari simpanan',
+                  constraints: const BoxConstraints(
+                    minWidth: SolatifyTapTarget.min,
+                    minHeight: SolatifyTapTarget.min,
+                  ),
+                  icon: Icon(
+                    Icons.bookmark_remove_outlined,
+                    color: _textSecondary,
+                    size: SolatifyIconSize.cardIcon + 2,
+                  ),
+                  onPressed: () {
+                    SolatifyHaptics.light();
+                    ref
+                        .read(quranBookmarksProvider.notifier)
+                        .toggleBookmark(surahNum, verseNum);
+                  },
+                ),
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: _accentColor,
+                    size: SolatifyIconSize.heroIcon,
+                  ),
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: _l.isEnglish
-                  ? 'Remove saved verse'
-                  : 'Hapus dari simpanan',
-              constraints: const BoxConstraints(
-                minWidth: SolatifyTapTarget.min,
-                minHeight: SolatifyTapTarget.min,
+            if (text != null)
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: SolatifySpacing.xs,
+                  right: SolatifySpacing.sm,
+                  bottom: SolatifySpacing.xs,
+                ),
+                child: ExcludeSemantics(child: VerseExcerpt(verse: text)),
               ),
-              icon: Icon(
-                Icons.bookmark_remove_outlined,
-                color: _textSecondary,
-                size: SolatifyIconSize.cardIcon + 2,
-              ),
-              onPressed: () {
-                SolatifyHaptics.light();
-                ref
-                    .read(quranBookmarksProvider.notifier)
-                    .toggleBookmark(surahNum, verseNum);
-              },
-            ),
-            ExcludeSemantics(
-              child: Icon(
-                Icons.chevron_right_rounded,
-                color: _accentColor,
-                size: SolatifyIconSize.heroIcon,
-              ),
-            ),
           ],
         ),
       ),

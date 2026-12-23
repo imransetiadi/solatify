@@ -65,14 +65,13 @@ class BundledQuran {
 
   static VerseSearch _buildVerseSearch(_ParsedText text) => VerseSearch([
     for (final MapEntry(key: surah, value: verses) in text.arabic.entries)
-      for (final MapEntry(key: verse, value: arabic) in verses.entries)
-        VerseText(
-          surah: surah,
-          verse: verse,
-          arabic: verse == 1 ? splitBasmalah(surah, arabic).verse : arabic,
-          translation: text.translation[surah]?[verse] ?? '',
-        ),
+      for (final verse in verses.keys) text.verse(surah, verse)!,
   ]);
+
+  /// Looks up single verses at once, so that a list does not change its height
+  /// while it scrolls. Null for a verse that does not exist.
+  Future<VerseText? Function(int surah, int verse)> verseLookup() async =>
+      (await _text()).verse;
 
   Future<Surah> surah(int number) async {
     final index = await surahList();
@@ -141,6 +140,17 @@ class _ParsedText {
 
   final Map<int, Map<int, String>> arabic;
   final Map<int, Map<int, String>> translation;
+
+  VerseText? verse(int surah, int verse) {
+    final text = arabic[surah]?[verse];
+    if (text == null) return null;
+    return VerseText(
+      surah: surah,
+      verse: verse,
+      arabic: verse == 1 ? BundledQuran.splitBasmalah(surah, text).verse : text,
+      translation: translation[surah]?[verse] ?? '',
+    );
+  }
 
   static _ParsedText parse((String, String) sources) =>
       _ParsedText(_parseAll(sources.$1), _parseAll(sources.$2));
