@@ -525,6 +525,13 @@ class AppLocalizations {
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>
       isEnglish ? 'Keep current' : 'Tetap yang sekarang';
+  String get otherZoneTitle => isEnglish
+      ? 'Your phone is in another time zone'
+      : 'HP-mu ada di zona waktu lain';
+  String otherZoneNote(String city) => isEnglish
+      ? 'The prayer times and the adhan still follow $city.'
+      : 'Jadwal salat dan adzan masih mengikuti $city.';
+  String keepPlace(String city) => isEnglish ? 'Keep $city' : 'Tetap $city';
   String get undo => isEnglish ? 'Undo' : 'Urungkan';
   String get ramadanFastTitle => isEnglish ? 'Ramadan Fast' : 'Puasa Ramadan';
   String get fasted => isEnglish ? 'Fasted' : 'Puasa';
