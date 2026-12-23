@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
@@ -9,6 +10,7 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/settings/presentation/widgets/backup_reminder_card.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 import 'package:solatify/features/tracker/domain/entities/weekly_stats_entity.dart';
 import 'package:solatify/features/tracker/domain/prayer_check_window.dart';
@@ -326,6 +328,9 @@ class _TrackerContent extends ConsumerWidget {
   final ValueChanged<String> onDeleteHabit;
   final void Function(String habitKey, int progress) onUpdateHabitProgress;
 
+  bool get _hasOtherLogs =>
+      HiveService.tryGetBox(HiveService.trackerBoxName)?.isNotEmpty ?? false;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final completedCount = trackerPrayerKeys
@@ -393,6 +398,8 @@ class _TrackerContent extends ConsumerWidget {
         const TrackerOwedPrayersCard(),
         SizedBox(height: gap),
         TrackerInsightCard(weeklyStatsAsync: weeklyStatsAsync),
+        if (completedCount > 0 || _hasOtherLogs)
+          BackupReminderCard(margin: EdgeInsets.only(top: gap)),
       ],
     );
   }
