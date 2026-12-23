@@ -54,11 +54,15 @@
             android:value="2" />
         <!-- Quran recitation in the background (just_audio_background /
              audio_service): keeps playing with lock-screen and notification
-             controls while the app is not in the foreground. -->
+             controls while the app is not in the foreground. Not exported,
+             unlike in the readme of audio_service: Bluetooth connects to
+             every media browser it can reach each time it starts, and that
+             would start the whole app without its window. The app and the
+             buttons of the notification still reach it. -->
         <service
             android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"
-            android:exported="true"
+            android:exported="false"
             tools:ignore="Instantiatable">
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
