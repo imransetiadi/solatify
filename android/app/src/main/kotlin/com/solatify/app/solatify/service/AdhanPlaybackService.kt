@@ -19,6 +19,7 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.solatify.app.solatify.R
+import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 
 class AdhanPlaybackService : Service() {
     private var mediaPlayer: MediaPlayer? = null
@@ -37,13 +38,23 @@ class AdhanPlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_ADHAN) {
+            PrayerAlarmScheduler(this).doNotCallAgain()
             releasePlayer()
             stopSelf()
             return START_NOT_STICKY
         }
 
         isEnglish = intent?.getBooleanExtra(EXTRA_IS_ENGLISH, false) ?: false
-        startForeground(PLAYBACK_NOTIFICATION_ID, buildPlaybackNotification())
+        try {
+            startForeground(PLAYBACK_NOTIFICATION_ID, buildPlaybackNotification())
+        } catch (exception: IllegalStateException) {
+            // ForegroundServiceStartNotAllowedException, right after a start of
+            // the phone. Uncaught it would end the app.
+            val again = intent?.extras?.let(PrayerAlarmScheduler(this)::callAgain) ?: false
+            Log.w(TAG, "Android allows no adhan now; again=$again", exception)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         // Far north Isha can begin in the same minute as Fajr. One adhan is
         // enough then, and it must be the one with the line of Fajr.
         val nextPrayer = intent?.getStringExtra(EXTRA_PRAYER_KEY)
@@ -237,6 +248,7 @@ class AdhanPlaybackService : Service() {
 
         /** Stops the adhan for [prayerKey], but not one for a later prayer. */
         fun stopForTicked(context: Context, prayerKey: String, notificationId: Int) {
+            PrayerAlarmScheduler(context).doNotCallAgain()
             if (playingPrayer != prayerKey) return
             tickedNotificationId = notificationId
             context.stopService(Intent(context, AdhanPlaybackService::class.java))

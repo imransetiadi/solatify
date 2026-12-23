@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +54,7 @@ void main() {
     String language = 'id',
     Size size = const Size(400, 2600),
     double textScale = 1,
+    bool asksPhone = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -61,12 +63,13 @@ void main() {
       routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
     );
     addTearDown(router.dispose);
-    PrayerTimezoneService.deviceTimezone = phoneZone;
+    PrayerTimezoneService.deviceTimezone = asksPhone ? null : phoneZone;
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          phoneZoneCheckProvider.overrideWithValue(() async => phoneZone),
+          if (!asksPhone)
+            phoneZoneCheckProvider.overrideWithValue(() async => phoneZone),
           locationRepositoryProvider.overrideWithValue(_Places(() => place)),
         ],
         child: MaterialApp.router(
@@ -145,6 +148,34 @@ void main() {
     phoneZone = 'Asia/Riyadh';
     await comeBack(tester);
     expect(find.text(notice), findsOneWidget);
+  });
+
+  testWidgets('waits for a slow phone, at the start and later', (tester) async {
+    const channel = MethodChannel('flutter_timezone');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) => Future.delayed(
+        const Duration(seconds: 3),
+        () => {'identifier': phoneZone},
+      ),
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await openHome(tester, asksPhone: true);
+    expect(find.text(notice), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.text(notice), findsOneWidget);
+
+    phoneZone = 'Asia/Jakarta';
+    await comeBack(tester);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.text(notice), findsNothing);
   });
 
   testWidgets('keeping the place holds for this journey only', (tester) async {

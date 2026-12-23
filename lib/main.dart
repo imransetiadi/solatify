@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio_background/just_audio_background.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
@@ -21,6 +20,7 @@ import 'package:solatify/features/notifications/presentation/providers/notificat
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provider.dart';
+import 'package:solatify/features/quran/data/background_recitation.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
@@ -72,26 +72,17 @@ void main() {
 
       await trustLetsEncryptOnOldAndroid();
 
-      // Background Quran recitation with lock-screen / notification
-      // controls. Must run before the first AudioPlayer is created; if it
-      // fails, recitation still works in the foreground.
-      try {
-        final language = SettingsLocalDataSourceImpl().getSettings().language;
-        await JustAudioBackground.init(
-          androidNotificationChannelId: 'com.solatify.app.quran_audio',
-          androidNotificationChannelName: language == 'en'
-              ? 'Qur\'an recitation'
-              : 'Murotal Al-Qur\'an',
-          androidNotificationOngoing: true,
-          androidNotificationIcon: 'drawable/ic_stat_solatify',
-        );
-      } catch (e) {
-        debugPrint('Background audio init error: $e');
-      }
+      await BackgroundRecitation.init(
+        language: SettingsLocalDataSourceImpl().getSettings().language,
+      );
 
       // Used to pick the right timezone for locations whose country name
       // (in the device language) is not recognised.
-      await PrayerTimezoneService.loadDeviceTimezone();
+      // A slow answer must not delay the start.
+      await PrayerTimezoneService.loadDeviceTimezone().timeout(
+        const Duration(milliseconds: 300),
+        onTimeout: () {},
+      );
 
       LicenseRegistry.addLicense(() async* {
         yield LicenseEntryWithLineBreaks(const [

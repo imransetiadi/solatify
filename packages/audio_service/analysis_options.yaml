@@ -1,0 +1,4 @@
+# The code of another project, kept as it is: see README_SOLATIFY.md.
+analyzer:
+  exclude:
+    - "**"
