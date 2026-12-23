@@ -620,6 +620,9 @@ class AppLocalizations {
       : 'Salinan offline berbahasa Indonesia. Buka lagi surah ini dengan '
             'internet untuk mendapatkan bahasa Inggris.';
 
+  String reciteFrom(int verse) =>
+      isEnglish ? 'Play from verse $verse' : 'Putar dari ayat $verse';
+
   String get repeatVerses => isEnglish ? 'Repeat verses' : 'Ulangi ayat';
   String get repeatVersesNote => isEnglish
       ? 'To memorise or revise: the recitation starts again until you stop it.'
