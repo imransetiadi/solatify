@@ -15,10 +15,12 @@ class PrayerAlarmBootReceiver : BroadcastReceiver() {
         val action = intent.action ?: return
         if (action !in ACTIONS && action != PrayerAlarmScheduler.ACTION_WATCH) return
 
+        val scheduler = PrayerAlarmScheduler(context)
+        removeSecondSetOfAlarms(context, scheduler.getStoredAlarms())
+
         val pendingResult = goAsync()
         thread {
             try {
-                val scheduler = PrayerAlarmScheduler(context)
                 if (action == PrayerAlarmScheduler.ACTION_WATCH) {
                     scheduler.checkAlarms()
                     return@thread
