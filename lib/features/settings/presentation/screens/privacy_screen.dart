@@ -169,8 +169,13 @@ class PrivacyScreen extends StatelessWidget {
               leaves(
                 Icons.headphones_outlined,
                 t('Murotal', 'Recitation'),
-                when: t('murotal diputar', 'a recitation is played'),
-                what: t('ayat yang diputar', 'the verse that is played'),
+                when: t(
+                  'murotal diputar atau diunduh; yang sudah diunduh '
+                      'diputar dari HP',
+                  'a recitation is played or downloaded; a downloaded one '
+                      'is played from the phone',
+                ),
+                what: t('ayat itu', 'that verse'),
                 to: 'cdn.islamic.network',
               ),
               leaves(

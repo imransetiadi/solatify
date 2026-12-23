@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,8 +18,11 @@ import 'package:solatify/features/quran/domain/verse_place.dart';
 import 'package:solatify/features/quran/domain/verse_search.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/recitation_provider.dart';
 import 'package:solatify/features/quran/presentation/verse_search_provider.dart';
+import 'package:solatify/features/quran/presentation/widgets/kept_recitations_card.dart';
 import 'package:solatify/features/quran/presentation/widgets/khatam_card.dart';
+import 'package:solatify/features/quran/presentation/widgets/recitation_button.dart';
 import 'package:solatify/features/quran/presentation/widgets/verse_hit_card.dart';
 
 class QuranHomeScreen extends ConsumerStatefulWidget {
@@ -126,8 +130,33 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     }
   }
 
+  void _showDownloadFailure() {
+    final isFull =
+        ref.read(recitationsProvider).failure == RecitationFailure.space;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            isFull ? _l.recitationHasNoRoom : _l.recitationBrokenOff,
+          ),
+          duration: const Duration(seconds: 6),
+          persist: false,
+          action: isFull
+              ? null
+              : SnackBarAction(
+                  label: _l.isEnglish ? 'Retry' : 'Coba lagi',
+                  onPressed: ref.read(recitationsProvider.notifier).goOn,
+                ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(recitationsProvider.select((s) => s.failureCount), (_, _) {
+      _showDownloadFailure();
+    });
     final searchListAsync = ref.watch(filteredSurahListProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
     final pagePadding = ResponsiveLayout.pagePadding(context);
@@ -704,7 +733,10 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         bookmarkedKeys,
       );
 
-      if (parsedBookmarks.isEmpty) {
+      final hasRecitations = ref.watch(
+        recitationsProvider.select((s) => s.bySurah.isNotEmpty),
+      );
+      if (parsedBookmarks.isEmpty && !hasRecitations) {
         return _scrollableState(
           SolatifyStateView.empty(
             icon: Icons.bookmark_outline_rounded,
@@ -721,8 +753,19 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         padding: ResponsiveLayout.pagePadding(
           context,
         ).copyWith(top: SolatifySpacing.md, bottom: 96),
-        itemCount: parsedBookmarks.length,
-        itemBuilder: (context, index) {
+        itemCount: parsedBookmarks.length + (hasRecitations ? 1 : 0),
+        itemBuilder: (context, position) {
+          if (hasRecitations && position == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: SolatifySpacing.sm),
+              child: KeptRecitationsCard(
+                surahs: allSurahs,
+                isOpen: parsedBookmarks.isEmpty,
+                onOpenSurah: _openSurah,
+              ),
+            );
+          }
+          final index = position - (hasRecitations ? 1 : 0);
           final surahNum = parsedBookmarks[index][0];
           final verseNum = parsedBookmarks[index][1];
 
@@ -872,13 +915,12 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         padding: ResponsiveLayout.listCardPadding,
         semanticLabel: '${surah.number}. ${semanticParts.join(', ')}',
         onTap: () => _openSurah(surah.number),
-        child: ExcludeSemantics(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _numberBadge(surah.number),
-              const SizedBox(width: SolatifySpacing.md),
-              Expanded(
+        child: Row(
+          children: [
+            ExcludeSemantics(child: _numberBadge(surah.number)),
+            const SizedBox(width: SolatifySpacing.md),
+            Expanded(
+              child: ExcludeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -942,14 +984,11 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                   ],
                 ),
               ),
-              const SizedBox(width: SolatifySpacing.sm),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: _accentColor,
-                size: SolatifyIconSize.heroIcon,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: SolatifySpacing.xs),
+            // A browser has no place for the files.
+            if (!kIsWeb) RecitationButton(surah: surah),
+          ],
         ),
       ),
     );
