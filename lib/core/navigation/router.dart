@@ -63,6 +63,8 @@ CustomTransitionPage<void> _buildSeamlessPage(
 ) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
+    // For what the page itself keeps, see [placeScopeId].
+    restorationId: state.pageKey.value,
     transitionDuration: PerformanceTuning.routeTransitionDuration,
     reverseTransitionDuration: PerformanceTuning.routeReverseTransitionDuration,
     child: child,
@@ -95,6 +97,7 @@ CustomTransitionPage<void> _buildSeamlessPage(
 final goRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   navigatorKey: rootNavigatorKey,
+  restorationScopeId: 'pages',
   debugLogDiagnostics: false,
   errorBuilder: (context, state) => const NotFoundScreen(),
   routes: [
@@ -126,9 +129,13 @@ final goRouter = GoRouter(
     ),
     ShellRoute(
       navigatorKey: _shellNavigatorKey,
-      builder: (context, state, child) {
-        return MainLayoutScreen(child: child);
-      },
+      restorationScopeId: 'tabs',
+      pageBuilder: (context, state, child) => MaterialPage<void>(
+        key: state.pageKey,
+        // The key of a shell is another one at each start of the app.
+        restorationId: 'shell',
+        child: MainLayoutScreen(child: child),
+      ),
       routes: [
         GoRoute(
           path: AppRoutes.home,
