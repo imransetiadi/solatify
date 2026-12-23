@@ -33,7 +33,7 @@
 - 🧭 **Arah Kiblat**: Kompas berbasis sensor perangkat lewat kanal native Solatify sendiri, mengacu ke utara sejati (deklinasi magnet dikoreksi di Android), dengan petunjuk kalibrasi dan tampilan simulasi saat sensor tidak tersedia. Sensor hanya aktif selama layar kiblat dibuka.
 - 🕌 **Masjid Terdekat**: Masjid dalam radius 5 km dari data OpenStreetMap lewat layanan pencarian [Photon](https://photon.komoot.io), biasanya tampil dalam sekitar 1 detik, lengkap dengan alamat, tombol lihat peta, dan rute lewat aplikasi peta. Server Overpass dipakai sebagai cadangan bila Photon tidak merespons, dan hasil pencarian terakhir disimpan sehingga tetap tampil saat server peta sedang sibuk.
 - 🌙 **Kalender Hijriah**: Hari besar Islam dihitung dari kalender Umm al-Qura untuk tahun Hijriah berjalan dan berikutnya (tanggal resmi pemerintah bisa berbeda 1 hari).
-- 📈 **Tracker Ibadah**: Checklist ibadah harian, heatmap 14 hari, streak, dan statistik mingguan.
+- 📈 **Tracker Ibadah**: Checklist ibadah harian, heatmap 14 hari, streak, dan statistik mingguan. Di Android, salat bisa langsung ditandai dengan tombol "Sudah salat" di notifikasi adzan.
 - 📱 **Widget Layar Utama**: Widget iOS dan Android yang menampilkan salat berikutnya dengan hitung mundur live dan berpindah sendiri ke salat selanjutnya.
 - 🎨 **Tema Responsif**: Light/dark mode, layout adaptif phone/tablet, dan komponen visual yang ringan saat scroll dan navigasi.
 

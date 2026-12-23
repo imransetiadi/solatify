@@ -52,13 +52,16 @@ class AdhanPlaybackService : Service() {
             return START_NOT_STICKY
         }
         prayerKey = nextPrayer
+        playingPrayer = nextPrayer
         playAdhan()
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        playingPrayer = null
         releasePlayer()
         removeStopButtons()
+        tickedNotificationId = null
         super.onDestroy()
     }
 
@@ -83,16 +86,20 @@ class AdhanPlaybackService : Service() {
     private fun removeStopButtons() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.activeNotifications
-            .filter { it.id != PLAYBACK_NOTIFICATION_ID }
+            .filter { it.id != PLAYBACK_NOTIFICATION_ID && it.id != tickedNotificationId }
             .filter { it.notification.extras.getString("soundMode") == "adhan" }
-            .filter { !it.notification.actions.isNullOrEmpty() }
+            .filter { it.notification.actions.orEmpty().any(::stopsAdhan) }
             .forEach {
                 val notification = it.notification
-                notification.actions = null
+                notification.actions =
+                    notification.actions.filterNot(::stopsAdhan).toTypedArray()
                 notification.flags = notification.flags or Notification.FLAG_ONLY_ALERT_ONCE
                 manager.notify(it.tag, it.id, notification)
             }
     }
+
+    private fun stopsAdhan(action: Notification.Action): Boolean =
+        action.extras.getBoolean(EXTRA_STOPS_ADHAN)
 
     /** Pauses other audio (Quran recitation, music) for the adhan; they may
      *  resume when focus is abandoned after it ends. */
@@ -219,6 +226,22 @@ class AdhanPlaybackService : Service() {
     }
 
     companion object {
+        /** The prayer whose adhan sounds now. */
+        @Volatile
+        private var playingPrayer: String? = null
+
+        /** Being replaced, so it must not be shown again without its stop
+         *  button. */
+        @Volatile
+        private var tickedNotificationId: Int? = null
+
+        /** Stops the adhan for [prayerKey], but not one for a later prayer. */
+        fun stopForTicked(context: Context, prayerKey: String, notificationId: Int) {
+            if (playingPrayer != prayerKey) return
+            tickedNotificationId = notificationId
+            context.stopService(Intent(context, AdhanPlaybackService::class.java))
+        }
+
         /** Stops the adhan; used by the stop action and by dismissing the
          *  prayer notification. */
         fun stopIntent(context: Context): PendingIntent {
@@ -237,6 +260,9 @@ class AdhanPlaybackService : Service() {
 
         const val EXTRA_IS_ENGLISH = "isEnglish"
         const val EXTRA_PRAYER_KEY = "prayerKey"
+
+        /** Marks the button of a prayer notification that stops the adhan. */
+        const val EXTRA_STOPS_ADHAN = "stopsAdhan"
         private const val FAJR_KEY = "subuh"
         private const val TAG = "AdhanPlaybackService"
         private const val ACTION_STOP_ADHAN = "com.solatify.app.solatify.STOP_ADHAN"

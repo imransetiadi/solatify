@@ -10,6 +10,7 @@ import 'package:solatify/features/notifications/domain/entities/prayer_notificat
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
+import 'package:solatify/features/tracker/domain/services/day_key.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 enum NotificationReadinessStatus {
@@ -74,6 +75,9 @@ class NotificationReadiness {
   final bool needsPermissionAction;
   final bool canSendTestNotification;
 }
+
+/// A prayer that was ticked on its notification, and its day in the tracker.
+typedef PrayedTick = ({String prayerKey, DateTime date});
 
 class NotificationService {
   NotificationService._internal();
@@ -187,6 +191,7 @@ class NotificationService {
             isReminder: request.isReminder,
             soundMode: soundMode,
             language: isEnglish ? 'en' : 'id',
+            logDate: request.logDate,
           ),
       ];
       final failedIds = await _androidPrayerAlarmChannel
@@ -226,6 +231,7 @@ class NotificationService {
     required bool isReminder,
     required String soundMode,
     required String? language,
+    DateTime? logDate,
   }) => {
     'id': notificationId,
     'prayerKey': prayerKey,
@@ -237,7 +243,70 @@ class NotificationService {
     // With a language, title and body are final (localised, reminder copy
     // included) and the native side uses them as they are.
     'language': ?language,
+    // Gives the notification its button "Sudah salat".
+    if (logDate != null) 'logDate': dayKey(logDate),
   };
+
+  /// The prayers ticked with the button "Sudah salat" of a notification that
+  /// are not in the tracker yet, oldest first. Android keeps them until
+  /// [forgetAndroidPrayedTicks].
+  Future<List<PrayedTick>> waitingAndroidPrayedTicks() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return const [];
+
+    try {
+      final ticks = await _androidPrayerAlarmChannel
+          .invokeMethod<List<dynamic>>('waitingPrayed');
+      return [
+        for (final tick in ticks ?? const [])
+          (
+            prayerKey: '${(tick as Map)['prayerKey']}',
+            date: DateTime.parse('${tick['logDate']}'),
+          ),
+      ];
+    } catch (e) {
+      debugPrint('Error reading the ticked prayers: $e');
+      return const [];
+    }
+  }
+
+  /// The [count] oldest ones are in the tracker now.
+  Future<void> forgetAndroidPrayedTicks(int count) async {
+    try {
+      await _androidPrayerAlarmChannel.invokeMethod<void>('forgetPrayed', {
+        'count': count,
+      });
+    } catch (e) {
+      debugPrint('Error forgetting the ticked prayers: $e');
+    }
+  }
+
+  /// Calls [onTick] when a prayer is ticked on its notification while the app
+  /// is open.
+  void listenForAndroidPrayedTicks(VoidCallback? onTick) {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    _androidPrayerAlarmChannel.setMethodCallHandler(
+      onTick == null
+          ? null
+          : (call) async {
+              if (call.method == 'prayed') onTick();
+            },
+    );
+  }
+
+  /// Notifications for prayers up to and including [day] get no button "Sudah
+  /// salat"; with null all of them have it.
+  Future<void> hideAndroidPrayedButtonThrough(DateTime? day) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+
+    try {
+      await _androidPrayerAlarmChannel.invokeMethod<void>(
+        'hidePrayedButtonThrough',
+        {'day': day == null ? null : dayKey(day)},
+      );
+    } catch (e) {
+      debugPrint('Error hiding the button on prayer notifications: $e');
+    }
+  }
 
   Future<void> cancelAllAndroidPrayerAlarms() async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
