@@ -117,6 +117,10 @@ class AdhanProblemNotice extends ConsumerWidget {
       AdhanProblem.categoryOff =>
         await service.openPlatformNotificationSettings(),
       AdhanProblem.notOnTime => await service.openAndroidExactAlarmSettings(),
+      AdhanProblem.totalSilence ||
+      AdhanProblem.alarmVolumeZero => await service.openAndroidSoundSettings(),
+      AdhanProblem.softer || AdhanProblem.cutShort =>
+        await service.openAndroidBatteryOptimizationSettings(),
     };
     if (!done) {
       messenger.showSnackBar(

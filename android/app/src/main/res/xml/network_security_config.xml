@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7.0 does not know "ISRG Root X1", the root certificate of Let's
+     Encrypt, so its player could not reach the server with the recitations.
+     Android 8 and later use the file in xml-v26, which changes nothing. The
+     Dart side: lib/core/network/old_android_certificates.dart. -->
+<network-security-config>
+    <base-config>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

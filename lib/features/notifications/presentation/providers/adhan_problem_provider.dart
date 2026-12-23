@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
+import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 /// Asks the phone. A provider so tests can answer.
@@ -18,9 +19,11 @@ final adhanProblemCheckProvider =
           NotificationReadinessStatus.inexactScheduling =>
             await service.isPrayerCategoryOff(soundMode)
                 ? AdhanProblem.categoryOff
-                : readiness.status == NotificationReadinessStatus.ready
-                ? null
-                : AdhanProblem.notOnTime,
+                : readiness.status != NotificationReadinessStatus.ready
+                ? AdhanProblem.notOnTime
+                : soundMode == SettingsState.defaultNotificationSoundMode
+                ? await service.soundProblem()
+                : null,
         };
       },
     );

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
+import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
@@ -332,6 +333,23 @@ class NotificationService {
     }
   }
 
+  /// False when Android runs the app without its window, for example for a
+  /// button of a headset after the app was closed. The native alarms belong to
+  /// the window: they cannot be read or changed then, and go on as planned.
+  Future<bool> canReachPrayerAlarms() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      await _androidPrayerAlarmChannel.invokeMethod<void>(
+        'canScheduleExactAlarms',
+      );
+      return true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return true;
+    }
+  }
+
   Future<List<int>> getPendingAndroidPrayerAlarmIds() async {
     if (defaultTargetPlatform != TargetPlatform.android) return const [];
 
@@ -343,6 +361,41 @@ class NotificationService {
     } catch (e) {
       debugPrint('Error reading native Android prayer alarm IDs: $e');
       return const [];
+    }
+  }
+
+  /// What keeps the user from hearing the whole adhan although its alarm and
+  /// its notification are allowed; null when nothing does.
+  Future<AdhanProblem?> soundProblem() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
+
+    try {
+      return switch (await _androidPrayerAlarmChannel.invokeMethod<String>(
+        'adhanProblem',
+      )) {
+        'totalSilence' => AdhanProblem.totalSilence,
+        'alarmVolumeZero' => AdhanProblem.alarmVolumeZero,
+        'byNotification' => AdhanProblem.softer,
+        'cutShort' => AdhanProblem.cutShort,
+        _ => null,
+      };
+    } catch (e) {
+      debugPrint('Error checking the sound of the adhan: $e');
+      return null;
+    }
+  }
+
+  Future<bool> openAndroidSoundSettings() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+
+    try {
+      return await _androidPrayerAlarmChannel.invokeMethod<bool>(
+            'openSoundSettings',
+          ) ??
+          false;
+    } catch (e) {
+      debugPrint('Error opening Android sound settings: $e');
+      return false;
     }
   }
 

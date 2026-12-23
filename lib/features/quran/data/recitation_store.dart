@@ -17,7 +17,8 @@ typedef KeptFiles = ({int verses, int bytes, bool isComplete});
 ///
 /// A surah is downloaded into the folder "2.part", which is called "2" once all
 /// of its verses are there. So a download that was interrupted goes on where it
-/// stopped. The basmalah before verse 1 lies beside the folders, once for all.
+/// stopped. A phone that goes out can leave empty files behind; they count as
+/// missing. The basmalah before verse 1 lies beside the folders, once for all.
 class RecitationStore {
   RecitationStore({
     Future<Directory> Function()? parentFolder,
@@ -67,19 +68,38 @@ class RecitationStore {
       final name = entry.uri.pathSegments.lastWhere((part) => part.isNotEmpty);
       final surah = int.tryParse(name.replaceFirst(_part, ''));
       if (surah == null) continue;
-      final isComplete = !name.endsWith(_part);
+      var isComplete = !name.endsWith(_part);
       if (!isComplete && kept.containsKey(surah)) continue;
       var verses = 0;
       var bytes = 0;
+      var hasEmptyFile = false;
       await for (final file in entry.list()) {
         if (file is! File || !file.path.endsWith('.mp3')) continue;
+        final size = await file.length();
+        if (size == 0) {
+          hasEmptyFile = true;
+          continue;
+        }
         verses++;
-        bytes += await file.length();
+        bytes += size;
+      }
+      if (isComplete && hasEmptyFile) {
+        isComplete = false;
+        await _reopen(entry);
       }
       kept[surah] = (verses: verses, bytes: bytes, isComplete: isComplete);
     }
     return kept;
   }
+
+  /// Lets [download] fetch what is missing in the folder of a whole surah.
+  Future<void> _reopen(Directory folder) async {
+    final part = Directory('${folder.path}$_part');
+    if (await part.exists()) await part.delete(recursive: true);
+    await folder.rename(part.path);
+  }
+
+  static bool _isThere(String path) => File(path).statSync().size > 0;
 
   /// Gives the file of a verse of [surah] or of its [basmalah], or null when it
   /// has to be streamed.
@@ -94,7 +114,7 @@ class RecitationStore {
         '$folder$_part/$verse.mp3',
         '$repeated/$verse.mp3',
       ]) {
-        if (File(path).existsSync()) return Uri.file(path);
+        if (_isThere(path)) return Uri.file(path);
       }
       return null;
     };
@@ -118,12 +138,12 @@ class RecitationStore {
     if (await folder.exists()) return;
     final part = Directory('${folder.path}$_part');
     await part.create(recursive: true);
-    Future<List<int>> missingVerses() async => [
+    List<int> missingVerses() => [
       for (var verse = 1; verse <= verses; verse++)
-        if (!await File('${part.path}/$verse.mp3').exists()) verse,
+        if (!_isThere('${part.path}/$verse.mp3')) verse,
     ];
 
-    final missing = Queue.of(await missingVerses());
+    final missing = Queue.of(missingVerses());
     var there = verses - missing.length;
     onProgress(there);
 
@@ -134,7 +154,7 @@ class RecitationStore {
       onFetched: () => onProgress(++there),
       stopped: stopped,
     );
-    if (!isDone || (await missingVerses()).isNotEmpty) return;
+    if (!isDone || missingVerses().isNotEmpty) return;
     if (opensWithBasmalah(surah) && !await keepBasmalah(stopped: stopped)) {
       return;
     }
@@ -145,7 +165,7 @@ class RecitationStore {
   /// completed first.
   Future<bool> keepBasmalah({required Future<void> stopped}) async {
     final root = Directory(await _root);
-    if (await File('${root.path}/$basmalah.mp3').exists()) return true;
+    if (_isThere('${root.path}/$basmalah.mp3')) return true;
     await root.create(recursive: true);
     return _fetchAll(
       Queue.of([basmalah]),
@@ -263,6 +283,7 @@ class RecitationStore {
         if (expected != null && expected != await file.length()) {
           throw http.ClientException('The recitation is cut off');
         }
+        await _writeOut(file);
         await file.rename(path);
         return;
       } on FileSystemException {
@@ -271,6 +292,16 @@ class RecitationStore {
         if (attempt == attempts || isOver()) rethrow;
         await Future<void>.delayed(pauseBeforeRetry * attempt);
       }
+    }
+  }
+
+  /// Without this the name can be on the phone before what is in the file.
+  static Future<void> _writeOut(File file) async {
+    final opened = await file.open(mode: FileMode.append);
+    try {
+      await opened.flush();
+    } finally {
+      await opened.close();
     }
   }
 

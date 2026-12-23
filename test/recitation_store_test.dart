@@ -186,6 +186,29 @@ void main() {
       expect((await store.all())[1]!.isComplete, isTrue);
     });
 
+    test('files that a dying phone left empty are fetched again', () async {
+      await download(newStore(), 1, firstAyah: 1, verses: 7);
+      final folder = '${parent.path}/recitations/ar.alafasy';
+      for (final verse in [2, 5]) {
+        File('$folder/1/$verse.mp3').writeAsBytesSync(const []);
+      }
+
+      final store = newStore();
+      expect((await store.filesOf(1))(2), isNull, reason: 'streamed');
+      expect((await store.filesOf(1))(3), isNotNull);
+      expect(await store.all(), {
+        1: (verses: 5, bytes: 1 + 3 + 4 + 6 + 7, isComplete: false),
+      });
+      expect((await store.filesOf(1))(3), isNotNull);
+
+      asked.clear();
+      final progress = await download(store, 1, firstAyah: 1, verses: 7);
+      expect(asked..sort(), [2, 5]);
+      expect(progress, [5, 6, 7]);
+      expect((await store.all())[1]!.isComplete, isTrue);
+      expect(Directory('$folder/1.part').existsSync(), isFalse);
+    });
+
     test('a page of the Wi-Fi or half a file is not a recitation', () async {
       for (final wrong in [
         http.Response('<html>', 200, headers: {'content-type': 'text/html'}),
