@@ -252,6 +252,19 @@ void main() {
     expect(await check('adhan'), isNull);
   });
 
+  test('from Android 14 on a restricted app plays the whole adhan', () {
+    final activity = File(
+      'android/app/src/main/kotlin/com/solatify/app/solatify/MainActivity.kt',
+    ).readAsStringSync();
+    expect(
+      activity,
+      contains(
+        'isRestricted && Build.VERSION.SDK_INT < '
+        'Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> "cutShort"',
+      ),
+    );
+  });
+
   test('an adhan service that Android does not start counts as refused', () {
     final receiver = File(
       'android/app/src/main/kotlin/com/solatify/app/solatify/notifications/'
