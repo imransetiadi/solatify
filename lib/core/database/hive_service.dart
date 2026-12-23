@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -155,8 +156,37 @@ class HiveService {
   // Keep internal reference for backward compat
   static Box<dynamic>? _tryGetBox(String name) => tryGetBox(name);
 
+  static final _saveFailures = StreamController<Object>.broadcast();
+
+  /// Why something that the user changed could not be saved, for the app to
+  /// tell them.
+  static Stream<Object> get saveFailures => _saveFailures.stream;
+
+  static void reportSaveFailure(Object error) => _saveFailures.add(error);
+
   // Settings helpers
+
+  /// Saves what the user changed. A failure is reported to them.
   static Future<void> saveSetting(String key, dynamic value) async {
+    try {
+      await _putSetting(key, value);
+    } catch (error) {
+      reportSaveFailure(error);
+      rethrow;
+    }
+  }
+
+  /// Saves what the app notes down for itself, and goes on without it when that
+  /// fails.
+  static Future<void> noteSetting(String key, dynamic value) async {
+    try {
+      await _putSetting(key, value);
+    } catch (error) {
+      debugPrint('Could not note down "$key": $error');
+    }
+  }
+
+  static Future<void> _putSetting(String key, dynamic value) async {
     final box = _tryGetBox(settingsBoxName);
     if (box == null) return;
 

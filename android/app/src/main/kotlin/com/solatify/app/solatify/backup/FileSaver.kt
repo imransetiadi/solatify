@@ -9,6 +9,7 @@ import android.provider.DocumentsContract
 import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
@@ -48,6 +49,11 @@ object FileSaver {
         } catch (exception: ActivityNotFoundException) {
             waitingFile(activity).delete()
             result.error("no_chooser", exception.message, null)
+            return
+        } catch (exception: IOException) {
+            // The phone is full.
+            waitingFile(activity).delete()
+            result.error("not_written", exception.message, null)
             return
         }
         answer?.success(false)

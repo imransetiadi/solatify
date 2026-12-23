@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:solatify/core/backup/backup_service.dart';
+import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/utils/full_storage.dart';
 
 class BackupState {
   const BackupState({this.isRead = false, this.last, this.laterSince});
@@ -82,6 +85,10 @@ Future<bool> saveBackupFile({
   return result.status != ShareResultStatus.dismissed;
 }
 
+/// What to say when a backup could not be made. Android does not tell why.
+Future<String> backupFailureText(AppLocalizations l) async =>
+    await hasRoomFor(BackupService.roomNeeded) ? l.backupFailed : l.phoneIsFull;
+
 class BackupNotifier extends StateNotifier<BackupState> {
   BackupNotifier(this._service, this._save) : super(const BackupState()) {
     _read();
@@ -112,13 +119,22 @@ class BackupNotifier extends StateNotifier<BackupState> {
       origin: origin,
     );
     if (!isKept) return false;
-    await _service.recordBackup();
+    try {
+      await _service.recordBackup();
+    } catch (error) {
+      // The file is there all the same.
+      debugPrint('Could not save the date of the backup: $error');
+    }
     await _read();
     return true;
   }
 
   Future<void> remindLater() async {
-    await _service.putReminderOff();
+    try {
+      await _service.putReminderOff();
+    } catch (error) {
+      HiveService.reportSaveFailure(error);
+    }
     await _read();
   }
 }

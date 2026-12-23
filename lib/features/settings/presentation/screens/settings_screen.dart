@@ -261,7 +261,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           .updatePrayerOffsets(prayer.key, offset);
     } catch (e) {
       debugPrint('Error saving prayer offset: $e');
-      _showOffsetSaveError();
     }
   }
 
@@ -298,24 +297,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ref.read(settingsProvider.notifier).resetPrayerOffsets();
     } catch (e) {
       debugPrint('Error resetting prayer offsets: $e');
-      _showOffsetSaveError();
     }
-  }
-
-  void _showOffsetSaveError() {
-    if (!mounted) return;
-    final l = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          l.isEnglish
-              ? 'The correction could not be saved. Your schedule is '
-                    'unchanged; please try again.'
-              : 'Koreksi gagal disimpan. Jadwalmu tidak berubah; silakan coba '
-                    'lagi.',
-        ),
-      ),
-    );
   }
 
   Future<void> _showCalculationMethodSheet(String currentMethod) async {

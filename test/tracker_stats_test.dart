@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/tracker/data/models/prayer_log_dto.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 import 'package:solatify/features/tracker/domain/entities/weekly_stats_entity.dart';
@@ -535,23 +536,23 @@ void main() {
 
   group('TrackerNotifier saving', () {
     test('a failed save keeps the checklist and reports the failure', () async {
-      var failures = 0;
+      final failures = <Object>[];
+      final reports = HiveService.saveFailures.listen(failures.add);
+      addTearDown(reports.cancel);
       final repository = MockTrackerRepository()
         ..mockLogs = [
           PrayerLogEntity(date: DateTime(2026, 6, 18), prayers: const {}),
         ]
         ..failWrites = true;
-      final notifier = TrackerNotifier(
-        repository,
-        onWriteFailed: () => failures++,
-      );
+      final notifier = TrackerNotifier(repository);
       await Future<void>.delayed(Duration.zero);
 
       await notifier.togglePrayer('subuh');
+      await pumpEventQueue();
 
       expect(notifier.state.hasError, isFalse);
       expect(notifier.state.value!.isPrayerDone('subuh'), isFalse);
-      expect(failures, 1);
+      expect(failures, hasLength(1));
       notifier.dispose();
     });
   });

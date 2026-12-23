@@ -2,17 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/core/database/hive_constants.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/tracker/domain/entities/owed_prayers.dart';
-import 'package:solatify/features/tracker/presentation/providers/tracker_write_failure_provider.dart';
 
 class OwedPrayersNotifier extends StateNotifier<OwedPrayers> {
-  OwedPrayersNotifier(super.initial, {void Function()? onWriteFailed})
-    : _onWriteFailed = onWriteFailed;
+  OwedPrayersNotifier(super.initial);
 
   /// In the settings box, so it is part of the backup.
   static const storageKey = 'owed_prayers';
-
-  final void Function()? _onWriteFailed;
 
   OwedPrayers get current => state;
 
@@ -26,7 +23,7 @@ class OwedPrayersNotifier extends StateNotifier<OwedPrayers> {
       debugPrint('Saving the owed prayers failed: $e');
       if (!mounted) return;
       state = previous;
-      _onWriteFailed?.call();
+      HiveService.reportSaveFailure(e);
     }
   }
 }
@@ -38,7 +35,5 @@ final owedPrayersProvider =
           : null;
       return OwedPrayersNotifier(
         OwedPrayers.fromJson(box?.get(OwedPrayersNotifier.storageKey)),
-        onWriteFailed: () =>
-            ref.read(trackerWriteFailureProvider.notifier).state++,
       );
     });

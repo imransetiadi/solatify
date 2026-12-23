@@ -13,6 +13,7 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/navigation/start_page.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/widgets/save_failure_messages.dart';
 import 'package:solatify/core/widgets/system_bars.dart';
 import 'package:solatify/features/notifications/presentation/providers/adhan_playback_provider.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
@@ -290,7 +291,9 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
           data: mediaQuery.copyWith(
             textScaler: TextScaler.linear(clampedScale),
           ),
-          child: SystemBars(child: child ?? const SizedBox.shrink()),
+          child: SaveFailureMessages(
+            child: SystemBars(child: child ?? const SizedBox.shrink()),
+          ),
         );
       },
     );

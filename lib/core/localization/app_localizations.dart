@@ -777,6 +777,15 @@ class AppLocalizations {
   String get backupReminderLater => isEnglish ? 'Later' : 'Nanti saja';
   String get backupDone =>
       isEnglish ? 'The backup is saved.' : 'Cadangan sudah tersimpan.';
+  String get changeNotSaved => isEnglish
+      ? 'Could not save the change. Please try again.'
+      : 'Perubahan gagal disimpan. Silakan coba lagi.';
+  String get changeHasNoRoom => isEnglish
+      ? 'Your phone is out of storage, so this was not saved. Free up some space, then try again.'
+      : 'Ruang di HP sudah penuh, jadi ini tidak tersimpan. Kosongkan sedikit, lalu coba lagi.';
+  String get phoneIsFull => isEnglish
+      ? 'Your phone is out of storage. Free up some space, then try again.'
+      : 'Ruang di HP sudah penuh. Kosongkan sedikit, lalu coba lagi.';
   String get backupFailed => isEnglish
       ? 'Could not create the backup.'
       : 'Cadangan belum bisa dibuat.';

@@ -1359,7 +1359,7 @@ class NotificationService {
       lastScheduledCount: scheduledCount,
       lastPermissionStatus: permissionStatus,
     );
-    await HiveService.saveSetting(_notificationHistoryKey, next.toJson());
+    await HiveService.noteSetting(_notificationHistoryKey, next.toJson());
   }
 
   Future<void> recordScheduleFailure({
@@ -1372,7 +1372,7 @@ class NotificationService {
       lastFailedReason: reason,
       lastPermissionStatus: permissionStatus,
     );
-    await HiveService.saveSetting(_notificationHistoryKey, next.toJson());
+    await HiveService.noteSetting(_notificationHistoryKey, next.toJson());
   }
 
   Future<void> showTestNotification() async {
