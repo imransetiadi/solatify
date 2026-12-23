@@ -187,7 +187,9 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
-                surahDetailProvider.overrideWith((ref, number) => surah),
+                surahDetailProvider.overrideWith(
+                  (ref, number) => Stream.value(surah),
+                ),
                 quranAudioProvider.overrideWith((ref) => _FakeAudio()),
                 townSearchProvider.overrideWith((ref) => towns),
               ],

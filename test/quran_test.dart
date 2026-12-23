@@ -383,7 +383,7 @@ void main() {
         ),
       );
 
-      final surah = await repository.getSurahDetail(112);
+      final surah = await repository.readSurah(112).last;
 
       expect(surah.verses, hasLength(2));
     });
@@ -397,7 +397,8 @@ void main() {
       );
 
       final error = await repository
-          .getSurahDetail(1)
+          .readSurah(1)
+          .last
           .then<Object?>((_) => null, onError: (Object e) => e);
 
       expect(error, isA<QuranLoadException>());
@@ -422,7 +423,7 @@ void main() {
       );
 
       await expectLater(
-        repository.getSurahDetail(5),
+        repository.readSurah(5).last,
         throwsA(isA<QuranLoadException>()),
       );
       expect(details.containsKey('5'), isFalse);

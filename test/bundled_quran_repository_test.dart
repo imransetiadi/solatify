@@ -7,6 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
 
+http.Response _ikhlas() => http.Response(
+  '{"data":{"number":112,"name":{"transliteration":{"id":"Al-Ikhlas"}},'
+  '"numberOfVerses":1,"verses":[{"number":{"inSurah":1},'
+  '"text":{"arab":"x"},"translation":{"id":"t","en":"e"}}]}}',
+  200,
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDir;
@@ -34,7 +41,7 @@ void main() {
       );
       final list = await repository.getSurahList();
       expect(list, hasLength(114));
-      final surah = await repository.getSurahDetail(112);
+      final surah = await repository.readSurah(112).last;
       expect(surah.bundled, isTrue);
       expect(surah.verses, hasLength(4));
     },
@@ -43,33 +50,39 @@ void main() {
   test('online data still wins over the bundled text', () async {
     final repository = QuranRepository(
       client: MockClient((request) async {
-        if (request.url.path.endsWith('/surah/112')) {
-          return http.Response(
-            '{"data":{"number":112,"name":{"transliteration":{"id":"Al-Ikhlas"}},'
-            '"numberOfVerses":1,"verses":[{"number":{"inSurah":1},'
-            '"text":{"arab":"x"},"translation":{"id":"t","en":"e"}}]}}',
-            200,
-          );
-        }
+        if (request.url.path.endsWith('/surah/112')) return _ikhlas();
         return http.Response('{}', 404);
       }),
     );
-    final surah = await repository.getSurahDetail(112);
+    final surah = await repository.readSurah(112).last;
     expect(surah.bundled, isFalse);
   });
 
-  test('a server that never answers falls back quickly', () async {
+  test('the bundled text does not wait for the server', () async {
+    final answer = Completer<http.Response>();
     final repository = QuranRepository(
-      client: MockClient(
-        (_) => Completer<http.Response>().future, // never answers
-      ),
-      fallbackTimeout: const Duration(milliseconds: 50),
-      requestTimeout: const Duration(seconds: 30),
+      client: MockClient((_) => answer.future),
     );
-    final watch = Stopwatch()..start();
-    final surah = await repository.getSurahDetail(112);
-    expect(surah.bundled, isTrue);
-    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+    final surahs = StreamIterator(repository.readSurah(112));
+
+    expect(await surahs.moveNext(), isTrue);
+    expect(surahs.current.bundled, isTrue);
+
+    answer.complete(_ikhlas());
+    expect(await surahs.moveNext(), isTrue);
+    expect(surahs.current.bundled, isFalse);
+    expect(await surahs.moveNext(), isFalse);
+
+    // From now on it is on the phone.
+    expect((await repository.readSurah(112).single).bundled, isFalse);
+  });
+
+  test('the bundled text stays when the server never answers', () async {
+    final repository = QuranRepository(
+      client: MockClient((_) => Completer<http.Response>().future),
+      requestTimeout: const Duration(milliseconds: 50),
+    );
+    expect((await repository.readSurah(112).single).bundled, isTrue);
   });
 
   test('without a fallback, the full timeout applies', () async {
@@ -81,7 +94,7 @@ void main() {
     );
     final watch = Stopwatch()..start();
     await expectLater(
-      repository.getSurahDetail(112),
+      repository.readSurah(112).last,
       throwsA(isA<QuranLoadException>()),
     );
     expect(

@@ -113,7 +113,7 @@ void main() {
       width: width,
       textScale: textScale,
       overrides: [
-        surahDetailProvider.overrideWith((ref, number) => surah),
+        surahDetailProvider.overrideWith((ref, number) => Stream.value(surah)),
         quranReaderPreferencesProvider.overrideWith(
           (ref) => _Preferences(preferences),
         ),
