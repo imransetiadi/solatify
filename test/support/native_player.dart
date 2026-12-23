@@ -37,8 +37,11 @@ class NativePlayer {
   final loaded = <List<String>>[];
   int? startIndex;
 
+  /// What the player has now.
+  final sounds = <String>[];
+
   /// How many verses the player still has.
-  int count = 0;
+  int get count => sounds.length;
 
   /// Verse number [index] of the list is recited, or [finished].
   void reach(int index, {bool finished = false}) {
@@ -66,22 +69,33 @@ class NativePlayer {
     'errorMessage': 'Source error',
   });
 
+  static List<String> _uris(List<Object?> sources) => [
+    for (final source in sources) (source as Map)['uri'] as String,
+  ];
+
   Future<Object?> _handle(MethodCall call) async {
     final arguments = call.arguments as Map;
     if (call.method == 'setLoopMode') loopMode = arguments['loopMode'] as int;
     if (call.method == 'play') isPlaying = true;
     if (call.method == 'pause') isPlaying = false;
     if (call.method == 'concatenatingRemoveRange') {
-      count -=
-          (arguments['endIndex'] as int) - (arguments['startIndex'] as int);
+      sounds.removeRange(
+        arguments['startIndex'] as int,
+        arguments['endIndex'] as int,
+      );
+    }
+    if (call.method == 'concatenatingInsertAll') {
+      sounds.insertAll(
+        arguments['index'] as int,
+        _uris(arguments['children'] as List),
+      );
     }
     if (call.method == 'load') {
       final source = arguments['audioSource'] as Map;
-      loaded.add([
-        for (final child in source['children'] as List)
-          (child as Map)['uri'] as String,
-      ]);
-      count = loaded.last.length;
+      loaded.add(_uris(source['children'] as List));
+      sounds
+        ..clear()
+        ..addAll(loaded.last);
       startIndex = arguments['initialIndex'] as int?;
       reach(startIndex ?? 0);
     }
