@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -83,5 +84,54 @@ void main() {
       r'[^>]*>',
     ).firstMatch(manifest)![0]!;
     expect(service, contains('android:exported="false"'));
+  });
+
+  test('a second set of an older version goes away with the update', () {
+    const own =
+        'android/app/src/main/kotlin/com/solatify/app/solatify/notifications';
+    final receiver = File('$own/PrayerAlarmBootReceiver.kt').readAsStringSync();
+    expect(
+      receiver.indexOf('removeSecondSetOfAlarms('),
+      inExclusiveRange(0, receiver.indexOf('goAsync()')),
+      reason: 'the package changes its list on the main thread too',
+    );
+
+    // The names it reads belong to the package, which may change them.
+    final removal = File('$own/SecondSetOfAlarms.kt').readAsStringSync();
+    final config =
+        jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final root = Uri.parse(
+      (config['packages'] as List<dynamic>)
+              .cast<Map<String, dynamic>>()
+              .singleWhere(
+                (package) => package['name'] == 'flutter_local_notifications',
+              )['rootUri']
+          as String,
+    );
+    final package = Directory.fromUri(root).uri.resolve(
+      'android/src/main/java/com/dexterous/flutterlocalnotifications/',
+    );
+    String java(String name) =>
+        File.fromUri(package.resolve('$name.java')).readAsStringSync();
+    expect(removal, contains('.ScheduledNotificationReceiver"'));
+    expect(
+      java('ScheduledNotificationReceiver'),
+      contains('class ScheduledNotificationReceiver'),
+    );
+    expect(removal, contains('"scheduled_notifications"'));
+    expect(
+      java('FlutterLocalNotificationsPlugin'),
+      contains('SCHEDULED_NOTIFICATIONS = "scheduled_notifications"'),
+    );
+    for (final field in [
+      'Integer id',
+      'String payload',
+      'String scheduledDateTime',
+      'String timeZoneName',
+    ]) {
+      expect(removal, contains('"${field.split(' ').last}"'));
+      expect(java('models/NotificationDetails'), contains('public $field;'));
+    }
   });
 }
