@@ -617,12 +617,18 @@ class AppLocalizations {
   String sourceIs(String source) =>
       isEnglish ? 'Source: $source' : 'Sumber: $source';
   String get searchQuran => isEnglish
-      ? 'Search surahs or Arabic words...'
-      : 'Cari surah atau isi ayat...';
+      ? 'Search a surah, Arabic or 2:255'
+      : 'Cari surah, isi ayat, atau 2:255';
   String get searchingVerses =>
       isEnglish ? 'Searching the verses...' : 'Mencari di isi ayat...';
   String versesFound(int count) =>
       isEnglish ? 'In the verses: $count' : 'Di isi ayat: $count hasil';
+  String surahHasVerses(String surah, int count) => isEnglish
+      ? 'Surah $surah has $count verses'
+      : 'Surah $surah punya $count ayat';
+  String surahLacksVerse(int verse) => isEnglish
+      ? 'There is no verse $verse in it.'
+      : 'Tidak ada ayat $verse di dalamnya.';
   String get nothingFound => isEnglish ? 'Nothing found' : 'Tidak ditemukan';
   String nothingFoundFor(String query) => isEnglish
       ? 'Nothing matches "$query". Try a surah name, its meaning, a number '
