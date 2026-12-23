@@ -18,7 +18,6 @@ import 'package:solatify/features/hijri_calendar/presentation/screens/hijri_cale
 import 'package:solatify/features/home/presentation/screens/home_screen.dart';
 import 'package:solatify/features/islamic_content/presentation/screens/islamic_content_screen.dart';
 import 'package:solatify/features/islamic_tips/presentation/screens/islamic_tips_screen.dart';
-import 'package:solatify/features/onboarding/presentation/screens/get_started_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:solatify/features/prayer_guide/presentation/screens/prayer_guide_screen.dart';
 import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
@@ -145,7 +144,6 @@ void main() {
     'Content': () => const IslamicContentScreen(),
     'Privacy': () => const PrivacyScreen(),
     'Adhan recordings': () => const AdhanRecordingsScreen(),
-    'Get started': () => const GetStartedScreen(),
     'Onboarding': () => const OnboardingScreen(),
     'Correction of a prayer time': () => _Opened(
       (context) => showPrayerOffsetDialog(

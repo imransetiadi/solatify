@@ -23,7 +23,6 @@ import 'package:solatify/features/settings/presentation/screens/notification_hea
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
-import 'package:solatify/features/onboarding/presentation/screens/get_started_screen.dart';
 import 'package:solatify/features/mosque/presentation/screens/nearby_mosque_screen.dart';
 import 'package:solatify/features/islamic_content/presentation/screens/islamic_content_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
@@ -78,7 +77,6 @@ void main() {
     'Prayer guide': () => const PrayerGuideScreen(),
     'Notification health': () => const NotificationHealthScreen(),
     'Onboarding': () => const OnboardingScreen(),
-    'Get started': () => const GetStartedScreen(),
     'Mosque': () => const NearbyMosqueScreen(),
     'Islamic content': () => const IslamicContentScreen(),
     'Surah': () => const SurahDetailScreen(surahId: 1),

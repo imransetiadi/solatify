@@ -629,16 +629,6 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     unawaited(_audioPlayer.play().catchError((Object _) {}));
   }
 
-  Future<void> skipNext() async {
-    if (!mounted || !_audioPlayer.hasNext) return;
-    await _audioPlayer.seekToNext();
-  }
-
-  Future<void> skipPrevious() async {
-    if (!mounted || !_audioPlayer.hasPrevious) return;
-    await _audioPlayer.seekToPrevious();
-  }
-
   bool get hasNext => _player?.hasNext ?? false;
   bool get hasPrevious => _player?.hasPrevious ?? false;
 
