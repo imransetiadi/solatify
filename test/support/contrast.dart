@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Every text on the screen that stands out too little from what is behind it,
-/// measured on the picture that was painted.
+/// Every text and icon on the screen that stands out too little from what is
+/// behind it, measured on the picture that was painted.
 ///
 /// Flutter's own `textContrastGuideline` looks texts up by their semantic
 /// label, so it passes over all that is read out as part of a row or a card.
@@ -46,7 +46,7 @@ Future<List<String>> faintTexts(WidgetTester tester, {Finder? within}) async {
     final style = paragraph.text.style;
     // Icons are drawn as letters too; for them 3:1 is enough.
     final isIcon = style?.fontFamily?.contains('Icons') ?? false;
-    if (text.trim().isEmpty || isIcon) continue;
+    if (text.trim().isEmpty && !isIcon) continue;
 
     final box = MatrixUtils.transformRect(
       paragraph.getTransformTo(null),
@@ -75,15 +75,19 @@ Future<List<String>> faintTexts(WidgetTester tester, {Finder? within}) async {
     final back = most(around);
     if (back == null) continue;
     inside.removeWhere((colour, _) => _contrast(colour, back) < 1.03);
-    final front = most(inside);
+    // The lines of an icon are so thin that most of its pixels are blends.
+    final front = isIcon
+        ? Color.alphaBlend(style!.color!, Color(0xFF000000 | back)).toARGB32() &
+              0xFFFFFF
+        : most(inside);
     if (front == null) continue;
     final contrast = _contrast(front, back);
     final size = (style?.fontSize ?? 14);
     final bold = (style?.fontWeight?.value ?? 400) >= 700;
-    final needed = size >= 24 || (bold && size >= 18.66) ? 3.0 : 4.5;
+    final needed = isIcon || size >= 24 || (bold && size >= 18.66) ? 3.0 : 4.5;
     if (contrast < needed - 0.01) {
       found.add(
-        '"${text.length > 50 ? text.substring(0, 50) : text}" '
+        '${isIcon ? 'icon ${text.runes.first.toRadixString(16)}' : '"${text.length > 50 ? text.substring(0, 50) : text}"'} '
         '${contrast.toStringAsFixed(2)}:1 at $size '
         '(${front.toRadixString(16)} on ${back.toRadixString(16)})',
       );

@@ -27,6 +27,7 @@ import 'package:solatify/features/settings/presentation/screens/settings_screen.
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/tracker/domain/entities/excused_days.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
+import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_excused_day.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_fasting_card.dart';
@@ -92,7 +93,7 @@ void main() {
 
     Future<void> show(WidgetTester tester, Widget home) async {
       // Tall, so that nothing has to be scrolled to.
-      tester.view.physicalSize = const Size(400, 3600);
+      tester.view.physicalSize = const Size(400, 4000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -273,6 +274,12 @@ void main() {
           ExcusedDaysNotifier.storageKey,
           const ExcusedDays(enabled: true).toJson(),
         );
+        await Hive.box<dynamic>(HiveService.settingsBoxName).putAll({
+          CustomHabitNotifier.storageKey: ['Istigfar'],
+          CustomHabitTargetNotifier.storageKey: {
+            'Istigfar': {'target': 100, 'unit': 'kali'},
+          },
+        });
         await show(tester, const TrackerScreen());
         Finder change(Type card) => find.descendant(
           of: find.byType(card),
