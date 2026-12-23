@@ -423,6 +423,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .updateKhatamReminderMinutes(chosen.hour * 60 + chosen.minute);
   }
 
+  Future<void> _showLastThirdReminderSheet(int current) async {
+    final l = AppLocalizations.of(context);
+    SolatifyHaptics.selection();
+    final minutes = await showSettingsChoiceSheet<int>(
+      context: context,
+      title: l.lastThirdReminderTime,
+      selected: current,
+      choices: [
+        for (final minutes in SettingsState.lastThirdReminderOptions)
+          SettingsChoice(value: minutes, label: l.lastThirdReminderAt(minutes)),
+      ],
+    );
+    if (minutes == null) return;
+    // The scheduler follows this on its own.
+    await ref
+        .read(settingsProvider.notifier)
+        .updateLastThirdReminderMinutes(minutes);
+  }
+
   static String _clockTime(int minutes) =>
       DateFormat('HH:mm').format(DateTime(2000, 1, 1, 0, minutes));
 
@@ -695,6 +714,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ExtraReminder.voluntaryFast =>
                               Icons.nightlight_outlined,
                             ExtraReminder.khatam => Icons.flag_outlined,
+                            ExtraReminder.lastThird => Icons.dark_mode_outlined,
                           },
                           title: l.extraReminderName(reminder),
                           description:
@@ -727,6 +747,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           highlightValue: true,
                           onTap: () => _chooseKhatamReminderTime(
                             settings.khatamReminderMinutes,
+                          ),
+                        ),
+                      if (settings.adhanNotificationsEnabled &&
+                          settings.extraReminders.contains(
+                            ExtraReminder.lastThird,
+                          ))
+                        SettingsTile(
+                          icon: Icons.schedule_rounded,
+                          title: l.lastThirdReminderTime,
+                          value: l.lastThirdReminderAt(
+                            settings.lastThirdReminderMinutes,
+                          ),
+                          highlightValue: true,
+                          onTap: () => _showLastThirdReminderSheet(
+                            settings.lastThirdReminderMinutes,
                           ),
                         ),
                     ],

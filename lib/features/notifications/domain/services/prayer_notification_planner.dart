@@ -154,6 +154,8 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   int hijriDayAdjustment = 0,
   KhatamPlan? khatamPlan,
   int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
+  DateTime? maghribYesterday,
+  int lastThirdReminderMinutes = 0,
   TimesAgain? timesAgain,
 }) {
   final days = [
@@ -168,6 +170,8 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     hijriDayAdjustment: hijriDayAdjustment,
     khatamPlan: khatamPlan,
     khatamReminderMinutes: khatamReminderMinutes,
+    maghribYesterday: maghribYesterday,
+    lastThirdReminderMinutes: lastThirdReminderMinutes,
   );
 
   void addPrayers(int day, Map<String, DateTime?> times, DateTime? logDate) {

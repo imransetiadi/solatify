@@ -603,6 +603,7 @@ class NotificationService {
       mondayFastKey,
       thursdayFastKey,
       khatamKey,
+      lastThirdKey,
     }.contains(payload.toLowerCase());
   }
 
@@ -929,6 +930,10 @@ class NotificationService {
         return isEnglish ? 'Thursday fast' : 'Puasa sunnah Kamis';
       case khatamKey:
         return isEnglish ? 'Finish the Qur\'an' : 'Target khatam';
+      case lastThirdKey:
+        return isEnglish
+            ? 'Last third of the night'
+            : 'Sepertiga malam terakhir';
     }
     final prayerName = _prayerDisplayName(
       prayerKey,
@@ -1007,6 +1012,10 @@ class NotificationService {
         return isEnglish
             ? '$detail. Tap to open the Qur\'an.'
             : '$detail. Ketuk untuk membuka Al-Qur\'an.';
+      case lastThirdKey:
+        return isEnglish
+            ? 'It lasts until Fajr at $prayerTime.'
+            : 'Berlangsung sampai Subuh pukul $prayerTime.';
     }
     final prayerName = _prayerDisplayName(
       prayerKey,
