@@ -208,6 +208,8 @@ class MainActivity : AudioServiceActivity() {
                 "describe" ->
                     result.success("Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}")
 
+                "sdk" -> result.success(Build.VERSION.SDK_INT)
+
                 else -> result.notImplemented()
             }
         }
