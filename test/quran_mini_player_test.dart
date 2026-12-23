@@ -79,6 +79,15 @@ void main() {
 
     expect(find.text('QS. Al-Kahf'), findsOneWidget);
     expect(find.textContaining('Ayat 10'), findsOneWidget);
+    // By ear: once, without the progress in percent.
+    final spoken = tester
+        .getSemantics(find.textContaining('Ayat 10'))
+        .getSemanticsData();
+    expect(
+      spoken.label,
+      'Sedang diputar Al-Kahf, Ayat 10, Diputar. Membuka surah.',
+    );
+    expect(spoken.value, isEmpty);
 
     await tester.tap(find.byIcon(Icons.pause_circle_filled_rounded));
     expect(notifier.calls, ['pause']);

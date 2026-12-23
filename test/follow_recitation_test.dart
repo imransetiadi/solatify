@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,8 @@ import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
+
+import 'support/spoken.dart';
 
 class _FakeAudio extends QuranAudioNotifier {
   _FakeAudio() : super.withoutPlayer(QuranAudioState());
@@ -201,5 +204,35 @@ void main() {
       await tester.pump();
     }
     expect(topOf(tester, 253), inInclusiveRange(0, heightOf(tester) - 170));
+  });
+
+  testWidgets('a screen reader does not speak over the recitation', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final audio = await open(tester);
+    final spokenByItself = <String>[];
+    void visit(SemanticsNode node) {
+      if (node.flagsCollection.isLiveRegion) spokenByItself.add(node.label);
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+    }
+
+    for (final verse in [1, 2]) {
+      audio.recite(2, verse);
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Surah Al-Baqarah\\nMemutar · Ayat $verse'),
+        ),
+        findsOneWidget,
+      );
+      visit(tester.getSemantics(find.byType(SurahDetailScreen)));
+      expect(spokenFaults(tester), isEmpty);
+    }
+    expect(spokenByItself, isEmpty);
+    handle.dispose();
   });
 }

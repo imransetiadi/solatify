@@ -340,9 +340,11 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Text(
-              'Aa',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            icon: const ExcludeSemantics(
+              child: Text(
+                'Aa',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
             ),
             tooltip: _l.isEnglish ? 'Reading display' : 'Tampilan baca',
             onPressed: () {
@@ -1023,22 +1025,19 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                           foreground: _onReadableAccent,
                         ),
                       if (isCurrentlyPlaying)
-                        Semantics(
-                          liveRegion: true,
-                          child: _statusPill(
-                            icon: isVerseLoading
-                                ? Icons.hourglass_top_rounded
-                                : isVersePlaying
-                                ? Icons.graphic_eq_rounded
-                                : Icons.pause_rounded,
-                            label: isVerseLoading
-                                ? (_l.isEnglish ? 'LOADING' : 'MEMUAT')
-                                : isVersePlaying
-                                ? (_l.isEnglish ? 'PLAYING' : 'DIPUTAR')
-                                : (_l.isEnglish ? 'PAUSED' : 'DIJEDA'),
-                            background: _redAccent,
-                            foreground: SolatifyColors.onAccent(context),
-                          ),
+                        _statusPill(
+                          icon: isVerseLoading
+                              ? Icons.hourglass_top_rounded
+                              : isVersePlaying
+                              ? Icons.graphic_eq_rounded
+                              : Icons.pause_rounded,
+                          label: isVerseLoading
+                              ? (_l.isEnglish ? 'LOADING' : 'MEMUAT')
+                              : isVersePlaying
+                              ? (_l.isEnglish ? 'PLAYING' : 'DIPUTAR')
+                              : (_l.isEnglish ? 'PAUSED' : 'DIJEDA'),
+                          background: _redAccent,
+                          foreground: SolatifyColors.onAccent(context),
                         ),
                     ],
                   ),
@@ -1376,8 +1375,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
               ),
               const SizedBox(width: SolatifySpacing.sm),
               Expanded(
-                child: Semantics(
-                  liveRegion: true,
+                // Not a live region: a screen reader would speak at every new
+                // verse, over the recitation.
+                child: MergeSemantics(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1488,11 +1488,13 @@ class _AudioProgressBar extends ConsumerWidget {
         return (s.progress.inMilliseconds / total).clamp(0.0, 1.0);
       }),
     );
-    return LinearProgressIndicator(
-      value: isLoading ? null : fraction,
-      minHeight: 3,
-      backgroundColor: SolatifyColors.raisedSurface(context),
-      valueColor: AlwaysStoppedAnimation<Color>(color),
+    return ExcludeSemantics(
+      child: LinearProgressIndicator(
+        value: isLoading ? null : fraction,
+        minHeight: 3,
+        backgroundColor: SolatifyColors.raisedSurface(context),
+        valueColor: AlwaysStoppedAnimation<Color>(color),
+      ),
     );
   }
 }

@@ -663,6 +663,9 @@ class _DhikrCounter extends StatelessWidget {
       children: [
         Expanded(
           child: Semantics(
+            // Its own part: every count is read aloud, and with the text above
+            // in one piece all of that would be read again each time.
+            container: true,
             button: true,
             enabled: !done,
             liveRegion: true,
