@@ -181,6 +181,10 @@ class PrayerAlarmScheduler(private val context: Context) {
     private fun alarmIntent(alarm: PrayerAlarm): Intent {
         return Intent(context, PrayerAlarmReceiver::class.java).apply {
             action = ACTION_PRAYER_ALARM
+            // As alarm clocks do. Up to Android 13 broadcasts wait in one row
+            // for all apps, and after a start of the phone an app that hangs
+            // can hold up the adhan for minutes. This one has a row of its own.
+            addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
             putExtra(EXTRA_ID, alarm.id)
             putExtra(EXTRA_PRAYER_KEY, alarm.prayerKey)
             putExtra(EXTRA_TITLE, alarm.title)

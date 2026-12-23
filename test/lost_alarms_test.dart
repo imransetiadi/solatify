@@ -52,6 +52,15 @@ void main() {
     );
   });
 
+  test('an app that hangs does not hold up the adhan', () {
+    final scheduler = kotlin('PrayerAlarmScheduler');
+    final alarmIntent = scheduler.substring(
+      scheduler.indexOf('private fun alarmIntent('),
+      scheduler.indexOf('private fun buildPendingIntentForId('),
+    );
+    expect(alarmIntent, contains('FLAG_RECEIVER_FOREGROUND'));
+  });
+
   test('every change of the alarms moves the one that watches over them', () {
     final scheduler = kotlin('PrayerAlarmScheduler');
     final sync = scheduler.substring(
