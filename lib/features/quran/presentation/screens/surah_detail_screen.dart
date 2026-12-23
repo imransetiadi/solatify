@@ -15,6 +15,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/share_text_button.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
+import 'package:solatify/features/quran/domain/basmalah.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/sajdah.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
@@ -742,9 +743,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
         surah.verses?.firstOrNull?.arabic ?? '',
       ).basmalah;
     } else {
-      basmalah = surah.number == 1 || surah.number == 9
-          ? null
-          : 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+      basmalah = opensWithBasmalah(surah.number)
+          ? 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'
+          : null;
     }
     final versesLabel = _l.isEnglish
         ? '${surah.numberOfVerses} VERSES'

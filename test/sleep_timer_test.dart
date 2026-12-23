@@ -90,17 +90,33 @@ void main() {
       await audio.playSurahSequentially(baqarah, from: 3);
       await audio.setSleepTimer(soon);
       expect(state().stopsIn, 1);
-      native.reach(4);
+      // The basmalah is the first of the list.
+      native.reach(5);
       await wait(soon * 2);
       expect(state().stopsIn, 0);
       expect(state().playingVerse, 5);
       expect(state().isPlaying, isTrue);
-      expect(native.count, 5, reason: 'verse 5 is the last one');
+      expect(native.count, 6, reason: 'verse 5 is the last one');
 
-      native.reach(4, finished: true);
+      native.reach(5, finished: true);
       await wait(soon);
       expect(state().isActive, isFalse);
       expect(state().stopsIn, isNull);
+    });
+
+    test('does not end between the basmalah and its verse', () async {
+      await audio.playSurahSequentially(baqarah);
+      await audio.setSleepTimer(soon);
+      await wait(soon * 2);
+      expect(state().stopsIn, 0);
+      expect(native.count, 2);
+
+      native.reach(1);
+      await wait(soon);
+      expect(state().playingVerse, 1);
+      native.reach(1, finished: true);
+      await wait(soon);
+      expect(state().isActive, isFalse);
     });
 
     test('ends a part that is repeated', () async {
@@ -128,17 +144,17 @@ void main() {
       expect(state().stopsIn, isNull);
       await audio.playSurahSequentially(baqarah);
       await wait(soon * 2);
-      expect(native.count, 286, reason: 'the timer ended with the recitation');
+      expect(native.count, 287, reason: 'the timer ended with the recitation');
     });
 
     test('more time in the last verse brings back the others', () async {
       await audio.playSurahSequentially(baqarah, from: 3);
       await audio.setSleepTimer(soon);
       await wait(soon * 2);
-      expect(native.count, 3);
+      expect(native.count, 4);
 
       await audio.setSleepTimer(const Duration(minutes: 15));
-      expect(native.count, 286);
+      expect(native.count, 287);
       expect(state().playingVerse, 3);
       expect(state().stopsIn, 15);
     });
@@ -149,7 +165,7 @@ void main() {
       await wait(soon * 2);
       expect(await audio.seekToVerse(2, 2), isFalse);
       await audio.playSurahSequentially(baqarah, from: 2);
-      expect(native.count, 286);
+      expect(native.count, 287);
       expect(state().stopsIn, isNull);
     });
 
@@ -160,7 +176,7 @@ void main() {
       await wait(soon * 2);
       expect(state().stopsIn, isNull);
       expect(state().playingVerse, 3);
-      expect(native.count, 286);
+      expect(native.count, 287);
     });
   });
 
