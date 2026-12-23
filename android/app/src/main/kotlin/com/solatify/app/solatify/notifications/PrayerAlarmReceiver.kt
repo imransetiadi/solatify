@@ -151,8 +151,10 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    /** Returns false when the OS refused to start the service (e.g. Android
-     *  12+ background start limits after an inexact alarm). */
+    /** Returns false when the OS refused to start the service: with an exception
+     *  (e.g. Android 12+ background start limits after an inexact alarm), or
+     *  without a word and without a name (Android 9 to 11, when the user or a
+     *  battery saver restricts the app in the background). */
     private fun startAdhanPlayback(
         context: Context,
         isEnglish: Boolean,
@@ -167,12 +169,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "solatify:adhan")
             .acquire(SERVICE_START_TIMEOUT)
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val started = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(serviceIntent)
             } else {
                 context.startService(serviceIntent)
             }
-            true
+            if (started == null) Log.w(TAG, "Android does not start the adhan playback service")
+            started != null
         } catch (exception: Exception) {
             Log.e(TAG, "Unable to start adhan playback service", exception)
             false

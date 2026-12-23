@@ -9,4 +9,12 @@ enum AdhanProblem {
   /// Android may not ring at the exact time, so the adhan comes up to an hour
   /// late, without its sound.
   notOnTime,
+
+  /// Restricted in the background on Android 9 to 11: the notification plays
+  /// the adhan by itself, at its own volume and the same one for every prayer.
+  softer,
+
+  /// Restricted in the background on Android 12 and later: Android stops the
+  /// adhan after about a minute.
+  cutShort,
 }

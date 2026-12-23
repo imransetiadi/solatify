@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
+import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
@@ -360,6 +361,25 @@ class NotificationService {
     } catch (e) {
       debugPrint('Error reading native Android prayer alarm IDs: $e');
       return const [];
+    }
+  }
+
+  /// What the adhan suffers from while the app is restricted in the
+  /// background; null when it is not.
+  Future<AdhanProblem?> adhanProblemWhileRestricted() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
+
+    try {
+      return switch (await _androidPrayerAlarmChannel.invokeMethod<String>(
+        'adhanWhileRestricted',
+      )) {
+        'byNotification' => AdhanProblem.softer,
+        'cutShort' => AdhanProblem.cutShort,
+        _ => null,
+      };
+    } catch (e) {
+      debugPrint('Error checking the background restriction: $e');
+      return null;
     }
   }
 

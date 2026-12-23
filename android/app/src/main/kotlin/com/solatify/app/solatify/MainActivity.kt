@@ -6,6 +6,7 @@ import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 import com.solatify.app.solatify.qibla.CompassStreamHandler
 import com.solatify.app.solatify.widget.PrayerWidgetStore
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -176,6 +177,8 @@ class MainActivity : AudioServiceActivity() {
                     }
                 }
 
+                "adhanWhileRestricted" -> result.success(adhanWhileRestricted())
+
                 "isIgnoringBatteryOptimizations" -> {
                     result.success(isIgnoringBatteryOptimizations())
                 }
@@ -284,6 +287,17 @@ class MainActivity : AudioServiceActivity() {
             language = fields["language"] as? String,
             logDate = fields["logDate"] as? String,
         )
+    }
+
+    /** What is left of the adhan while the app is restricted in the background,
+     *  null when it is not. Android 9 to 11 do not start the service at all;
+     *  later ones start it after an exact alarm, but not as a foreground
+     *  service, and stop it after about a minute. */
+    private fun adhanWhileRestricted(): String? = when {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.P -> null
+        !getSystemService(ActivityManager::class.java).isBackgroundRestricted -> null
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> "byNotification"
+        else -> "cutShort"
     }
 
     private fun isIgnoringBatteryOptimizations(): Boolean {

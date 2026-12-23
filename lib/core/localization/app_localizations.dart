@@ -381,6 +381,16 @@ class AppLocalizations {
                 ? 'Prayer reminders can come late'
                 : 'Pengingat salat bisa terlambat');
     }
+    if (problem == AdhanProblem.softer) {
+      return isEnglish
+          ? 'The adhan can be softer than usual'
+          : 'Adzan bisa lebih pelan dari biasanya';
+    }
+    if (problem == AdhanProblem.cutShort) {
+      return isEnglish
+          ? 'The adhan can stop before its end'
+          : 'Adzan bisa berhenti sebelum selesai';
+    }
     return withAdhan
         ? (isEnglish ? 'The adhan will not sound' : 'Adzan tidak akan berbunyi')
         : (isEnglish
@@ -401,12 +411,22 @@ class AppLocalizations {
       isEnglish
           ? 'Solatify is not allowed to use exact alarms on this phone.'
           : 'Solatify tidak diizinkan memakai alarm tepat waktu di HP ini.',
+    AdhanProblem.cutShort =>
+      isEnglish
+          ? 'This phone restricts Solatify in the background and stops the adhan after about a minute. Lift the restriction under "Battery" on the settings page.'
+          : 'HP ini membatasi Solatify di latar belakang dan menghentikan adzan setelah sekitar satu menit. Cabut pembatasannya di bagian "Baterai" pada halaman pengaturan.',
+    AdhanProblem.softer =>
+      isEnglish
+          ? 'This phone restricts Solatify in the background. The adhan then uses the volume of notifications, and Fajr uses the recording of the other prayers. Lift the restriction under "Battery" on the settings page.'
+          : 'HP ini membatasi Solatify di latar belakang. Adzan lalu memakai volume notifikasi, dan adzan Subuh memakai rekaman salat lain. Cabut pembatasannya di bagian "Baterai" pada halaman pengaturan.',
   };
   String adhanProblemFix(AdhanProblem problem) => switch (problem) {
     AdhanProblem.notificationsOff =>
       isEnglish ? 'Allow notifications' : 'Izinkan notifikasi',
     AdhanProblem.categoryOff ||
-    AdhanProblem.notOnTime => isEnglish ? 'Open settings' : 'Buka pengaturan',
+    AdhanProblem.notOnTime ||
+    AdhanProblem.softer ||
+    AdhanProblem.cutShort => isEnglish ? 'Open settings' : 'Buka pengaturan',
   };
   String adhanTurnOff({required bool withAdhan}) => withAdhan
       ? (isEnglish ? 'Turn the adhan off' : 'Matikan adzan')
