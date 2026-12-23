@@ -12,6 +12,7 @@ import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/navigation/start_page.dart';
+import 'package:solatify/core/network/old_android_certificates.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/save_failure_messages.dart';
 import 'package:solatify/core/widgets/system_bars.dart';
@@ -68,6 +69,8 @@ void main() {
         debugPrint('Hive init error: $e. Attempting recovery...');
         await HiveService.ensureBoxesOpen();
       }
+
+      await trustLetsEncryptOnOldAndroid();
 
       // Background Quran recitation with lock-screen / notification
       // controls. Must run before the first AudioPlayer is created; if it
