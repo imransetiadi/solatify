@@ -603,6 +603,17 @@ class AppLocalizations {
       isEnglish ? 'Surah $surah, verse $verse' : 'Surah $surah, ayat $verse';
   String get goToVerse => isEnglish ? 'Go to verse' : 'Pindah ke ayat';
   String get verseNumber => isEnglish ? 'Verse number' : 'Nomor ayat';
+  String get noTransliterationOffline => isEnglish
+      ? 'Not in the offline copy. Open this surah again with internet to get it.'
+      : 'Tidak ada di salinan offline. Buka lagi surah ini dengan internet untuk '
+            'mendapatkannya.';
+
+  String get noEnglishOffline => isEnglish
+      ? 'The offline copy is in Indonesian. Open this surah again with internet '
+            'to get English.'
+      : 'Salinan offline berbahasa Indonesia. Buka lagi surah ini dengan '
+            'internet untuk mendapatkan bahasa Inggris.';
+
   String get repeatVerses => isEnglish ? 'Repeat verses' : 'Ulangi ayat';
   String get repeatVersesNote => isEnglish
       ? 'To memorise or revise: the recitation starts again until you stop it.'

@@ -1231,7 +1231,17 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
           builder: (context, ref, _) {
             final preferences = ref.watch(quranReaderPreferencesProvider);
             final notifier = ref.read(quranReaderPreferencesProvider.notifier);
-            final isEnglish = AppLocalizations.of(context).isEnglish;
+            final l = AppLocalizations.of(context);
+            final isEnglish = l.isEnglish;
+            // The copy inside the app has the Arabic and the Indonesian
+            // translation only.
+            final verses = surah?.verses ?? const <Verse>[];
+            final withoutLatin =
+                verses.isNotEmpty && verses.every((v) => v.latin.isEmpty);
+            final withoutEnglish =
+                isEnglish &&
+                verses.isNotEmpty &&
+                verses.every((v) => v.translationEn.isEmpty);
             return SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -1269,6 +1279,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                               ? 'Show transliteration'
                               : 'Tampilkan transliterasi',
                         ),
+                        subtitle: withoutLatin
+                            ? Text(l.noTransliterationOffline)
+                            : null,
                         value: preferences.showTransliteration,
                         onChanged: (value) {
                           SolatifyHaptics.light();
@@ -1282,6 +1295,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
                               ? 'Show translation'
                               : 'Tampilkan terjemahan',
                         ),
+                        subtitle: withoutEnglish
+                            ? Text(l.noEnglishOffline)
+                            : null,
                         value: preferences.showTranslation,
                         onChanged: (value) {
                           SolatifyHaptics.light();
