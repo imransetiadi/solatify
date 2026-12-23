@@ -86,7 +86,7 @@ Untuk Android, notifikasi salat memakai channel "Waktu salat dengan adzan" (`pra
 Status `main` untuk rilis `v1.4.0`:
 
 - `flutter analyze`: no issues.
-- `flutter test`: 1.292 tests passed.
+- `flutter test`: 1.472 tests passed.
 - `flutter build apk --release` dan `flutter build appbundle --release` berhasil, ditandatangani dengan kunci rilis, dan APK-nya dicoba di emulator Android 11 dan 14, termasuk adzan pada menitnya.
 - Belum dibangun ulang untuk iOS, dan belum dicoba di HP sungguhan.
 - Jadwal metode Kemenag dibandingkan dengan jadwal resmi Kemenag di 7 kota pada 4 tanggal: 121 dari 140 waktu sama persis, sisanya selisih 1 menit, dan Magrib tidak pernah lebih awal ([detail](docs/prayer-time-corrections.md)).
