@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
+import 'package:solatify/features/quran/presentation/quran_provider.dart';
 
 http.Response _ikhlas() => http.Response(
   '{"data":{"number":112,"name":{"transliteration":{"id":"Al-Ikhlas"}},'
@@ -22,7 +24,6 @@ void main() {
     tempDir = Directory.systemTemp.createTempSync('quran_bundled_test');
     Hive.init(tempDir.path);
     await Hive.openBox<dynamic>('settings');
-    await Hive.openBox<dynamic>('quran_index');
     await Hive.openBox<dynamic>('quran_surah_details');
   });
 
@@ -39,13 +40,23 @@ void main() {
           (_) async => throw const SocketException('Failed host lookup'),
         ),
       );
-      final list = await repository.getSurahList();
-      expect(list, hasLength(114));
       final surah = await repository.readSurah(112).last;
       expect(surah.bundled, isTrue);
       expect(surah.verses, hasLength(4));
     },
   );
+
+  test('the list of surahs does not ask the server', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await http.runWithClient(
+      () async => expect(
+        await container.read(surahListProvider.future),
+        hasLength(114),
+      ),
+      () => MockClient((_) => fail('asked the server')),
+    );
+  });
 
   test('online data still wins over the bundled text', () async {
     final repository = QuranRepository(
@@ -89,7 +100,6 @@ void main() {
     final repository = QuranRepository(
       offlineFallback: false,
       client: MockClient((_) => Completer<http.Response>().future),
-      fallbackTimeout: const Duration(milliseconds: 50),
       requestTimeout: const Duration(milliseconds: 400),
     );
     final watch = Stopwatch()..start();

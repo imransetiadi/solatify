@@ -6,6 +6,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/data/recitation_store.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
@@ -21,11 +22,11 @@ final quranRepositoryProvider = Provider<QuranRepository>((ref) {
   return QuranRepository();
 });
 
-/// Fetches the index of all 114 Surahs.
-final surahListProvider = FutureProvider<List<Surah>>((ref) async {
-  final repo = ref.watch(quranRepositoryProvider);
-  return await repo.getSurahList();
-});
+/// The 114 surahs, from the list inside the app: it is the same as the one of
+/// the server.
+final surahListProvider = FutureProvider<List<Surah>>(
+  (ref) => BundledQuran().surahList(),
+);
 
 /// Holds the current search query text.
 final surahSearchQueryProvider = StateProvider<String>((ref) => '');

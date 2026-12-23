@@ -123,7 +123,6 @@ void main() {
         'settings',
         'prayer_tracker',
         'location_cache',
-        'quran_index',
         'quran_bookmarks',
       ]) {
         await Hive.openBox<dynamic>(name);

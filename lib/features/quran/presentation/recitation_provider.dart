@@ -92,7 +92,8 @@ class RecitationsNotifier extends StateNotifier<RecitationsState>
       state = RecitationsState(
         bySurah: {
           for (final MapEntry(key: surah, value: kept) in files.entries)
-            surah: _onPhone(kept),
+            // None: broken off before the first verse was there.
+            if (kept.verses > 0) surah: _onPhone(kept),
           // What was asked for in the meantime.
           ...state.bySurah,
         },

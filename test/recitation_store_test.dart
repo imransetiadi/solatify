@@ -238,6 +238,16 @@ void main() {
     });
     tearDown(() => container.dispose());
 
+    Future<RecitationsState> afterNewStart() async {
+      final next = ProviderContainer(
+        overrides: [recitationStoreProvider.overrideWith((_) => newStore())],
+      );
+      addTearDown(next.dispose);
+      next.listen(recitationsProvider, (_, _) {});
+      await settle();
+      return next.read(recitationsProvider);
+    }
+
     test('the verses are counted from the start of the Qur\'an', () async {
       recitations().keep(surahs[2], surahs);
       recitations().keep(surahs[0], surahs);
@@ -256,13 +266,7 @@ void main() {
       expect(now().failureCount, 0);
 
       // They are still there after a new start of the app.
-      final next = ProviderContainer(
-        overrides: [recitationStoreProvider.overrideWith((_) => newStore())],
-      );
-      addTearDown(next.dispose);
-      next.listen(recitationsProvider, (_, _) {});
-      await settle();
-      expect(next.read(recitationsProvider).bySurah.keys.toSet(), {1, 3});
+      expect((await afterNewStart()).bySurah.keys.toSet(), {1, 3});
 
       await recitations().delete(3);
       expect(now().bySurah.keys, [1]);
@@ -276,6 +280,8 @@ void main() {
       expect(now().bySurah, isEmpty);
       expect(now().failure, RecitationFailure.connection);
       expect(now().failureCount, 1);
+      // Nothing to continue either, though a folder was made.
+      expect((await afterNewStart()).bySurah, isEmpty);
 
       // Still nothing when the app comes back: not told a second time.
       recitations().didChangeAppLifecycleState(AppLifecycleState.resumed);
