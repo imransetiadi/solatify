@@ -40,6 +40,7 @@ class ArabicTextBlock extends ConsumerWidget {
         _keepPauseMarks(text),
         textAlign: TextAlign.right,
         textDirection: TextDirection.rtl,
+        locale: const Locale('ar'),
         style: TextStyle(
           fontFamily: arabicFontFamily,
           fontSize: size,

@@ -236,6 +236,7 @@ class _AsmaulHusnaCard extends ConsumerWidget {
                 arabicName,
                 textAlign: TextAlign.right,
                 textDirection: TextDirection.rtl,
+                locale: const Locale('ar'),
                 style: TextStyle(
                   fontFamily: arabicFontFamily,
                   // Short names: a little larger than running text.

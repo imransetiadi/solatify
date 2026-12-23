@@ -1,7 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/core/theme/theme.dart';
@@ -74,6 +77,58 @@ void main() {
       }
     }
   });
+
+  test(
+    'Arabic is marked as Arabic, or its comma changes in Indonesian',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      await (FontLoader(
+        arabicFontFamily,
+      )..addFont(rootBundle.load(_fontPath))).load();
+      Future<Uint8List> drawn(String text, String language) async {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: text,
+            style: const TextStyle(
+              fontFamily: arabicFontFamily,
+              fontSize: 40,
+              height: 2,
+              color: Colors.black,
+            ),
+          ),
+          locale: Locale(language),
+          textDirection: TextDirection.rtl,
+        )..layout();
+        final recorder = ui.PictureRecorder();
+        painter.paint(Canvas(recorder), Offset.zero);
+        final image = await recorder.endRecording().toImage(80, 80);
+        return (await image.toByteData())!.buffer.asUint8List();
+      }
+
+      // Why the mark is needed: the same comma, in two languages.
+      expect(
+        listEquals(await drawn('ا، ا', 'id'), await drawn('ا، ا', 'ar')),
+        isFalse,
+        reason: 'the font no longer differs: the marks may not be needed',
+      );
+
+      for (final file
+          in Directory('lib')
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.dart'))) {
+        final source = file.readAsStringSync();
+        expect(
+          "locale: const Locale('ar')".allMatches(source).length,
+          greaterThanOrEqualTo(
+            'fontFamily: arabicFontFamily'.allMatches(source).length,
+          ),
+          reason:
+              '${file.path}: a text in the Arabic font without its language',
+        );
+      }
+    },
+  );
 }
 
 /// Code points in the font's Unicode format 4 `cmap` table.
