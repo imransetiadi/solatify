@@ -165,6 +165,8 @@ void main() {
         await check(tester);
         await tap(tester, find.text('Aa'));
         await check(tester, within: BottomSheet);
+        await tap(tester, find.text('Ulangi ayat'));
+        await check(tester, within: AlertDialog);
       });
 
       testWidgets('go to a verse', (tester) async {

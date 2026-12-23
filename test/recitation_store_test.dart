@@ -28,6 +28,7 @@ void main() {
 
   RecitationStore newStore() => RecitationStore(
     parentFolder: () async => parent,
+    temporaryFolder: () async => Directory('${parent.path}/temporary'),
     pauseBeforeRetry: Duration.zero,
     newClient: () => MockClient((request) {
       final ayah = int.parse(
@@ -86,6 +87,51 @@ void main() {
       await store.delete(112);
       expect(await store.all(), isEmpty);
       expect((await store.filesOf(112))(3), isNull);
+    });
+
+    test('a part that is repeated is fetched once', () async {
+      final store = newStore();
+      Future<void> fetch(int surah, List<int> verses, {int before = 0}) =>
+          store.fetchForRepeating(surah, {
+            for (final verse in verses)
+              verse: Verse.recitationUrl(before + verse),
+          }, stopped: never);
+
+      await fetch(1, [1, 2, 3]);
+      expect(asked..sort(), [1, 2, 3]);
+      var fileOf = await store.filesOf(1);
+      expect(await File.fromUri(fileOf(3)!).length(), 3);
+      expect(fileOf(4), isNull);
+      // Not one of the surahs that somebody keeps.
+      expect(await store.all(), isEmpty);
+
+      // The same again needs no internet, and what is not needed goes.
+      asked.clear();
+      await fetch(1, [2, 3, 4]);
+      expect(asked, [4]);
+      fileOf = await store.filesOf(1);
+      expect(
+        [for (var i = 1; i <= 4; i++) fileOf(i) != null],
+        [false, true, true, true],
+      );
+      asked.clear();
+      await fetch(112, [1], before: 6221);
+      expect(asked, [6222]);
+      expect((await store.filesOf(1))(2), isNull);
+
+      // Nor does a surah that is kept.
+      await download(store, 113, firstAyah: 6226, verses: 5);
+      asked.clear();
+      await fetch(113, [1, 2], before: 6225);
+      expect(asked, isEmpty);
+
+      // Without internet it does not try for long.
+      answer = (_) async => throw http.ClientException('offline');
+      await expectLater(
+        fetch(114, [1], before: 6230),
+        throwsA(isA<http.ClientException>()),
+      );
+      expect(asked, [6231]);
     });
 
     test('a download that was broken off goes on where it stopped', () async {
