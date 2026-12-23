@@ -297,7 +297,7 @@ class _GlobalSearchField extends StatelessWidget {
                 ? 'Search duas, dhikr, Asmaul Husna...'
                 : 'Cari doa, dzikir, Asmaul Husna...',
             hintMaxLines: 2,
-            // Results stay above the keyboard on a small phone.
+            // What is typed takes one line, level with the icon.
             maintainHintSize: false,
             suffixIcon: value.text.isEmpty
                 ? null

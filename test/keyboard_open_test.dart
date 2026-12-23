@@ -25,6 +25,7 @@ import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_lo
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
@@ -167,6 +168,25 @@ void main() {
           await tester.enterText(find.byType(TextField).at(field), text);
           await settle(tester);
           expectInView(tester, find.byType(TextField).at(field));
+          // The room of a long hint does not stay behind the typed text.
+          Finder inField(Finder part) => find.descendant(
+            of: find.byType(TextField).at(field),
+            matching: part,
+          );
+          final icon = inField(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Icon &&
+                  (widget.icon == Icons.search ||
+                      widget.icon == Icons.search_rounded),
+            ),
+          );
+          if (icon.evaluate().isNotEmpty) {
+            expect(
+              tester.getCenter(inField(find.byType(EditableText))).dy,
+              moreOrLessEquals(tester.getCenter(icon).dy, epsilon: 2),
+            );
+          }
           expect(tester.takeException(), isNull);
         }
 
@@ -263,6 +283,11 @@ void main() {
           await tester.ensureVisible(find.text('Hapus pencarian'));
           await settle(tester);
           expectInView(tester, find.text('Hapus pencarian'));
+        });
+
+        testWidgets("the Qur'an", (tester) async {
+          await show(tester, const QuranHomeScreen());
+          await type(tester, 'yasin');
         });
 
         testWidgets('Islamic content', (tester) async {
