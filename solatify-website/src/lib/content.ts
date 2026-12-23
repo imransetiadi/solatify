@@ -1,7 +1,21 @@
 export type Locale = "en" | "id";
 
-export const storeLinks = {
-  android: "https://github.com/imransetiadi/solatify/releases/download/v1.0.0-rc5/solatify-1.0.0.apk"
+/**
+ * The version this page describes. The download opens when `published` is
+ * true: set it only once the APK is attached to the release on GitHub and its
+ * checksum is the one in docs/releases.
+ */
+export const release: { version: string; published: boolean } = {
+  version: "1.7.0",
+  published: false
+};
+
+const repository = "https://github.com/imransetiadi/solatify";
+
+export const links = {
+  apk: `${repository}/releases/download/v${release.version}/solatify-${release.version}.apk`,
+  notes: `${repository}/blob/main/docs/releases/v${release.version}.md`,
+  source: repository
 };
 
 export const languages: Record<Locale, string> = {
@@ -12,649 +26,554 @@ export const languages: Record<Locale, string> = {
 export const localizedContent = {
   en: {
     nav: {
+      howItWorks: "How it works",
       features: "Features",
-      notifications: "Preview",
-      why: "Download",
+      preview: "Preview",
+      download: "Download",
       faq: "FAQ"
     },
     store: {
-      installLabel: "Install Solatify",
-      appStoreLabel: "iOS",
-      playStoreLabel: "Download for",
-      appStore: "Coming Soon",
-      playStore: "Android APK",
-      mobileCta: "Download Solatify"
+      installLabel: "Get Solatify",
+      label: "Android",
+      ready: "Download the APK",
+      soon: `Version ${release.version} coming soon`,
+      preview: "See the app"
     },
     hero: {
-      badge: "Prayer companion",
-      title: "Prayer, Qur’an, and daily worship — simple.",
-      copy: "A calm Islamic app for prayer times, adhan, Qur’an recitation, Qibla, nearby mosques, and worship tracking, in Indonesian or English.",
-      statsLabel: "Solatify highlights",
+      badge: "Your daily prayer companion",
+      title: ["Every prayer on time.", "The whole Qur’an offline."],
+      copy: "Prayer times, the adhan, the Qur’an with recitation, the qibla, and a worship tracker in one calm app. In Indonesian and English, with no account, no ads, and no trackers.",
+      statsLabel: "Solatify in numbers",
       stats: [
-        { value: "5", label: "prayers" },
-        { value: "Adhan", label: "alerts" },
-        { value: "Light/Dark", label: "modes" }
-      ]
+        { value: "30 days", label: "of adhan planned ahead" },
+        { value: "114 surahs", label: "without internet" },
+        { value: "66,000 places", label: "without internet" }
+      ],
+      proof: "In our tests, at most 2 minutes from the official timetables of Kemenag, MUIS, JAKIM, and Diyanet."
     },
     preview: {
-      label: "Solatify app preview",
-      notificationTitle: "Maghrib prayer time",
-      notificationBody: "Adhan is ready to play • 18:08",
-      nextPrayerLabel: "Next prayer",
-      prayerName: "Maghrib",
-      location: "18:08 • Jakarta",
-      countdown: "00:42:12 remaining",
-      qibla: "Qibla",
-      quran: "Qur’an",
-      quranValue: "Al-Fatihah",
-      quickActions: ["Dhikr", "Mosques", "Daily Dua"],
-      prayers: [
-        ["Fajr", "04:32"],
-        ["Dhuhr", "11:58"],
-        ["Asr", "15:20"],
-        ["Isha", "19:23"]
-      ]
+      label: "Solatify on an Android phone",
+      title: "Light by day. Dark by night.",
+      copy: "Follows the theme of your phone, or the one you choose.",
+      lightAlt: "Solatify home screen in the light theme, with the time left until Dhuhr",
+      darkAlt: "Solatify home screen in the dark theme, with the time left until Dhuhr"
     },
-    liveCountdown: {
-      label: "Next prayer",
-      prayer: "Maghrib",
-      time: "18:08",
-      remaining: "Maghrib in 12m"
-    },
-    devicePreview: {
-      title: "Light on iPhone. Dark on Pixel.",
-      copy: "Supports light and dark mode across platforms.",
-      iosLabel: "iPhone 16 Pro • Light",
-      iosAlt: "Solatify light theme preview on iPhone 16 Pro",
-      androidLabel: "Pixel 7 • Dark",
-      androidAlt: "Solatify dark theme preview on Pixel 7"
-    },
-    phoneTabs: [
-      {
-        key: "home",
-        label: "Android",
-        src: "/screenshots/app-android-home.jpg",
-        alt: "Solatify home screen with next prayer preview",
-        title: "Android preview",
-        copy: "Prayer time, countdown, and daily schedule."
-      },
-      {
-        key: "ios-home",
-        label: "iOS",
-        src: "/screenshots/app-ios-home.jpg",
-        alt: "Solatify iOS home screen with next prayer preview",
-        title: "iOS preview",
-        copy: "Clean layout for prayer routines."
-      },
-      {
-        key: "quran",
-        label: "Qur’an",
-        src: "/screenshots/app-ios-quran.jpg",
-        alt: "Solatify iOS Qur’an screen",
-        title: "Qur’an",
-        copy: "Browse and read comfortably."
-      },
-      {
-        key: "mosque",
-        label: "Mosque",
-        src: "/screenshots/app-android-mosque.jpg",
-        alt: "Solatify nearby mosques screen",
-        title: "Nearby mosques",
-        copy: "Find a prayer place quickly."
-      }
-    ],
     howItWorks: {
       eyebrow: "How it works",
-      title: "From permission to prayer reminder in three calm steps.",
-      copy: "Solatify keeps the setup familiar: allow location, let schedules calculate, then choose how prayer reminders should appear.",
+      title: "Ready in about a minute.",
+      copy: "Three choices, and the first adhan is planned.",
       steps: [
-        { number: "01", title: "Allow location", description: "Use your city or device location so Solatify can calculate accurate local prayer times." },
-        { number: "02", title: "Get prayer times", description: "Schedules follow your local time zone and update on their own each day, with offsets you can align to your local mosque." },
-        { number: "03", title: "Enable reminders", description: "Get an alert at each prayer time, add a reminder 5, 10, or 15 minutes before, and choose adhan, a short beep, or a silent notification." }
+        { number: "01", title: "Choose your place", description: "Use GPS, or pick one of 66,000 towns and districts around the world. Both work without internet." },
+        { number: "02", title: "Check the times", description: "Solatify suggests a method for your country. You can move each prayer by a few minutes to match your mosque." },
+        { number: "03", title: "Turn on reminders", description: "Choose the adhan, a short beep, or a silent notification, and an extra reminder 5, 10, or 15 minutes before." }
       ]
     },
     featuresSection: {
       eyebrow: "Features",
-      title: "Everything essential. Nothing noisy.",
-      copy: ""
-    },
-    screenshotsSection: {
-      eyebrow: "App Preview",
-      title: "Real screens. iOS and Android.",
-      copy: ""
-    },
-    screenshots: [
-      { src: "/screenshots/app-ios-home.jpg", title: "Prayer Home", label: "iOS", story: "" },
-      { src: "/screenshots/app-ios-schedule.jpg", title: "Schedule", label: "iOS", story: "" },
-      { src: "/screenshots/app-ios-quran.jpg", title: "Qur’an", label: "iOS", story: "" },
-      { src: "/screenshots/app-ios-mosque.jpg", title: "Mosques", label: "iOS", story: "" },
-      { src: "/screenshots/app-android-home.jpg", title: "Prayer Home", label: "Android", story: "" },
-      { src: "/screenshots/app-android-quran.jpg", title: "Qur’an", label: "Android", story: "" },
-      { src: "/screenshots/app-android-settings-adhan.jpg", title: "Settings", label: "Android", story: "" },
-      { src: "/screenshots/app-android-tracker.jpg", title: "Tracker", label: "Android", story: "" }
-    ],
-    mosqueSpotlight: {
-      eyebrow: "Nearby Mosques",
-      title: "Find a mosque near you in about a second.",
-      copy: "Solatify lists mosques within 5 km from OpenStreetMap, nearest first, with the address and a route button that opens your maps app.",
-      badge: "Nearest",
-      mosqueName: "Masjid Al-Ikhlas",
-      distance: "650 m",
-      address: "Jl. Cikini Raya, Menteng",
-      source: "OpenStreetMap",
-      action: "Route",
-      points: ["Nearest first, within 5 km", "Address and a route in one tap", "Your last results stay when you are offline"]
-    },
-    trust: {
-      eyebrow: "Privacy & Trust",
-      title: "Helpful reminders without feeling invasive.",
-      copy: "Solatify asks only for what a feature needs, schedules notifications on your phone, and lets you switch each one off.",
-      items: [
-        { title: "Location with purpose", description: "Location is used to calculate prayer times and find nearby mosques. Prefer not to share GPS? Pick your city by hand." },
-        { title: "Local notification control", description: "Prayer alerts are scheduled on your phone. Turn each prayer, reminder, and the adhan on or off in Settings." },
-        { title: "Your data stays on your phone", description: "Prayer logs, bookmarks, and settings are stored on your device. Your location is only sent to OpenStreetMap search services (Photon, with Overpass as a backup) when you search for nearby mosques." }
-      ]
-    },
-    notifications: {
-      eyebrow: "Prayer Notifications",
-      title: "Know exactly when prayer time arrives.",
-      copy:
-        "Enable Solatify notifications to get an alert as each prayer time begins. Alerts are scheduled six days ahead, so they keep arriving even when you do not open the app. Add a reminder 5, 10, or 15 minutes before; it uses a short sound and says how long is left, so it never sounds like the adhan.",
-      examplesLabel: "Prayer notification examples",
-      primaryTime: "Now",
-      primaryTitle: "It is time for Dhuhr",
-      primaryCopy: "Tap to open Solatify and view today’s prayer schedule.",
-      adhanLabel: "Optional Adhan",
-      adhanTitle: "Automatic adhan playback",
-      adhanCopy: "Turn it on or off yourself. On Android the full adhan plays once, with a Stop adhan button in the notification. On iPhone the notification plays the first 29 seconds, and the full adhan plays when Solatify is open or you tap the notification."
-    },
-    why: {
-      eyebrow: "Why Solatify",
-      title: "A worship app that feels calm, intentional, and practical.",
-      copy:
-        "Solatify is built with a warm Islamic visual language, practical controls, and a balanced interface that supports both daily use and focused worship moments."
-    },
-    cta: {
-      eyebrow: "Install Solatify",
-      title: "Download Solatify.",
-      copy: "Android APK is available now as release candidate v1.0.0-rc5. iOS coming soon."
-    },
-    faqSection: {
-      eyebrow: "FAQ",
-      title: "FAQ"
+      title: "Everything essential. Nothing noisy."
     },
     features: [
       {
         icon: "🕌",
-        title: "Accurate prayer times",
+        title: "Prayer times for where you are",
         description:
-          "Calculated for your location in the right WIB, WITA, or WIT zone, with six methods including Kemenag and offsets for your local mosque."
+          "14 methods, from Kemenag and JAKIM to Diyanet and Umm al Qura, Hanafi Asr, and rules for the long summer nights of the far north."
       },
       {
         icon: "🔔",
-        title: "Prayer time notifications",
+        title: "Adhan that keeps coming",
         description:
-          "Alerts at each prayer time, scheduled six days ahead, with an optional adhan you switch on or off yourself."
-      },
-      {
-        icon: "🎧",
-        title: "Qur’an recitation in the background",
-        description:
-          "Listen verse by verse or a whole surah by Mishary Alafasy. It keeps playing with a mini player and lock screen controls."
+          "Planned 30 days ahead, also after the phone restarts. Fajr has its own recording with “prayer is better than sleep”."
       },
       {
         icon: "📖",
-        title: "Qur’an reading",
+        title: "The whole Qur’an offline",
         description:
-          "Read with adjustable Arabic text, transliteration, Indonesian or English translation, bookmarks, and your last read position."
+          "Arabic text from Tanzil and the Kemenag translation in Indonesian. Search inside verses, browse by juz, save verses, and plan your khatam."
+      },
+      {
+        icon: "🎧",
+        title: "Recitation for listening and hifz",
+        description:
+          "Mishary Alafasy, verse by verse or whole surahs, also with the screen off. Repeat a passage, set a sleep timer, or keep a surah on the phone."
+      },
+      {
+        icon: "🌙",
+        title: "Ramadan and the Hijri calendar",
+        description:
+          "Countdown to suhoor and iftar, a suhoor reminder, a log of fasts to make up, and the coming Islamic days by the Umm al Qura calendar."
+      },
+      {
+        icon: "✅",
+        title: "Prayer tracker and widget",
+        description:
+          "Tap “Already prayed” in the adhan notification and the tracker is marked. Streak, calendar, missed prayers, and a widget with all prayer times."
+      },
+      {
+        icon: "🤲",
+        title: "Duas and dhikr with sources",
+        description:
+          "Morning, evening, and after prayer, a counter for 33, 99, 100, or your own number, daily duas, Asmaul Husna, and a prayer guide."
       },
       {
         icon: "🧭",
-        title: "Qibla direction",
+        title: "Qibla from true north",
         description:
-          "A true north compass on Android and iPhone, even on phones without a gyroscope, with a calibration hint when needed."
+          "A compass that corrects for magnetic north and tells you when to calibrate. No compass in your phone? Find the qibla by the sun."
       },
       {
         icon: "📍",
         title: "Nearby mosques",
-        description: "Find mosques within 5 km, usually in about a second, with addresses and map directions. Your last results stay available when map servers are busy."
-      },
-      {
-        icon: "🤲",
-        title: "Duas and dhikr",
         description:
-          "Full morning and evening dhikr including Ayat Kursi, with counters kept for the day, plus daily duas, Asmaul Husna, and Islamic tips."
-      },
-      {
-        icon: "🌙",
-        title: "Hijri calendar",
-        description:
-          "Upcoming Islamic holidays based on the Umm al Qura calendar, always showing the next dates."
-      },
-      {
-        icon: "✅",
-        title: "Worship tracker and widget",
-        description:
-          "Track prayers with a 14 day heatmap and a streak that keeps counting, and see the next prayer on a home screen widget for Android and iPhone."
+          "Mosques within 5 km from OpenStreetMap, nearest first, with the address and a route in your maps app."
       }
     ],
-    advantages: [
-      {
-        title: "You stay in control",
-        description: "Turn the adhan, reminders, and each prayer notification on or off yourself. Nothing is forced."
-      },
-      {
-        title: "Beautiful in every theme",
-        description: "Warm Islamic visuals, soft surfaces, and carefully tuned contrast for light and dark mode."
-      },
-      {
-        title: "Built for daily flow",
-        description:
-          "Fast access to prayer times, Qur’an, Qibla, nearby mosques, dhikr, duas, Hijri calendar, and Islamic content."
-      }
+    notifications: {
+      eyebrow: "Adhan",
+      title: "The adhan sounds, even when the app is closed.",
+      copy:
+        "At prayer time Android plays the full adhan once, with the screen off and without internet. It waits its turn when your alarm clock rings and stays silent during a call.",
+      points: [
+        "Home tells you when notifications are off or your phone holds the adhan back, with a button to fix it.",
+        "Turn each prayer on or off by itself. Reminders use a short sound, so they never sound like the adhan.",
+        "More reminders if you want them: suhoor, the last third of the night, Monday and Thursday fasts, Surah Al Kahf, and dhikr."
+      ],
+      examplesLabel: "Examples of notifications",
+      primaryTime: "Now",
+      primaryTitle: "Dhuhr time",
+      primaryCopy: "It is time for Dhuhr in Jakarta. Buttons: Stop adhan, Already prayed.",
+      reminderLabel: "10 minutes before",
+      reminderTitle: "Asr in 10 minutes",
+      reminderCopy: "A short sound, so you can finish what you are doing and get ready."
+    },
+    mosqueSpotlight: {
+      eyebrow: "Nearby mosques",
+      title: "Find a mosque when you are away from home.",
+      copy: "Solatify lists mosques within 5 km from OpenStreetMap, nearest first, with a button that opens the route in your maps app.",
+      badge: "Example from central Jakarta",
+      mosqueName: "Masjid Al-Falah",
+      rows: [
+        ["Distance", "319 m"],
+        ["Address", "Jalan Dokter Kusuma Atmaja, Menteng"],
+        ["Data", "OpenStreetMap"]
+      ],
+      points: ["Nearest first, within 5 km", "Address and route in one tap", "Your last results stay when you are offline"]
+    },
+    screenshotsSection: {
+      eyebrow: "Preview",
+      title: `Real screens from version ${release.version}.`
+    },
+    screenshots: [
+      { name: "home-light", title: "Home", alt: "Home with the time left until Dhuhr and the prayer times of the day" },
+      { name: "schedule", title: "Schedule", alt: "Prayer schedule of a day with sunrise and the last third of the night" },
+      { name: "reader", title: "Qur’an and recitation", alt: "Surah Al Ikhlas with its Arabic text, translation, and recitation controls" },
+      { name: "qibla", title: "Qibla", alt: "Qibla compass with the arrow pointing to the Kaaba" },
+      { name: "khatam", title: "Khatam plan", alt: "List of the 30 juz with the progress of a khatam plan" },
+      { name: "tracker", title: "Prayer tracker", alt: "Prayer tracker with a calendar of the last 14 days" },
+      { name: "dhikr", title: "Dhikr counter", alt: "Dhikr counter at 21 of 33" },
+      { name: "reminders", title: "Adhan settings", alt: "Settings for the adhan and reminders of each prayer" }
     ],
     useCasesSection: {
-      eyebrow: "Use Cases",
-      title: "Made for the moments Muslims open every day.",
-      copy: "Solatify keeps each routine focused, whether you are at home, traveling, or building a stronger Qur’an habit."
+      eyebrow: "Every day",
+      title: "At home, on the road, and in Ramadan.",
+      copy: "The same app, with what you need at that moment within reach."
     },
     useCases: [
       {
         icon: "🕌",
-        title: "For daily prayer",
-        description: "See the next prayer, review today’s schedule, and keep adhan reminders calm and intentional."
+        title: "At home",
+        description: "See the next prayer, hear the adhan, mark the prayer, and carry on where you stopped reading."
       },
       {
         icon: "🧳",
-        title: "For travel",
-        description: "Use Qibla direction and nearby mosques when your routine moves outside your usual city."
+        title: "On the road or on umrah",
+        description: "When your phone moves to another time zone, Solatify offers to switch the place. Your times never change behind your back."
       },
       {
-        icon: "📖",
-        title: "For Qur’an routine",
-        description: "Return to reading, remember last progress, and keep worship content close without clutter."
+        icon: "🌙",
+        title: "In Ramadan",
+        description: "Home counts down to suhoor and iftar, and your khatam plan tells you which juz comes next."
       }
     ],
+    why: {
+      eyebrow: "Why Solatify",
+      title: "Made for worship, not for your attention.",
+      copy:
+        "No feed, no ads, no account. Open it, see what you need, and go back to what matters."
+    },
+    advantages: [
+      {
+        title: "You stay in control",
+        description: "Adhan, reminders, and each prayer are switched on or off by you. Nothing is forced."
+      },
+      {
+        title: "Easy to read for everyone",
+        description: "Large text, a dark theme, bigger Arabic script, and labels for screen readers."
+      },
+      {
+        title: "Open source",
+        description:
+          "The code is on GitHub under the MIT license, together with the sources of the prayer times, texts, and recordings."
+      }
+    ],
+    trust: {
+      eyebrow: "Privacy",
+      title: "Your worship stays on your phone.",
+      copy: "Solatify has no accounts, ads, or trackers. The app itself lists what leaves the phone, when, and to whom, under Settings.",
+      items: [
+        { title: "Location for one purpose", description: "Prayer times and the qibla are worked out on the phone. For nearby mosques, a location rounded by up to about 80 m goes to an OpenStreetMap search service. Or pick your town by hand." },
+        { title: "Records only you see", description: "Prayers, fasts, bookmarks, and settings are stored on your device and not sent to us." },
+        { title: "A backup in your hands", description: "Save everything to one file, keep it where you like, and restore it on your next phone." }
+      ]
+    },
+    cta: {
+      eyebrow: "Get Solatify",
+      title: "Bring Solatify to your phone.",
+      ready: `Version ${release.version} for Android 7 and newer, free of charge. iPhone comes later.`,
+      soon: `Version ${release.version} is finished and tested. The download opens here as soon as it is published on GitHub. iPhone comes later.`
+    },
+    faqSection: {
+      eyebrow: "FAQ",
+      title: "Questions and answers"
+    },
     faqs: [
       {
-        question: "What is Solatify?",
-        answer:
-          "Solatify is an Islamic companion app for prayer times, adhan reminders, Qur’an reading, Qibla direction, dhikr, duas, Hijri calendar, and worship tracking."
+        question: "How do I install Solatify on Android?",
+        answer: release.published
+          ? `Tap the download button on this page and allow installs from your browser when Android asks. Do you have a 1.0.0 test version? Uninstall it first, because it was signed with another key. This deletes its data. From 1.4.0 on you can install right over it and keep everything.`
+          : `Version ${release.version} is not published yet. When it is, the download button on this page opens. Do you have a 1.0.0 test version? You will have to uninstall it first, because it was signed with another key, and its data cannot be moved.`
       },
       {
-        question: "Can Solatify remind me 10 minutes before prayer?",
+        question: "Does the adhan play when the app is closed?",
         answer:
-          "Yes. Choose a reminder 5, 10, or 15 minutes before prayer in Settings, and turn it on or off for each prayer. The reminder uses a short sound and says how many minutes are left. Notifications need your device’s notification permission."
+          "Yes. The adhan is planned on your phone 30 days ahead and plays with the screen off, without internet, and after a restart. A day before the plan runs out you get a notification; opening the app plans the next 30 days. Some phones hold apps back to save battery. Solatify tells you when your phone restricts it."
       },
       {
-        question: "Does adhan work on iOS and Android?",
+        question: "Which calculation methods are there?",
         answer:
-          "Yes, if you turn it on. On Android the full adhan plays once at prayer time, with a Stop adhan button in the notification. iPhone limits notification sounds to 30 seconds, so the notification plays the first 29 seconds; the full adhan plays when Solatify is open or when you tap the notification within 15 minutes."
+          "Kemenag, JAKIM, MUIS, Diyanet, Umm al Qura, Muslim World League, ISNA, Egypt, Karachi, Qatar, Kuwait, the Gulf Region, Tehran, and Moonsighting Committee. Asr can follow the Hanafi school, and there are rules for places far north or south."
       },
       {
-        question: "Can I use Solatify offline?",
+        question: "How accurate are the prayer times?",
         answer:
-          "Prayer times, notifications, dhikr, duas, the Hijri calendar, and the tracker work offline. Surahs you have opened stay available. Recitation audio, mosque search, and loading a surah for the first time need internet."
+          "We compared them with official timetables. Kemenag: 140 times in 7 cities, 121 of them the same minute and the rest one minute apart. MUIS: every day of 2026 within 2 minutes. JAKIM and Diyanet: within 2 minutes in the cities we tested. If your mosque follows another time, you can move each prayer by a few minutes."
       },
       {
-        question: "Is Solatify available in Indonesian and English?",
+        question: "What works without internet?",
         answer:
-          "Yes. Choose Indonesian or English in Settings. Prayer times follow the WIB, WITA, and WIT zones and default to the Kemenag method. Some duas, tips, and dhikr notes are still only in Indonesian."
+          "Prayer times, the adhan, the qibla, the whole Qur’an with its Indonesian translation, dhikr, duas, the Hijri calendar, the tracker, and the choice of your town. You need internet for the mosque search and for recitation you have not saved on the phone."
       },
       {
-        question: "Does Solatify support dark mode?",
+        question: "Which languages does Solatify have?",
         answer:
-          "Yes. Solatify is designed with comfortable light and dark visual modes for different environments."
+          "Indonesian and English, throughout the app. The translation of the Qur’an is in Indonesian for now."
       },
       {
-        question: "Does Solatify include Qur’an and dhikr features?",
+        question: "Can I listen to the Qur’an while I use other apps?",
         answer:
-          "Yes. Solatify brings Qur’an reading, dhikr, duas, Asmaul Husna, Islamic tips, and related worship features into one app."
+          "Yes. Recitation goes on in the background and with the screen off. It pauses for the adhan and then continues with the same verse."
       },
       {
-        question: "Can Solatify help me find nearby mosques?",
+        question: "Can I get a reminder before prayer?",
         answer:
-          "Yes. Solatify lists mosques within 5 km from OpenStreetMap, usually in about a second, nearest first, with the address and a route button for your maps app. Your last results stay available when you are offline."
+          "Yes, 5, 10, or 15 minutes before. The reminder uses a short sound and says how many minutes are left."
       },
       {
-        question: "Can I keep listening to the Qur’an while using other apps?",
+        question: "Can I move my data to a new phone?",
         answer:
-          "Yes. Recitation keeps playing in the background and when the screen is locked. Control it from the mini player in the app or from the lock screen and notification."
+          "Yes. Save a backup file in Settings and open it on the new phone. It holds your settings, bookmarks, and worship records."
       },
       {
-        question: "Which prayer time calculation methods are available?",
+        question: "Is there an iPhone version?",
         answer:
-          "Kemenag RI (the default), Muslim World League, ISNA, Egyptian General Authority, Umm al Qura Makkah, and MUIS Singapore. Kemenag times include the official ihtiyat and match Kemenag's published schedule to within a minute. You can also adjust each prayer by a few minutes to match your local mosque; the app shows the resulting time before you save."
+          "Not yet. Android comes first, and iPhone follows later."
       },
       {
-        question: "How do I install the Android APK?",
+        question: "What does Solatify cost?",
         answer:
-          "Download the APK from the button on this page and allow installs from your browser when Android asks. This is release candidate v1.0.0-rc5, shared for testing ahead of the store release. Already have rc3 or rc4? Install rc5 over it; your data stays."
+          "Nothing. Solatify is free, without ads, and its code is open on GitHub."
       }
-    ]
+    ],
+    footer: {
+      source: "Source code",
+      notes: `What is new in ${release.version}`,
+      label: "More about Solatify"
+    }
   },
   id: {
     nav: {
+      howItWorks: "Cara kerja",
       features: "Fitur",
-      notifications: "Preview",
-      why: "Download",
-      faq: "FAQ"
+      preview: "Tampilan",
+      download: "Unduh",
+      faq: "Tanya jawab"
     },
     store: {
-      installLabel: "Install Solatify",
-      appStoreLabel: "iOS",
-      playStoreLabel: "Unduh untuk",
-      appStore: "Coming Soon",
-      playStore: "Android APK",
-      mobileCta: "Download Solatify"
+      installLabel: "Dapatkan Solatify",
+      label: "Android",
+      ready: "Unduh APK",
+      soon: `Versi ${release.version} segera terbit`,
+      preview: "Lihat tampilannya"
     },
     hero: {
       badge: "Teman ibadah harian",
-      title: "Salat, Qur’an, dan ibadah harian — simpel.",
-      copy: "Aplikasi Islami yang tenang untuk jadwal salat, adzan, murotal Qur’an, kiblat, masjid terdekat, dan tracker ibadah, dalam bahasa Indonesia atau Inggris.",
-      statsLabel: "Keunggulan Solatify",
+      title: ["Salat tepat waktu.", "Qur’an lengkap tanpa internet."],
+      copy: "Jadwal salat, adzan, Al Qur’an dengan murotal, arah kiblat, dan tracker ibadah dalam satu aplikasi yang tenang. Berbahasa Indonesia dan Inggris, tanpa akun, tanpa iklan, dan tanpa pelacak.",
+      statsLabel: "Solatify dalam angka",
       stats: [
-        { value: "5", label: "salat" },
-        { value: "Adzan", label: "pengingat" },
-        { value: "Light/Dark", label: "mode" }
-      ]
+        { value: "30 hari", label: "adzan terjadwal" },
+        { value: "114 surah", label: "tanpa internet" },
+        { value: "66.000 tempat", label: "tanpa internet" }
+      ],
+      proof: "Dalam pengujian kami, selisihnya paling banyak 2 menit dari jadwal resmi Kemenag, MUIS, JAKIM, dan Diyanet."
     },
     preview: {
-      label: "Pratinjau aplikasi Solatify",
-      notificationTitle: "Waktu salat Magrib",
-      notificationBody: "Adzan siap diputar • 18:08",
-      nextPrayerLabel: "Salat berikutnya",
-      prayerName: "Magrib",
-      location: "18:08 • Jakarta",
-      countdown: "00:42:12 tersisa",
-      qibla: "Kiblat",
-      quran: "Qur’an",
-      quranValue: "Al-Fatihah",
-      quickActions: ["Dzikir", "Masjid", "Doa Harian"],
-      prayers: [
-        ["Subuh", "04:32"],
-        ["Dzuhur", "11:58"],
-        ["Ashar", "15:20"],
-        ["Isya", "19:23"]
-      ]
+      label: "Solatify di HP Android",
+      title: "Terang di siang hari. Gelap di malam hari.",
+      copy: "Mengikuti tema HP, atau tema pilihanmu.",
+      lightAlt: "Beranda Solatify dengan tema terang dan sisa waktu menuju Dzuhur",
+      darkAlt: "Beranda Solatify dengan tema gelap dan sisa waktu menuju Dzuhur"
     },
-    liveCountdown: {
-      label: "Salat berikutnya",
-      prayer: "Magrib",
-      time: "18:08",
-      remaining: "Magrib dalam 12m"
-    },
-    devicePreview: {
-      title: "Light di iPhone. Dark di Pixel.",
-      copy: "Mendukung mode terang dan gelap di dua platform.",
-      iosLabel: "iPhone 16 Pro • Light",
-      iosAlt: "Preview tema light Solatify di iPhone 16 Pro",
-      androidLabel: "Pixel 7 • Dark",
-      androidAlt: "Preview tema dark Solatify di Pixel 7"
-    },
-    phoneTabs: [
-      {
-        key: "home",
-        label: "Android",
-        src: "/screenshots/app-android-home.jpg",
-        alt: "Tampilan home Solatify dengan salat berikutnya",
-        title: "Preview Android",
-        copy: "Jadwal, countdown, dan salat harian."
-      },
-      {
-        key: "ios-home",
-        label: "iOS",
-        src: "/screenshots/app-ios-home.jpg",
-        alt: "Tampilan home iOS Solatify dengan salat berikutnya",
-        title: "Preview iOS",
-        copy: "Tampilan bersih untuk rutinitas salat."
-      },
-      {
-        key: "quran",
-        label: "Qur’an",
-        src: "/screenshots/app-ios-quran.jpg",
-        alt: "Tampilan Qur’an iOS Solatify",
-        title: "Qur’an",
-        copy: "Baca dan jelajahi dengan nyaman."
-      },
-      {
-        key: "mosque",
-        label: "Masjid",
-        src: "/screenshots/app-android-mosque.jpg",
-        alt: "Tampilan masjid terdekat Solatify",
-        title: "Masjid terdekat",
-        copy: "Cari tempat salat dengan cepat."
-      }
-    ],
     howItWorks: {
       eyebrow: "Cara kerja",
-      title: "Dari izin lokasi ke pengingat salat dalam tiga langkah tenang.",
-      copy: "Solatify menjaga setup tetap familiar: izinkan lokasi, jadwal dihitung otomatis, lalu pilih cara pengingat salat muncul.",
+      title: "Siap dipakai dalam sekitar satu menit.",
+      copy: "Tiga pilihan, lalu adzan pertama sudah terjadwal.",
       steps: [
-        { number: "01", title: "Izinkan lokasi", description: "Gunakan kota atau lokasi perangkat agar Solatify menghitung waktu salat lokal dengan akurat." },
-        { number: "02", title: "Dapatkan jadwal", description: "Jadwal mengikuti zona waktu lokasimu dan diperbarui sendiri setiap hari, dengan offset yang bisa disesuaikan ke waktu masjid lokal." },
-        { number: "03", title: "Aktifkan pengingat", description: "Dapatkan notifikasi di setiap waktu salat, tambah pengingat 5, 10, atau 15 menit sebelumnya, dan pilih adzan, bunyi beep singkat, atau notifikasi senyap." }
+        { number: "01", title: "Pilih tempatmu", description: "Pakai GPS, atau pilih satu dari 66.000 kota dan kecamatan di seluruh dunia. Keduanya bisa tanpa internet." },
+        { number: "02", title: "Periksa jadwalnya", description: "Solatify menyarankan metode untuk negaramu. Setiap waktu salat bisa digeser beberapa menit agar sama dengan masjidmu." },
+        { number: "03", title: "Nyalakan pengingat", description: "Pilih adzan, bunyi pendek, atau notifikasi senyap, dan pengingat tambahan 5, 10, atau 15 menit sebelumnya." }
       ]
     },
     featuresSection: {
       eyebrow: "Fitur",
-      title: "Yang penting saja. Tanpa ramai.",
-      copy: ""
-    },
-    screenshotsSection: {
-      eyebrow: "Preview Aplikasi",
-      title: "Tampilan asli. iOS dan Android.",
-      copy: ""
-    },
-    screenshots: [
-      { src: "/screenshots/app-ios-home.jpg", title: "Home Salat", label: "iOS", story: "" },
-      { src: "/screenshots/app-ios-schedule.jpg", title: "Jadwal", label: "iOS", story: "" },
-      { src: "/screenshots/app-ios-quran.jpg", title: "Qur’an", label: "iOS", story: "" },
-      { src: "/screenshots/app-ios-mosque.jpg", title: "Masjid", label: "iOS", story: "" },
-      { src: "/screenshots/app-android-home.jpg", title: "Home Salat", label: "Android", story: "" },
-      { src: "/screenshots/app-android-quran.jpg", title: "Qur’an", label: "Android", story: "" },
-      { src: "/screenshots/app-android-settings-adhan.jpg", title: "Pengaturan", label: "Android", story: "" },
-      { src: "/screenshots/app-android-tracker.jpg", title: "Tracker", label: "Android", story: "" }
-    ],
-    mosqueSpotlight: {
-      eyebrow: "Masjid Terdekat",
-      title: "Temukan masjid terdekat dalam sekitar 1 detik.",
-      copy: "Solatify menampilkan masjid dalam radius 5 km dari OpenStreetMap, urut dari yang terdekat, lengkap dengan alamat dan tombol rute ke aplikasi peta.",
-      badge: "Terdekat",
-      mosqueName: "Masjid Al-Ikhlas",
-      distance: "650 m",
-      address: "Jl. Cikini Raya, Menteng",
-      source: "OpenStreetMap",
-      action: "Rute",
-      points: ["Urut dari yang terdekat, radius 5 km", "Alamat dan rute sekali ketuk", "Hasil terakhir tetap tampil saat offline"]
-    },
-    trust: {
-      eyebrow: "Privasi & Trust",
-      title: "Pengingat yang membantu tanpa terasa mengganggu.",
-      copy: "Solatify hanya meminta izin yang dibutuhkan fitur, menjadwalkan notifikasi di HP-mu, dan setiap notifikasi bisa kamu matikan.",
-      items: [
-        { title: "Lokasi sesuai kebutuhan", description: "Lokasi dipakai untuk menghitung jadwal salat dan mencari masjid terdekat. Tidak ingin berbagi GPS? Pilih kotamu secara manual." },
-        { title: "Kontrol notifikasi lokal", description: "Notifikasi salat dijadwalkan di HP-mu. Nyalakan atau matikan tiap waktu salat, pengingat, dan adzan di Pengaturan." },
-        { title: "Datamu tetap di HP", description: "Catatan ibadah, bookmark, dan pengaturan disimpan di perangkatmu. Lokasi hanya dikirim ke layanan pencarian OpenStreetMap (Photon, dengan Overpass sebagai cadangan) saat kamu mencari masjid terdekat." }
-      ]
-    },
-    notifications: {
-      eyebrow: "Notifikasi Salat",
-      title: "Tahu tepat saat waktu salat tiba.",
-      copy:
-        "Aktifkan notifikasi Solatify untuk menerima pemberitahuan saat setiap waktu salat dimulai. Notifikasi dijadwalkan enam hari ke depan, jadi tetap datang walau aplikasi tidak dibuka. Tambahkan pengingat 5, 10, atau 15 menit sebelumnya; pengingat memakai bunyi singkat dan menyebut sisa waktunya, jadi tidak terdengar seperti adzan.",
-      examplesLabel: "Contoh notifikasi salat",
-      primaryTime: "Sekarang",
-      primaryTitle: "Waktu Dzuhur telah tiba",
-      primaryCopy: "Ketuk untuk membuka Solatify dan melihat jadwal salat hari ini.",
-      adhanLabel: "Adzan Opsional",
-      adhanTitle: "Pemutaran adzan otomatis",
-      adhanCopy: "Nyalakan atau matikan sendiri. Di Android adzan diputar penuh satu kali, dengan tombol Hentikan adzan di notifikasi. Di iPhone notifikasi memutar 29 detik pertama, dan adzan penuh diputar saat Solatify terbuka atau notifikasinya diketuk."
-    },
-    why: {
-      eyebrow: "Kenapa Solatify",
-      title: "Aplikasi ibadah yang terasa tenang, niat, dan praktis.",
-      copy:
-        "Solatify dibangun dengan bahasa visual Islami yang hangat, kontrol praktis, dan antarmuka seimbang untuk penggunaan harian maupun momen ibadah yang fokus."
-    },
-    cta: {
-      eyebrow: "Install Solatify",
-      title: "Download Solatify.",
-      copy: "APK Android sudah tersedia sebagai release candidate v1.0.0-rc5. iOS segera hadir."
-    },
-    faqSection: {
-      eyebrow: "FAQ",
-      title: "FAQ"
+      title: "Yang penting saja. Tanpa ramai."
     },
     features: [
       {
         icon: "🕌",
-        title: "Jadwal salat akurat",
+        title: "Jadwal salat sesuai tempatmu",
         description:
-          "Dihitung sesuai lokasimu dengan zona WIB, WITA, atau WIT yang tepat, enam metode termasuk Kemenag, dan offset untuk masjid lokal."
+          "14 metode, dari Kemenag dan JAKIM sampai Diyanet dan Umm al Qura, Ashar mazhab Hanafi, dan aturan untuk malam musim panas di lintang tinggi."
       },
       {
         icon: "🔔",
-        title: "Notifikasi waktu salat",
+        title: "Adzan yang terus berbunyi",
         description:
-          "Pengingat di setiap waktu salat, dijadwalkan enam hari ke depan, dengan adzan opsional yang bisa kamu nyalakan atau matikan sendiri."
-      },
-      {
-        icon: "🎧",
-        title: "Murotal di latar belakang",
-        description:
-          "Dengarkan per ayat atau satu surah penuh oleh Mishary Alafasy. Tetap berjalan dengan mini player dan kontrol di layar kunci."
+          "Terjadwal 30 hari ke depan, juga setelah HP dinyalakan ulang. Subuh punya rekaman sendiri dengan “ash shalatu khairum minan naum”."
       },
       {
         icon: "📖",
-        title: "Baca Qur’an",
+        title: "Al Qur’an lengkap tanpa internet",
         description:
-          "Baca dengan ukuran teks Arab yang bisa diatur, transliterasi, terjemahan bahasa Indonesia atau Inggris, bookmark, dan posisi terakhir dibaca."
+          "Teks Arab Tanzil dan terjemahan Kemenag. Cari di dalam ayat, buka per juz, simpan ayat, dan buat target khatam."
+      },
+      {
+        icon: "🎧",
+        title: "Murotal untuk menyimak dan hafalan",
+        description:
+          "Mishary Alafasy, per ayat atau satu surah, juga saat layar mati. Ulangi beberapa ayat, pasang timer tidur, atau simpan surah di HP."
+      },
+      {
+        icon: "🌙",
+        title: "Ramadan dan kalender Hijriah",
+        description:
+          "Hitung mundur sahur dan berbuka, pengingat sahur, catatan puasa dan qada, serta hari penting Islam menurut kalender Umm al Qura."
+      },
+      {
+        icon: "✅",
+        title: "Tracker salat dan widget",
+        description:
+          "Ketuk “Sudah salat” di notifikasi adzan dan tracker langsung tercentang. Ada streak, kalender, utang salat, dan widget semua waktu salat."
+      },
+      {
+        icon: "🤲",
+        title: "Doa dan dzikir dengan sumbernya",
+        description:
+          "Pagi, petang, dan usai salat, penghitung 33, 99, 100, atau angka sendiri, doa harian, Asmaul Husna, dan tuntunan salat."
       },
       {
         icon: "🧭",
-        title: "Arah kiblat",
+        title: "Kiblat dari utara sejati",
         description:
-          "Kompas utara sejati di Android dan iPhone, tetap jalan di HP tanpa giroskop, dengan petunjuk kalibrasi saat dibutuhkan."
+          "Kompas yang mengoreksi utara magnet dan memberi tahu saat perlu dikalibrasi. HP tanpa kompas? Kiblat bisa dicari dengan matahari."
       },
       {
         icon: "📍",
         title: "Masjid terdekat",
         description:
-          "Temukan masjid dalam radius 5 km, biasanya dalam sekitar 1 detik, lengkap dengan alamat dan rute peta. Hasil terakhir tetap tampil saat server peta sedang sibuk."
-      },
-      {
-        icon: "🤲",
-        title: "Doa dan dzikir",
-        description:
-          "Dzikir pagi dan petang lengkap termasuk Ayat Kursi, dengan hitungan yang tersimpan sepanjang hari, ditambah doa harian, Asmaul Husna, dan tips Islami."
-      },
-      {
-        icon: "🌙",
-        title: "Kalender Hijriah",
-        description:
-          "Hari besar Islam berdasarkan kalender Umm al Qura, selalu menampilkan tanggal berikutnya."
-      },
-      {
-        icon: "✅",
-        title: "Tracker ibadah dan widget",
-        description:
-          "Pantau salat dengan heatmap 14 hari dan streak yang terus terhitung, serta lihat salat berikutnya lewat widget layar utama di Android dan iPhone."
+          "Masjid dalam 5 km dari OpenStreetMap, urut dari yang terdekat, dengan alamat dan rute di aplikasi peta."
       }
     ],
-    advantages: [
-      {
-        title: "Kamu yang memegang kendali",
-        description: "Nyalakan atau matikan adzan, pengingat, dan notifikasi tiap waktu salat sendiri. Tidak ada yang dipaksakan."
-      },
-      {
-        title: "Indah di setiap tema",
-        description: "Visual Islami hangat, permukaan lembut, dan kontras yang nyaman untuk mode terang maupun gelap."
-      },
-      {
-        title: "Siap untuk rutinitas harian",
-        description:
-          "Akses cepat ke jadwal salat, Qur’an, kiblat, masjid terdekat, dzikir, doa, kalender Hijriah, dan konten Islami."
-      }
+    notifications: {
+      eyebrow: "Adzan",
+      title: "Adzan berbunyi walau aplikasi ditutup.",
+      copy:
+        "Saat waktu salat masuk, Android memutar adzan penuh satu kali, juga dengan layar mati dan tanpa internet. Adzan bergantian dengan alarm jam dan diam selama kamu menelepon.",
+      points: [
+        "Beranda memberi tahu bila notifikasi mati atau HP menahan adzan, dengan tombol untuk memperbaikinya.",
+        "Setiap waktu salat bisa dinyalakan atau dimatikan sendiri. Pengingat memakai bunyi pendek, jadi tidak terdengar seperti adzan.",
+        "Pengingat lain bila kamu mau: sahur, sepertiga malam terakhir, puasa Senin dan Kamis, Surah Al Kahfi, dan dzikir."
+      ],
+      examplesLabel: "Contoh notifikasi",
+      primaryTime: "Sekarang",
+      primaryTitle: "Waktu Dzuhur",
+      primaryCopy: "Telah masuk waktu salat Dzuhur di Jakarta. Tombol: Hentikan adzan, Sudah salat.",
+      reminderLabel: "10 menit sebelumnya",
+      reminderTitle: "10 menit lagi Ashar",
+      reminderCopy: "Bunyi pendek, supaya kamu sempat menyelesaikan pekerjaan dan bersiap."
+    },
+    mosqueSpotlight: {
+      eyebrow: "Masjid terdekat",
+      title: "Temukan masjid saat jauh dari rumah.",
+      copy: "Solatify menampilkan masjid dalam 5 km dari OpenStreetMap, urut dari yang terdekat, dengan tombol yang membuka rutenya di aplikasi peta.",
+      badge: "Contoh di Jakarta Pusat",
+      mosqueName: "Masjid Al-Falah",
+      rows: [
+        ["Jarak", "319 m"],
+        ["Alamat", "Jalan Dokter Kusuma Atmaja, Menteng"],
+        ["Data", "OpenStreetMap"]
+      ],
+      points: ["Urut dari yang terdekat, dalam 5 km", "Alamat dan rute sekali ketuk", "Hasil terakhir tetap ada tanpa internet"]
+    },
+    screenshotsSection: {
+      eyebrow: "Tampilan",
+      title: `Layar asli dari versi ${release.version}.`
+    },
+    screenshots: [
+      { name: "home-light", title: "Beranda", alt: "Beranda dengan sisa waktu menuju Dzuhur dan jadwal salat hari itu" },
+      { name: "schedule", title: "Jadwal", alt: "Jadwal salat satu hari dengan waktu terbit dan sepertiga malam terakhir" },
+      { name: "reader", title: "Al Qur’an dan murotal", alt: "Surah Al Ikhlas dengan teks Arab, terjemahan, dan tombol murotal" },
+      { name: "qibla", title: "Kiblat", alt: "Kompas kiblat dengan panah yang menunjuk ke Ka’bah" },
+      { name: "khatam", title: "Target khatam", alt: "Daftar 30 juz dengan kemajuan target khatam" },
+      { name: "tracker", title: "Tracker salat", alt: "Tracker salat dengan kalender 14 hari terakhir" },
+      { name: "dhikr", title: "Penghitung dzikir", alt: "Penghitung dzikir di angka 21 dari 33" },
+      { name: "reminders", title: "Pengaturan adzan", alt: "Pengaturan adzan dan pengingat untuk tiap waktu salat" }
     ],
     useCasesSection: {
-      eyebrow: "Kegunaan",
-      title: "Dibuat untuk momen yang dibuka Muslim setiap hari.",
-      copy: "Solatify menjaga setiap rutinitas tetap fokus, baik di rumah, saat bepergian, maupun saat membangun kebiasaan Qur’an."
+      eyebrow: "Setiap hari",
+      title: "Di rumah, di perjalanan, dan di bulan Ramadan.",
+      copy: "Aplikasi yang sama, dengan yang kamu butuhkan saat itu di dekatmu."
     },
     useCases: [
       {
         icon: "🕌",
-        title: "Untuk salat harian",
-        description: "Lihat salat berikutnya, cek jadwal hari ini, dan gunakan pengingat adzan yang tenang serta niat."
+        title: "Di rumah",
+        description: "Lihat salat berikutnya, dengar adzannya, tandai salatmu, dan lanjutkan bacaan dari ayat terakhir."
       },
       {
         icon: "🧳",
-        title: "Untuk perjalanan",
-        description: "Gunakan arah kiblat dan masjid terdekat saat rutinitasmu berpindah dari kota biasanya."
+        title: "Di perjalanan atau umrah",
+        description: "Saat HP berpindah zona waktu, Solatify menawarkan untuk mengganti tempat. Jadwalmu tidak pernah berubah tanpa sepengetahuanmu."
       },
       {
-        icon: "📖",
-        title: "Untuk rutinitas Qur’an",
-        description: "Kembali membaca, ingat progress terakhir, dan simpan konten ibadah dekat tanpa terasa ramai."
+        icon: "🌙",
+        title: "Di bulan Ramadan",
+        description: "Beranda menghitung mundur sahur dan berbuka, dan target khatam memberi tahu juz berikutnya."
       }
     ],
+    why: {
+      eyebrow: "Kenapa Solatify",
+      title: "Dibuat untuk ibadah, bukan untuk merebut perhatianmu.",
+      copy:
+        "Tanpa linimasa, tanpa iklan, tanpa akun. Buka, lihat yang kamu perlukan, lalu kembali ke yang penting."
+    },
+    advantages: [
+      {
+        title: "Kamu yang memegang kendali",
+        description: "Adzan, pengingat, dan tiap waktu salat kamu nyalakan atau matikan sendiri. Tidak ada yang dipaksakan."
+      },
+      {
+        title: "Mudah dibaca siapa saja",
+        description: "Mendukung teks besar, tema gelap, tulisan Arab yang bisa diperbesar, dan pembaca layar."
+      },
+      {
+        title: "Kode terbuka",
+        description:
+          "Kodenya ada di GitHub dengan lisensi MIT, lengkap dengan sumber jadwal salat, teks, dan rekamannya."
+      }
+    ],
+    trust: {
+      eyebrow: "Privasi",
+      title: "Catatan ibadahmu tetap di HP.",
+      copy: "Solatify tidak memakai akun, iklan, atau pelacak. Di Pengaturan tertulis data apa yang keluar dari HP, kapan, dan ke mana.",
+      items: [
+        { title: "Lokasi untuk satu tujuan", description: "Jadwal salat dan kiblat dihitung di HP. Untuk mencari masjid, lokasi yang dibulatkan sampai sekitar 80 m dikirim ke layanan pencarian OpenStreetMap. Kamu juga bisa memilih kota sendiri." },
+        { title: "Catatan hanya untukmu", description: "Catatan salat, puasa, penanda ayat, dan pengaturan disimpan di HP dan tidak dikirim kepada kami." },
+        { title: "Cadangan di tanganmu", description: "Simpan semuanya dalam satu file, taruh di tempat yang kamu mau, lalu pulihkan di HP berikutnya." }
+      ]
+    },
+    cta: {
+      eyebrow: "Dapatkan Solatify",
+      title: "Pasang Solatify di HP kamu.",
+      ready: `Versi ${release.version} untuk Android 7 ke atas, gratis. Versi iPhone menyusul.`,
+      soon: `Versi ${release.version} sudah selesai dan diuji. Tombol unduh terbuka di sini begitu versinya terbit di GitHub. Versi iPhone menyusul.`
+    },
+    faqSection: {
+      eyebrow: "Tanya jawab",
+      title: "Pertanyaan yang sering muncul"
+    },
     faqs: [
       {
-        question: "Apa itu Solatify?",
-        answer:
-          "Solatify adalah aplikasi pendamping Islami untuk jadwal salat, pengingat adzan, bacaan Qur’an, arah kiblat, dzikir, doa, kalender Hijriah, dan tracker ibadah."
+        question: "Bagaimana cara memasang Solatify di Android?",
+        answer: release.published
+          ? `Ketuk tombol unduh di halaman ini, lalu izinkan pemasangan dari browser saat Android memintanya. Masih punya versi uji 1.0.0? Hapus dulu, karena kunci tanda tangannya berbeda. Datanya ikut terhapus. Mulai 1.4.0, versi baru bisa langsung dipasang di atasnya dan data tetap ada.`
+          : `Versi ${release.version} belum terbit. Begitu terbit, tombol unduh di halaman ini terbuka. Masih punya versi uji 1.0.0? Versi itu nanti harus dihapus dulu karena kunci tanda tangannya berbeda, dan datanya tidak bisa dipindahkan.`
       },
       {
-        question: "Apakah Solatify bisa mengingatkan 10 menit sebelum salat?",
+        question: "Apakah adzan berbunyi saat aplikasi ditutup?",
         answer:
-          "Bisa. Pilih pengingat 5, 10, atau 15 menit sebelum salat di Pengaturan, lalu nyalakan atau matikan untuk tiap waktu salat. Pengingat memakai bunyi singkat dan menyebut sisa menitnya. Notifikasi membutuhkan izin notifikasi di perangkatmu."
+          "Ya. Adzan dijadwalkan di HP untuk 30 hari ke depan dan berbunyi dengan layar mati, tanpa internet, dan setelah HP dinyalakan ulang. Sehari sebelum jadwalnya habis muncul notifikasi, dan membuka aplikasi menjadwalkan 30 hari berikutnya. Sebagian HP menahan aplikasi untuk menghemat baterai. Solatify memberi tahu bila HP membatasinya."
       },
       {
-        question: "Apakah adzan berjalan di iOS dan Android?",
+        question: "Metode perhitungan apa saja yang tersedia?",
         answer:
-          "Ya, kalau kamu menyalakannya. Di Android adzan diputar penuh satu kali saat waktu salat, dengan tombol Hentikan adzan di notifikasi. iPhone membatasi suara notifikasi 30 detik, jadi notifikasi memutar 29 detik pertama; adzan penuh diputar saat Solatify terbuka atau saat notifikasinya diketuk dalam 15 menit."
+          "Kemenag, JAKIM, MUIS, Diyanet, Umm al Qura, Muslim World League, ISNA, Mesir, Karachi, Qatar, Kuwait, kawasan Teluk, Teheran, dan Moonsighting Committee. Ashar bisa mengikuti mazhab Hanafi, dan ada aturan untuk tempat yang jauh di utara atau selatan."
       },
       {
-        question: "Apakah Solatify bisa digunakan offline?",
+        question: "Seberapa akurat jadwal salatnya?",
         answer:
-          "Jadwal salat, notifikasi, dzikir, doa, kalender Hijriah, dan tracker berjalan offline. Surah yang pernah dibuka tetap tersedia. Murotal, pencarian masjid, dan membuka surah pertama kali membutuhkan internet."
+          "Kami membandingkannya dengan jadwal resmi. Kemenag: 140 waktu di 7 kota, 121 di antaranya sama sampai ke menitnya dan sisanya berselisih 1 menit. MUIS: setiap hari di tahun 2026, selisih paling banyak 2 menit. JAKIM dan Diyanet: paling banyak 2 menit di kota yang kami uji. Bila masjidmu memakai waktu lain, setiap waktu salat bisa digeser beberapa menit."
       },
       {
-        question: "Apakah Solatify tersedia dalam bahasa Indonesia dan Inggris?",
+        question: "Apa saja yang bisa dipakai tanpa internet?",
         answer:
-          "Ya. Pilih bahasa Indonesia atau Inggris di Pengaturan. Jadwal salat mengikuti zona WIB, WITA, dan WIT dengan metode Kemenag sebagai bawaan. Sebagian doa, tips, dan catatan dzikir masih hanya dalam bahasa Indonesia."
+          "Jadwal salat, adzan, kiblat, seluruh Al Qur’an dengan terjemahannya, dzikir, doa, kalender Hijriah, tracker, dan pilihan kota. Internet hanya perlu untuk mencari masjid dan memutar murotal yang belum disimpan di HP."
       },
       {
-        question: "Apakah Solatify mendukung dark mode?",
+        question: "Solatify tersedia dalam bahasa apa?",
         answer:
-          "Ya. Solatify dirancang dengan mode terang dan gelap yang nyaman untuk berbagai kondisi."
+          "Bahasa Indonesia dan Inggris, di seluruh aplikasi. Terjemahan Al Qur’an untuk sekarang berbahasa Indonesia."
       },
       {
-        question: "Apakah Solatify punya fitur Qur’an dan dzikir?",
+        question: "Apakah murotal tetap berjalan saat memakai aplikasi lain?",
         answer:
-          "Ya. Solatify menyatukan bacaan Qur’an, dzikir, doa, Asmaul Husna, tips Islami, dan fitur ibadah terkait dalam satu aplikasi."
+          "Ya. Murotal berjalan di latar belakang dan saat layar mati. Murotal berhenti sejenak saat adzan, lalu lanjut di ayat yang sama."
       },
       {
-        question: "Apakah Solatify bisa membantu mencari masjid terdekat?",
+        question: "Bisakah saya diingatkan sebelum waktu salat?",
         answer:
-          "Ya. Solatify menampilkan masjid dalam radius 5 km dari OpenStreetMap, biasanya dalam sekitar 1 detik, urut dari yang terdekat, lengkap dengan alamat dan tombol rute ke aplikasi peta. Hasil terakhir tetap tampil saat kamu offline."
+          "Bisa, 5, 10, atau 15 menit sebelumnya. Pengingat memakai bunyi pendek dan menyebut sisa menitnya."
       },
       {
-        question: "Apakah murotal tetap jalan saat memakai aplikasi lain?",
+        question: "Bisakah data saya dipindahkan ke HP baru?",
         answer:
-          "Ya. Murotal tetap berjalan di latar belakang dan saat layar terkunci. Kendalikan lewat mini player di aplikasi atau dari layar kunci dan notifikasi."
+          "Bisa. Simpan file cadangan dari Pengaturan, lalu buka di HP baru. Isinya pengaturan, penanda ayat, dan catatan ibadahmu."
       },
       {
-        question: "Metode perhitungan jadwal salat apa saja yang tersedia?",
+        question: "Apakah ada versi iPhone?",
         answer:
-          "Kemenag RI (bawaan), Muslim World League, ISNA, Egyptian General Authority, Umm al Qura Makkah, dan MUIS Singapura. Jadwal Kemenag sudah termasuk ihtiyat resmi dan sama dengan jadwal terbitan Kemenag dengan selisih paling banyak 1 menit. Setiap waktu salat juga bisa digeser beberapa menit agar sama dengan masjid lokal; aplikasi menampilkan jam hasilnya sebelum kamu menyimpan."
+          "Belum. Android lebih dulu, dan versi iPhone menyusul."
       },
       {
-        question: "Bagaimana cara memasang APK Android?",
+        question: "Berapa harga Solatify?",
         answer:
-          "Unduh APK dari tombol di halaman ini, lalu izinkan pemasangan dari browser saat Android memintanya. Ini release candidate v1.0.0-rc5 yang dibagikan untuk uji coba sebelum rilis di store. Sudah pasang rc3 atau rc4? Pasang rc5 langsung di atasnya, datamu tetap aman."
+          "Gratis. Tidak ada iklan, dan kodenya terbuka di GitHub."
       }
-    ]
+    ],
+    footer: {
+      source: "Kode sumber",
+      notes: `Yang baru di ${release.version}`,
+      label: "Lebih lanjut tentang Solatify"
+    }
   }
 };
