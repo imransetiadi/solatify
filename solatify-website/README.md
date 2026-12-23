@@ -1,49 +1,33 @@
-# Solatify Website
+# Solatify website
 
-Promotional landing page for Solatify, built with Next.js App Router.
+The landing page of Solatify, live at [solatify.my.id](https://solatify.my.id). Built with the Next.js App Router, in English and Indonesian, with a light and a dark theme.
 
-## Highlights
+## Where things are
 
-- Islamic-inspired landing page with responsive light and dark mode.
-- App Store and Google Play call-to-action buttons.
-- Feature sections for prayer times, prayer-time notifications, optional adhan playback, Qur’an, Qibla, dhikr, duas, Hijri calendar, and worship tracking.
-- FAQ section for install and notification behavior.
-- SEO-ready metadata, favicon/app icons, web manifest, sitemap, and robots route.
+| What | Where |
+| --- | --- |
+| All text in both languages, the version, and the download link | `src/lib/content.ts` |
+| The page | `src/app/page.tsx` |
+| Styling | `src/app/globals.css` |
+| Title, description, and sharing tags | `src/app/layout.tsx`, `src/app/manifest.ts` |
+| Screenshots of the app, 900 × 2000 | `public/screenshots/en`, `public/screenshots/id` |
+
+## When a new version of the app comes out
+
+1. Set `release.version` in `src/lib/content.ts` and bring the text up to date. Only write what the app really does.
+2. Leave `release.published` on `false`: the page then says that the version is coming and the download button is switched off.
+3. Once the APK is attached to the release on GitHub, download it and compare its SHA-256 with the one in `docs/releases`. Then set `release.published` to `true`.
+4. If a screen changed, take the screenshots again in both languages, under the same file names.
 
 ## Development
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`.
-
-## Build
-
-```bash
-npm run build
-npm start
-```
+Open `http://localhost:3000`. Before a pull request, run `npm run lint` and `npm run build`.
 
 ## Deploy
 
-This project is ready for common Next.js hosts such as Vercel, Cloudflare Pages, or any Node-capable host.
-
-### Vercel
-
-1. Import the `solatify-website` folder as the project root.
-2. Use the default Next.js build command: `npm run build`.
-3. Set the production domain to the real Solatify website domain.
-
-### Cloudflare Pages
-
-1. Set project root to `solatify-website`.
-2. Build command: `npm run build`.
-3. Output directory for standard Next.js deployment depends on the Cloudflare Next.js adapter you choose.
-
-## Notes
-
-- App Store and Play Store buttons currently use placeholder URLs in `src/lib/content.ts`.
-- SEO routes currently use `https://solatify.app`; update `metadataBase`, `robots.ts`, and `sitemap.ts` if the final domain is different.
-- Replace or extend `public/brand` assets when final marketing logo/screenshots are available.
+Vercel builds this folder and publishes it after every merge into `main`.

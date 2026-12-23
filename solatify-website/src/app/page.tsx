@@ -4,121 +4,61 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { localizedContent, storeLinks, type Locale } from "@/lib/content";
+import { links, localizedContent, release, type Locale } from "@/lib/content";
 
-function getScreenshotWidth(src: string) {
-  return src.includes("/ios") ? 1177 : 1182;
+const screenshotSize = { width: 900, height: 2000 };
+
+function screenshotSrc(locale: Locale, name: string) {
+  return `/screenshots/${locale}/${name}.jpg`;
 }
 
-function StoreButton({
-  href,
-  label,
-  store,
-  type
-}: {
-  href?: string;
-  label: string;
-  store: string;
-  type: "appstore" | "playstore";
-}) {
-  const icon = type === "appstore" ? (
-    <svg viewBox="0 0 170 170" width="20" height="20" fill="currentColor" aria-hidden="true" style={{ display: 'block' }}>
-      <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.34.13-9.13-1.92-14.38-6.17-2.73-2.22-6.5-6.73-11.3-13.56-11.62-16.63-17.43-34.14-17.43-52.54 0-14.63 4.12-26.35 12.35-35.16 8.24-8.8 17.76-13.21 28.56-13.21 4.7 0 9.85 1.25 15.43 3.76 5.59 2.51 9.09 3.76 10.5 3.76 1.18 0 4.65-1.25 10.42-3.76 5.77-2.51 10.57-3.64 14.42-3.41 14.24.82 25.1 6.13 32.57 15.9-11.62 7.06-17.33 16.59-17.1 28.59.24 9.65 3.86 17.89 10.88 24.71 7.02 6.82 15.22 10.53 24.6 11.12-2.12 6.47-5.29 13.24-9.53 20.31zM119.22 19.01c0 8.12-2.94 15.65-8.83 22.59-5.88 6.94-13.06 10.88-21.53 11.82.12-7.65 3.12-15.18 9.01-22.59 5.88-7.41 13.12-11.41 21.71-12 .65 9.06-2.03 16.48-9.36 24.18z"/>
-    </svg>
-  ) : (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style={{ display: 'block' }}>
-      <path d="M3.609 1.814L13.792 12 3.61 22.186a2.29 2.29 0 0 1-.61-1.572V3.386c0-.624.22-1.196.61-1.572zm11.29 9.176l3.528-2.036c.995-.574.995-1.506 0-2.08l-3.528-2.037L11.517 8.22 14.899 10.99zm-4.392-1.782L3.896 2.766C4.42 2.27 5.242 2.22 6.07 2.7l7.854 4.534-3.417 2.154zm0 3.564l3.417 2.154-7.854 4.534c-.828.48-1.65.43-2.174-.066l6.611-6.622z"/>
+function DownloadIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>
+      <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
     </svg>
   );
+}
 
+function DownloadButton({ store }: { store: { label: string; ready: string; soon: string } }) {
+  const text = release.published ? store.ready : store.soon;
   const content = (
     <>
-      <span className="store-icon">{icon}</span>
+      <span className="store-icon">
+        <DownloadIcon />
+      </span>
       <span>
-        <small>{label}</small>
-        <strong>{store}</strong>
+        <small>{store.label}</small>
+        <strong>{text}</strong>
       </span>
     </>
   );
 
-  if (!href) {
-    return (
-      <span className="store-button store-button-disabled" aria-label={`${label} ${store}`} aria-disabled="true">
-        {content}
-      </span>
-    );
+  if (!release.published) {
+    return <span className="store-button store-button-disabled">{content}</span>;
   }
 
   return (
-    <a className="store-button" href={href} aria-label={`${label} ${store}`} rel="noreferrer">
+    <a className="store-button" href={links.apk} rel="noreferrer">
       {content}
     </a>
   );
 }
 
-type PrayerInfo = { name: string; time: string; remainingSeconds: number };
-
-function getNextPrayer(locale: Locale): PrayerInfo {
-  const prayerNames = {
-    en: ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"],
-    id: ["Subuh", "Dzuhur", "Ashar", "Magrib", "Isya"]
-  }[locale];
-  
-  const prayerTimes = ["04:32", "11:58", "15:20", "18:08", "19:23"];
-  
-  const now = new Date();
-  const currentHours = now.getHours();
-  const currentMinutes = now.getMinutes();
-  const currentSeconds = now.getSeconds();
-  const totalCurrentSeconds = currentHours * 3600 + currentMinutes * 60 + currentSeconds;
-  
-  for (let i = 0; i < prayerTimes.length; i++) {
-    const [h, m] = prayerTimes[i].split(":").map(Number);
-    const totalPrayerSeconds = h * 3600 + m * 60;
-    
-    if (totalCurrentSeconds < totalPrayerSeconds) {
-      return {
-        name: prayerNames[i],
-        time: prayerTimes[i],
-        remainingSeconds: totalPrayerSeconds - totalCurrentSeconds
-      };
-    }
-  }
-  
-  // If after Isha, next is Fajr next day
-  const [fajrH, fajrM] = prayerTimes[0].split(":").map(Number);
-  const totalFajrSecondsNextDay = (24 * 3600) + fajrH * 3600 + fajrM * 60;
-  return {
-    name: prayerNames[0],
-    time: prayerTimes[0],
-    remainingSeconds: totalFajrSecondsNextDay - totalCurrentSeconds
-  };
-}
-
-function formatRemainingSeconds(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  
-  const parts = [];
-  if (h > 0) parts.push(`${h}h`);
-  if (m > 0 || h > 0) parts.push(`${m}m`);
-  parts.push(`${s}s`);
-  
-  return parts.join(" ");
-}
-
 export default function Home() {
   const [locale, setLocale] = useState<Locale>("en");
-  const [nextPrayer, setNextPrayer] = useState<PrayerInfo | null>(null);
   const content = localizedContent[locale];
 
   useEffect(() => {
     const storedLocale = window.localStorage.getItem("locale");
-    if (storedLocale === "en" || storedLocale === "id") {
-      setLocale(storedLocale);
-      document.documentElement.lang = storedLocale;
-    }
+    const firstLocale =
+      storedLocale === "en" || storedLocale === "id"
+        ? storedLocale
+        : window.navigator.language.toLowerCase().startsWith("id")
+          ? "id"
+          : "en";
+    setLocale(firstLocale);
+    document.documentElement.lang = firstLocale;
 
     // Scroll reveal observer
     const observer = new IntersectionObserver(
@@ -141,27 +81,11 @@ export default function Home() {
     };
   }, []);
 
-  // Update ticking countdown
-  useEffect(() => {
-    setNextPrayer(getNextPrayer(locale));
-    
-    const interval = setInterval(() => {
-      setNextPrayer(getNextPrayer(locale));
-    }, 1000);
-    
-    return () => clearInterval(interval);
-  }, [locale]);
-
   function changeLocale(nextLocale: Locale) {
     setLocale(nextLocale);
     document.documentElement.lang = nextLocale;
     window.localStorage.setItem("locale", nextLocale);
   }
-
-  const activeLabels = {
-    en: { distance: "Distance", address: "Address", source: "Data" },
-    id: { distance: "Jarak", address: "Alamat", source: "Data" }
-  }[locale];
 
   return (
     <main>
@@ -173,10 +97,10 @@ export default function Home() {
           <span>Solatify</span>
         </a>
         <nav className="nav-links" aria-label="Primary navigation">
-          <a href="#how-it-works">{locale === "en" ? "How It Works" : "Cara Kerja"}</a>
+          <a href="#how-it-works">{content.nav.howItWorks}</a>
           <a href="#features">{content.nav.features}</a>
-          <a href="#screenshots">{content.nav.notifications}</a>
-          <a href="#download">{content.nav.why}</a>
+          <a href="#screenshots">{content.nav.preview}</a>
+          <a href="#download">{content.nav.download}</a>
           <a href="#faq">{content.nav.faq}</a>
         </nav>
         <div className="header-actions">
@@ -192,20 +116,19 @@ export default function Home() {
             <Image src="/brand/solatify-logo.png" alt="Solatify logo" width={42} height={42} priority />
             <span>{content.hero.badge}</span>
           </div>
-          <h1>{content.hero.title}</h1>
+          <h1>
+            {content.hero.title.map((line) => (
+              <span className="hero-line" key={line}>
+                {line}{" "}
+              </span>
+            ))}
+          </h1>
           <p className="hero-copy">{content.hero.copy}</p>
           <div className="store-row" aria-label={content.store.installLabel}>
-            <StoreButton
-              type="appstore"
-              label={content.store.appStoreLabel}
-              store={content.store.appStore}
-            />
-            <StoreButton
-              type="playstore"
-              href={storeLinks.android}
-              label={content.store.playStoreLabel}
-              store={content.store.playStore}
-            />
+            <DownloadButton store={content.store} />
+            <a className="store-link" href="#screenshots">
+              {content.store.preview}
+            </a>
           </div>
           <div className="hero-stats" aria-label={content.hero.statsLabel}>
             {content.hero.stats.map((stat) => (
@@ -214,47 +137,37 @@ export default function Home() {
               </span>
             ))}
           </div>
-          <div className="prayer-countdown" aria-label={nextPrayer ? `${content.liveCountdown.label}: ${nextPrayer.name}` : undefined}>
-            <span>{content.liveCountdown.label}</span>
-            <strong>
-              {nextPrayer 
-                ? `${nextPrayer.name} ${locale === 'en' ? 'in' : 'dalam'} ${formatRemainingSeconds(nextPrayer.remainingSeconds)}`
-                : content.liveCountdown.remaining}
-            </strong>
-            <small>{nextPrayer ? nextPrayer.time : content.liveCountdown.time}</small>
-          </div>
+          <p className="hero-proof">{content.hero.proof}</p>
         </div>
 
         <div className="phone-card screenshot-hero" aria-label={content.preview.label}>
           <div className="device-pair">
-            <article className="device-card iphone-device">
-              <div className="phone-shell real-screen-shell iphone-shell">
-                <div className="phone-top" />
+            <article className="device-card">
+              <div className="phone-shell real-screen-shell back-shell">
                 <Image
-                  src="/screenshots/app-ios-home.jpg"
-                  alt={content.devicePreview.iosAlt}
-                  width={1177}
-                  height={2560}
+                  src={screenshotSrc(locale, "home-light")}
+                  alt={content.preview.lightAlt}
+                  {...screenshotSize}
+                  sizes="260px"
                   priority
                 />
               </div>
             </article>
-            <article className="device-card pixel-device">
-              <div className="phone-shell real-screen-shell pixel-shell">
-                <div className="phone-top" />
+            <article className="device-card">
+              <div className="phone-shell real-screen-shell front-shell">
                 <Image
-                  src="/screenshots/app-android-home.jpg"
-                  alt={content.devicePreview.androidAlt}
-                  width={1182}
-                  height={2560}
+                  src={screenshotSrc(locale, "home-dark")}
+                  alt={content.preview.darkAlt}
+                  {...screenshotSize}
+                  sizes="300px"
                   priority
                 />
               </div>
             </article>
           </div>
           <div className="phone-preview-copy">
-            <strong>{content.devicePreview.title}</strong>
-            <p>{content.devicePreview.copy}</p>
+            <strong>{content.preview.title}</strong>
+            <p>{content.preview.copy}</p>
           </div>
         </div>
       </section>
@@ -308,20 +221,21 @@ export default function Home() {
           <h2>{content.notifications.title}</h2>
           <p>{content.notifications.copy}</p>
           <ul className="check-list">
-            <li>{content.notifications.primaryTitle}: {content.notifications.primaryCopy}</li>
-            <li>{content.notifications.adhanTitle}: {content.notifications.adhanCopy}</li>
+            {content.notifications.points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
           </ul>
         </div>
-        <div className="notification-stack">
+        <div className="notification-stack" role="group" aria-label={content.notifications.examplesLabel}>
           <div className="alert-card alert-card-primary">
             <span>{content.notifications.primaryTime}</span>
             <strong style={{ color: '#fff' }}>{content.notifications.primaryTitle}</strong>
             <p>{content.notifications.primaryCopy}</p>
           </div>
           <div className="alert-card">
-            <span>{content.notifications.adhanLabel}</span>
-            <strong>{content.notifications.adhanTitle}</strong>
-            <p>{content.notifications.adhanCopy}</p>
+            <span>{content.notifications.reminderLabel}</span>
+            <strong>{content.notifications.reminderTitle}</strong>
+            <p>{content.notifications.reminderCopy}</p>
           </div>
         </div>
       </section>
@@ -343,20 +257,13 @@ export default function Home() {
           <span>{content.mosqueSpotlight.badge}</span>
           <strong>{content.mosqueSpotlight.mosqueName}</strong>
           <div className="mosque-meta">
-            <div>
-              <small>{activeLabels.distance}</small>
-              <b>{content.mosqueSpotlight.distance}</b>
-            </div>
-            <div>
-              <small>{activeLabels.address}</small>
-              <b>{content.mosqueSpotlight.address}</b>
-            </div>
-            <div>
-              <small>{activeLabels.source}</small>
-              <b>{content.mosqueSpotlight.source}</b>
-            </div>
+            {content.mosqueSpotlight.rows.map(([label, value]) => (
+              <div key={label}>
+                <small>{label}</small>
+                <b>{value}</b>
+              </div>
+            ))}
           </div>
-          <button type="button">{content.mosqueSpotlight.action}</button>
         </div>
       </section>
 
@@ -369,19 +276,16 @@ export default function Home() {
         </div>
         <div className="screenshot-grid">
           {content.screenshots.map((screenshot) => (
-            <article className="screenshot-card" key={screenshot.src}>
+            <article className="screenshot-card" key={screenshot.name}>
               <div className="screenshot-frame">
                 <Image
-                  src={screenshot.src}
-                  alt={`${screenshot.title} preview`}
-                  width={getScreenshotWidth(screenshot.src)}
-                  height={2560}
+                  src={screenshotSrc(locale, screenshot.name)}
+                  alt={screenshot.alt}
+                  {...screenshotSize}
+                  sizes="(max-width: 760px) 45vw, 280px"
                 />
               </div>
-              <div>
-                <span>{screenshot.label}</span>
-                <strong>{screenshot.title}</strong>
-              </div>
+              <strong>{screenshot.title}</strong>
             </article>
           ))}
         </div>
@@ -465,20 +369,10 @@ export default function Home() {
         <div>
           <p className="eyebrow">{content.cta.eyebrow}</p>
           <h2>{content.cta.title}</h2>
-          <p style={{ margin: "12px 0 24px" }}>{content.cta.copy}</p>
+          <p style={{ margin: "12px 0 24px" }}>{release.published ? content.cta.ready : content.cta.soon}</p>
         </div>
         <div className="store-row centered">
-          <StoreButton
-            type="appstore"
-            label={content.store.appStoreLabel}
-            store={content.store.appStore}
-          />
-          <StoreButton
-            type="playstore"
-            href={storeLinks.android}
-            label={content.store.playStoreLabel}
-            store={content.store.playStore}
-          />
+          <DownloadButton store={content.store} />
         </div>
       </section>
 
@@ -501,11 +395,17 @@ export default function Home() {
 
       <footer className="footer">
         <span>© 2026 Solatify</span>
+        <nav className="footer-links" aria-label={content.footer.label}>
+          <a href={links.notes} rel="noreferrer">{content.footer.notes}</a>
+          <a href={links.source} rel="noreferrer">{content.footer.source}</a>
+        </nav>
       </footer>
 
-      <div className="mobile-sticky-cta" aria-label={content.store.installLabel}>
-        <a href={storeLinks.android}>{content.store.mobileCta}</a>
-      </div>
+      {release.published && (
+        <div className="mobile-sticky-cta">
+          <a href={links.apk} rel="noreferrer">{content.store.ready}</a>
+        </div>
+      )}
     </main>
   );
 }
