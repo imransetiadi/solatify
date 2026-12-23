@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,7 +94,8 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    // Home also asks for the time zone, for 300 ms at most.
+    await tester.pump(const Duration(milliseconds: 300));
   }
 
   for (final (name, screen) in [
@@ -169,6 +173,110 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Buka pengaturan'), findsOneWidget);
+  });
+
+  testWidgets('a restricted app says that the adhan can be softer', (
+    tester,
+  ) async {
+    problem = AdhanProblem.softer;
+    await open(tester, const HomeScreen());
+    expect(find.text('Adzan bisa lebih pelan dari biasanya'), findsOneWidget);
+    expect(find.textContaining('"Baterai"'), findsOneWidget);
+    expect(find.text('Buka pengaturan'), findsOneWidget);
+  });
+
+  testWidgets('a restricted app says that the adhan can stop early', (
+    tester,
+  ) async {
+    problem = AdhanProblem.cutShort;
+    await open(tester, const HomeScreen());
+    expect(find.text('Adzan bisa berhenti sebelum selesai'), findsOneWidget);
+    expect(find.textContaining('sekitar satu menit'), findsOneWidget);
+    expect(find.text('Buka pengaturan'), findsOneWidget);
+  });
+
+  testWidgets('total silence and an alarm volume of zero are named', (
+    tester,
+  ) async {
+    problem = AdhanProblem.totalSilence;
+    await open(tester, const HomeScreen());
+    expect(find.text('Adzan tidak akan berbunyi'), findsOneWidget);
+    expect(find.textContaining('"senyap total"'), findsOneWidget);
+    expect(find.text('Buka pengaturan'), findsOneWidget);
+
+    problem = AdhanProblem.alarmVolumeZero;
+    await comeBack(tester);
+    expect(find.text('Adzan tidak akan berbunyi'), findsOneWidget);
+    expect(find.textContaining('volume alarmnya nol'), findsOneWidget);
+    expect(find.text('Atur volume'), findsOneWidget);
+  });
+
+  test('only the adhan asks whether it can be heard', () async {
+    const alarms = MethodChannel('solatify/android_prayer_alarms');
+    const plugin = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    FlutterLocalNotificationsPlatform.instance =
+        AndroidFlutterLocalNotificationsPlugin();
+    String? soundProblem = 'byNotification';
+    messenger
+      ..setMockMethodCallHandler(
+        alarms,
+        (call) async => call.method == 'adhanProblem' ? soundProblem : true,
+      )
+      ..setMockMethodCallHandler(
+        plugin,
+        (call) async =>
+            call.method == 'getNotificationChannels' ? <Object>[] : true,
+      );
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      messenger
+        ..setMockMethodCallHandler(alarms, null)
+        ..setMockMethodCallHandler(plugin, null);
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final check = container.read(adhanProblemCheckProvider);
+
+    expect(await check('adhan'), AdhanProblem.softer);
+    expect(await check('beep'), isNull);
+    soundProblem = 'cutShort';
+    expect(await check('adhan'), AdhanProblem.cutShort);
+    soundProblem = 'totalSilence';
+    expect(await check('adhan'), AdhanProblem.totalSilence);
+    soundProblem = 'alarmVolumeZero';
+    expect(await check('adhan'), AdhanProblem.alarmVolumeZero);
+    soundProblem = null;
+    expect(await check('adhan'), isNull);
+  });
+
+  test('from Android 14 on a restricted app plays the whole adhan', () {
+    final activity = File(
+      'android/app/src/main/kotlin/com/solatify/app/solatify/MainActivity.kt',
+    ).readAsStringSync();
+    expect(
+      activity,
+      contains(
+        'isRestricted && Build.VERSION.SDK_INT < '
+        'Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> "cutShort"',
+      ),
+    );
+  });
+
+  test('an adhan service that Android does not start counts as refused', () {
+    final receiver = File(
+      'android/app/src/main/kotlin/com/solatify/app/solatify/notifications/'
+      'PrayerAlarmReceiver.kt',
+    ).readAsStringSync();
+    expect(
+      receiver,
+      contains('started != null'),
+      reason:
+          'Android 9 to 11 answer null instead of throwing; the notification '
+          'would then be silent although no adhan plays',
+    );
   });
 }
 

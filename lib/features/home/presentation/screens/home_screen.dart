@@ -6,6 +6,7 @@ import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_question_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/no_prayer_times_notice.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/other_zone_notice.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
@@ -117,6 +118,14 @@ class HomeScreen extends ConsumerWidget {
                         }
                         return _PrayerCountdownCard(countdown: countdown);
                       },
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: OtherZoneNotice(
+                    margin: pagePadding.copyWith(
+                      top: SolatifySpacing.md,
+                      bottom: 0,
                     ),
                   ),
                 ),
