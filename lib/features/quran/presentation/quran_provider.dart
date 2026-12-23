@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -449,6 +450,22 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
 
   final RecitationStore? _store;
   final bool Function()? _goesOnWithNextSurah;
+
+  /// How long a recitation may stay paused behind other apps, see
+  /// [BackgroundRecitation.staysWhilePaused].
+  final Duration longestPause;
+  AppLifecycleListener? _lifecycle;
+  Timer? _pauseTimer;
+
+  void _watchPause() {
+    _pauseTimer?.cancel();
+    if (!BackgroundRecitation.staysWhilePaused || !mounted) return;
+    if (!state.isActive || state.isPlaying || state.isLoading) return;
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      return;
+    }
+    _pauseTimer = Timer(longestPause, stop);
+  }
 
   /// How long a recitation may stay paused behind other apps, see
   /// [BackgroundRecitation.staysWhilePaused].
