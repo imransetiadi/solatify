@@ -248,7 +248,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final surahAsync = ref.watch(surahDetailProvider(widget.surahId));
-    // Position ticks up to 60 times a second while playing; only rebuild
+    // Position ticks five times a second while playing; only rebuild
     // the screen when what it shows changes. The panel's progress bar
     // watches the position on its own (_AudioProgressBar).
     final audioView = ref.watch(

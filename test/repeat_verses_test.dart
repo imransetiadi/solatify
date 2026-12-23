@@ -181,6 +181,18 @@ void main() {
       expect(native.loaded.last, hasLength(286));
     });
 
+    test('tells the progress a few times a second', () async {
+      await audio.repeatVerses(baqarah, (first: 3, last: 3));
+      final told = <Duration>{};
+      final listening = container.listen(
+        quranAudioProvider,
+        (_, state) => told.add(state.progress),
+      );
+      await Future<void>.delayed(const Duration(seconds: 1));
+      listening.close();
+      expect(told.length, inInclusiveRange(2, 10));
+    });
+
     test('streams a long part', () async {
       await audio.repeatVerses(baqarah, (first: 1, last: 21));
       expect(native.loopMode, again);
