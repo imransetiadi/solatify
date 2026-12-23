@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Bundle
 import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
@@ -93,6 +94,36 @@ class PrayerAlarmScheduler(private val context: Context) {
             false
         }
     }
+
+    /**
+     * Lets the alarm with these [extras] go off once more. For 20 seconds after
+     * the phone told the app that it has started, Android 15 takes whatever the
+     * app does for an answer to that, and then allows no adhan. An alarm counts
+     * as a reason of its own as soon as its 10 seconds last longer.
+     */
+    fun callAgain(extras: Bundle): Boolean {
+        val lateMillis = System.currentTimeMillis() - extras.getLong(EXTRA_SCHEDULED_AT)
+        if (lateMillis > MAX_LATE_AGAIN || !canScheduleExactAlarms()) return false
+        alarmManager.setAlarmClock(
+            AlarmManager.AlarmClockInfo(System.currentTimeMillis() + CALL_AGAIN_AFTER, null),
+            callAgainIntent(extras),
+        )
+        return true
+    }
+
+    /** For an adhan that the user stopped before it could begin. */
+    fun doNotCallAgain() = alarmManager.cancel(callAgainIntent(Bundle.EMPTY))
+
+    /** With a number of its own: the app may write its list again meanwhile. */
+    private fun callAgainIntent(extras: Bundle): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        CALL_AGAIN_REQUEST_CODE,
+        Intent(context, PrayerAlarmReceiver::class.java)
+            .setAction(ACTION_PRAYER_ALARM)
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            .putExtras(extras),
+        PendingIntent.FLAG_UPDATE_CURRENT or immutableFlag(),
+    )
 
     fun cancel(id: Int) {
         cancelPendingIntent(id)
@@ -257,6 +288,9 @@ class PrayerAlarmScheduler(private val context: Context) {
         private val STORE_LOCK = Any()
         private const val SHOW_INTENT_OFFSET = 100000
         private const val WATCH_REQUEST_CODE = 99002
+        private const val CALL_AGAIN_REQUEST_CODE = 99003
+        private const val CALL_AGAIN_AFTER = 11_000L
+        private const val MAX_LATE_AGAIN = 60_000L
         private const val SCHEDULE_ROUTE = "/schedule"
 
         /** Kept where it can be read before the phone is unlocked for the first

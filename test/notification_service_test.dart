@@ -290,7 +290,7 @@ void main() {
     expect(
       receiver.indexOf('Dropped prayer alarm'),
       lessThan(
-        receiver.indexOf('startAdhanPlayback(context, isEnglish, prayerKey)'),
+        receiver.indexOf('startAdhanPlayback(context, intent, isEnglish'),
       ),
     );
     expect(
