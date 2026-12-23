@@ -107,6 +107,10 @@
             android:directBootAware="true"
             android:exported="false" />
         <receiver
+            android:name=".notifications.PrayedReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+        <receiver
             android:name=".notifications.PrayerAlarmBootReceiver"
             android:enabled="true"
             android:directBootAware="true"

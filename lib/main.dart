@@ -22,6 +22,7 @@ import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provi
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
+import 'package:solatify/features/tracker/presentation/providers/prayed_ticks_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 
 void main() {
@@ -182,6 +183,8 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
     // Start listening for the full adhan (iOS) right away, so an adhan
     // started by tapping its notification on a cold start is picked up.
     ref.read(adhanPlaybackProvider);
+    // Fetches the prayers that were ticked on their notification.
+    ref.read(prayedTicksProvider);
   }
 
   @override
@@ -234,6 +237,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
 
   Future<void> _refreshAfterResume() async {
     _rollTrackerOverToNewDay();
+    unawaited(ref.read(prayedTicksProvider.notifier).fetch());
     try {
       ref.read(prayerTimesProvider.notifier).refreshIfStale();
     } catch (e) {

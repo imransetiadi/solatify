@@ -136,6 +136,7 @@ class PrayerAlarmScheduler(private val context: Context) {
             putExtra(EXTRA_IS_REMINDER, alarm.isReminder)
             putExtra(EXTRA_SOUND_MODE, alarm.soundMode)
             putExtra(EXTRA_LANGUAGE, alarm.language)
+            putExtra(EXTRA_LOG_DATE, alarm.logDate)
         }
         return PendingIntent.getBroadcast(context, alarm.id, intent, flags or immutableFlag())
     }
@@ -228,7 +229,8 @@ class PrayerAlarmScheduler(private val context: Context) {
             "al_kahf" to "/quran/surah/18",
             "khatam" to "/quran",
         )
-        val OPENABLE_ROUTES = REMINDER_ROUTES.values.toSet() + SCHEDULE_ROUTE
+        const val TRACKER_ROUTE = "/tracker"
+        val OPENABLE_ROUTES = REMINDER_ROUTES.values.toSet() + SCHEDULE_ROUTE + TRACKER_ROUTE
 
         /** The page that a tap on the notification opens. */
         fun routeFor(prayerKey: String): String = REMINDER_ROUTES[prayerKey] ?: SCHEDULE_ROUTE
@@ -242,6 +244,7 @@ class PrayerAlarmScheduler(private val context: Context) {
         const val EXTRA_IS_REMINDER = "isReminder"
         const val EXTRA_SOUND_MODE = "soundMode"
         const val EXTRA_LANGUAGE = "language"
+        const val EXTRA_LOG_DATE = "logDate"
     }
 }
 
@@ -257,6 +260,9 @@ data class PrayerAlarm(
      *  alarms stored by older versions (the receiver then adds its own
      *  reminder wording). */
     val language: String? = null,
+    /** The day in the tracker that a prayer belongs to (yyyy-MM-dd), for the
+     *  button "Sudah salat"; null for everything else. */
+    val logDate: String? = null,
 ) {
     fun toJson(): JSONObject {
         return JSONObject()
@@ -268,6 +274,7 @@ data class PrayerAlarm(
             .put("isReminder", isReminder)
             .put("soundMode", soundMode)
             .put("language", language ?: JSONObject.NULL)
+            .put("logDate", logDate ?: JSONObject.NULL)
     }
 
     companion object {
@@ -281,6 +288,7 @@ data class PrayerAlarm(
                 isReminder = json.optBoolean("isReminder", false),
                 soundMode = json.optString("soundMode", "adhan"),
                 language = if (json.isNull("language")) null else json.optString("language"),
+                logDate = if (json.isNull("logDate")) null else json.optString("logDate"),
             )
         }
     }

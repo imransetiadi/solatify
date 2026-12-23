@@ -1,5 +1,6 @@
 package com.solatify.app.solatify
 
+import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 import com.solatify.app.solatify.qibla.CompassStreamHandler
@@ -80,10 +81,12 @@ class MainActivity : AudioServiceActivity() {
             "solatify/compass",
         ).setStreamHandler(CompassStreamHandler(applicationContext, ::screenRotation))
 
-        MethodChannel(
+        val prayerAlarms = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "solatify/android_prayer_alarms",
-        ).setMethodCallHandler { call, result ->
+        )
+        PrayedStore.onAdded = { prayerAlarms.invokeMethod("prayed", null) }
+        prayerAlarms.setMethodCallHandler { call, result ->
             when (call.method) {
                 "takeOpenedRoute" -> {
                     result.success(openedRoute)
@@ -127,6 +130,18 @@ class MainActivity : AudioServiceActivity() {
                 }
 
                 "getPendingPrayerAlarmIds" -> answerLater(result) { scheduler.getPendingIds() }
+
+                "waitingPrayed" -> result.success(PrayedStore.waiting(applicationContext))
+
+                "forgetPrayed" -> {
+                    PrayedStore.forget(applicationContext, call.argument<Int>("count") ?: 0)
+                    result.success(null)
+                }
+
+                "hidePrayedButtonThrough" -> {
+                    PrayedStore.hideButtonThrough(applicationContext, call.argument<String>("day"))
+                    result.success(null)
+                }
 
                 "canScheduleExactAlarms" -> {
                     result.success(scheduler.canScheduleExactAlarms())
@@ -192,6 +207,11 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        PrayedStore.onAdded = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     /** Works on the list of alarms one call after the other, off the main
      *  thread, which also draws the app. */
     private fun answerLater(result: MethodChannel.Result, work: () -> Any?) {
@@ -216,6 +236,7 @@ class MainActivity : AudioServiceActivity() {
             isReminder = fields["isReminder"] as? Boolean ?: false,
             soundMode = fields["soundMode"] as? String ?: "adhan",
             language = fields["language"] as? String,
+            logDate = fields["logDate"] as? String,
         )
     }
 

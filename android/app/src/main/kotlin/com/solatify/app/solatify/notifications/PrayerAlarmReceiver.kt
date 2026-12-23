@@ -9,6 +9,7 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -86,7 +87,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setContentIntent(buildContentIntent(context, id, prayerKey))
             .setOnlyAlertOnce(false)
-            .addExtras(android.os.Bundle().apply {
+            .addExtras(Bundle().apply {
                 putString("prayerKey", prayerKey)
                 putString("soundMode", soundMode)
                 putBoolean("isReminder", isReminder)
@@ -98,12 +99,29 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             builder
                 .setSilent(true)
                 .addAction(
-                    R.drawable.ic_stat_solatify,
-                    if (isEnglish) "Stop adhan" else "Hentikan adzan",
-                    stopAdhan,
+                    NotificationCompat.Action.Builder(
+                        R.drawable.ic_stat_solatify,
+                        if (isEnglish) "Stop adhan" else "Hentikan adzan",
+                        stopAdhan,
+                    )
+                        .addExtras(
+                            Bundle().apply {
+                                putBoolean(AdhanPlaybackService.EXTRA_STOPS_ADHAN, true)
+                            },
+                        )
+                        .build(),
                 )
                 // Swiping the notification away also stops the adhan.
                 .setDeleteIntent(stopAdhan)
+        }
+
+        val logDate = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_LOG_DATE)
+        if (!isReminder && logDate != null && PrayedStore.showsButton(context, logDate)) {
+            builder.addAction(
+                R.drawable.ic_stat_solatify,
+                PrayedReceiver.buttonText(isEnglish),
+                PrayedReceiver.buttonIntent(context, id, prayerKey, logDate, isEnglish),
+            )
         }
 
         dismissOldNotifications(context, begunPrayer = prayerKey.takeUnless { isReminder })
