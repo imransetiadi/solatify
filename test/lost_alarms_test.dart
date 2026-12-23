@@ -52,6 +52,40 @@ void main() {
     );
   });
 
+  test('an app that hangs does not hold up the adhan', () {
+    final scheduler = kotlin('PrayerAlarmScheduler');
+    final alarmIntent = scheduler.substring(
+      scheduler.indexOf('private fun alarmIntent('),
+      scheduler.indexOf('private fun buildPendingIntentForId('),
+    );
+    expect(alarmIntent, contains('FLAG_RECEIVER_FOREGROUND'));
+  });
+
+  test('an adhan refused right after a start of the phone calls again', () {
+    final service = File(
+      'android/app/src/main/kotlin/com/solatify/app/solatify/service/'
+      'AdhanPlaybackService.kt',
+    ).readAsStringSync();
+    final start = service.substring(
+      service.indexOf('startForeground('),
+      service.indexOf('playAdhan()'),
+    );
+    expect(start, contains('catch (exception: IllegalStateException)'));
+    expect(start, contains('::callAgain'));
+    expect(kotlin('PrayerAlarmReceiver'), contains('.putExtras(alarm)'));
+
+    final wait = RegExp(
+      r'CALL_AGAIN_AFTER = ([\d_]+)L',
+    ).firstMatch(kotlin('PrayerAlarmScheduler'))!.group(1)!;
+    expect(
+      int.parse(wait.replaceAll('_', '')),
+      greaterThan(10000),
+      reason:
+          'Android allows the start of the phone 20 seconds and an alarm 10; '
+          'the alarm counts only when it ends later',
+    );
+  });
+
   test('every change of the alarms moves the one that watches over them', () {
     final scheduler = kotlin('PrayerAlarmScheduler');
     final sync = scheduler.substring(

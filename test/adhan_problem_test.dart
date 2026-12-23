@@ -94,8 +94,6 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump();
-    // Home also asks for the time zone, for 300 ms at most.
-    await tester.pump(const Duration(milliseconds: 300));
   }
 
   for (final (name, screen) in [

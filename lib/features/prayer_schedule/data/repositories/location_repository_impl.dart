@@ -107,7 +107,10 @@ class LocationRepositoryImpl implements LocationRepository {
 
     if (pos == null) return null;
     // The phone may have crossed a border since the app was started.
-    await PrayerTimezoneService.loadDeviceTimezone();
+    await PrayerTimezoneService.loadDeviceTimezone().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {},
+    );
     return locate(pos.latitude, pos.longitude);
   }
 
