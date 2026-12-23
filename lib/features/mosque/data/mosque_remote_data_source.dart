@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:solatify/core/utils/approximate_position.dart';
+import 'package:solatify/core/utils/sign_in_page.dart';
 import 'package:solatify/features/mosque/data/mosque_search_utils.dart';
 
 /// Finds mosques near a point from OpenStreetMap data.
@@ -84,6 +85,7 @@ class MosqueRemoteDataSource {
       uris.map((uri) async {
         try {
           final response = await _get(uri).timeout(_photonTimeout);
+          throwIfSignInPage(response);
           if (response.statusCode != 200) {
             throw http.ClientException(
               'Photon returned HTTP ${response.statusCode}',
@@ -123,15 +125,23 @@ class MosqueRemoteDataSource {
 
     // For each radius, query all endpoints concurrently and take the first
     // useful answer instead of waiting through sequential timeouts.
+    // A smaller radius helps a server that refused the first one, but one that
+    // did not answer at all is not asked again.
+    final endpoints = [..._overpassEndpoints];
     for (final radius in _overpassRadiiMeters) {
-      final futures = _overpassEndpoints
+      if (endpoints.isEmpty) break;
+      final futures = endpoints
           .map(
-            (endpoint) => _fetchOverpassEndpoint(
-              endpoint: endpoint,
-              radiusMeters: radius,
-              latitude: latitude,
-              longitude: longitude,
-            ),
+            (endpoint) =>
+                _fetchOverpassEndpoint(
+                  endpoint: endpoint,
+                  radiusMeters: radius,
+                  latitude: latitude,
+                  longitude: longitude,
+                ).onError<TimeoutException>((error, _) {
+                  endpoints.remove(endpoint);
+                  throw error;
+                }),
           )
           .toList();
       try {
@@ -201,6 +211,7 @@ class MosqueRemoteDataSource {
       'data': query,
     }).timeout(_overpassTimeout);
 
+    throwIfSignInPage(response);
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) {

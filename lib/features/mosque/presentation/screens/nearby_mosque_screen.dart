@@ -10,6 +10,7 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/location_service.dart';
+import 'package:solatify/core/utils/sign_in_page.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -43,12 +44,16 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
       mounted && AppLocalizations.of(context).isEnglish ? en : id;
 
   String get _serverBusyMessage => _t(
-    'Server peta sedang sibuk atau lambat merespons. Coba lagi beberapa saat lagi.',
-    'The map server is busy or slow to respond. Please try again shortly.',
+    'Server peta sedang sibuk atau koneksi Anda lambat. Coba lagi beberapa saat lagi.',
+    'The map server is busy or your connection is slow. Please try again shortly.',
   );
   String get _offlineMessage => _t(
     'Tidak ada koneksi internet. Periksa koneksi lalu coba lagi.',
     'No internet connection. Check your connection and try again.',
+  );
+  String get _signInMessage => _t(
+    'Wi-Fi ini mungkin meminta Anda masuk dulu. Buka browser, selesaikan proses masuk, lalu coba lagi.',
+    'This Wi-Fi may ask you to sign in first. Open your browser, sign in, then try again.',
   );
   String get _searchFailedMessage => _t(
     'Terjadi kendala saat mencari masjid terdekat. Silakan coba lagi.',
@@ -57,6 +62,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
 
   String _messageFor(Object error) {
     if (_isOffline(error)) return _offlineMessage;
+    if (needsWifiSignIn(error)) return _signInMessage;
     return _isNetworkError(error) ? _serverBusyMessage : _searchFailedMessage;
   }
 
@@ -215,18 +221,19 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
             longitude: longitude,
           );
       if (!mounted) return;
-      if (cachedMosques != null) {
-        setState(() {
-          _gpsLatitude = latitude;
-          _gpsLongitude = longitude;
-          _origin = origin;
-          _locationStatusMessage =
-              '$locationStatusMessage ${_t('Memuat pembaruan...', 'Loading updates...')}';
-          _locationIssue = locationIssue;
-          _mosques = cachedMosques;
-          _errorMessage = null;
-        });
-      }
+      setState(() {
+        _gpsLatitude = latitude;
+        _gpsLongitude = longitude;
+        _origin = origin;
+        _locationStatusMessage = [
+          locationStatusMessage,
+          cachedMosques != null
+              ? _t('Memuat pembaruan...', 'Loading updates...')
+              : _t('Mencari masjid...', 'Searching for mosques...'),
+        ].join(' ');
+        _locationIssue = locationIssue;
+        if (cachedMosques != null) _mosques = cachedMosques;
+      });
 
       final List<MosqueItem> mosques;
       try {
@@ -522,7 +529,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
                             ? 'Could not refresh'
                             : 'Pembaruan belum berhasil',
                         description: isEnglish
-                            ? 'The map server is busy. Showing the last results; try again shortly.'
+                            ? '${_errorMessage!} Showing the last results.'
                             : '${_errorMessage!} Menampilkan hasil terakhir.',
                         actionLabel: isEnglish ? 'Try Again' : 'Coba Lagi',
                         onAction: _loadNearbyMosques,
@@ -544,9 +551,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
                           title: isEnglish
                               ? 'Search did not succeed'
                               : 'Pencarian belum berhasil',
-                          description: isEnglish
-                              ? 'The map server is busy or responding slowly. Please try again shortly.'
-                              : _errorMessage!,
+                          description: _errorMessage!,
                           icon: Icons.cloud_off_rounded,
                           actionLabel: isEnglish ? 'Try Again' : 'Coba Lagi',
                           onAction: _loadNearbyMosques,
