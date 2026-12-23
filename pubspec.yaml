@@ -60,6 +60,12 @@ dependencies:
   file_selector: ^1.1.0
   package_info_plus: ^10.2.2
 
+dependency_overrides:
+  # Used by just_audio_background. With one correction, see
+  # packages/audio_service/README_SOLATIFY.md.
+  audio_service:
+    path: packages/audio_service
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/features/quran/data/background_recitation.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/data/recitation_store.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
@@ -404,16 +405,38 @@ class QuranAudioState {
 /// that was superseded (e.g. tapping another verse while one is loading) is
 /// ignored instead of stopping the new request.
 class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
-  QuranAudioNotifier(RecitationStore this._store) : super(QuranAudioState()) {
+  QuranAudioNotifier(
+    RecitationStore this._store, {
+    this.longestPause = const Duration(minutes: 10),
+  }) : super(QuranAudioState()) {
     _listenToPlayer();
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _watchPause());
   }
 
   /// For widget tests: holds [initial] without creating a platform player or
   /// listening to it.
   @visibleForTesting
-  QuranAudioNotifier.withoutPlayer(super.initial) : _store = null;
+  QuranAudioNotifier.withoutPlayer(super.initial)
+    : _store = null,
+      longestPause = Duration.zero;
 
   final RecitationStore? _store;
+
+  /// How long a recitation may stay paused behind other apps, see
+  /// [BackgroundRecitation.staysWhilePaused].
+  final Duration longestPause;
+  AppLifecycleListener? _lifecycle;
+  Timer? _pauseTimer;
+
+  void _watchPause() {
+    _pauseTimer?.cancel();
+    if (!BackgroundRecitation.staysWhilePaused || !mounted) return;
+    if (!state.isActive || state.isPlaying || state.isLoading) return;
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      return;
+    }
+    _pauseTimer = Timer(longestPause, stop);
+  }
 
   void _listenToPlayer() {
     _playerStateSub = _audioPlayer.playerStateStream.listen((playerState) {
@@ -432,6 +455,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
             processingState == ProcessingState.loading ||
             processingState == ProcessingState.buffering,
       );
+      _watchPause();
     });
 
     _indexSub = _audioPlayer.currentIndexStream.listen((index) {
@@ -841,6 +865,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     _endFetching();
     _verseNumbers = const [];
     _sleepTimer?.cancel();
+    _pauseTimer?.cancel();
     _sleepAt = null;
     _isLastVerse = false;
     if (mounted) state = QuranAudioState(failureCount: _failureCount);
@@ -855,6 +880,8 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   void dispose() {
     _endFetching();
     _sleepTimer?.cancel();
+    _pauseTimer?.cancel();
+    _lifecycle?.dispose();
     _playerStateSub?.cancel();
     _indexSub?.cancel();
     _positionSub?.cancel();
