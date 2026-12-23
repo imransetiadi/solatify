@@ -13,6 +13,7 @@ import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
+import 'package:solatify/features/quran/domain/verse_place.dart';
 import 'package:solatify/features/quran/domain/verse_search.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
@@ -454,16 +455,29 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         final verses = canSearch
             ? hits.valueOrNull ?? const <VerseText>[]
             : const <VerseText>[];
-        final searching = canSearch && hits.isLoading;
-        if (list.isEmpty && verses.isEmpty && !searching) {
+        final place = ref.watch(versePlaceProvider);
+        final atPlace = ref.watch(versesAtPlaceProvider);
+        final asked = place == null
+            ? const <VerseText>[]
+            : atPlace.valueOrNull ?? const <VerseText>[];
+        final searching =
+            (canSearch && hits.isLoading) ||
+            (place != null && atPlace.isLoading);
+        if (list.isEmpty && asked.isEmpty && verses.isEmpty && !searching) {
+          final surah = place?.surahs.first;
+          final lacksVerse = surah != null && !surah.hasVerse(place!.verse);
           return _scrollableState(
             SolatifyStateView.empty(
               icon: Icons.search_off_rounded,
-              title: _l.nothingFound,
+              title: lacksVerse
+                  ? _l.surahHasVerses(surah.name, surah.numberOfVerses)
+                  : _l.nothingFound,
               description: query.isEmpty
                   ? (_l.isEnglish
                         ? 'The surah list is empty right now.'
                         : 'Daftar Surah sedang kosong.')
+                  : lacksVerse
+                  ? _l.surahLacksVerse(place!.verse)
                   : _l.nothingFoundFor(query),
               actionLabel: query.isEmpty
                   ? null
@@ -474,35 +488,32 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
           );
         }
 
+        Widget hitCard(VerseText hit, {required String words}) => VerseHitCard(
+          hit: hit,
+          surahName: _surahName(hit.surah),
+          query: words,
+          onTap: () => _openSurah(hit.surah, scrollTo: hit.verse),
+        );
+
+        final items = <Widget Function()>[
+          if (asked.isNotEmpty) () => _buildVersesHeading(_l.goToVerse),
+          for (final hit in asked) () => hitCard(hit, words: ''),
+          for (final surah in list) () => _buildSurahCard(surah),
+          if (verses.isNotEmpty)
+            () => _buildVersesHeading(_l.versesFound(verses.length))
+          else if (searching)
+            () => _buildVersesHeading(_l.searchingVerses),
+          for (final hit in verses) () => hitCard(hit, words: query),
+          if (asked.isNotEmpty || verses.isNotEmpty) _buildVersesSource,
+        ];
         return ListView.builder(
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: ResponsiveLayout.pagePadding(
             context,
           ).copyWith(top: SolatifySpacing.md, bottom: 80),
-          // Below the surahs a heading, the verses and where they are from.
-          itemCount:
-              list.length +
-              (verses.isNotEmpty ? verses.length + 2 : (searching ? 1 : 0)),
-          itemBuilder: (context, index) {
-            if (index < list.length) return _buildSurahCard(list[index]);
-            final position = index - list.length;
-            if (position == 0) {
-              return _buildVersesHeading(
-                verses.isEmpty
-                    ? _l.searchingVerses
-                    : _l.versesFound(verses.length),
-              );
-            }
-            if (position > verses.length) return _buildVersesSource();
-            final hit = verses[position - 1];
-            return VerseHitCard(
-              hit: hit,
-              surahName: _surahName(hit.surah),
-              query: query,
-              onTap: () => _openSurah(hit.surah, scrollTo: hit.verse),
-            );
-          },
+          itemCount: items.length,
+          itemBuilder: (context, index) => items[index](),
         );
       },
     );

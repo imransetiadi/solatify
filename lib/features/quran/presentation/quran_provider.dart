@@ -9,6 +9,7 @@ import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/domain/surah_search.dart';
+import 'package:solatify/features/quran/domain/verse_place.dart';
 
 const double quranReaderMinArabicFontSize = 24;
 const double quranReaderMaxArabicFontSize = 40;
@@ -28,10 +29,20 @@ final surahListProvider = FutureProvider<List<Surah>>((ref) async {
 /// Holds the current search query text.
 final surahSearchQueryProvider = StateProvider<String>((ref) => '');
 
+/// The verse asked for by its place, such as "2:255", or null.
+final versePlaceProvider = Provider<VersePlace?>((ref) {
+  final surahs = ref.watch(surahListProvider).valueOrNull;
+  final query = ref.watch(surahSearchQueryProvider);
+  return surahs == null ? null : versePlaceIn(surahs, query);
+});
+
 /// Filters the Surah list dynamically based on user search input.
 final filteredSurahListProvider = Provider<AsyncValue<List<Surah>>>((ref) {
   final listAsync = ref.watch(surahListProvider);
   final query = ref.watch(surahSearchQueryProvider);
+  if (ref.watch(versePlaceProvider) != null) {
+    return listAsync.whenData((_) => const []);
+  }
 
   return listAsync.whenData((list) => searchSurahs(list, query));
 });

@@ -219,6 +219,51 @@ void main() {
       expect(opened, ['/quran/surah/2?scroll_to=255']);
     });
 
+    testWidgets('a verse asked for by its place is the only card', (
+      tester,
+    ) async {
+      await pump(tester);
+      for (final text in ['2:255', 'QS. Al-Baqarah [2]: 255']) {
+        await type(tester, text);
+        expect(find.byType(VerseHitCard), findsOneWidget, reason: text);
+        expect(find.text('Pindah ke ayat'), findsOneWidget, reason: text);
+        expect(find.text('Al-Baqarah'), findsNothing, reason: text);
+        expect(find.text(BundledQuran.attributionId), findsOneWidget);
+      }
+      await tester.tap(find.text('QS. Al-Baqarah: 255'));
+      await tester.pumpAndSettle();
+      expect(opened, ['/quran/surah/2?scroll_to=255']);
+    });
+
+    testWidgets('no word stands out in a verse asked for by its place', (
+      tester,
+    ) async {
+      await pump(tester);
+      // "ayat" is also a word of this verse.
+      await type(tester, 'al jatsiyah ayat 6');
+      expect(
+        find.descendant(
+          of: find.byType(VerseHitCard),
+          matching: find.textContaining('Itulah ayat-ayat Allah'),
+        ),
+        findsOneWidget,
+      );
+      tester
+          .widget<Text>(find.textContaining('Itulah ayat-ayat Allah'))
+          .textSpan!
+          .visitChildren((span) {
+            expect(span.style?.fontWeight, isNot(FontWeight.w800));
+            return true;
+          });
+    });
+
+    testWidgets('a verse that the surah does not have', (tester) async {
+      await pump(tester);
+      await type(tester, '2:300');
+      expect(find.text('Surah Al-Baqarah punya 286 ayat'), findsOneWidget);
+      expect(find.text('Tidak ada ayat 300 di dalamnya.'), findsOneWidget);
+    });
+
     testWidgets('surahs come first, then the verses', (tester) async {
       await pump(tester);
       await type(tester, 'maryam');
