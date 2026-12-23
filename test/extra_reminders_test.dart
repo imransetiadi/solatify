@@ -11,6 +11,7 @@ import 'package:solatify/features/notifications/data/services/notification_servi
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/khatam_text.dart';
@@ -28,12 +29,14 @@ List<PrayerNotificationRequest> _requests(
   bool prayers = false,
   KhatamPlan? khatamPlan,
   int khatamReminderMinutes = 20 * 60,
+  int lastThirdReminderMinutes = 0,
+  ({int hour, int minute}) fajr = (hour: 4, minute: 12),
 }) {
   Map<String, DateTime?> day(int offset) {
     DateTime at(int hour, int minute) =>
         DateTime(now.year, now.month, now.day + offset, hour, minute);
     return {
-      'subuh': at(4, 12),
+      'subuh': at(fajr.hour, fajr.minute),
       'dzuhur': at(11, 54),
       'ashar': at(15, 20),
       'magrib': at(18, 7),
@@ -54,6 +57,8 @@ List<PrayerNotificationRequest> _requests(
     hijriDayAdjustment: hijriDayAdjustment,
     khatamPlan: khatamPlan,
     khatamReminderMinutes: khatamReminderMinutes,
+    maghribYesterday: day(-1)['magrib'],
+    lastThirdReminderMinutes: lastThirdReminderMinutes,
   );
 }
 
@@ -231,6 +236,65 @@ void main() {
     });
   });
 
+  group('last third of the night', () {
+    // From 18:07 to 04:12 are 10:05 hours; two thirds of them end at 00:50:20.
+    const nightly = {ExtraReminder.lastThird};
+    List<DateTime> times(
+      DateTime now, {
+      int minutes = 0,
+      ({int hour, int minute}) fajr = (hour: 4, minute: 12),
+    }) => _times(
+      _requests(now, nightly, lastThirdReminderMinutes: minutes, fajr: fajr),
+    )[lastThirdKey]!;
+
+    test('comes every night when it begins', () {
+      expect(times(tuesday), [
+        for (var day = 22; day < 28; day++) DateTime(2026, 12, day, 0, 51),
+      ]);
+      // Opened after it: from the next night on.
+      expect(
+        times(DateTime(2026, 12, 22, 1)).first,
+        DateTime(2026, 12, 23, 0, 51),
+      );
+    });
+
+    test('or a while before Fajr, but never before it begins', () {
+      expect(times(tuesday, minutes: 60).first, DateTime(2026, 12, 22, 3, 12));
+      expect(times(tuesday, minutes: 30).first, DateTime(2026, 12, 22, 3, 42));
+      // A night of 2:33 hours, as in the north in June.
+      const early = (hour: 20, minute: 40);
+      final short = lastThirdOfNight(
+        maghrib: DateTime(2026, 12, 21, 18, 7),
+        nextFajr: DateTime(2026, 12, 21, 20, 40),
+      );
+      expect(short, DateTime(2026, 12, 21, 19, 49));
+      final requests = buildExtraReminderRequests(
+        days: [
+          {'subuh': DateTime(2026, 12, 21, early.hour, early.minute)},
+        ],
+        now: DateTime(2026, 12, 21, 18, 30),
+        reminders: nightly,
+        maghribYesterday: DateTime(2026, 12, 21, 18, 7),
+        lastThirdReminderMinutes: 60,
+      );
+      expect(requests.single.notificationTime, short);
+      expect(requests.single.prayerTime, DateTime(2026, 12, 21, 20, 40));
+    });
+
+    test('not where a night has no beginning or end', () {
+      final requests = buildExtraReminderRequests(
+        days: [
+          {'subuh': DateTime(2026, 12, 22, 4, 12)},
+          const {},
+          {'subuh': DateTime(2026, 12, 24, 4, 12)},
+        ],
+        now: tuesday,
+        reminders: nightly,
+      );
+      expect(requests, isEmpty);
+    });
+  });
+
   test('ids are unique and can always be cancelled', () {
     final requests = _requests(
       tuesday,
@@ -238,6 +302,9 @@ void main() {
       prayers: true,
       khatamPlan: KhatamPlan(lastDay: DateTime(2027, 1, 20)),
     );
+    expect({
+      for (final request in requests) request.prayerKey,
+    }, containsAll([lastThirdKey, khatamKey, kahfKey, thursdayFastKey]));
     final ids = requests.map((request) => request.notificationId);
     expect(ids.toSet(), hasLength(requests.length));
     expect(managedPrayerNotificationIds, containsAll(ids));
@@ -300,12 +367,21 @@ void main() {
           '${NotificationService.getNotificationMessage(khatamKey, 'Jakarta', '20:00', detail: 'Hari ini: juz 5')}',
       'Target khatam | Hari ini: juz 5. Ketuk untuk membuka Al-Qur\'an.',
     );
+    expect(
+      text(lastThirdKey),
+      'Sepertiga malam terakhir | Berlangsung sampai Subuh pukul 04:12.',
+    );
+    expect(
+      text(lastThirdKey, isEnglish: true),
+      'Last third of the night | It lasts until Fajr at 04:12.',
+    );
     for (final key in [
       morningDhikrKey,
       eveningDhikrKey,
       kahfKey,
       mondayFastKey,
       thursdayFastKey,
+      lastThirdKey,
     ]) {
       expect(text(key), isNot(contains('Waktu')), reason: key);
       expect(text(key, isEnglish: true), isNot(contains('time')), reason: key);
@@ -328,6 +404,7 @@ void main() {
         key: notificationRoute(key),
     });
     expect(notificationRoute(mondayFastKey), '/schedule');
+    expect(notificationRoute(lastThirdKey), '/schedule');
     expect(notificationRoute('subuh'), '/schedule');
   });
 
@@ -363,6 +440,12 @@ void main() {
     await box.put('khatam_reminder_minutes', 24 * 60);
     expect(source.getSettings().khatamReminderMinutes, 20 * 60);
 
+    expect(source.getSettings().lastThirdReminderMinutes, 0);
+    await notifier.updateLastThirdReminderMinutes(45);
+    expect(source.getSettings().lastThirdReminderMinutes, 45);
+    await box.put('last_third_reminder_minutes', 7);
+    expect(source.getSettings().lastThirdReminderMinutes, 0);
+
     await box.put('extra_reminders', ['al_kahf', 'something', 3]);
     expect(source.getSettings().extraReminders, {ExtraReminder.kahf});
     await box.put('extra_reminders', 'al_kahf');
@@ -396,6 +479,39 @@ void main() {
       });
     });
   }
+
+  testWidgets('when to remind of the last third', (tester) async {
+    final settings = _Settings(adhanOn: true);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [settingsProvider.overrideWith((ref) => settings)],
+        child: const MaterialApp(home: SettingsScreen()),
+      ),
+    );
+    final row = find.text('Sepertiga malam terakhir');
+    await tester.scrollUntilVisible(
+      row,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final time = find.text('Waktu pengingat sepertiga malam');
+    expect(time, findsNothing);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(settings.state.extraReminders, {ExtraReminder.lastThird});
+    expect(find.text('Saat dimulai'), findsOneWidget);
+
+    await tester.ensureVisible(time);
+    await tester.pumpAndSettle();
+    await tester.tap(time);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('45 menit sebelum Subuh'));
+    await tester.pumpAndSettle();
+    expect(settings.state.lastThirdReminderMinutes, 45);
+    expect(find.text('45 menit sebelum Subuh'), findsOneWidget);
+  });
 
   for (final hasTarget in [true, false]) {
     testWidgets('khatam reminder ${hasTarget ? 'with' : 'without'} a target', (

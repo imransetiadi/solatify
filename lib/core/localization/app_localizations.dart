@@ -313,6 +313,7 @@ class AppLocalizations {
     ExtraReminder.voluntaryFast =>
       isEnglish ? 'Monday and Thursday fast' : 'Puasa Senin dan Kamis',
     ExtraReminder.khatam => khatamTitle,
+    ExtraReminder.lastThird => lastThirdOfNight,
   };
   String extraReminderTime(ExtraReminder reminder) => switch (reminder) {
     ExtraReminder.morningDhikr =>
@@ -331,7 +332,23 @@ class AppLocalizations {
       isEnglish
           ? 'On days when that day\'s part is not ticked yet'
           : 'Di hari yang bagiannya belum dicentang',
+    ExtraReminder.lastThird =>
+      isEnglish
+          ? 'Every night, at its beginning or before Fajr'
+          : 'Setiap malam, saat dimulai atau sebelum Subuh',
   };
+  String get lastThirdReminderTime => isEnglish
+      ? 'Reminder for the last third'
+      : 'Waktu pengingat sepertiga malam';
+  String lastThirdReminderAt(int minutesBeforeFajr) {
+    if (minutesBeforeFajr == 0) {
+      return isEnglish ? 'At its beginning' : 'Saat dimulai';
+    }
+    return isEnglish
+        ? '$minutesBeforeFajr minutes before Fajr'
+        : '$minutesBeforeFajr menit sebelum Subuh';
+  }
+
   String get khatamReminderNeedsTarget => isEnglish
       ? 'Set a target to finish on the Qur\'an page first.'
       : 'Buat target khatam dulu di halaman Qur\'an.';

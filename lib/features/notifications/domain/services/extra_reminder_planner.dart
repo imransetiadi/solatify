@@ -1,5 +1,6 @@
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
@@ -13,12 +14,13 @@ const String kahfKey = 'al_kahf';
 const String mondayFastKey = 'puasa_senin';
 const String thursdayFastKey = 'puasa_kamis';
 const String khatamKey = 'khatam';
+const String lastThirdKey = 'sepertiga_malam';
 
 /// Leaves time for the prayer itself.
 const Duration _afterPrayer = Duration(minutes: 30);
 const Duration _kahfBeforeDhuhr = Duration(hours: 3);
 
-/// IDs: today is 7001–7005, tomorrow 7011–7015, and so on.
+/// IDs: today is 7001–7006, tomorrow 7011–7016, and so on.
 int extraReminderNotificationId(int dayIndex, ExtraReminder reminder) =>
     7000 + dayIndex * 10 + reminder.index + 1;
 
@@ -42,6 +44,8 @@ String notificationRoute(String key) => switch (key) {
 ///   on the clock of the phone, on days when [khatamPlan] has something left
 ///   to read. Later days are worked out as if nothing is ticked until then;
 ///   a tick plans them again.
+/// - Last third of the night: when it begins, or [lastThirdReminderMinutes]
+///   before Fajr. The night before today needs [maghribYesterday].
 List<PrayerNotificationRequest> buildExtraReminderRequests({
   required List<Map<String, DateTime?>> days,
   required DateTime now,
@@ -49,6 +53,8 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
   int hijriDayAdjustment = 0,
   KhatamPlan? khatamPlan,
   int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
+  DateTime? maghribYesterday,
+  int lastThirdReminderMinutes = 0,
 }) {
   final requests = <PrayerNotificationRequest>[];
 
@@ -132,6 +138,24 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
           final part = khatamPlan?.partOn(at);
           if (part == null || part.juz.isEmpty) continue;
           add(reminder, khatamKey, prayerTime: at, at: at, khatamPart: part);
+        case ExtraReminder.lastThird:
+          final maghrib = day == 0 ? maghribYesterday : days[day - 1]['magrib'];
+          final fajr = times['subuh'];
+          if (maghrib == null || fajr == null) continue;
+          final start = lastThirdOfNight(maghrib: maghrib, nextFajr: fajr);
+          if (start == null) continue;
+          final beforeFajr = fajr.subtract(
+            Duration(minutes: lastThirdReminderMinutes),
+          );
+          add(
+            reminder,
+            lastThirdKey,
+            prayerTime: fajr,
+            // In a very short night the last third begins after that.
+            at: lastThirdReminderMinutes == 0 || beforeFajr.isBefore(start)
+                ? start
+                : beforeFajr,
+          );
       }
     }
   }
