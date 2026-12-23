@@ -8,6 +8,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/quran/data/background_recitation.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
+import 'package:solatify/features/quran/data/recitation_interruptions.dart';
 import 'package:solatify/features/quran/data/recitation_store.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
 import 'package:solatify/features/quran/domain/basmalah.dart';
@@ -477,7 +478,10 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
         if (_loadedGeneration == _generation) _goOnOrStop();
         return;
       }
-      if (playerState.playing && !state.isPlaying) _forgetPastSleepTime();
+      if (playerState.playing && !state.isPlaying) {
+        _forgetPastSleepTime();
+        unawaited(interruptions.onStarted());
+      }
       state = state.copyWith(
         isPlaying: playerState.playing,
         isLoading:
@@ -539,7 +543,18 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   static const int _aborted = 10000000;
 
   AudioPlayer? _player;
-  AudioPlayer get _audioPlayer => _player ??= AudioPlayer();
+  AudioPlayer get _audioPlayer =>
+      _player ??= AudioPlayer(handleInterruptions: false);
+
+  /// Pauses for the adhan or a call and goes on afterwards.
+  @visibleForTesting
+  late final interruptions = RecitationInterruptions(
+    isPlaying: () => _player?.playing ?? false,
+    pause: () => _player?.pause(),
+    goOn: () {
+      if (state.isActive) unawaited(resume());
+    },
+  );
   List<_Part> _parts = const [];
   int _generation = 0;
 
@@ -563,6 +578,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
       final session = await AudioSession.instance;
       await session.configure(const AudioSessionConfiguration.music());
       _sessionConfigured = true;
+      interruptions.listenTo(session);
     } catch (error) {
       // Playback can still work with the default session; retry next time.
       debugPrint('Failed to configure Quran audio session: $error');
@@ -806,6 +822,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
 
     final generation = ++_generation;
     _endFetching();
+    interruptions.forget();
     _lastRequest = request;
     _failedVerse = null;
     _parts = [
@@ -981,6 +998,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
 
   Future<void> pause() async {
     if (!mounted) return;
+    interruptions.forget();
     await _audioPlayer.pause();
   }
 
@@ -996,6 +1014,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   Future<void> stop() async {
     _generation++;
     _endFetching();
+    interruptions.forget();
     _parts = const [];
     _sleepTimer?.cancel();
     _pauseTimer?.cancel();
@@ -1012,6 +1031,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   @override
   void dispose() {
     _endFetching();
+    interruptions.dispose();
     _sleepTimer?.cancel();
     _pauseTimer?.cancel();
     _lifecycle?.dispose();
