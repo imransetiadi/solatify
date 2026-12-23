@@ -6,10 +6,14 @@ class AppTheme {
   static const Color darkBg = Color(0xFF082E1D);
   static const Color darkCard = Color(0xFF103B28);
   static const Color darkSurface = Color(0xFF174D35);
-  static const Color brown = Color(0xFF9A6A3A);
   static const Color brownDark = Color(0xFF21160F);
   static const Color redAccent = Color(0xFFC0392B);
   static const Color redAccentDark = Color(0xFFF57F72);
+
+  /// Behind something chosen on a dark page, with [redAccentDark] written on
+  /// it. A layer of the light red itself left that text at 3.6:1; on this one
+  /// it has at least 4.5:1 on every dark surface.
+  static const Color accentLayerDark = Color(0x995C2320);
   static const Color islamicGreen = Color(0xFF0E4D31);
   static const Color islamicGreenLight = Color(0xFF1B5E20);
   static const Color lightBg = Color(0xFFF3FBF6);
@@ -107,9 +111,11 @@ class AppTheme {
     const smallRadius = BorderRadius.all(Radius.circular(14));
     const largeRadius = BorderRadius.all(Radius.circular(24));
 
+    // Material's own parts take `primary` where the app says nothing else: the
+    // label of the field one types in, the cursor, the time picker.
     final colorScheme = isDark
         ? ColorScheme.dark(
-            primary: brown,
+            primary: p.accent,
             secondary: islamicGreen,
             tertiary: p.accent,
             surface: p.card,
@@ -117,14 +123,14 @@ class AppTheme {
             outline: p.outline,
             outlineVariant: p.border,
             error: p.accent,
-            onPrimary: Colors.white,
+            onPrimary: p.onAccent,
             onSecondary: Colors.white,
             onTertiary: p.onAccent,
             onSurface: p.text,
             onSurfaceVariant: p.muted,
           )
         : ColorScheme.light(
-            primary: brown,
+            primary: p.accent,
             secondary: islamicGreen,
             tertiary: p.accent,
             surface: p.card,
@@ -132,12 +138,16 @@ class AppTheme {
             outline: p.outline,
             outlineVariant: p.border,
             error: p.accent,
-            onPrimary: Colors.white,
+            onPrimary: p.onAccent,
             onSecondary: Colors.white,
             onTertiary: p.onAccent,
             onSurface: p.text,
             onSurfaceVariant: p.muted,
           );
+
+    final accentLayer = isDark
+        ? accentLayerDark
+        : p.accent.withValues(alpha: 0.09);
 
     final buttonTextStyle = const TextStyle(
       fontSize: 14,
@@ -150,7 +160,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: p.brightness,
       scaffoldBackgroundColor: p.background,
-      primaryColor: brown,
+      primaryColor: p.accent,
       colorScheme: colorScheme,
       focusColor: p.accent.withValues(alpha: 0.16),
       highlightColor: p.accent.withValues(alpha: 0.08),
@@ -212,7 +222,7 @@ class AppTheme {
         backgroundColor: p.card,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: p.accent.withValues(alpha: isDark ? 0.18 : 0.12),
+        indicatorColor: accentLayer,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 11.5,
@@ -238,7 +248,7 @@ class AppTheme {
         ),
         unselectedIconTheme: IconThemeData(color: p.muted),
         unselectedLabelTextStyle: TextStyle(color: p.muted, fontSize: 12),
-        indicatorColor: p.accent.withValues(alpha: isDark ? 0.18 : 0.12),
+        indicatorColor: accentLayer,
       ),
       tabBarTheme: TabBarThemeData(
         indicatorColor: p.accent,
@@ -288,7 +298,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: p.card,
-        selectedColor: p.accent.withValues(alpha: isDark ? 0.22 : 0.12),
+        selectedColor: accentLayer,
         checkmarkColor: p.accent,
         side: BorderSide(color: p.border),
         labelStyle: TextStyle(
@@ -308,7 +318,7 @@ class AppTheme {
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
-                ? p.accent.withValues(alpha: isDark ? 0.22 : 0.12)
+                ? accentLayer
                 : Colors.transparent,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
@@ -391,7 +401,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: isDark ? darkSurface : textDark,
-        actionTextColor: isDark ? redAccentDark : const Color(0xFFFFB4A9),
+        actionTextColor: const Color(0xFFFFB4A9),
         contentTextStyle: const TextStyle(color: textLight, fontSize: 14),
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(borderRadius: smallRadius),

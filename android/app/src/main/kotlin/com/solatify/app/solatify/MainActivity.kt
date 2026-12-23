@@ -59,7 +59,7 @@ class MainActivity : AudioServiceActivity() {
      * The page of the last intent that did not start this activity. Android
      * also calls onNewIntent when it had stopped the app in the background
      * and starts it again; Flutter is then not ready for the pushed route,
-     * so the splash screen asks for it with "takeOpenedRoute".
+     * so the app asks for it with "takeOpenedRoute" before its first page.
      */
     private var openedRoute: String? = null
 

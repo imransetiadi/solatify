@@ -108,6 +108,9 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+
+  /// The app started without a page from a tapped notification.
+  bool _startedWithoutRoute = false;
   bool _canUseExactAlarms = true;
 
   Future<bool> scheduleAndroidPrayerAlarm({
@@ -468,6 +471,14 @@ class NotificationService {
 
     _initialized = true;
     debugPrint('NotificationService fully initialized');
+
+    // iOS hands over the tapped notification on its own time, which can be
+    // after the app chose its first page. From here on taps come through
+    // [_handleNotificationTap].
+    if (defaultTargetPlatform == TargetPlatform.iOS && _startedWithoutRoute) {
+      final route = await takeLaunchRoute();
+      if (route != null) goRouter.go(route);
+    }
   }
 
   void _handleNotificationTap(String? payload) {
@@ -479,9 +490,15 @@ class NotificationService {
   }
 
   /// The page of the notification or widget that started the app, or null.
-  /// Asked once, by the splash screen: while the app runs a tap opens its
-  /// page directly.
+  /// Asked at the start of the app: while it runs a tap opens its page
+  /// directly.
   Future<String?> takeLaunchRoute() async {
+    final route = await _readLaunchRoute();
+    _startedWithoutRoute = route == null;
+    return route;
+  }
+
+  Future<String?> _readLaunchRoute() async {
     try {
       if (defaultTargetPlatform == TargetPlatform.android) {
         final route = await _androidPrayerAlarmChannel.invokeMethod<String>(
@@ -1021,6 +1038,7 @@ class NotificationService {
       );
       final notificationDetails = _prayerNotificationDetails(
         soundMode,
+        prayerKey: prayerKey,
         isReminder: isReminder,
       );
 
@@ -1154,6 +1172,7 @@ class NotificationService {
 
   NotificationDetails _prayerNotificationDetails(
     String soundMode, {
+    required String prayerKey,
     required bool isReminder,
   }) {
     // A reminder comes before the prayer time, so it must not sound like the
@@ -1218,12 +1237,15 @@ class NotificationService {
           // iOS caps notification sounds at 30 seconds, so the bundled
           // sound is the first 29 seconds of the adhan. The full adhan is
           // played in-app (see AppDelegate.swift) when the notification
-          // arrives in the foreground or is tapped.
+          // arrives in the foreground or is tapped. Fajr has a recording of
+          // its own; its opening has the same words but another voice.
           iOS: DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
-            sound: 'adhan_short.caf',
+            sound: prayerKey == 'subuh'
+                ? 'adhan_fajr_short.caf'
+                : 'adhan_short.caf',
             threadIdentifier: iosAdhanThreadIdentifier,
           ),
         );

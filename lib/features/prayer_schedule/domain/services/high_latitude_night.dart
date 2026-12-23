@@ -12,6 +12,12 @@ const Duration _together = Duration(minutes: 15);
 bool beginTogether(IshaAndFajr night) =>
     night.fajr.difference(night.isha) < _together;
 
+/// Whether Isha is the prayer after Maghrib. When both begin together, rounding
+/// can put it one to three minutes after Fajr, and it still is. In the far
+/// north a method can also put it well after Fajr, which then comes first.
+bool ishaComesNext(IshaAndFajr night) =>
+    night.isha.difference(night.fajr) <= const Duration(minutes: 5);
+
 /// The rule that the documentation of the adhan library recommends at
 /// [latitude], or null where it has none to recommend: one-seventh of the
 /// night "for locations above 48° latitude to prevent prayer times that would

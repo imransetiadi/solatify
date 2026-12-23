@@ -224,7 +224,7 @@ void main() {
         'dhikr_counts_${DateFormat('yyyy-MM-dd').format(day)}';
     Box<dynamic> box() => Hive.box<dynamic>(HiveService.settingsBoxName);
 
-    Future<void> openDhikr(WidgetTester tester) async {
+    Future<void> openDhikr(WidgetTester tester, {DhikrTab? startTab}) async {
       tester.view.physicalSize = const Size(800, 6000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -242,7 +242,7 @@ void main() {
         ),
         overrides: [times],
       );
-      await pump(tester, const DhikrScreen(), overrides: [times]);
+      await pump(tester, DhikrScreen(startTab: startTab), overrides: [times]);
     }
 
     Future<void> count(WidgetTester tester) async {
@@ -301,6 +301,115 @@ void main() {
 
       expect(box().containsKey(keyOf(today)), isFalse);
       expect(box().containsKey(keyOf(yesterday)), isTrue);
+    });
+
+    group('after the prayer', () {
+      Future<void> open(WidgetTester tester) =>
+          openDhikr(tester, startTab: DhikrTab.afterPrayer);
+      Map<dynamic, dynamic> stored() =>
+          (box().get('dhikr_after_prayer') as Map)['counts'] as Map;
+      // The first of the four is the istighfar, three times.
+      Finder said(int times) => find.text('$times / 3');
+
+      testWidgets('is kept until the next prayer time', (tester) async {
+        now = yesterday.add(const Duration(hours: 18, minutes: 15));
+        await open(tester);
+        await count(tester);
+        await count(tester);
+        expect(stored(), {'1': 2});
+
+        await tester.pumpWidget(const SizedBox());
+        now = yesterday.add(const Duration(hours: 18, minutes: 59));
+        await open(tester);
+        expect(said(2), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+        now = yesterday.add(const Duration(hours: 19));
+        await open(tester);
+        expect(said(0), findsOneWidget);
+        await count(tester);
+        expect(stored(), {'1': 1});
+      });
+
+      testWidgets('starts anew when the app comes back at the next prayer', (
+        tester,
+      ) async {
+        now = yesterday.add(const Duration(hours: 12, minutes: 20));
+        await open(tester);
+        await count(tester);
+        await comeBackAt(tester, now.add(const Duration(minutes: 30)));
+        expect(said(1), findsOneWidget);
+
+        await comeBackAt(tester, yesterday.add(const Duration(hours: 15)));
+        expect(said(0), findsOneWidget);
+      });
+
+      testWidgets('of Isha outlasts midnight, up to Fajr', (tester) async {
+        now = yesterday.add(const Duration(hours: 23, minutes: 50));
+        await open(tester);
+        await count(tester);
+        await tester.pumpWidget(const SizedBox());
+        now = today.add(const Duration(minutes: 10));
+        await open(tester);
+        expect(said(1), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+        now = today.add(const Duration(hours: 4, minutes: 30));
+        await open(tester);
+        expect(said(0), findsOneWidget);
+      });
+
+      testWidgets('leaves the counts of the evening alone', (tester) async {
+        now = yesterday.add(const Duration(hours: 15, minutes: 30));
+        await openDhikr(tester);
+        await count(tester);
+        await tester.pumpWidget(const SizedBox());
+        await open(tester);
+        await count(tester);
+        expect((box().get(keyOf(yesterday)) as Map)['evening'], hasLength(1));
+
+        await comeBackAt(
+          tester,
+          yesterday.add(const Duration(hours: 18, minutes: 5)),
+        );
+        await tester.tap(find.text('Petang'));
+        await tester.pumpAndSettle();
+        expect(find.text('0 dari 5 selesai'), findsNothing);
+      });
+
+      testWidgets('ignores what cannot be read', (tester) async {
+        now = yesterday.add(const Duration(hours: 12, minutes: 20));
+        for (final broken in <Object>[
+          'x',
+          {'until': 'soon', 'counts': 3},
+          {
+            'until': yesterday.add(const Duration(days: 1)),
+            'counts': {'1': 2},
+          },
+          {
+            'until': today.millisecondsSinceEpoch,
+            'counts': {'a': 2, '1': 'b'},
+          },
+        ]) {
+          await tester.runAsync(() => box().put('dhikr_after_prayer', broken));
+          await open(tester);
+          expect(said(0), findsOneWidget, reason: '$broken');
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+
+      test('ends at midnight where there are no prayer times', () {
+        final noon = DateTime(2026, 12, 23, 12);
+        expect(nextPrayerStart(noon, const []), DateTime(2026, 12, 24));
+        expect(
+          nextPrayerStart(noon, [
+            DateTime(2026, 12, 23, 18),
+            noon,
+            DateTime(2026, 12, 23, 15),
+          ]),
+          DateTime(2026, 12, 23, 15),
+        );
+      });
     });
   });
 

@@ -20,11 +20,13 @@ import 'package:solatify/features/onboarding/presentation/screens/get_started_sc
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:solatify/features/prayer_guide/presentation/screens/prayer_guide_screen.dart';
+import 'package:solatify/features/prayer_schedule/presentation/screens/month_schedule_screen.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
 import 'package:solatify/features/qibla/presentation/screens/qibla_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 import 'package:solatify/features/quran/presentation/widgets/quran_mini_player.dart';
+import 'package:solatify/features/settings/presentation/screens/adhan_recordings_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/notification_health_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/privacy_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
@@ -39,11 +41,20 @@ final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(
 
 /// A page that is opened on top of [parent]. The parent stays alive under it,
 /// so Back shows it as it was: same place in the list, same search.
-GoRoute _childRoute(String parent, String path, Widget screen) {
+GoRoute _childRoute(String parent, String path, Widget screen) =>
+    _childRouteFor(parent, path, (_) => screen);
+
+/// The same for a page that depends on the [Uri] it was opened with.
+GoRoute _childRouteFor(
+  String parent,
+  String path,
+  Widget Function(Uri uri) screen,
+) {
   assert(path.startsWith('$parent/'));
   return GoRoute(
     path: path.substring(parent.length + 1),
-    pageBuilder: (context, state) => _buildSeamlessPage(state, screen),
+    pageBuilder: (context, state) =>
+        _buildSeamlessPage(state, screen(state.uri)),
   );
 }
 
@@ -133,6 +144,13 @@ final goRouter = GoRouter(
           path: AppRoutes.schedule,
           pageBuilder: (context, state) =>
               _buildSeamlessPage(state, const PrayerScheduleScreen()),
+          routes: [
+            _childRoute(
+              AppRoutes.schedule,
+              AppRoutes.monthSchedule,
+              const MonthScheduleScreen(),
+            ),
+          ],
         ),
         GoRoute(
           path: AppRoutes.quran,
@@ -164,10 +182,16 @@ final goRouter = GoRouter(
               AppRoutes.islamicTips,
               const IslamicTipsScreen(),
             ),
-            _childRoute(
+            _childRouteFor(
               AppRoutes.islamicContent,
               AppRoutes.dhikr,
-              const DhikrScreen(),
+              (uri) => DhikrScreen(
+                startTab: switch ('$uri') {
+                  AppRoutes.dhikrAfterPrayer => DhikrTab.afterPrayer,
+                  AppRoutes.dhikrTally => DhikrTab.tally,
+                  _ => null,
+                },
+              ),
             ),
             _childRoute(
               AppRoutes.islamicContent,
@@ -205,6 +229,11 @@ final goRouter = GoRouter(
               AppRoutes.settings,
               AppRoutes.privacy,
               const PrivacyScreen(),
+            ),
+            _childRoute(
+              AppRoutes.settings,
+              AppRoutes.adhanRecordings,
+              const AdhanRecordingsScreen(),
             ),
           ],
         ),
@@ -350,6 +379,9 @@ class MainLayoutScreen extends StatelessWidget {
     if (location.startsWith('${AppRoutes.settings}/')) {
       return AppRoutes.settings;
     }
+    if (location.startsWith('${AppRoutes.schedule}/')) {
+      return AppRoutes.schedule;
+    }
     return AppRoutes.home;
   }
 
@@ -451,6 +483,9 @@ class MainLayoutScreen extends StatelessWidget {
                           _descriptionForDestination(l, destination),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: SolatifyColors.muted(context),
+                          ),
                         ),
                         trailing: Icon(
                           Icons.chevron_right_rounded,

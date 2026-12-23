@@ -21,7 +21,8 @@ void main() {
     Hive.init(tempDir.path);
     await initializeDateFormatting('id_ID', null);
     await initializeDateFormatting('en_US', null);
-    await Hive.openBox<dynamic>(HiveService.settingsBoxName);
+    final settings = await Hive.openBox<dynamic>(HiveService.settingsBoxName);
+    await settings.put('language', 'id');
     await Hive.openBox<dynamic>(HiveService.trackerBoxName);
     await Hive.openBox<dynamic>(HiveService.locationBoxName);
   });
@@ -112,9 +113,32 @@ void main() {
     });
   }
 
+  testWidgets('the chosen day stays when coming back from the month table', (
+    tester,
+  ) async {
+    await openAt(tester, AppRoutes.schedule);
+    // Two days ahead: tomorrow here may be today in the city of the app.
+    final other = DateTime.now().add(const Duration(days: 2));
+    await tester.tap(find.text('${other.day}').first);
+    await _settle(tester);
+    // Shown only while another day than today is chosen.
+    expect(find.text('Hari ini'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Jadwal sebulan'));
+    await _settle(tester);
+    expect(location(), AppRoutes.monthSchedule);
+
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(location(), AppRoutes.schedule);
+    expect(find.text('Hari ini'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('every page still opens at its address', (tester) async {
     await openAt(tester, AppRoutes.islamicContent);
     for (final path in [
+      AppRoutes.monthSchedule,
       AppRoutes.asmaulHusna,
       AppRoutes.duas,
       AppRoutes.hijriCalendar,
@@ -123,6 +147,7 @@ void main() {
       AppRoutes.prayerGuide,
       AppRoutes.notificationHealth,
       AppRoutes.privacy,
+      AppRoutes.adhanRecordings,
     ]) {
       goRouter.go(path);
       await _settle(tester);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
@@ -179,6 +180,31 @@ class AppLocalizations {
   String get chooseCity => isEnglish ? 'Choose a city' : 'Pilih kota';
   String get changeLocation => isEnglish ? 'Change Location' : 'Ubah Lokasi';
   String get prayerSchedule => isEnglish ? 'Prayer Schedule' : 'Jadwal Salat';
+  String get today => isEnglish ? 'Today' : 'Hari ini';
+  String get monthSchedule => isEnglish ? 'Month schedule' : 'Jadwal sebulan';
+  String get calendarMonth => isEnglish ? 'Calendar' : 'Masehi';
+  String get hijriMonth => isEnglish ? 'Hijri' : 'Hijriah';
+  String get previousMonth => isEnglish ? 'Previous month' : 'Bulan sebelumnya';
+  String get nextMonth => isEnglish ? 'Next month' : 'Bulan berikutnya';
+  String get dateColumn => isEnglish ? 'Date' : 'Tgl';
+  String get hijriColumn => 'H';
+  String get shareAsPicture =>
+      isEnglish ? 'Share as a picture' : 'Bagikan sebagai gambar';
+  String get pictureNotShared => isEnglish
+      ? 'The picture could not be shared. Please try again.'
+      : 'Gambarnya belum bisa dibagikan. Coba lagi.';
+  String get hijriDatesNote => isEnglish
+      ? 'Hijri dates follow the Umm al-Qura calendar and may differ by a day '
+            'from the official announcement.'
+      : 'Tanggal Hijriah mengikuti kalender Umm al-Qura dan bisa berbeda 1 '
+            'hari dari penetapan resmi pemerintah.';
+  String calculatedWith(String method) => isEnglish
+      ? 'Calculated by the Solatify app with the method $method. Where it '
+            'differs, follow your local mosque.'
+      : 'Dihitung aplikasi Solatify dengan metode $method. Bila berbeda, '
+            'ikuti jadwal masjid setempat.';
+  String get hanafiAsr =>
+      isEnglish ? 'Asr by the Hanafi school.' : 'Ashar menurut mazhab Hanafi.';
   String get greeting => isEnglish ? 'Peace be upon you' : 'Assalamu’alaikum';
   String get preparingPrayerSchedule =>
       isEnglish ? 'Preparing prayer schedule' : 'Menyiapkan jadwal salat';
@@ -242,10 +268,35 @@ class AppLocalizations {
   String get failedToLoadTip =>
       isEnglish ? 'Failed to load tip' : 'Gagal memuat tip';
   String get seeAllTips => isEnglish ? 'See All Tips' : 'Lihat Semua Tips';
-  String get morningEveningDhikr =>
-      isEnglish ? 'Morning & Evening Dhikr' : 'Dzikir Pagi & Petang';
-  String get morningDhikr => isEnglish ? 'Morning Dhikr' : 'Dzikir Pagi';
-  String get eveningDhikr => isEnglish ? 'Evening Dhikr' : 'Dzikir Petang';
+  String get dhikr => isEnglish ? 'Dhikr' : 'Dzikir';
+  String get dhikrMorningTab => isEnglish ? 'Morning' : 'Pagi';
+  String get dhikrEveningTab => isEnglish ? 'Evening' : 'Petang';
+  String get dhikrAfterPrayerTab => isEnglish ? 'After prayer' : 'Usai salat';
+  String get dhikrAfterPrayerNote => isEnglish
+      ? 'The counts start again from 0 at every prayer time.'
+      : 'Hitungan mulai lagi dari 0 di setiap waktu salat.';
+  String get countThisDhikr =>
+      isEnglish ? 'Count this dhikr' : 'Hitung dzikir ini';
+  String get dhikrTallyTab => isEnglish ? 'Counter' : 'Penghitung';
+  String get tapToCount =>
+      isEnglish ? 'Tap to count' : 'Ketuk untuk menghitung';
+
+  /// What a screen reader calls the large button of the free counter.
+  String get tallyCount => isEnglish ? 'Count' : 'Hitung';
+  String get tallyGoal => isEnglish ? 'Goal' : 'Sasaran';
+  String get tallyNoGoal => isEnglish ? 'No goal' : 'Tanpa sasaran';
+  String get tallyOwnGoal => isEnglish ? 'Other...' : 'Lainnya...';
+  String tallyOwnGoalOf(int goal) =>
+      isEnglish ? 'Other: $goal' : 'Lainnya: $goal';
+  String get tallyGoalField =>
+      isEnglish ? 'How many times' : 'Berapa kali dibaca';
+  String tallyOf(int goal) => isEnglish ? 'of $goal' : 'dari $goal';
+  String tallyGoalReached(int goal) =>
+      isEnglish ? 'Goal of $goal reached' : 'Sasaran $goal tercapai';
+  String get tallyTakeBack => isEnglish ? 'Take 1 back' : 'Kurangi 1';
+  String get tallyReset => isEnglish ? 'Start again' : 'Ulang dari 0';
+  String get tallyWasReset =>
+      isEnglish ? 'Counter set to 0' : 'Hitungan kembali ke 0';
   String get pageNotFoundTitle =>
       isEnglish ? 'Page not found' : 'Halaman tidak ditemukan';
   String get pageNotFoundMessage => isEnglish
@@ -666,6 +717,11 @@ class AppLocalizations {
   String get privacyEntryNote => isEnglish
       ? 'What stays on this phone and what leaves it'
       : 'Apa yang tetap di HP ini dan apa yang keluar';
+  String get adhanRecordingsTitle =>
+      isEnglish ? 'Adhan recordings' : 'Rekaman adzan';
+  String get adhanRecordingsEntryNote => isEnglish
+      ? 'Who calls the adhan, and where the recordings come from'
+      : 'Suara siapa dan dari mana asalnya';
   String get dataBackup => isEnglish ? 'Backup' : 'Cadangan data';
   String get dataBackupNote => isEnglish
       ? 'Settings, prayer tracker, location and Qur\'an bookmarks, for a new phone or a reinstall.'
@@ -781,9 +837,10 @@ class _AppLocalizationsDelegate
   bool isSupported(Locale locale) => ['id', 'en'].contains(locale.languageCode);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async {
+  Future<AppLocalizations> load(Locale locale) {
     final languageCode = locale.languageCode == 'en' ? 'en' : 'id';
-    return AppLocalizations(Locale(languageCode));
+    // At once: an ordinary future would leave the first frame empty.
+    return SynchronousFuture(AppLocalizations(Locale(languageCode)));
   }
 
   @override

@@ -13,29 +13,56 @@ import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/dhikr/domain/models/dhikr_model.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_provider.dart';
+import 'package:solatify/features/dhikr/presentation/widgets/dhikr_tally_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
-/// Morning & evening dhikr reader with a tap counter per item, saved per day.
-class DhikrScreen extends ConsumerStatefulWidget {
-  const DhikrScreen({super.key, this.startWithEvening});
+/// The first of the prayer [times] after [now], or midnight where the sun is
+/// too low or too high for prayer times.
+@visibleForTesting
+DateTime nextPrayerStart(DateTime now, Iterable<DateTime> times) =>
+    times
+        .where((time) => time.isAfter(now))
+        .fold<DateTime?>(
+          null,
+          (first, time) => first == null || time.isBefore(first) ? time : first,
+        ) ??
+    DateTime(now.year, now.month, now.day + 1);
 
-  /// Which tab opens first; by default the evening one from Ashar on.
-  final bool? startWithEvening;
+/// The tabs of the dhikr page, in their order.
+enum DhikrTab { morning, evening, afterPrayer, tally }
+
+/// Morning & evening dhikr reader with a tap counter per item, saved per day,
+/// the same for the dhikr after the prayer, saved until the next prayer time,
+/// and a free counter.
+class DhikrScreen extends ConsumerStatefulWidget {
+  const DhikrScreen({super.key, this.startTab});
+
+  /// Which tab opens first; by default the morning one, from Ashar on the
+  /// evening one.
+  final DhikrTab? startTab;
 
   @override
   ConsumerState<DhikrScreen> createState() => _DhikrScreenState();
 }
 
 class _DhikrScreenState extends ConsumerState<DhikrScreen> {
-  final Map<int, int> _morningCounts = {};
-  final Map<int, int> _eveningCounts = {};
+  final Map<DhikrTab, Map<int, int>> _counts = {
+    DhikrTab.morning: {},
+    DhikrTab.evening: {},
+    DhikrTab.afterPrayer: {},
+  };
 
   static const _storagePrefix = 'dhikr_counts_';
+  static const _afterPrayerKey = 'dhikr_after_prayer';
 
   /// The day the counts on screen belong to. Someone counting at midnight
   /// goes on with that day; coming back to the app later starts the new one.
   late DateTime _day;
-  late bool _startWithEvening;
+
+  /// The next prayer time, when the counts after the prayer start again from
+  /// zero. Like [_day] it only changes when the page or the app is opened.
+  late DateTime _afterPrayerUntil;
+  late DhikrTab _startTab;
   late final AppLifecycleListener _lifecycle;
 
   /// Counts are kept per day, so leaving the screen (switching tabs, a call,
@@ -52,6 +79,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   void initState() {
     super.initState();
     _startDay();
+    _startPrayer();
     _lifecycle = AppLifecycleListener(onResume: _onResume);
   }
 
@@ -62,16 +90,25 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   }
 
   void _onResume() {
-    if (DateUtils.isSameDay(_now(), _day)) return;
-    // Its "Undo" would bring back a count of the day before.
+    final newDay = !DateUtils.isSameDay(_now(), _day);
+    if (newDay) {
+      ref.read(prayerTimesProvider.notifier).refreshIfStale();
+    }
+    final newPrayer = !_now().isBefore(_afterPrayerUntil);
+    if (!newDay && !newPrayer) return;
+    // Its "Undo" would bring back a count of the day or the prayer before.
     ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
-    ref.read(prayerTimesProvider.notifier).refreshIfStale();
-    setState(_startDay);
+    setState(() {
+      if (newDay) _startDay();
+      if (newPrayer) _startPrayer();
+    });
   }
 
   void _startDay() {
     _day = DateUtils.dateOnly(_now());
-    _startWithEvening = widget.startWithEvening ?? _isAfterAshar();
+    _startTab =
+        widget.startTab ??
+        (_isAfterAshar() ? DhikrTab.evening : DhikrTab.morning);
     _restoreCounts();
   }
 
@@ -83,33 +120,62 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   }
 
   void _restoreCounts() {
-    _morningCounts.clear();
-    _eveningCounts.clear();
-    final box = HiveService.tryGetBox(HiveService.settingsBoxName);
-    final stored = box?.get(_keyOf(_day));
-    if (stored is! Map) return;
-    Map<int, int> read(Object? raw) => {
-      if (raw is Map)
-        for (final entry in raw.entries)
-          if (int.tryParse('${entry.key}') case final id?)
-            if (entry.value is int) id: entry.value as int,
-    };
-    _morningCounts.addAll(read(stored['morning']));
-    _eveningCounts.addAll(read(stored['evening']));
+    final stored = HiveService.getSetting(_keyOf(_day));
+    for (final tab in [DhikrTab.morning, DhikrTab.evening]) {
+      _restore(tab, stored is Map ? stored[tab.name] : null);
+    }
   }
 
-  Future<void> _persistCounts() async {
+  void _startPrayer() {
+    final times = ref.read(prayerTimesProvider);
+    final now = _now();
+    _afterPrayerUntil = nextPrayerStart(now, [
+      ...times.lateTimes.values,
+      ...times.todayTimes.values,
+      ...times.tomorrowTimes.values,
+    ]);
+    final stored = HiveService.getSetting(_afterPrayerKey);
+    _restore(DhikrTab.afterPrayer, null);
+    if (stored is! Map) return;
+    final until = switch (stored['until']) {
+      final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+      _ => null,
+    };
+    if (until == null || !now.isBefore(until)) return;
+    _afterPrayerUntil = until;
+    _restore(DhikrTab.afterPrayer, stored['counts']);
+  }
+
+  void _restore(DhikrTab tab, Object? raw) {
+    _counts[tab]!
+      ..clear()
+      ..addAll({
+        if (raw is Map)
+          for (final entry in raw.entries)
+            if (int.tryParse('${entry.key}') case final id?)
+              if (entry.value is int) id: entry.value as int,
+      });
+  }
+
+  Map<String, int> _toStored(DhikrTab tab) => {
+    for (final e in _counts[tab]!.entries) '${e.key}': e.value,
+  };
+
+  Future<void> _persistCounts(DhikrTab tab) async {
     final box = HiveService.tryGetBox(HiveService.settingsBoxName);
     if (box == null) return;
-    final key = _keyOf(_day);
     try {
+      if (tab == DhikrTab.afterPrayer) {
+        await box.put(_afterPrayerKey, {
+          'until': _afterPrayerUntil.millisecondsSinceEpoch,
+          'counts': _toStored(tab),
+        });
+        return;
+      }
+      final key = _keyOf(_day);
       await box.put(key, {
-        'morning': {
-          for (final e in _morningCounts.entries) '${e.key}': e.value,
-        },
-        'evening': {
-          for (final e in _eveningCounts.entries) '${e.key}': e.value,
-        },
+        for (final tab in [DhikrTab.morning, DhikrTab.evening])
+          tab.name: _toStored(tab),
       });
       // Drop earlier days.
       final stale = box.keys
@@ -121,22 +187,18 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     }
   }
 
-  /// Applies a change to the counts, redraws and saves them.
-  void _update(VoidCallback change) {
-    setState(change);
-    _persistCounts();
+  /// Applies a change to the counts of [tab], redraws and saves them.
+  void _update(DhikrTab tab, void Function(Map<int, int> counts) change) {
+    setState(() => change(_counts[tab]!));
+    _persistCounts(tab);
   }
 
-  Map<int, int> _countsFor(bool isMorning) =>
-      isMorning ? _morningCounts : _eveningCounts;
-
-  void _increment(bool isMorning, Dhikr dhikr) {
-    final counts = _countsFor(isMorning);
+  void _increment(DhikrTab tab, Dhikr dhikr) {
     final target = _targetOf(dhikr);
-    final current = counts[dhikr.id] ?? 0;
+    final current = _counts[tab]![dhikr.id] ?? 0;
     if (current >= target) return;
     final next = current + 1;
-    _update(() => counts[dhikr.id] = next);
+    _update(tab, (counts) => counts[dhikr.id] = next);
     if (next >= target) {
       SolatifyHaptics.success();
     } else {
@@ -144,31 +206,29 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     }
   }
 
-  void _reset(bool isMorning, Dhikr dhikr) {
-    final counts = _countsFor(isMorning);
-    final previous = counts[dhikr.id] ?? 0;
+  void _reset(DhikrTab tab, Dhikr dhikr) {
+    final previous = _counts[tab]![dhikr.id] ?? 0;
     if (previous == 0) return;
     SolatifyHaptics.light();
-    _update(() => counts.remove(dhikr.id));
+    _update(tab, (counts) => counts.remove(dhikr.id));
     _showUndo(
       message: AppLocalizations.of(context).isEnglish
           ? '${dhikr.titleFor(english: true)} counter reset'
           : 'Hitungan ${dhikr.title} direset',
-      onUndo: () => _update(() => counts[dhikr.id] = previous),
+      onUndo: () => _update(tab, (counts) => counts[dhikr.id] = previous),
     );
   }
 
-  void _resetAll(bool isMorning) {
-    final counts = _countsFor(isMorning);
-    if (counts.isEmpty) return;
-    final snapshot = Map<int, int>.of(counts);
+  void _resetAll(DhikrTab tab) {
+    if (_counts[tab]!.isEmpty) return;
+    final snapshot = Map<int, int>.of(_counts[tab]!);
     SolatifyHaptics.light();
-    _update(counts.clear);
+    _update(tab, (counts) => counts.clear());
     _showUndo(
       message: AppLocalizations.of(context).isEnglish
           ? 'All counters reset'
           : 'Semua hitungan direset',
-      onUndo: () => _update(() => counts.addAll(snapshot)),
+      onUndo: () => _update(tab, (counts) => counts.addAll(snapshot)),
     );
   }
 
@@ -194,19 +254,36 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
       );
   }
 
+  Widget _list(
+    DhikrTab tab,
+    ProviderListenable<List<Dhikr>> provider, {
+    String? note,
+  }) => _DhikrListView(
+    dhikrList: ref.watch(provider),
+    counts: _counts[tab]!,
+    note: note,
+    onIncrement: (dhikr) => _increment(tab, dhikr),
+    onReset: (dhikr) => _reset(tab, dhikr),
+    onResetAll: () => _resetAll(tab),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return DefaultTabController(
       // A new day opens on the tab that fits the time again.
       key: ValueKey(_day),
-      length: 2,
-      initialIndex: _startWithEvening ? 1 : 0,
+      length: DhikrTab.values.length,
+      initialIndex: _startTab.index,
       child: SolatifyScreenScaffold(
-        title: l.morningEveningDhikr,
+        title: l.dhikr,
         backRoute: AppRoutes.islamicContent,
         padding: EdgeInsets.zero,
         bottom: TabBar(
+          // Four names do not fit side by side on a small phone or with large
+          // text: the bar scrolls there and stands in the middle elsewhere.
+          isScrollable: true,
+          tabAlignment: TabAlignment.center,
           labelColor: SolatifyColors.accent(context),
           unselectedLabelColor: SolatifyColors.muted(context),
           indicatorColor: SolatifyColors.accent(context),
@@ -215,31 +292,35 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
             Tab(
               icon: const Icon(Icons.wb_twilight_outlined, size: 18),
               iconMargin: const EdgeInsets.only(bottom: 2),
-              text: l.morningDhikr,
+              text: l.dhikrMorningTab,
             ),
             Tab(
               icon: const Icon(Icons.nightlight_round, size: 18),
               iconMargin: const EdgeInsets.only(bottom: 2),
-              text: l.eveningDhikr,
+              text: l.dhikrEveningTab,
+            ),
+            Tab(
+              icon: const Icon(Icons.mosque_outlined, size: 18),
+              iconMargin: const EdgeInsets.only(bottom: 2),
+              text: l.dhikrAfterPrayerTab,
+            ),
+            Tab(
+              icon: const Icon(Icons.touch_app_outlined, size: 18),
+              iconMargin: const EdgeInsets.only(bottom: 2),
+              text: l.dhikrTallyTab,
             ),
           ],
         ),
         child: TabBarView(
           children: <Widget>[
-            _DhikrListView(
-              dhikrList: ref.watch(morningDhikrProvider),
-              counts: _morningCounts,
-              onIncrement: (dhikr) => _increment(true, dhikr),
-              onReset: (dhikr) => _reset(true, dhikr),
-              onResetAll: () => _resetAll(true),
+            _list(DhikrTab.morning, morningDhikrProvider),
+            _list(DhikrTab.evening, eveningDhikrProvider),
+            _list(
+              DhikrTab.afterPrayer,
+              afterPrayerDhikrProvider,
+              note: l.dhikrAfterPrayerNote,
             ),
-            _DhikrListView(
-              dhikrList: ref.watch(eveningDhikrProvider),
-              counts: _eveningCounts,
-              onIncrement: (dhikr) => _increment(false, dhikr),
-              onReset: (dhikr) => _reset(false, dhikr),
-              onResetAll: () => _resetAll(false),
-            ),
+            DhikrTallyView(showUndo: _showUndo),
           ],
         ),
       ),
@@ -256,10 +337,14 @@ class _DhikrListView extends StatelessWidget {
     required this.onIncrement,
     required this.onReset,
     required this.onResetAll,
+    this.note,
   });
 
   final List<Dhikr> dhikrList;
   final Map<int, int> counts;
+
+  /// Stands below the progress of the list.
+  final String? note;
   final ValueChanged<Dhikr> onIncrement;
   final ValueChanged<Dhikr> onReset;
   final VoidCallback onResetAll;
@@ -296,6 +381,7 @@ class _DhikrListView extends StatelessWidget {
               total: dhikrList.length,
               canReset: counts.isNotEmpty,
               onResetAll: onResetAll,
+              note: note,
             );
           }
           final dhikr = dhikrList[index - 1];
@@ -317,12 +403,14 @@ class _SessionProgressCard extends StatelessWidget {
     required this.total,
     required this.canReset,
     required this.onResetAll,
+    this.note,
   });
 
   final int completed;
   final int total;
   final bool canReset;
   final VoidCallback onResetAll;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -385,6 +473,17 @@ class _SessionProgressCard extends StatelessWidget {
             value: total == 0 ? 0 : completed / total,
             color: progressColor,
           ),
+          if (note case final note?) ...[
+            const SizedBox(height: SolatifySpacing.sm),
+            Text(
+              note,
+              style: TextStyle(
+                color: SolatifyColors.muted(context),
+                fontSize: SolatifyType.caption,
+                height: 1.4,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -555,9 +654,7 @@ class _DhikrCounter extends StatelessWidget {
     final accent = SolatifyColors.accent(context);
     final success = SolatifyColors.success(context);
     final color = done ? success : accent;
-    final hint = done
-        ? (l.isEnglish ? 'Completed' : 'Selesai')
-        : (l.isEnglish ? 'Tap to count' : 'Ketuk untuk menghitung');
+    final hint = done ? (l.isEnglish ? 'Completed' : 'Selesai') : l.tapToCount;
     final semanticsValue = l.isEnglish
         ? '$count of $target${done ? ', completed' : ''}'
         : '$count dari $target${done ? ', selesai' : ''}';

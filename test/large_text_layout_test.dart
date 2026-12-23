@@ -68,7 +68,10 @@ void main() {
     'Qibla': () => const QiblaScreen(),
     'Quran': () => const QuranHomeScreen(),
     'Hijri calendar': () => const HijriCalendarScreen(),
-    'Dhikr': () => const DhikrScreen(startWithEvening: false),
+    'Dhikr': () => const DhikrScreen(startTab: DhikrTab.morning),
+    'Dhikr after the prayer': () =>
+        const DhikrScreen(startTab: DhikrTab.afterPrayer),
+    'Dhikr counter': () => const DhikrScreen(startTab: DhikrTab.tally),
     'Duas': () => const DuasScreen(),
     'Asmaul Husna': () => const AsmaulHusnaScreen(),
     'Islamic tips': () => const IslamicTipsScreen(),

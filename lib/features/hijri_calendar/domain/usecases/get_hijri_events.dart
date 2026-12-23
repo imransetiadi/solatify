@@ -6,7 +6,13 @@ class GetHijriEvents {
 
   final HijriCalendarRepository repository;
 
-  Future<List<HijriEvent>> execute({int dayAdjustment = 0}) async {
-    return repository.getHijriEvents(dayAdjustment: dayAdjustment);
+  Future<List<HijriEvent>> execute({
+    required DateTime today,
+    int dayAdjustment = 0,
+  }) async {
+    return repository.getHijriEvents(
+      today: today,
+      dayAdjustment: dayAdjustment,
+    );
   }
 }

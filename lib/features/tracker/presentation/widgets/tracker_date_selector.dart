@@ -22,9 +22,11 @@ class TrackerDateSelector extends StatelessWidget {
     final today = trackerDateOnly(DateTime.now());
     final isToday = trackerIsSameDay(selectedDate, today);
     final days = List.generate(7, (index) => addCalendarDays(today, -index));
-    final selectedLabel =
-        '${trackerWeekdayLong(selectedDate, isEnglish: isEnglish)}, '
-        '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}';
+    final selectedLabel = trackerLongDate(
+      selectedDate,
+      isEnglish: isEnglish,
+      withYear: true,
+    );
 
     return GlassContainer(
       padding: ResponsiveLayout.cardPadding,
@@ -46,18 +48,13 @@ class TrackerDateSelector extends StatelessWidget {
             children: [
               _SelectedDateBadge(label: selectedLabel, isToday: isToday),
               if (!isToday)
-                Tooltip(
-                  message: isEnglish
-                      ? 'Jump back to today'
-                      : 'Kembali ke tanggal hari ini',
-                  child: TextButton.icon(
-                    onPressed: () => onSelectDate(today),
-                    icon: const Icon(
-                      Icons.today_outlined,
-                      size: SolatifyIconSize.inline,
-                    ),
-                    label: Text(isEnglish ? 'Back to today' : 'Ke hari ini'),
+                TextButton.icon(
+                  onPressed: () => onSelectDate(today),
+                  icon: const Icon(
+                    Icons.today_outlined,
+                    size: SolatifyIconSize.inline,
                   ),
+                  label: Text(isEnglish ? 'Back to today' : 'Ke hari ini'),
                 ),
             ],
           ),
@@ -84,9 +81,10 @@ class TrackerDateSelector extends StatelessWidget {
                     label: label,
                     isSelected: isSelected,
                     isToday: isDateToday,
-                    semanticsLabel:
-                        '${trackerWeekdayLong(date, isEnglish: isEnglish)} '
-                        '${date.day}/${date.month}',
+                    semanticsLabel: [
+                      if (!relative.contains('/')) relative,
+                      trackerLongDate(date, isEnglish: isEnglish),
+                    ].join(', '),
                     onSelected: () => onSelectDate(date),
                   ),
                 );
@@ -166,35 +164,32 @@ class _DayChip extends StatelessWidget {
     final accent = SolatifyColors.accent(context);
     final textColor = SolatifyColors.text(context);
 
-    return Semantics(
-      label: semanticsLabel,
-      child: ChoiceChip(
-        selected: isSelected,
-        showCheckmark: isSelected,
-        avatar: isToday && !isSelected
-            ? Icon(
-                Icons.today_rounded,
-                size: SolatifyIconSize.inline,
-                color: SolatifyColors.success(context),
-              )
-            : null,
-        label: Text(label),
-        onSelected: (_) => onSelected(),
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-        selectedColor: SolatifyColors.accentSoft(context),
-        checkmarkColor: accent,
-        labelStyle: TextStyle(
-          color: isSelected ? accent : textColor,
-          fontWeight: FontWeight.w700,
-        ),
-        side: BorderSide(
-          color: isSelected
-              ? SolatifyColors.borderStrong(context)
-              : isToday
-              ? SolatifyColors.success(context).withValues(alpha: 0.6)
-              : SolatifyColors.border(context),
-          width: isSelected || isToday ? 1.5 : 1,
-        ),
+    return ChoiceChip(
+      selected: isSelected,
+      showCheckmark: isSelected,
+      avatar: isToday && !isSelected
+          ? Icon(
+              Icons.today_rounded,
+              size: SolatifyIconSize.inline,
+              color: SolatifyColors.success(context),
+            )
+          : null,
+      label: Text(label, semanticsLabel: semanticsLabel),
+      onSelected: (_) => onSelected(),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      selectedColor: SolatifyColors.accentSoft(context),
+      checkmarkColor: accent,
+      labelStyle: TextStyle(
+        color: isSelected ? accent : textColor,
+        fontWeight: FontWeight.w700,
+      ),
+      side: BorderSide(
+        color: isSelected
+            ? SolatifyColors.borderStrong(context)
+            : isToday
+            ? SolatifyColors.success(context).withValues(alpha: 0.6)
+            : SolatifyColors.border(context),
+        width: isSelected || isToday ? 1.5 : 1,
       ),
     );
   }

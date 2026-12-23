@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/today_provider.dart';
+import 'package:solatify/features/home/presentation/screens/home_screen.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/repositories/location_repository.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/high_latitude_night.dart';
@@ -34,7 +35,16 @@ void main() {
     expect(recommendedHighLatitudeRule(-6.2), isNull);
   });
 
-  group('on the schedule page', () {
+  test('rounding can put Isha after Fajr, but not by long', () {
+    final fajr = DateTime(2026, 7, 5, 1, 4);
+    bool next(int minutes) =>
+        ishaComesNext((isha: fajr.add(Duration(minutes: minutes)), fajr: fajr));
+    expect(next(-180), isTrue);
+    expect(next(3), isTrue);
+    expect(next(11), isFalse);
+  });
+
+  group('on screen', () {
     const source = SettingsLocalDataSourceImpl();
     late Directory tempDir;
     late DateTime now;
@@ -61,6 +71,7 @@ void main() {
       String language = 'id',
       double width = 400,
       double textScale = 1,
+      Widget screen = const PrayerScheduleScreen(),
     }) async {
       tester.view.physicalSize = Size(width, 3000);
       tester.view.devicePixelRatio = 1;
@@ -91,7 +102,7 @@ void main() {
               maxScaleFactor: textScale,
               child: child!,
             ),
-            home: const PrayerScheduleScreen(),
+            home: screen,
           ),
         ),
       );
@@ -99,13 +110,17 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    final card = find.byType(HighLatitudeRuleCard);
+    // The widget takes no room when there is nothing to ask.
+    final card = find.descendant(
+      of: find.byType(HighLatitudeRuleCard),
+      matching: find.byType(OutlinedButton),
+    );
 
     testWidgets('the card compares the rules, and a tap picks one', (
       tester,
     ) async {
       await open(tester);
-      expect(card, findsOneWidget);
+      expect(card, findsNWidgets(3));
       expect(find.text('Tengah malam (dipakai sekarang)'), findsOneWidget);
       expect(find.text('Isya 01:02, Subuh 01:02'), findsOneWidget);
       expect(find.text('Isya 22:25, Subuh 03:40'), findsOneWidget);
@@ -149,19 +164,69 @@ void main() {
       expect(card, findsNothing);
     });
 
-    testWidgets('the method is asked first', (tester) async {
-      await tester.runAsync(() => box.put('calculation_method', 'Kemenag'));
-      await open(tester);
-      expect(find.text('Pakai'), findsOneWidget);
+    for (final screen in const [PrayerScheduleScreen(), HomeScreen()]) {
+      testWidgets('the method is asked first ($screen)', (tester) async {
+        await tester.runAsync(() => box.put('calculation_method', 'Kemenag'));
+        await open(tester, screen: screen);
+        expect(find.textContaining('Muslim World League'), findsOneWidget);
+        expect(card, findsNothing);
+
+        await tester.runAsync(() async {
+          await tester.tap(find.text('Pakai'));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Pakai'), findsNothing);
+        expect(source.getSettings().calculationMethod, 'MWL');
+        expect(card, findsNWidgets(3));
+      });
+    }
+
+    testWidgets('Home asks too, and names Isha after Maghrib', (tester) async {
+      now = tz.TZDateTime(tz.getLocation('Europe/London'), 2026, 7, 8, 22);
+      await open(tester, screen: const HomeScreen());
+      expect(find.text('Saat ini waktu Magrib'), findsOneWidget);
+      expect(find.text('Menuju Isya'), findsOneWidget);
+      expect(find.bySemanticsLabel('Isya, 01:05, Berikutnya'), findsOneWidget);
+      expect(card, findsNWidgets(3));
+      expect(find.text('Isya 01:05, Subuh 01:05'), findsOneWidget);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Sepertujuh malam'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       expect(card, findsNothing);
+      expect(find.text('Menuju Isya'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Isya, 2.*')), findsOneWidget);
+      expect(source.getSettings().highLatitudeRule, 'seventh');
     });
 
-    for (final language in ['id', 'en']) {
-      testWidgets('it fits at the largest text ($language)', (tester) async {
-        await open(tester, language: language, width: 320, textScale: 1.5);
-        expect(card, findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
+    testWidgets('Home asks nothing where the two are apart', (tester) async {
+      await tester.runAsync(() => box.put('calculation_method', 'Kemenag'));
+      await open(tester, place: _jakarta, screen: const HomeScreen());
+      expect(find.text('Pakai'), findsNothing);
+      expect(find.text('Isya dan Subuh masuk bersamaan'), findsNothing);
+    });
+
+    for (final screen in const [PrayerScheduleScreen(), HomeScreen()]) {
+      for (final language in ['id', 'en']) {
+        testWidgets('it fits at the largest text ($screen, $language)', (
+          tester,
+        ) async {
+          await open(
+            tester,
+            language: language,
+            width: 320,
+            textScale: 1.5,
+            screen: screen,
+          );
+          expect(card, findsNWidgets(3));
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
   });
 }

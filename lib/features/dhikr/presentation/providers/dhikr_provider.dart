@@ -1,8 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/models/dhikr_model.dart';
+import 'package:solatify/features/dhikr/domain/models/dhikr_model.dart';
+import 'package:solatify/features/prayer_guide/presentation/prayer_guide_english.dart';
+import 'package:solatify/features/prayer_guide/presentation/providers/prayer_guide_provider.dart';
 
 final morningDhikrProvider = Provider<List<Dhikr>>((ref) => _morningDhikr);
 final eveningDhikrProvider = Provider<List<Dhikr>>((ref) => _eveningDhikr);
+
+/// The dhikr after the prayer, with the texts of the prayer guide.
+final afterPrayerDhikrProvider = Provider<List<Dhikr>>(
+  (ref) => [
+    for (final (index, dhikr) in ref.watch(postPrayerDhikrProvider).indexed)
+      Dhikr(
+        id: index + 1,
+        title: dhikr.title,
+        arabicText: dhikr.arabicText,
+        latinText: dhikr.latinText,
+        meaning: dhikr.meaning,
+        count: dhikr.count,
+        titleEn: prayerGuideEnglish[dhikr.title] ?? '',
+        meaningEn: prayerGuideEnglish[dhikr.meaning] ?? '',
+      ),
+  ],
+);
 
 final List<Dhikr> _morningDhikr = [
   Dhikr(

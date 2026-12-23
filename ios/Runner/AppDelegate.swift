@@ -327,7 +327,8 @@ final class CompassStreamHandler: NSObject, FlutterStreamHandler, CLLocationMana
   }
 }
 
-/// Plays the bundled full-length adhan (`adhan.mp3`).
+/// Plays the bundled full-length adhan (`adhan.mp3`, for Fajr
+/// `adhan_fajr.mp3`).
 ///
 /// iOS limits notification sounds to 30 seconds, so the notification itself
 /// only carries the opening of the adhan. Uses the playback category so the
@@ -336,6 +337,8 @@ final class CompassStreamHandler: NSObject, FlutterStreamHandler, CLLocationMana
 /// keeps the session it configured.
 final class AdhanPlayer: NSObject, AVAudioPlayerDelegate {
   var onStateChanged: (([String: Any]) -> Void)?
+
+  private static let fajrKey = "subuh"
 
   private var player: AVAudioPlayer?
   private var prayerKey: String?
@@ -371,8 +374,16 @@ final class AdhanPlayer: NSObject, AVAudioPlayerDelegate {
   /// played, so the caller can fall back to the notification sound.
   @discardableResult
   func play(prayerKey: String?) -> Bool {
-    guard let url = Bundle.main.url(forResource: "adhan", withExtension: "mp3") else {
-      NSLog("Solatify adhan: adhan.mp3 is missing from the bundle")
+    // Far north Isha can begin in the same minute as Fajr. One adhan is
+    // enough then, and it must be the one with the line of Fajr.
+    if isPlaying, self.prayerKey == Self.fajrKey, prayerKey != Self.fajrKey {
+      return true
+    }
+
+    // Only the adhan for Fajr says "as-salatu khayrun minan-nawm".
+    let recording = prayerKey == Self.fajrKey ? "adhan_fajr" : "adhan"
+    guard let url = Bundle.main.url(forResource: recording, withExtension: "mp3") else {
+      NSLog("Solatify adhan: \(recording).mp3 is missing from the bundle")
       return false
     }
 

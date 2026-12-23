@@ -166,10 +166,13 @@ void main() {
       next: 'Isya',
     ));
     expect(slotAt(together, together), (active: 'Subuh', next: 'Dzuhur'));
-    // Rounding can put Isha a minute after Fajr.
+    // Rounding can put Isha a minute after Fajr: still the next prayer.
     final after = at(6, 21, 1, 6);
-    expect(slotAt(at(6, 21, 0, 30), after), (active: 'Magrib', next: 'Subuh'));
+    expect(slotAt(at(6, 21, 0, 30), after), (active: 'Magrib', next: 'Isya'));
     expect(slotAt(together, after), (active: 'Subuh', next: 'Dzuhur'));
+    // Not when a fixed time after Maghrib puts it long after Fajr.
+    final late = at(6, 21, 1, 25);
+    expect(slotAt(at(6, 21, 0, 30), late), (active: 'Magrib', next: 'Subuh'));
   });
 
   group('on screen', () {
