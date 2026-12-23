@@ -221,7 +221,7 @@ class PrayerAlarmScheduler(private val context: Context) {
         }
     }
 
-    private fun getStoredAlarms(): List<PrayerAlarm> {
+    fun getStoredAlarms(): List<PrayerAlarm> {
         val raw = preferences.getString(KEY_ALARMS, null) ?: return emptyList()
         return try {
             val array = JSONArray(raw)
