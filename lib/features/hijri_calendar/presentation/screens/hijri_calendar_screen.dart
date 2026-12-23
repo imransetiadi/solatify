@@ -265,6 +265,7 @@ class _HijriEventCard extends StatelessWidget {
                 event.nameAr,
                 textAlign: TextAlign.right,
                 textDirection: TextDirection.rtl,
+                locale: const Locale('ar'),
                 style: TextStyle(
                   fontFamily: arabicFontFamily,
                   fontSize: 22,

@@ -2,6 +2,10 @@
 /// offline. System Arabic fonts differ, and many place Qur'an marks wrongly.
 ///
 /// It has one weight: do not ask for bold, the engine would fake it.
+///
+/// Give each text in it `locale: const Locale('ar')`. The font has other forms
+/// for Malay, and the engine counts Indonesian as Malay: an Arabic comma then
+/// looks like a small meem. Screen readers also choose their voice by it.
 const String arabicFontFamily = 'AmiriQuran';
 
 /// For ordinary text: the phone's own font, then Amiri for the Arabic in it,
