@@ -219,6 +219,49 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the prayer guide and the search lead to the dhikr after the '
+      'prayer', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final index = (await tester.runAsync(
+      () => container.read(islamicContentSearchIndexProvider.future),
+    ))!;
+    for (final (query, english) in [
+      ('hitung dzikir setelah salat', false),
+      ('wirid', false),
+      ('count dhikr after prayer', true),
+    ]) {
+      expect(
+        index
+            .where((item) => item.matches(SearchText(query), english: english))
+            .map((item) => item.route),
+        contains(AppRoutes.dhikrAfterPrayer),
+        reason: query,
+      );
+    }
+
+    goRouter.go(AppRoutes.prayerGuide);
+    await tester.pumpWidget(
+      ProviderScope(child: MaterialApp.router(routerConfig: goRouter)),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Hitung dzikir ini'),
+      600,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Hitung dzikir ini'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 dari 4 selesai'), findsOneWidget);
+    expect(
+      find.text('Hitungan mulai lagi dari 0 di setiap waktu salat.'),
+      findsOneWidget,
+    );
+    expect(find.text('Istighfar'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('an unreadable tally starts from zero', () {
     for (final stored in [
       null,

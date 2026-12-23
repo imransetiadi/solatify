@@ -271,6 +271,12 @@ class AppLocalizations {
   String get dhikr => isEnglish ? 'Dhikr' : 'Dzikir';
   String get dhikrMorningTab => isEnglish ? 'Morning' : 'Pagi';
   String get dhikrEveningTab => isEnglish ? 'Evening' : 'Petang';
+  String get dhikrAfterPrayerTab => isEnglish ? 'After prayer' : 'Usai salat';
+  String get dhikrAfterPrayerNote => isEnglish
+      ? 'The counts start again from 0 at every prayer time.'
+      : 'Hitungan mulai lagi dari 0 di setiap waktu salat.';
+  String get countThisDhikr =>
+      isEnglish ? 'Count this dhikr' : 'Hitung dzikir ini';
   String get dhikrTallyTab => isEnglish ? 'Counter' : 'Penghitung';
   String get tapToCount =>
       isEnglish ? 'Tap to count' : 'Ketuk untuk menghitung';

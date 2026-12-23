@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/prayer_guide/presentation/prayer_guide_english.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -95,6 +96,11 @@ class PrayerGuideScreen extends ConsumerWidget {
                 mutedColor: mutedColor,
               ),
             ),
+          ),
+          FilledButton.icon(
+            onPressed: () => context.go(AppRoutes.dhikrAfterPrayer),
+            icon: const Icon(Icons.touch_app_rounded),
+            label: Text(l.countThisDhikr),
           ),
         ],
       ),

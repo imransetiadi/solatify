@@ -237,8 +237,8 @@ class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen> {
       _ContentMenuItem(
         title: en ? 'Dhikr' : 'Dzikir',
         description: en
-            ? 'Morning and evening, and a free counter'
-            : 'Pagi & petang, dan penghitung bebas',
+            ? 'Morning, evening, after prayer, and a counter'
+            : 'Pagi, petang, usai salat, dan penghitung',
         icon: Icons.wb_twilight_outlined,
         path: AppRoutes.dhikr,
       ),
@@ -690,7 +690,7 @@ class _ContentMenuCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               item.description,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: SolatifyType.caption,
