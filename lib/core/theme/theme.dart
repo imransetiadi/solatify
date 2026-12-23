@@ -6,7 +6,6 @@ class AppTheme {
   static const Color darkBg = Color(0xFF082E1D);
   static const Color darkCard = Color(0xFF103B28);
   static const Color darkSurface = Color(0xFF174D35);
-  static const Color brownDark = Color(0xFF21160F);
   static const Color redAccent = Color(0xFFC0392B);
   static const Color redAccentDark = Color(0xFFF57F72);
 
@@ -15,7 +14,6 @@ class AppTheme {
   /// it has at least 4.5:1 on every dark surface.
   static const Color accentLayerDark = Color(0x995C2320);
   static const Color islamicGreen = Color(0xFF0E4D31);
-  static const Color islamicGreenLight = Color(0xFF1B5E20);
   static const Color lightBg = Color(0xFFF3FBF6);
   static const Color lightCard = Color(0xFFFFFFFF);
   static const Color lightSurface = Color(0xFFE8F5E9);
@@ -47,15 +45,6 @@ class AppTheme {
 
   // Text color tokens untuk reusable di komponen
   static const Color darkModeText = Colors.white;
-  static const Color darkModeTextSecondary = Color(0xFFB8A898);
-  static const Color darkModeTextTertiary = Color(0xFF999999);
-  static const Color darkModeTextHint = Color(0xFF8C8C8C);
-
-  static const Color lightModeText = Color(0xFF241A12);
-  static const Color lightModeTextSecondary = Color(0xFF5D4E47);
-  static const Color lightModeTextTertiary = Color(0xFF5D4E47);
-  static const Color lightModeTextHint = Color(0xFF85766A);
-
   static ThemeData get darkTheme => _build(
     const _Palette(
       brightness: Brightness.dark,

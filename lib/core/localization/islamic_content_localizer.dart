@@ -6,8 +6,6 @@ extension IslamicContentLocalizer on AppLocalizations {
     return _translations[text] ?? text;
   }
 
-  String trCategory(String text) => tr(text);
-
   /// A dua or tip source. The data uses Indonesian short forms: "HR." for
   /// "hadits riwayat", "QS." for a Qur'an surah, and Indonesian spellings.
   String trSource(String source) {
@@ -22,7 +20,6 @@ extension IslamicContentLocalizer on AppLocalizations {
 
   String verseSource(String surah, int verse) => trSource('QS. $surah: $verse');
 
-  String versesCount(int count) => isEnglish ? '$count verses' : '$count AYAT';
   String verseLabel(int number) => isEnglish ? 'Verse $number' : 'Ayat $number';
   String readCount(int count) =>
       isEnglish ? 'Read ${count}x' : 'Dibaca ${count}x';
@@ -30,14 +27,10 @@ extension IslamicContentLocalizer on AppLocalizations {
 
 const Map<String, String> _translations = {
   // Quran
-  'Baca dan renungkan firman Allah SWT':
-      'Read and reflect on the words of Allah SWT',
   'Daftar Surah': 'Surah List',
-  'Tandai & Simpan': 'Bookmarks & Saved',
   'Terakhir Dibaca': 'Last Read',
   'Gagal Memuat Al-Qur\'an': 'Failed to Load the Qur\'an',
   'Coba Lagi': 'Try Again',
-  'Surah tidak ditemukan.': 'No surah found.',
   'Belum Ada Penanda': 'No Bookmarks Yet',
   'Ayat yang Anda tandai atau simpan akan muncul di tab ini.':
       'Verses you bookmark or save will appear in this tab.',
@@ -48,15 +41,12 @@ const Map<String, String> _translations = {
   'Kumpulan doa sehari-hari': 'A collection of daily supplications',
   'Kalender Hijriah': 'Hijri Calendar',
   'Tanggal dan peristiwa Islam': 'Islamic dates and events',
-  'Dzikir pagi dan petang': 'Morning and evening dhikr',
   'Tuntunan Salat': 'Prayer Guide',
   'Tata cara dan bacaan salat': 'Prayer steps and recitations',
   'Tips Islami': 'Islamic Tips',
   'Nasihat dan amalan ringan': 'Advice and light daily deeds',
-  'Tidak ada tips saat ini.': 'No tips available right now.',
   'Gagal memuat tips islami.': 'Failed to load Islamic tips.',
   'Gagal memuat data doa': 'Failed to load duas',
-  'Tidak ada event Hijriah mendatang.': 'No upcoming Hijri events.',
   'Gagal memuat event Hijriah': 'Failed to load Hijri events',
 
   // Categories

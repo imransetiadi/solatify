@@ -2,7 +2,6 @@ class AppRoutes {
   const AppRoutes._();
 
   static const splash = '/splash';
-  static const getStarted = '/get-started';
   static const onboarding = '/onboarding';
   static const home = '/home';
   static const schedule = '/schedule';

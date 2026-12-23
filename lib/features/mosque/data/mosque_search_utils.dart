@@ -32,24 +32,6 @@ class MosqueItem {
   final double distanceInMeters;
   final String sourceType;
 
-  /// Returns a copy with the distance recomputed from a new origin.
-  MosqueItem withDistanceFrom(double originLatitude, double originLongitude) {
-    return MosqueItem(
-      id: id,
-      name: name,
-      address: address,
-      latitude: latitude,
-      longitude: longitude,
-      distanceInMeters: calculateMosqueDistance(
-        originLatitude,
-        originLongitude,
-        latitude,
-        longitude,
-      ),
-      sourceType: sourceType,
-    );
-  }
-
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,

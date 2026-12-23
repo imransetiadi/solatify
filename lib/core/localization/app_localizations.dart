@@ -21,8 +21,6 @@ class AppLocalizations {
 
   bool get isEnglish => locale.languageCode == 'en';
 
-  String get appTitle => 'Solatify';
-
   String get navHome => isEnglish ? 'Home' : 'Beranda';
   String get navSchedule => isEnglish ? 'Schedule' : 'Jadwal';
   String get navQuran => isEnglish ? 'Qur\'an' : 'Qur\'an';
@@ -41,9 +39,6 @@ class AppLocalizations {
   String get navSettingsHint =>
       isEnglish ? 'Method, notifications, theme' : 'Metode, notifikasi, tema';
 
-  String get settingsTitle => isEnglish ? 'Settings' : 'Pengaturan';
-  String get calculationSchedule =>
-      isEnglish ? 'Schedule Calculation' : 'Kalkulasi Jadwal';
   String get calculationMethod =>
       isEnglish ? 'Calculation Method' : 'Metode Perhitungan';
   String get asrMadhab => isEnglish ? 'Asr Calculation' : 'Perhitungan Ashar';
@@ -119,12 +114,8 @@ class AppLocalizations {
       : 'Tanggal acara mengikuti kalender Umm al-Qura. Rukyat setempat atau '
             'pengumuman pemerintah negaramu bisa berbeda satu atau dua hari; '
             'geser tanggal di sini agar sesuai.';
-  String get prayerTimeOffsets =>
-      isEnglish ? 'Prayer Time Corrections' : 'Koreksi Waktu Salat';
   String prayerCorrectionTitle(String prayerName) =>
       isEnglish ? '$prayerName correction' : 'Koreksi $prayerName';
-  String get displayAndLanguage =>
-      isEnglish ? 'Display & Language' : 'Tampilan & Bahasa';
   String get language => isEnglish ? 'Language' : 'Bahasa';
   String get chooseLanguage => isEnglish ? 'Choose Language' : 'Pilih Bahasa';
   String get theme => isEnglish ? 'Theme' : 'Tema';
@@ -143,7 +134,6 @@ class AppLocalizations {
   String get lightTheme => isEnglish ? 'Light' : 'Terang';
   String get darkTheme => isEnglish ? 'Dark' : 'Gelap';
   String get systemTheme => isEnglish ? 'System' : 'Sistem';
-  String get aboutApp => isEnglish ? 'About App' : 'Tentang Aplikasi';
   String appVersion(String version) =>
       '${isEnglish ? 'Version' : 'Versi'} $version'.trim();
   String get copyForBugReport => isEnglish
@@ -251,17 +241,7 @@ class AppLocalizations {
       ? 'Fajr ended at sunrise, $time'
       : 'Waktu Subuh berakhir saat Terbit, $time';
   String get remainingTime => isEnglish ? 'Remaining time' : 'Sisa waktu';
-  String prayerTimeLabel(String prayerName) =>
-      isEnglish ? '$prayerName time' : 'Waktu $prayerName';
-  String activePrayerInProgress(String prayerName) => isEnglish
-      ? '$prayerName prayer is in progress'
-      : 'Salat $prayerName sedang berlangsung';
   String get islamicContent => isEnglish ? 'Islamic Content' : 'Konten Islami';
-  String get spiritualExplore =>
-      isEnglish ? 'Explore Spirituality' : 'Jelajahi Spiritual';
-  String get spiritualExploreSubtitle => isEnglish
-      ? 'Knowledge, duas, dhikr, and daily deeds'
-      : 'Ilmu, doa, dzikir, dan amalan harian';
   String get dailyTip => isEnglish ? 'Daily Tip' : 'Tip Harian';
   String get contentMenu => isEnglish ? 'Content Menu' : 'Menu Konten';
   String get failedToLoadTip =>
@@ -307,20 +287,8 @@ class AppLocalizations {
   String get appErrorMessage => isEnglish
       ? 'Please try again or reopen the app.'
       : 'Silakan coba lagi atau buka ulang aplikasi.';
-  String get exactAlarmTitle =>
-      isEnglish ? 'Enable Exact Alarms' : 'Aktifkan Alarm Tepat Waktu';
-  String get exactAlarmMessage => isEnglish
-      ? 'To show prayer notifications exactly on time, enable Alarms & reminders / Exact alarms for Solatify.'
-      : 'Agar notifikasi waktu salat muncul tepat saat masuk waktu, aktifkan izin Alarms & reminders / Alarm tepat waktu untuk Solatify.';
   String get later => isEnglish ? 'Later' : 'Nanti';
   String get enable => isEnglish ? 'Enable' : 'Aktifkan';
-  String get backgroundPermissionTitle => isEnglish
-      ? 'Allow Background Running'
-      : 'Izinkan Berjalan di Latar Belakang';
-  String get backgroundPermissionMessage => isEnglish
-      ? 'So adhan can still appear when the app is closed, set Solatify battery usage to Unrestricted.'
-      : 'Agar adzan tetap muncul saat aplikasi ditutup, atur battery usage Solatify ke Unrestricted / Tidak dibatasi.';
-  String get openSettings => isEnglish ? 'Open Settings' : 'Buka Pengaturan';
   String get automaticAdhanNotifications =>
       isEnglish ? 'Automatic adhan notifications' : 'Notifikasi adzan otomatis';
   String get automaticAdhanNotificationsDescription => isEnglish
@@ -449,9 +417,6 @@ class AppLocalizations {
       isEnglish ? 'Notification Health Center' : 'Pusat Kesehatan Notifikasi';
   String get notificationHealthEntryTitle =>
       isEnglish ? 'Notification Health Center' : 'Pusat Kesehatan Notifikasi';
-  String get notificationHealthEntrySubtitle => isEnglish
-      ? 'Check permission, schedule history, and recovery actions.'
-      : 'Cek izin, riwayat jadwal, dan aksi pemulihan.';
   String get sendTestNotificationTitle =>
       isEnglish ? 'Send Test Notification' : 'Kirim Test Notifikasi';
   String get sendTestNotificationSubtitle => isEnglish
@@ -806,29 +771,6 @@ class AppLocalizations {
 
   String get indonesiaLanguage => 'Bahasa Indonesia';
   String get englishLanguage => 'English';
-
-  String calculationMethodLabel(String value) {
-    switch (value) {
-      case 'Kemenag':
-        return isEnglish ? 'Kemenag RI (Indonesia)' : 'Kemenag RI (Indonesia)';
-      case 'MuslimWorldLeague':
-        return 'Muslim World League (MWL)';
-      case 'Egypt':
-        return isEnglish ? 'Egyptian General Authority' : 'Otoritas Umum Mesir';
-      case 'Karachi':
-        return isEnglish
-            ? 'University of Islamic Sciences, Karachi'
-            : 'Universitas Ilmu Islam, Karachi';
-      case 'UmmAlQura':
-        return isEnglish
-            ? 'Umm Al-Qura University, Makkah'
-            : 'Universitas Umm Al-Qura, Makkah';
-      case 'NorthAmerica':
-        return isEnglish ? 'ISNA (North America)' : 'ISNA (Amerika Utara)';
-      default:
-        return value;
-    }
-  }
 
   // Recitations kept on the phone.
   String keepRecitation(String surah, String size) => isEnglish

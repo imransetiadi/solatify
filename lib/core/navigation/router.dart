@@ -16,7 +16,6 @@ import 'package:solatify/features/home/presentation/screens/home_screen.dart';
 import 'package:solatify/features/islamic_content/presentation/screens/islamic_content_screen.dart';
 import 'package:solatify/features/islamic_tips/presentation/screens/islamic_tips_screen.dart';
 import 'package:solatify/features/mosque/presentation/screens/nearby_mosque_screen.dart';
-import 'package:solatify/features/onboarding/presentation/screens/get_started_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:solatify/features/prayer_guide/presentation/screens/prayer_guide_screen.dart';
@@ -102,10 +101,6 @@ final goRouter = GoRouter(
     GoRoute(
       path: AppRoutes.splash,
       builder: (context, state) => const SplashScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.getStarted,
-      builder: (context, state) => const GetStartedScreen(),
     ),
     GoRoute(
       path: AppRoutes.onboarding,

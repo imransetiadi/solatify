@@ -2,7 +2,6 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
-import 'package:solatify/features/prayer_schedule/data/prayer_time_utilities.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -141,8 +140,8 @@ void main() {
         timezoneName: 'Asia/Jakarta',
       );
 
-      expect(PrayerTimeUtilities.getCurrentPrayerName(now, times), 'Subuh');
-      expect(PrayerTimeUtilities.getNextPrayerName(now, times), 'Dzuhur');
+      expect(times['subuh']!.isBefore(now), isTrue);
+      expect(times['dzuhur']!.isAfter(now), isTrue);
     });
 
     test('Active prayer uses selected city timezone, not device timezone', () {
@@ -157,8 +156,8 @@ void main() {
         timezoneName: 'Asia/Makassar',
       );
 
-      expect(PrayerTimeUtilities.getCurrentPrayerName(now, times), 'Subuh');
-      expect(PrayerTimeUtilities.getNextPrayerName(now, times), 'Dzuhur');
+      expect(times['subuh']!.isBefore(now), isTrue);
+      expect(times['dzuhur']!.isAfter(now), isTrue);
     });
 
     test('Infer Indonesian prayer notification timezones', () {

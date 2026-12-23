@@ -27,14 +27,3 @@ final duasProvider = FutureProvider<List<Dua>>((ref) async {
   final getDuas = ref.watch(getDuasUseCaseProvider);
   return getDuas.execute();
 });
-
-// Category-filtered Provider
-final duasByCategoryProvider = Provider.family<AsyncValue<List<Dua>>, String>((
-  ref,
-  category,
-) {
-  final duasAsync = ref.watch(duasProvider);
-  return duasAsync.whenData((allDuas) {
-    return allDuas.where((dua) => dua.category == category).toList();
-  });
-});
