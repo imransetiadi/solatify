@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.solatify.app.solatify.R
@@ -27,6 +28,7 @@ class AdhanPlaybackService : Service() {
     private var isEnglish = false
     private var prayerKey: String? = null
     private var focusRequest: AudioFocusRequest? = null
+    private var waitLock: PowerManager.WakeLock? = null
 
     private val audioManager: AudioManager?
         get() = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -58,7 +60,7 @@ class AdhanPlaybackService : Service() {
         // Far north Isha can begin in the same minute as Fajr. One adhan is
         // enough then, and it must be the one with the line of Fajr.
         val nextPrayer = intent?.getStringExtra(EXTRA_PRAYER_KEY)
-        if (mediaPlayer != null && prayerKey == FAJR_KEY && nextPrayer != FAJR_KEY) {
+        if (playingPrayer == FAJR_KEY && nextPrayer != FAJR_KEY) {
             Log.d(TAG, "The adhan for Fajr goes on; none for $nextPrayer")
             return START_NOT_STICKY
         }
@@ -80,17 +82,88 @@ class AdhanPlaybackService : Service() {
 
     private fun playAdhan() {
         releasePlayer()
+        stayAwake()
+        val latestStart = SystemClock.elapsedRealtime() + LONGEST_WAIT
+        val start = object : Runnable {
+            override fun run() {
+                if (isAlarmSounding() && SystemClock.elapsedRealtime() < latestStart) {
+                    handler.postDelayed(this, CHECK_INTERVAL)
+                } else {
+                    startOrGiveUp()
+                }
+            }
+        }
+        start.run()
+    }
 
+    private fun startOrGiveUp() {
         // The alarm volume is the user's choice; it is no longer raised
         // silently when muted. Any failure stops the service instead of
         // crashing the app in the background.
         try {
             startPlayer()
+            letSleep()
         } catch (exception: Exception) {
             Log.e(TAG, "Unable to play adhan", exception)
             releasePlayer()
             stopSelf()
         }
+    }
+
+    /** An alarm clock set for the minute of the prayer can be a moment faster
+     *  than the adhan. It does not stop for the adhan, and Android says
+     *  nothing about it, so the adhan has to look. */
+    private fun isAlarmSounding(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            audioManager?.activePlaybackConfigurations.orEmpty()
+                .any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+
+    /** Two alarms at once, and neither can be made out. An alarm clock that
+     *  goes off during the adhan gets its turn, then the adhan goes on. */
+    private val onFocusChange = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> pauseForOtherSound()
+            AudioManager.AUDIOFOCUS_GAIN -> goOnAfterOtherSound()
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                Log.d(TAG, "Adhan stopped for another app")
+                stopSelf()
+            }
+        }
+    }
+
+    private val endAfterLongPause = Runnable {
+        Log.d(TAG, "Adhan ended, the other sound went on for too long")
+        stopSelf()
+    }
+
+    private fun pauseForOtherSound() {
+        val player = mediaPlayer ?: return
+        if (!player.isPlaying) return
+        stayAwake()
+        player.pause()
+        handler.postDelayed(endAfterLongPause, LONGEST_WAIT)
+        Log.d(TAG, "Adhan paused for another sound")
+    }
+
+    private fun goOnAfterOtherSound() {
+        handler.removeCallbacks(endAfterLongPause)
+        mediaPlayer?.start()
+        letSleep()
+        Log.d(TAG, "Adhan goes on")
+    }
+
+    /** While it plays, the player keeps the phone awake; while the adhan
+     *  waits, nothing else would. */
+    private fun stayAwake() {
+        letSleep()
+        waitLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "solatify:adhan")
+            .apply { acquire(LONGEST_WAIT + 2 * CHECK_INTERVAL) }
+    }
+
+    private fun letSleep() {
+        waitLock?.takeIf { it.isHeld }?.release()
+        waitLock = null
     }
 
     /** The prayer notification stays, but there is nothing left to stop. */
@@ -119,12 +192,17 @@ class AdhanPlaybackService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(alarmAttributes)
+                .setOnAudioFocusChangeListener(onFocusChange, handler)
                 .build()
             focusRequest = request
             manager.requestAudioFocus(request)
         } else {
             @Suppress("DEPRECATION")
-            manager.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            manager.requestAudioFocus(
+                onFocusChange,
+                AudioManager.STREAM_ALARM,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+            )
         }
     }
 
@@ -135,7 +213,7 @@ class AdhanPlaybackService : Service() {
             focusRequest = null
         } else {
             @Suppress("DEPRECATION")
-            manager.abandonAudioFocus(null)
+            manager.abandonAudioFocus(onFocusChange)
         }
     }
 
@@ -148,7 +226,7 @@ class AdhanPlaybackService : Service() {
                 Log.d(TAG, "Adhan stopped for a call")
                 stopSelf()
             } else {
-                handler.postDelayed(this, CALL_CHECK_INTERVAL)
+                handler.postDelayed(this, CHECK_INTERVAL)
             }
         }
     }
@@ -184,11 +262,12 @@ class AdhanPlaybackService : Service() {
             start()
             Log.d(TAG, "Adhan playback started: ${resources.getResourceEntryName(recording)}")
         }
-        handler.postDelayed(stopForCall, CALL_CHECK_INTERVAL)
+        handler.postDelayed(stopForCall, CHECK_INTERVAL)
     }
 
     private fun releasePlayer() {
-        handler.removeCallbacks(stopForCall)
+        handler.removeCallbacksAndMessages(null)
+        letSleep()
         mediaPlayer?.run {
             try {
                 if (isPlaying) stop()
@@ -237,7 +316,7 @@ class AdhanPlaybackService : Service() {
     }
 
     companion object {
-        /** The prayer whose adhan sounds now. */
+        /** The prayer whose adhan sounds now, or waits for another alarm. */
         @Volatile
         private var playingPrayer: String? = null
 
@@ -281,7 +360,10 @@ class AdhanPlaybackService : Service() {
         private const val PLAYBACK_CHANNEL_ID = "adhan_playback_service_channel"
         private const val PLAYBACK_NOTIFICATION_ID = 99001
         private const val STOP_REQUEST_CODE = 99002
-        private const val CALL_CHECK_INTERVAL = 1_000L
+        private const val CHECK_INTERVAL = 1_000L
+
+        /** How long the adhan waits for the end of another sound. */
+        private const val LONGEST_WAIT = 60_000L
         private val CALL_MODES = setOf(
             AudioManager.MODE_RINGTONE,
             AudioManager.MODE_IN_CALL,
