@@ -820,6 +820,42 @@ class AppLocalizations {
     }
   }
 
+  // Recitations kept on the phone.
+  String keepRecitation(String surah, String size) => isEnglish
+      ? 'Keep the recitation of $surah on this phone, $size'
+      : 'Simpan murotal $surah di HP, $size';
+  String stopRecitation(String surah, String progress) => isEnglish
+      ? 'Stop the download of $surah, $progress'
+      : 'Hentikan unduhan $surah, $progress';
+  String goOnWithRecitation(String surah, String progress) => isEnglish
+      ? 'Continue the download of $surah, $progress'
+      : 'Lanjutkan unduhan $surah, $progress';
+  String recitationIsKept(String surah) => isEnglish
+      ? 'The recitation of $surah is on this phone'
+      : 'Murotal $surah tersimpan di HP';
+  String versesKept(int verses, int all) =>
+      isEnglish ? '$verses of $all verses' : '$verses dari $all ayat';
+  String get recitationWaits => isEnglish ? 'Queued' : 'Antre';
+  String get recitationKept => isEnglish ? 'Saved' : 'Tersimpan';
+  String get recitationsOnPhone =>
+      isEnglish ? 'Recitation without internet' : 'Murotal tanpa internet';
+  String surahCount(int count) =>
+      isEnglish ? '$count ${count == 1 ? 'surah' : 'surahs'}' : '$count surah';
+  String get deleteRecitation => isEnglish ? 'Delete' : 'Hapus';
+  String deleteRecitationOf(String surah) =>
+      isEnglish ? 'Delete the recitation of $surah' : 'Hapus murotal $surah';
+  String deleteRecitationQuestion(String surah) =>
+      isEnglish ? 'Delete the recitation of $surah?' : 'Hapus murotal $surah?';
+  String get deleteRecitationNote => isEnglish
+      ? 'With internet you can still listen to it, or download it again.'
+      : 'Dengan internet kamu tetap bisa mendengarnya atau mengunduhnya lagi.';
+  String get recitationBrokenOff => isEnglish
+      ? 'The download stopped. Check your connection.'
+      : 'Unduhan murotal terhenti. Periksa koneksi internet.';
+  String get recitationHasNoRoom => isEnglish
+      ? 'The recitation could not be saved. The phone may be full.'
+      : 'Murotal tidak bisa disimpan. Mungkin ruang di HP sudah penuh.';
+
   String languageLabel(String value) =>
       value == 'en' ? englishLanguage : indonesiaLanguage;
 

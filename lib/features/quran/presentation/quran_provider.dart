@@ -6,6 +6,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/features/quran/data/recitation_store.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/domain/surah_search.dart';
@@ -366,14 +367,16 @@ class QuranAudioState {
 /// that was superseded (e.g. tapping another verse while one is loading) is
 /// ignored instead of stopping the new request.
 class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
-  QuranAudioNotifier() : super(QuranAudioState()) {
+  QuranAudioNotifier(RecitationStore this._store) : super(QuranAudioState()) {
     _listenToPlayer();
   }
 
   /// For widget tests: holds [initial] without creating a platform player or
   /// listening to it.
   @visibleForTesting
-  QuranAudioNotifier.withoutPlayer(super.initial);
+  QuranAudioNotifier.withoutPlayer(super.initial) : _store = null;
+
+  final RecitationStore? _store;
 
   void _listenToPlayer() {
     _playerStateSub = _audioPlayer.playerStateStream.listen((playerState) {
@@ -486,9 +489,10 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     required int surahNumber,
     required String surahName,
     required Verse verse,
+    required Uri? file,
   }) {
     return AudioSource.uri(
-      Uri.parse(verse.audioUrl),
+      file ?? Uri.parse(verse.audioUrl),
       tag: MediaItem(
         id: '$surahNumber:${verse.number}',
         title: 'QS. $surahName · Ayat ${verse.number}',
@@ -496,6 +500,16 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
         artist: 'Mishary Rashid Alafasy',
       ),
     );
+  }
+
+  /// The verses that are kept on the phone; the others are streamed.
+  Future<Uri? Function(int verse)> _filesOf(int surah) async {
+    try {
+      return await _store?.filesOf(surah) ?? (_) => null;
+    } catch (error) {
+      debugPrint('Looking for the kept recitation failed: $error');
+      return (_) => null;
+    }
   }
 
   Future<void> _play({
@@ -528,12 +542,15 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
 
     try {
       await _ensureAudioSession();
+      final fileOf = await _filesOf(surahNumber);
+      if (!mounted || generation != _generation) return;
       await _audioPlayer.setAudioSources([
         for (final verse in playable)
           _sourceFor(
             surahNumber: surahNumber,
             surahName: surahName,
             verse: verse,
+            file: fileOf(verse.number),
           ),
       ], initialIndex: startIndex);
       if (!mounted || generation != _generation) return;
@@ -648,7 +665,11 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   }
 }
 
+final recitationStoreProvider = Provider<RecitationStore>(
+  (ref) => RecitationStore(),
+);
+
 final quranAudioProvider =
     StateNotifierProvider<QuranAudioNotifier, QuranAudioState>((ref) {
-      return QuranAudioNotifier();
+      return QuranAudioNotifier(ref.watch(recitationStoreProvider));
     });
