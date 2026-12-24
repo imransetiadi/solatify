@@ -16,6 +16,9 @@ const String thursdayFastKey = 'puasa_kamis';
 const String khatamKey = 'khatam';
 const String lastThirdKey = 'sepertiga_malam';
 
+/// Asks on the evening of the 29th day of Ramadan whether there is a 30th.
+const String ramadanEndKey = 'akhir_ramadan';
+
 /// Leaves time for the prayer itself.
 const Duration _afterPrayer = Duration(minutes: 30);
 const Duration _kahfBeforeDhuhr = Duration(hours: 3);
@@ -30,6 +33,7 @@ String notificationRoute(String key) => switch (key) {
   morningDhikrKey || eveningDhikrKey => AppRoutes.dhikr,
   kahfKey => AppRoutes.quranSurah(18),
   khatamKey => AppRoutes.quran,
+  ramadanEndKey => AppRoutes.home,
   _ => AppRoutes.schedule,
 };
 

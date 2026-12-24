@@ -1,6 +1,7 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,13 +16,18 @@ import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar_local_data_source.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/home/presentation/screens/home_screen.dart';
+import 'package:solatify/features/notifications/data/services/notification_service.dart';
+import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
+import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
+import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_end.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_month.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_end_card.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
 import 'support/contrast.dart';
@@ -225,6 +231,140 @@ void main() {
         DateTime(2026, 3, 19, 3, 53),
       ]);
       expect(suhoor(before, shorter), isEmpty);
+    });
+  });
+
+  group('the notification that asks', () {
+    PrayerNotificationRequest? askedFrom(
+      DateTime now, {
+      HijriCorrection hijri = const HijriCorrection(),
+      int suhoorMinutes = 45,
+      bool withIsha = true,
+    }) {
+      Map<String, DateTime> times(int day) {
+        final times = timesOf(addCalendarDays(now, day));
+        if (!withIsha) times.remove('isya');
+        return times;
+      }
+
+      final asked = [
+        for (final request in buildPrayerNotificationRequests(
+          today: times(0),
+          tomorrow: times(1),
+          laterDays: [for (var day = 2; day < 6; day++) times(day)],
+          now: now,
+          suhoorReminderMinutes: suhoorMinutes,
+          hijri: hijri,
+        ))
+          if (request.prayerKey == ramadanEndKey) request,
+      ];
+      expect(asked.length, lessThan(2));
+      return asked.firstOrNull;
+    }
+
+    test('comes half an hour after Isha of the 29th day', () {
+      final evening = DateTime(2027, 3, 8, 19, 58);
+      for (final now in [
+        DateTime(2027, 3, 4, 9),
+        DateTime(2027, 3, 8, 19, 57),
+      ]) {
+        expect(askedFrom(now)!.notificationTime, evening);
+      }
+      expect(askedFrom(evening), isNull);
+      expect(askedFrom(DateTime(2027, 2, 10)), isNull);
+      // Without a time of Isha, as in the north in summer.
+      expect(
+        askedFrom(DateTime(2027, 3, 8, 9), withIsha: false)!.notificationTime,
+        DateTime(2027, 3, 8, 20, 17),
+      );
+      // Ramadan 1447 has 30 days in the calendar.
+      expect(
+        askedFrom(DateTime(2026, 3, 16, 9))!.notificationTime,
+        DateTime(2026, 3, 18, 19, 58),
+      );
+    });
+
+    test('only with the suhoor reminder, and not once answered', () {
+      final now = DateTime(2027, 3, 8, 9);
+      expect(askedFrom(now, suhoorMinutes: 0), isNull);
+      for (final length in [29, 30]) {
+        expect(
+          askedFrom(
+            now,
+            hijri: HijriCorrection(ramadanLengths: {1448: length}),
+          ),
+          isNull,
+        );
+      }
+      // An answer about another year is none.
+      expect(
+        askedFrom(
+          now,
+          hijri: const HijriCorrection(ramadanLengths: {1447: 29}),
+        ),
+        isNotNull,
+      );
+    });
+
+    test('says what it is about, and has an ID that can be cancelled', () {
+      String title(bool isEnglish) => NotificationService.getNotificationTitle(
+        ramadanEndKey,
+        'Surabaya',
+        isEnglish: isEnglish,
+        reminderMinutes: 30,
+      );
+      expect(title(false), 'Besok masih puasa?');
+      expect(title(true), 'Is tomorrow still a day of fasting?');
+      expect(
+        NotificationService.getNotificationMessage(
+          ramadanEndKey,
+          'Surabaya',
+          '19:28',
+        ),
+        'Ketuk untuk menjawab, supaya pengingat sahur tepat harinya.',
+      );
+      expect(managedPrayerNotificationIds, contains(ramadanEndNotificationId));
+    });
+
+    test('leaves the tray once answered on Home', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      FlutterLocalNotificationsPlatform.instance =
+          AndroidFlutterLocalNotificationsPlugin();
+      const plugin = MethodChannel('dexterous.com/flutter/local_notifications');
+      final removed = <Object?>[];
+      final messenger =
+          TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+            ..setMockMethodCallHandler(plugin, (call) async {
+              if (call.method != 'cancel') return true;
+              removed.add((call.arguments as Map<Object?, Object?>)['id']);
+              return null;
+            });
+      for (final box in [
+        HiveService.settingsBoxName,
+        HiveService.locationBoxName,
+      ]) {
+        await Hive.openBox<dynamic>(box, bytes: Uint8List(0));
+      }
+      final app = ProviderContainer();
+      addTearDown(() async {
+        app.dispose();
+        debugDefaultTargetPlatformOverride = null;
+        messenger.setMockMethodCallHandler(plugin, null);
+        await Hive.close();
+      });
+      app.listen(notificationSchedulerProvider, (_, _) {});
+      Future<void> settle() =>
+          Future<void>.delayed(const Duration(milliseconds: 100));
+      await settle();
+      removed.clear();
+
+      final settings = app.read(settingsProvider.notifier);
+      await settings.setRamadanLength(1448, 30);
+      await settle();
+      expect(removed, [ramadanEndNotificationId]);
+      await settings.setRamadanLength(1448, null);
+      await settle();
+      expect(removed, hasLength(1));
     });
   });
 

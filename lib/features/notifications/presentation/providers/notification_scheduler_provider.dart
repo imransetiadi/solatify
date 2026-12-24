@@ -124,6 +124,15 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
             NotificationService().useLanguage(isEnglish: next.language == 'en'),
           );
         }
+        // Answered on Home, the question needs no answer in the tray.
+        if (previous != null &&
+            next.ramadanLengths.keys.any(
+              (year) => !previous.ramadanLengths.containsKey(year),
+            )) {
+          unawaited(
+            NotificationService().cancelNotification(ramadanEndNotificationId),
+          );
+        }
         // Scheduled notifications carry their text, so a language change
         // must rewrite them.
         if (previous != null &&
