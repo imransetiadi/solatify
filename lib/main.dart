@@ -13,6 +13,7 @@ import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/navigation/start_page.dart';
 import 'package:solatify/core/network/old_android_certificates.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/widgets/keyboard_pan.dart';
 import 'package:solatify/core/widgets/save_failure_messages.dart';
 import 'package:solatify/core/widgets/system_bars.dart';
 import 'package:solatify/features/notifications/presentation/providers/adhan_playback_provider.dart';
@@ -286,7 +287,9 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
             textScaler: TextScaler.linear(clampedScale),
           ),
           child: SaveFailureMessages(
-            child: SystemBars(child: child ?? const SizedBox.shrink()),
+            child: SystemBars(
+              child: KeyboardPan(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         );
       },

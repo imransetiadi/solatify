@@ -10,6 +10,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/widgets/keyboard_pan.dart';
 import 'package:solatify/features/asmaul_husna/presentation/screens/asmaul_husna_screen.dart';
 import 'package:solatify/features/duas/presentation/screens/duas_screen.dart';
 import 'package:solatify/features/islamic_content/presentation/screens/islamic_content_screen.dart';
@@ -84,10 +85,14 @@ void main() {
   for (final (size, keyboard) in [
     (const Size(360, 592), 260.0),
     (const Size(320, 520), 240.0),
+    // Held sideways: 87 pixels are left.
+    (const Size(740, 330), 243.0),
   ]) {
     for (final textScale in [1.0, 1.5]) {
       group('${size.width.round()} px, text x$textScale:', () {
-        final bottom = size.height - keyboard;
+        final sideways = size.width > size.height;
+        double bottom(WidgetTester tester) =>
+            size.height - tester.view.viewInsets.bottom;
 
         Future<void> settle(WidgetTester tester) async {
           for (var i = 0; i < 10; i++) {
@@ -121,6 +126,7 @@ void main() {
                   GlobalCupertinoLocalizations.delegate,
                 ],
                 theme: AppTheme.lightTheme,
+                builder: (_, child) => KeyboardPan(child: child!),
                 home: Scaffold(
                   body: Navigator(
                     onGenerateRoute: (_) =>
@@ -155,8 +161,20 @@ void main() {
         void expectInView(WidgetTester tester, Finder finder) {
           expect(finder.hitTestable(), findsWidgets);
           final box = tester.getRect(finder.hitTestable().first);
-          expect(box.bottom, lessThanOrEqualTo(bottom), reason: '$finder');
+          expect(
+            box.bottom,
+            lessThanOrEqualTo(bottom(tester)),
+            reason: '$finder',
+          );
           expect(box.top, greaterThanOrEqualTo(0), reason: '$finder');
+        }
+
+        // Sideways there is only room for the field: what follows it comes in
+        // view when the key of the keyboard has closed it.
+        Future<void> seeWhatFollows(WidgetTester tester) async {
+          if (!sideways) return;
+          tester.view.viewInsets = FakeViewPadding.zero;
+          await settle(tester);
         }
 
         Future<void> type(
@@ -169,12 +187,19 @@ void main() {
           await settle(tester);
           await tester.enterText(find.byType(TextField).at(field), text);
           await settle(tester);
-          expectInView(tester, find.byType(TextField).at(field));
-          // The room of a long hint does not stay behind the typed text.
           Finder inField(Finder part) => find.descendant(
             of: find.byType(TextField).at(field),
             matching: part,
           );
+          // Sideways the help below a field may be out of view with large
+          // text, but never what is typed.
+          expectInView(
+            tester,
+            sideways && textScale > 1
+                ? inField(find.byType(EditableText))
+                : find.byType(TextField).at(field),
+          );
+          // The room of a long hint does not stay behind the typed text.
           final icon = inField(
             find.byWidgetPredicate(
               (widget) =>
@@ -225,6 +250,7 @@ void main() {
         testWidgets('a city', (tester) async {
           await showOver(tester, showManualLocationDialog);
           await type(tester, 'bandung');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Bandung'));
           await tester.tap(find.byTooltip('Batal'));
           await settle(tester);
@@ -236,6 +262,7 @@ void main() {
           await tester.tap(find.byTooltip('Ubah Lokasi'));
           await settle(tester);
           await type(tester, 'bandung');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Bandung'));
         });
 
@@ -261,19 +288,23 @@ void main() {
             await tester.pump();
           }
           await type(tester, 'nomor');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Masjid Nomor 1'));
           await type(tester, 'nomor 4');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Masjid Nomor 4'));
         });
 
         testWidgets('duas', (tester) async {
           await show(tester, const DuasScreen());
           await type(tester, 'sebelum tidur');
+          await seeWhatFollows(tester);
           expect(
             tester.getTopLeft(find.text('Doa Sebelum Tidur')).dy,
-            lessThan(bottom - 20),
+            lessThan(bottom(tester) - 20),
           );
           await type(tester, 'xyzxyz');
+          await seeWhatFollows(tester);
           await tester.ensureVisible(find.text('Reset filter'));
           await settle(tester);
           expectInView(tester, find.text('Reset filter'));
@@ -282,6 +313,7 @@ void main() {
         testWidgets('the 99 names', (tester) async {
           await show(tester, const AsmaulHusnaScreen());
           await type(tester, 'xyzxyz');
+          await seeWhatFollows(tester);
           await tester.ensureVisible(find.text('Hapus pencarian'));
           await settle(tester);
           expectInView(tester, find.text('Hapus pencarian'));
@@ -295,9 +327,10 @@ void main() {
         testWidgets('Islamic content', (tester) async {
           await show(tester, const IslamicContentScreen());
           await type(tester, 'sebelum tidur');
+          await seeWhatFollows(tester);
           expect(
             tester.getTopLeft(find.text('Doa Sebelum Tidur')).dy,
-            lessThan(bottom - 20),
+            lessThan(bottom(tester) - 20),
           );
         });
 
@@ -317,6 +350,7 @@ void main() {
             ),
           );
           await type(tester, '5');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Simpan'));
         });
 
@@ -325,6 +359,7 @@ void main() {
           await tester.tap(find.text('Ayat 1 / 7'));
           await settle(tester);
           await type(tester, '3');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Buka'));
         });
 
@@ -337,6 +372,7 @@ void main() {
           await tester.tap(repeat);
           await settle(tester);
           await type(tester, '3');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Putar'));
         });
 
@@ -349,6 +385,7 @@ void main() {
           await tester.tap(timer);
           await settle(tester);
           await type(tester, '20');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Mulai'));
         });
 
@@ -372,6 +409,7 @@ void main() {
         testWidgets('fasts to make up', (tester) async {
           await openNumbers(tester, TrackerFastingCard);
           await type(tester, '3');
+          await seeWhatFollows(tester);
           expectInView(tester, find.text('Simpan'));
         });
 
@@ -385,6 +423,7 @@ void main() {
             await settle(tester);
             expectInView(tester, find.widgetWithText(TextField, '$field').last);
           }
+          await seeWhatFollows(tester);
           final save = find.text('Simpan');
           await tester.ensureVisible(save);
           await settle(tester);
