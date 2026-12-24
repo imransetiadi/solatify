@@ -24,7 +24,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val id = intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, 0)
         val isReminder = intent.getBooleanExtra(PrayerAlarmScheduler.EXTRA_IS_REMINDER, false)
         val scheduledAt = intent.getLongExtra(PrayerAlarmScheduler.EXTRA_SCHEDULED_AT, 0L)
-        val lateMillis = if (scheduledAt > 0L) System.currentTimeMillis() - scheduledAt else 0L
+        val now = System.currentTimeMillis()
+        val lateMillis = if (scheduledAt > 0L) now - scheduledAt else 0L
+        val endsAt = intent.getLongExtra(PrayerAlarmScheduler.EXTRA_ENDS_AT, 0L)
+        val logDate = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_LOG_DATE)
+        val hasPrayedButton = logDate != null && PrayedStore.showsButton(context, logDate)
 
         // Android can deliver an alarm hours late, for example when the clock
         // is corrected after the phone was flat. Every missed prayer would
@@ -33,6 +37,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             intent.getStringExtra(PrayerAlarmScheduler.EXTRA_PRAYER_KEY) in COUNTDOWN_KEYS
         if (lateMillis > (if (countsDown) MAX_LATE_REMINDER else MAX_LATE_NOTIFICATION)) {
             Log.w(TAG, "Dropped prayer alarm id=$id, ${lateMillis / 60_000} minutes late")
+            PrayerAlarmScheduler(context).cancel(id)
+            return
+        }
+
+        // Asks for a prayer before its time ends: not after that, and not on a
+        // day without prayers.
+        if (endsAt > 0L && (now >= endsAt || !hasPrayedButton)) {
             PrayerAlarmScheduler(context).cancel(id)
             return
         }
@@ -123,12 +134,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 .setDeleteIntent(stopAdhan)
         }
 
-        val logDate = intent.getStringExtra(PrayerAlarmScheduler.EXTRA_LOG_DATE)
-        if (!isReminder && logDate != null && PrayedStore.showsButton(context, logDate)) {
+        if (endsAt > 0L) builder.setTimeoutAfter(endsAt - now)
+
+        if (hasPrayedButton && logDate != null) {
+            val prayer = prayerKey.removePrefix(PrayerAlarmScheduler.PRAYER_ENDS_PREFIX)
             builder.addAction(
                 R.drawable.ic_stat_solatify,
                 PrayedReceiver.buttonText(isEnglish),
-                PrayedReceiver.buttonIntent(context, id, prayerKey, logDate, isEnglish),
+                PrayedReceiver.buttonIntent(context, id, prayer, logDate, isEnglish),
             )
         }
 
@@ -240,7 +253,9 @@ private val UNTIL_FAJR_KEYS = setOf("sahur", "sepertiga_malam", "akhir_ramadan")
  * Takes away the notifications from the same prayer of the day before and
  * older: Android drops new ones of an app that already shows 50. When
  * [begunPrayer] has just begun, also what only counted until then: its "in 10
- * minutes" and, at Fajr, suhoor and the last third of the night.
+ * minutes", the question whether the one before is prayed (Android 7 cannot
+ * take it away at its time) and, at Fajr, suhoor and the last third of the
+ * night.
  */
 fun dismissOldNotifications(context: Context, begunPrayer: String? = null) {
     val manager = context.getSystemService(NotificationManager::class.java)
@@ -251,7 +266,20 @@ fun dismissOldNotifications(context: Context, begunPrayer: String? = null) {
             val prayerKey = shown.getString("prayerKey") ?: return@filter false
             it.postTime <= yesterday ||
                 (prayerKey == begunPrayer && shown.getBoolean("isReminder")) ||
+                (begunPrayer != null && prayerKey.startsWith(PrayerAlarmScheduler.PRAYER_ENDS_PREFIX)) ||
                 (begunPrayer == "subuh" && prayerKey in UNTIL_FAJR_KEYS)
+        }
+        .forEach { manager.cancel(it.tag, it.id) }
+}
+
+/** Takes away the shown notifications whose prayer key [isOver], but not the one
+ *  with the ID [exceptId]. */
+fun dismissNotifications(context: Context, exceptId: Int? = null, isOver: (String) -> Boolean) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    manager.activeNotifications
+        .filter { shown ->
+            shown.id != exceptId &&
+                shown.notification.extras.getString("prayerKey")?.let(isOver) == true
         }
         .forEach { manager.cancel(it.tag, it.id) }
 }

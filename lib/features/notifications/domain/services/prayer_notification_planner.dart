@@ -3,6 +3,7 @@ import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correctio
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
+import 'package:solatify/features/notifications/domain/services/prayer_ends_planner.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
@@ -99,6 +100,7 @@ final Set<int> managedPrayerNotificationIds = {
     for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) ...[
       adhanNotificationId(day, prayer),
       reminderNotificationId(day, prayer),
+      prayerEndsNotificationId(day, prayer),
     ],
   ],
   adhanEndsNotificationId,
@@ -108,6 +110,7 @@ final Set<int> managedPrayerNotificationIds = {
   for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) ...[
     adhanNotificationId(_yesterday, prayer),
     reminderNotificationId(_yesterday, prayer),
+    prayerEndsNotificationId(_yesterday, prayer),
   ],
   ..._legacyPrayerNotificationIds,
 };
@@ -154,7 +157,8 @@ String buildPrayerNotificationKey({
 /// of the 29th day one that asks if there is a 30th; with [suhoorRings] the
 /// one before Fajr rings like an alarm clock. [lateTimes] are
 /// the prayers of yesterday that begin after midnight. For
-/// [extraReminders] see [buildExtraReminderRequests]. The day before the last
+/// [extraReminders] see [buildExtraReminderRequests]; for the [unprayed] times
+/// see [buildPrayerEndsRequests]. The day before the last
 /// adhan comes a notification to open the app, which plans the next ones.
 /// Where the sun stops rising or setting, one says so on the last day with
 /// times, and with [timesAgain] another one comes the day before they return.
@@ -175,6 +179,9 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
   DateTime? maghribYesterday,
   int lastThirdReminderMinutes = 0,
+  List<PrayerWindow> unprayed = const [],
+  int prayerEndsReminderMinutes =
+      SettingsState.defaultPrayerEndsReminderMinutes,
   TimesAgain? timesAgain,
 }) {
   final days = [
@@ -182,16 +189,23 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     tomorrow,
     ...laterDays,
   ].take(prayerNotificationHorizonDays).toList(growable: false);
-  final requests = buildExtraReminderRequests(
-    days: days,
-    now: now,
-    reminders: extraReminders,
-    hijri: hijri,
-    khatamPlan: khatamPlan,
-    khatamReminderMinutes: khatamReminderMinutes,
-    maghribYesterday: maghribYesterday,
-    lastThirdReminderMinutes: lastThirdReminderMinutes,
-  );
+  final requests = [
+    ...buildExtraReminderRequests(
+      days: days,
+      now: now,
+      reminders: extraReminders,
+      hijri: hijri,
+      khatamPlan: khatamPlan,
+      khatamReminderMinutes: khatamReminderMinutes,
+      maghribYesterday: maghribYesterday,
+      lastThirdReminderMinutes: lastThirdReminderMinutes,
+    ),
+    ...buildPrayerEndsRequests(
+      windows: unprayed,
+      now: now,
+      minutesBefore: prayerEndsReminderMinutes,
+    ),
+  ];
 
   void addPrayers(int day, Map<String, DateTime?> times, DateTime? logDate) {
     for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) {

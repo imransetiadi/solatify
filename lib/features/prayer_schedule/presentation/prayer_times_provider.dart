@@ -175,13 +175,27 @@ final tomorrowSunriseProvider = Provider<DateTime?>(
 );
 
 DateTime? _sunriseOf(Ref ref, Map<String, DateTime> times) {
-  final subuh = times['subuh'];
-  final dzuhur = times['dzuhur'];
-  if (subuh == null || dzuhur is! tz.TZDateTime) return null;
-  final location = ref.watch(locationProvider);
   final (method, highLatitudeRule) = ref.watch(
     settingsProvider.select((s) => (s.calculationMethod, s.highLatitudeRule)),
   );
+  return sunriseAfterFajr(
+    times,
+    location: ref.watch(locationProvider),
+    method: method,
+    highLatitudeRule: highLatitudeRule,
+  );
+}
+
+/// The sunrise between Fajr and Dhuhr of a day with these [times].
+DateTime? sunriseAfterFajr(
+  Map<String, DateTime?> times, {
+  required LocationEntity location,
+  required String method,
+  required String highLatitudeRule,
+}) {
+  final subuh = times['subuh'];
+  final dzuhur = times['dzuhur'];
+  if (subuh == null || dzuhur is! tz.TZDateTime) return null;
   try {
     final sunrise = PrayerCalculationService.calculateSunrise(
       latitude: location.latitude,

@@ -16,7 +16,11 @@ enum ExtraReminder {
   yearlyFasts('puasa_arafah_asyura'),
 
   /// The 13th, 14th and 15th of a Hijri month.
-  whiteDaysFast('puasa_ayyamul_bidh');
+  whiteDaysFast('puasa_ayyamul_bidh'),
+
+  /// `SettingsState.prayerEndsReminderMinutes` before the time of a prayer
+  /// ends that is not ticked in the tracker.
+  prayerEnds('belum_salat');
 
   const ExtraReminder(this.key);
 

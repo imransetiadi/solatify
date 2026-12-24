@@ -29,6 +29,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateExtraReminders(Set<ExtraReminder> reminders);
   Future<void> updateKhatamReminderMinutes(int minutes);
   Future<void> updateLastThirdReminderMinutes(int minutes);
+  Future<void> updatePrayerEndsReminderMinutes(int minutes);
   Future<void> updateNotificationSoundMode(String mode);
 }
 
@@ -125,6 +126,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         ),
         khatamReminderMinutes: _readKhatamReminderMinutes(),
         lastThirdReminderMinutes: _readLastThirdReminderMinutes(),
+        prayerEndsReminderMinutes: _readPrayerEndsReminderMinutes(),
         notificationSoundMode: notificationSoundMode,
         ihtiyatNoticeDismissed: ihtiyatNoticeDismissed,
       );
@@ -205,6 +207,13 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         : 0;
   }
 
+  int _readPrayerEndsReminderMinutes() {
+    final raw = HiveService.getSetting(_prayerEndsReminderKey);
+    return SettingsState.prayerEndsReminderOptions.contains(raw)
+        ? raw as int
+        : SettingsState.defaultPrayerEndsReminderMinutes;
+  }
+
   String _readNotificationSoundMode() {
     final raw = HiveService.getSetting(
       'notification_sound_mode',
@@ -283,6 +292,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   static const _extraRemindersKey = 'extra_reminders';
   static const _khatamReminderKey = 'khatam_reminder_minutes';
   static const _lastThirdReminderKey = 'last_third_reminder_minutes';
+  static const _prayerEndsReminderKey = 'prayer_ends_reminder_minutes';
   static const _ihtiyatNoticeKey = 'ihtiyat_notice_dismissed';
   static const _methodSuggestionKey = 'method_suggestion_dismissed';
 
@@ -343,6 +353,11 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   Future<void> updateLastThirdReminderMinutes(int minutes) async {
     await HiveService.saveSetting(_lastThirdReminderKey, minutes);
+  }
+
+  @override
+  Future<void> updatePrayerEndsReminderMinutes(int minutes) async {
+    await HiveService.saveSetting(_prayerEndsReminderKey, minutes);
   }
 
   @override

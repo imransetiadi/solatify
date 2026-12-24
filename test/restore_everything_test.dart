@@ -139,6 +139,7 @@ void main() {
     await settings.setExtraReminder(ExtraReminder.khatam, true);
     await settings.updateKhatamReminderMinutes(20 * 60);
     await settings.updateLastThirdReminderMinutes(45);
+    await settings.updatePrayerEndsReminderMinutes(15);
     await settings.updateNotificationSoundMode('beep');
     await app.read(arabicTextSizeProvider.notifier).set(32);
     await app
