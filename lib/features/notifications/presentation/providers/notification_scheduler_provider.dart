@@ -220,6 +220,9 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     }
 
     _schedulingInProgress = true;
+    // From before the settings are read: whatever is cancelled later was
+    // turned off after this run began.
+    final generation = _cancelGeneration;
     try {
       // Without them everything would be planned a second time through the
       // plugin, and two adhans would call at once.
@@ -352,7 +355,8 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         '${readiness.status.name} - ${readiness.title}',
       );
 
-      final generation = _cancelGeneration;
+      // The adhan was turned off meanwhile.
+      if (generation != _cancelGeneration) return;
       final isEnglish = settings.language == 'en';
       final notSetAtOnce = await NotificationService().syncAndroidPrayerAlarms(
         cancelIds: plan.notificationIdsToCancel,
