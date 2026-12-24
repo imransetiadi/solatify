@@ -36,6 +36,10 @@ void main() {
       HiveService.locationBoxName,
       bytes: Uint8List(0),
     );
+    await Hive.openBox<dynamic>(
+      HiveService.trackerBoxName,
+      bytes: Uint8List(0),
+    );
   });
   tearDown(Hive.close);
 

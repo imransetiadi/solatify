@@ -71,6 +71,35 @@ String trackerLongDate(
   isEnglish ? 'en_US' : 'id_ID',
 ).format(date);
 
+/// Tells that the prayer [label] was ticked or, without [isDone], unticked,
+/// and offers to undo it.
+void showPrayerTickMessage(
+  BuildContext context, {
+  required String label,
+  required bool isDone,
+  required VoidCallback onUndo,
+}) {
+  final isEnglish = trackerIsEnglish(context);
+  final message = isDone
+      ? (isEnglish ? '$label marked done' : '$label ditandai selesai')
+      : (isEnglish ? '$label unchecked' : '$label batal ditandai');
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 4),
+        // A SnackBar with an action persists by default (Flutter 3.29+);
+        // the undo offer should go away on its own.
+        persist: false,
+        action: SnackBarAction(
+          label: isEnglish ? 'Undo' : 'Urungkan',
+          onPressed: onUndo,
+        ),
+      ),
+    );
+}
+
 String trackerStatusTitle(PrayerStatus status, {bool isEnglish = false}) {
   return switch (status) {
     PrayerStatus.onTime => isEnglish ? 'On time' : 'Tepat Waktu',

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/core/database/hive_constants.dart';
 import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/features/hijri_calendar/domain/services/voluntary_fast.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
@@ -14,6 +15,7 @@ import '../../data/repositories/tracker_repository_impl.dart';
 import '../../domain/entities/prayer_log_entity.dart';
 import '../../domain/entities/weekly_stats_entity.dart';
 import '../../domain/repositories/tracker_repository.dart';
+import '../../domain/services/day_key.dart';
 import '../../domain/usecases/get_weekly_stats.dart';
 import 'excused_days_provider.dart';
 
@@ -197,6 +199,67 @@ final trackerWeeklyStatsProvider = FutureProvider<WeeklyStatsEntity>((ref) {
     hasBegun: (prayer) => !now.isBefore(todayTimes[prayer] ?? now),
   );
 });
+
+/// After the logs of [dates] were written without [trackerProvider]: the page
+/// Tracker, if it is open, shows them as they are now.
+Future<void> showLogsAgain(Ref ref, Iterable<DateTime> dates) async {
+  if (ref.exists(trackerProvider)) {
+    final shown = ref.read(trackerProvider).valueOrNull?.date;
+    if (shown == null || dates.any((date) => dayKey(date) == dayKey(shown))) {
+      await ref
+          .read(trackerProvider.notifier)
+          .loadLogForDate(shown ?? ref.read(trackerSelectedDateProvider));
+    }
+  }
+  if (ref.exists(trackerWeeklyStatsProvider)) {
+    ref.invalidate(trackerWeeklyStatsProvider);
+  }
+}
+
+/// The log of today, wherever it is written. Null for somebody who has never
+/// used the tracker: other pages then do not speak of it.
+class TodayLogNotifier extends AutoDisposeAsyncNotifier<PrayerLogEntity?> {
+  @override
+  Future<PrayerLogEntity?> build() async {
+    final repository = ref.watch(trackerRepositoryProvider);
+    final today = ref.watch(todayProvider);
+    final changes = repository.changes.listen((_) => ref.invalidateSelf());
+    ref.onDispose(changes.cancel);
+    return await repository.getFirstDate() == null
+        ? null
+        : repository.getLogByDate(today);
+  }
+
+  /// Returns whether it was saved. [status] is what a prayer had before it was
+  /// unticked by mistake.
+  Future<bool> setPrayer(
+    String prayerKey, {
+    required bool isDone,
+    PrayerStatus? status,
+  }) async {
+    final date = state.valueOrNull?.date;
+    if (date == null) return false;
+    final repository = ref.read(trackerRepositoryProvider);
+    try {
+      if (isDone && status != null) {
+        await repository.updatePrayerStatusDetail(date, prayerKey, status);
+      } else {
+        await repository.updatePrayerStatus(date, prayerKey, isDone);
+      }
+    } catch (e) {
+      debugPrint('Tracker save failed: $e');
+      HiveService.reportSaveFailure(e);
+      return false;
+    }
+    await showLogsAgain(ref, [date]);
+    return true;
+  }
+}
+
+final todayLogProvider =
+    AsyncNotifierProvider.autoDispose<TodayLogNotifier, PrayerLogEntity?>(
+      TodayLogNotifier.new,
+    );
 
 /// The month shown in the consistency calendar, by its first day; null for the
 /// last 14 days.

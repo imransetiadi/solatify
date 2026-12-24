@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/tracker/domain/entities/excused_days.dart';
-import 'package:solatify/features/tracker/domain/services/day_key.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 
@@ -50,18 +49,7 @@ class PrayedTicksNotifier extends Notifier<void> {
     }
     await notifications.forgetAndroidPrayedTicks(ticks.length);
 
-    if (ref.exists(trackerProvider)) {
-      final shown = ref.read(trackerProvider).valueOrNull?.date;
-      if (shown == null ||
-          ticks.any((tick) => dayKey(tick.date) == dayKey(shown))) {
-        await ref
-            .read(trackerProvider.notifier)
-            .loadLogForDate(shown ?? ref.read(trackerSelectedDateProvider));
-      }
-    }
-    if (ref.exists(trackerWeeklyStatsProvider)) {
-      ref.invalidate(trackerWeeklyStatsProvider);
-    }
+    await showLogsAgain(ref, ticks.map((tick) => tick.date));
   }
 
   /// The tracker expects no prayers up to and including this day. A period

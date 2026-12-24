@@ -57,6 +57,7 @@ void main() {
       box = await Hive.openBox<dynamic>(HiveService.settingsBoxName);
       await box.put('calculation_method', 'MWL');
       await Hive.openBox<dynamic>(HiveService.locationBoxName);
+      await Hive.openBox<dynamic>(HiveService.trackerBoxName);
       now = tz.TZDateTime(tz.getLocation('Europe/London'), 2026, 6, 21, 15);
     });
 

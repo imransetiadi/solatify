@@ -209,7 +209,6 @@ class TrackerScreen extends ConsumerWidget {
     PrayerLogEntity log,
     String prayer,
   ) {
-    final isEnglish = trackerIsEnglish(context);
     final wasDone = log.isPrayerDone(prayer);
     final previousStatus = log.getPrayerStatus(prayer);
     final logDate = log.date;
@@ -255,51 +254,35 @@ class TrackerScreen extends ConsumerWidget {
     ref.read(trackerProvider.notifier).togglePrayer(prayer);
     ref.invalidate(trackerWeeklyStatsProvider);
 
-    final message = wasDone
-        ? (isEnglish ? '$label unchecked' : '$label batal ditandai')
-        : (isEnglish ? '$label marked done' : '$label ditandai selesai');
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 4),
-          // A SnackBar with an action persists by default (Flutter 3.29+);
-          // the undo offer should go away on its own.
-          persist: false,
-          action: SnackBarAction(
-            label: isEnglish ? 'Undo' : 'Urungkan',
-            onPressed: () async {
-              if (!context.mounted) return;
-              try {
-                final notifier = ref.read(trackerProvider.notifier);
-                final current = ref.read(trackerProvider).value;
-                // Only undo if the user is still looking at the same date and
-                // the prayer is still in the state we left it in.
-                if (current == null ||
-                    !trackerIsSameDay(current.date, logDate) ||
-                    current.isPrayerDone(prayer) == wasDone) {
-                  return;
-                }
-                await notifier.togglePrayer(prayer);
-                if (wasDone &&
-                    previousStatus != null &&
-                    previousStatus != PrayerStatus.onTime) {
-                  await notifier.updatePrayerStatusDetail(
-                    prayer,
-                    previousStatus,
-                  );
-                }
-                ref.invalidate(trackerWeeklyStatsProvider);
-                SolatifyHaptics.selection();
-              } catch (error) {
-                debugPrint('Tracker undo skipped: $error');
-              }
-            },
-          ),
-        ),
-      );
+    showPrayerTickMessage(
+      context,
+      label: label,
+      isDone: !wasDone,
+      onUndo: () async {
+        if (!context.mounted) return;
+        try {
+          final notifier = ref.read(trackerProvider.notifier);
+          final current = ref.read(trackerProvider).value;
+          // Only undo if the user is still looking at the same date and
+          // the prayer is still in the state we left it in.
+          if (current == null ||
+              !trackerIsSameDay(current.date, logDate) ||
+              current.isPrayerDone(prayer) == wasDone) {
+            return;
+          }
+          await notifier.togglePrayer(prayer);
+          if (wasDone &&
+              previousStatus != null &&
+              previousStatus != PrayerStatus.onTime) {
+            await notifier.updatePrayerStatusDetail(prayer, previousStatus);
+          }
+          ref.invalidate(trackerWeeklyStatsProvider);
+          SolatifyHaptics.selection();
+        } catch (error) {
+          debugPrint('Tracker undo skipped: $error');
+        }
+      },
+    );
   }
 }
 

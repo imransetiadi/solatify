@@ -24,5 +24,8 @@ abstract class TrackerRepository {
   /// The oldest day with a log, or null when there is none.
   Future<DateTime?> getFirstDate();
 
+  /// An event for every log that is written or deleted, by whomever.
+  Stream<void> get changes;
+
   Future<void> renameHabitKey(String oldKey, String newKey);
 }

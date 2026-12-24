@@ -8,6 +8,9 @@ abstract class TrackerLocalDataSource {
   Future<List<PrayerLogDto>> getLogsRange(List<String> dateKeys);
   Future<DateTime?> getFirstDate();
 
+  /// An event for every log that is written or deleted, by whomever.
+  Stream<void> get changes;
+
   /// Moves a habit's ticks and progress from [oldKey] to [newKey] in every
   /// stored day (used when a custom habit is renamed).
   Future<void> renameHabitKey(String oldKey, String newKey);
@@ -54,6 +57,11 @@ class TrackerLocalDataSourceImpl implements TrackerLocalDataSource {
     }
     return first;
   }
+
+  @override
+  Stream<void> get changes => Hive.isBoxOpen(HiveConstants.trackerBox)
+      ? Hive.box<dynamic>(HiveConstants.trackerBox).watch()
+      : const Stream.empty();
 
   @override
   Future<void> renameHabitKey(String oldKey, String newKey) async {
