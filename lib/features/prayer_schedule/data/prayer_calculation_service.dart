@@ -186,13 +186,17 @@ class PrayerCalculationService {
   /// a DST change (a 23- or 25-hour day), and using the device's calendar
   /// is off when the selected city is in another timezone.
   static DateTime cityNoon(String timezoneName, DateTime now, int daysAhead) {
-    _ensureTimezonesInitialized();
-    final location = tz.getLocation(timezoneName);
-    final cityNow = tz.TZDateTime.from(now, location);
+    final cityNow = cityTime(timezoneName, now);
     return noonOn(
       timezoneName,
       DateTime(cityNow.year, cityNow.month, cityNow.day + daysAhead),
     );
+  }
+
+  /// What the clocks in [timezoneName] show at the moment [now].
+  static DateTime cityTime(String timezoneName, DateTime now) {
+    _ensureTimezonesInitialized();
+    return tz.TZDateTime.from(now, tz.getLocation(timezoneName));
   }
 
   /// Noon in [timezoneName] on the calendar day of [day], as an instant to
