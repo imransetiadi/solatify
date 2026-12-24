@@ -19,7 +19,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.view.Surface
+import android.view.View
 import com.ryanheise.audioservice.AudioServiceActivity
 import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngine
@@ -53,6 +55,22 @@ class MainActivity : AudioServiceActivity() {
             @Suppress("DEPRECATION")
             window.navigationBarColor = Color.TRANSPARENT
         }
+    }
+
+    private var uses24Hours: Boolean? = null
+
+    /**
+     * Flutter hears of 12 or 24 hours when it starts, but not when the person
+     * changes it later in Android's settings.
+     */
+    override fun onResume() {
+        val now = DateFormat.is24HourFormat(this)
+        if (uses24Hours != null && uses24Hours != now) {
+            findViewById<View>(FLUTTER_VIEW_ID)
+                ?.dispatchConfigurationChanged(resources.configuration)
+        }
+        uses24Hours = now
+        super.onResume()
     }
 
     /** An app that still runs knows its page better than Android does. */

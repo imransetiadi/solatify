@@ -67,6 +67,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
          */
         private const val MIN_WIDTH_FOR_TIMES = 230
         private const val MIN_WIDTH_FOR_FULL_TEXT = 200
+        private const val MIN_WIDTH_FOR_AM_PM = 270
         private const val MIN_HEIGHT_FOR_TIMES = 130
         private const val MIN_HEIGHT_FOR_LONG_NAME = 110
         private const val MIN_HEIGHT_FOR_HEADER = 80
@@ -188,7 +189,10 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 R.id.widget_next_prayer_name,
                 if (fitsTwoLines) next.name else next.shortName,
             )
-            views.setTextViewText(R.id.widget_next_prayer_time, next.timeLabel)
+            views.setTextViewText(
+                R.id.widget_next_prayer_time,
+                if (width >= MIN_WIDTH_FOR_AM_PM) next.timeLabel else next.shortTimeLabel,
+            )
             views.setContentDescription(
                 R.id.widget_root,
                 "Solatify. ${next.name} ${next.timeLabel}, ${data.locationLabel}",
@@ -253,7 +257,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 else -> R.color.widget_text
             }
             views.setTextViewText(SLOT_NAME_IDS[index], slot.shortName)
-            views.setTextViewText(SLOT_TIME_IDS[index], slot.timeLabel)
+            views.setTextViewText(SLOT_TIME_IDS[index], slot.shortTimeLabel)
             views.setTextColor(SLOT_NAME_IDS[index], ContextCompat.getColor(context, nameColor))
             views.setTextColor(SLOT_TIME_IDS[index], ContextCompat.getColor(context, timeColor))
             views.setInt(

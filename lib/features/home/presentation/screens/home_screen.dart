@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_question_card.dart';
@@ -560,7 +560,7 @@ class _PrayerRow extends StatelessWidget {
     final shownTime = nextAt ?? time;
     final formattedTime = shownTime == null
         ? '–'
-        : DateFormat('HH:mm').format(shownTime);
+        : context.clockTime(shownTime);
     final highlighted = isActive || isNext;
 
     final String? badge = isActive
@@ -784,7 +784,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                           : countdown.activePrayerName.isEmpty &&
                                 countdown.sunrise != null
                           ? l.fajrEndedAtSunrise(
-                              DateFormat('HH:mm').format(countdown.sunrise!),
+                              context.clockTime(countdown.sunrise!),
                             )
                           : l.currentPrayerTime(
                               l.prayerName(countdown.activePrayerName),
@@ -809,7 +809,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    DateFormat('HH:mm').format(nextPrayerAt),
+                    context.clockTime(nextPrayerAt),
                     style: TextStyle(
                       color: accent,
                       fontSize: SolatifyType.caption,

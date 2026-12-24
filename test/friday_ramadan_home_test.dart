@@ -52,6 +52,7 @@ void main() {
     };
     // 1 January 2027 is a Friday.
     final names = buildPrayerWidgetSlots(
+      uses24Hours: true,
       todayTimes: day(1),
       tomorrowTimes: day(2),
     ).map((slot) => slot.name).toList();
@@ -59,6 +60,7 @@ void main() {
     expect(names[6], 'Dzuhur');
 
     final english = buildPrayerWidgetSlots(
+      uses24Hours: true,
       todayTimes: day(1),
       tomorrowTimes: day(2),
       isEnglish: true,

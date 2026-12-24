@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -605,7 +606,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     DateTime time,
     IconData icon,
   ) {
-    final formatted = DateFormat('HH:mm').format(time);
+    final formatted = context.clockTime(time);
     final muted = SolatifyColors.muted(context);
     return Semantics(
       container: true,
@@ -664,7 +665,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     required String nextLabel,
   }) {
     final unknown = AppLocalizations.of(context).prayerTimeUnknown;
-    final formattedTime = time == null ? '–' : DateFormat('HH:mm').format(time);
+    final formattedTime = time == null ? '–' : context.clockTime(time);
     final accent = SolatifyColors.accent(context);
     final textColor = SolatifyColors.text(context);
 

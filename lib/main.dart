@@ -13,6 +13,7 @@ import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/navigation/start_page.dart';
 import 'package:solatify/core/network/old_android_certificates.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/keyboard_pan.dart';
 import 'package:solatify/core/widgets/save_failure_messages.dart';
 import 'package:solatify/core/widgets/system_bars.dart';
@@ -257,6 +258,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
     final settings = ref.watch(settingsProvider);
     ref.watch(notificationSchedulerProvider);
     ref.watch(prayerWidgetSyncProvider);
+    final uses24Hours = ref.watch(uses24HoursProvider);
 
     return MaterialApp.router(
       title: 'Solatify',
@@ -285,6 +287,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
         return MediaQuery(
           data: mediaQuery.copyWith(
             textScaler: TextScaler.linear(clampedScale),
+            alwaysUse24HourFormat: uses24Hours,
           ),
           child: SaveFailureMessages(
             child: SystemBars(

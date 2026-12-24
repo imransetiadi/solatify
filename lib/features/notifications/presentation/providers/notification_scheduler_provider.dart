@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/core/services/today_provider.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
@@ -41,6 +42,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
   bool _pluginInitialized = false;
   ProviderSubscription<PrayerTimesStateEntity>? _prayerTimesSubscription;
   ProviderSubscription<LocationEntity>? _locationSubscription;
+  ProviderSubscription<bool>? _phoneClockSubscription;
   ProviderSubscription<SettingsState>? _settingsSubscription;
   ProviderSubscription<KhatamPlan?>? _khatamSubscription;
   bool _schedulingInProgress = false;
@@ -88,6 +90,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     try {
       _prayerTimesSubscription?.close();
       _locationSubscription?.close();
+      _phoneClockSubscription?.close();
       _settingsSubscription?.close();
       _khatamSubscription?.close();
       _prayerTimesSubscription = _ref.listen<PrayerTimesStateEntity>(
@@ -102,6 +105,11 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         previous,
         next,
       ) {
+        if (mounted) {
+          _scheduleAllNotifications();
+        }
+      });
+      _phoneClockSubscription = _ref.listen<bool>(uses24HoursProvider, (_, __) {
         if (mounted) {
           _scheduleAllNotifications();
         }
@@ -254,6 +262,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         hijriDayAdjustment: settings.hijriDayAdjustment,
       );
 
+      final uses24Hours = _ref.read(uses24HoursProvider);
       final plan = buildPrayerNotificationSyncPlan(
         activeKeysById: _scheduledNotificationKeysById,
         requests: requests,
@@ -262,7 +271,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         // town next door.
         contents:
             '${settings.notificationSoundMode}:${settings.language}:'
-            '$locationStr',
+            '$uses24Hours:$locationStr',
       );
 
       if (plan.requestsToSchedule.isEmpty &&
@@ -293,6 +302,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         timezoneName: timezoneName,
         soundMode: settings.notificationSoundMode,
         isEnglish: isEnglish,
+        uses24Hours: uses24Hours,
         detailOf: (request) => _detailOf(request, isEnglish: isEnglish),
       );
       if (notSetAtOnce == null) {
@@ -317,6 +327,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           detail: _detailOf(request, isEnglish: isEnglish),
           soundMode: settings.notificationSoundMode,
           isEnglish: isEnglish,
+          uses24Hours: uses24Hours,
         );
         // Track progress so a failure part-way through does not forget what
         // was already scheduled.
@@ -452,10 +463,13 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     required String? detail,
     required String soundMode,
     required bool isEnglish,
+    required bool uses24Hours,
   }) async {
     try {
-      final timeFormatter = DateFormat('HH:mm');
-      final prayerTimeStr = timeFormatter.format(prayerTime);
+      final prayerTimeStr = formatClockTime(
+        prayerTime,
+        uses24Hours: uses24Hours,
+      );
 
       // Schedule notification at prayer time
       await NotificationService().schedulePrayerNotification(
@@ -506,6 +520,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     _schedulingTimer?.cancel();
     _prayerTimesSubscription?.close();
     _locationSubscription?.close();
+    _phoneClockSubscription?.close();
     _settingsSubscription?.close();
     _khatamSubscription?.close();
     super.dispose();

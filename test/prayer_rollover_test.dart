@@ -58,6 +58,7 @@ void main() {
 
   group('prayer widget schedule', () {
     final slots = () => buildPrayerWidgetSlots(
+      uses24Hours: true,
       todayTimes: day(jakarta, 2026, 11, 7),
       tomorrowTimes: day(jakarta, 2026, 11, 8),
     );
@@ -70,6 +71,7 @@ void main() {
 
     test('later days keep the widget going while the app is closed', () {
       final withLater = buildPrayerWidgetSlots(
+        uses24Hours: true,
         todayTimes: day(jakarta, 2026, 11, 7),
         tomorrowTimes: day(jakarta, 2026, 11, 8),
         laterDays: [day(jakarta, 2026, 11, 9), day(jakarta, 2026, 11, 10)],

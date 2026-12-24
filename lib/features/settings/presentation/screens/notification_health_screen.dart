@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/notifications/presentation/notification_readiness_text.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
@@ -546,9 +547,7 @@ class _NotificationHealthScreenState
     if (value == null) return AppLocalizations.of(context).none;
     final local = value.toLocal();
     final date = local.toIso8601String().split('T').first;
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$date $hour:$minute';
+    return '$date ${context.clockTime(local)}';
   }
 }
 

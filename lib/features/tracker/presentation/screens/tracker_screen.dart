@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -217,10 +217,9 @@ class TrackerScreen extends ConsumerWidget {
               content: Text(
                 lastNight
                     ? AppLocalizations.of(context).trackerIshaLastNight
-                    : AppLocalizations.of(context).trackerPrayerNotYet(
-                        prayer,
-                        DateFormat('HH:mm').format(opensAt),
-                      ),
+                    : AppLocalizations.of(
+                        context,
+                      ).trackerPrayerNotYet(prayer, context.clockTime(opensAt)),
               ),
             ),
           );

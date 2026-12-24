@@ -175,68 +175,84 @@ void main() {
     ),
     'More menu': () => Router.withConfig(config: goRouter),
   };
+  // "12:09 PM" takes more room than "12:09".
+  const pagesWithTimes = {
+    'Home',
+    'Schedule',
+    'Schedule on a Ramadan Friday',
+    'Month schedule',
+    'Settings',
+    'Notification health',
+    'Correction of a prayer time',
+  };
+  final looks = [
+    for (final name in pages.keys)
+      for (final uses24Hours in [
+        true,
+        if (pagesWithTimes.contains(name)) false,
+      ])
+        for (final language in ['id', 'en'])
+          for (final textScale in [1.0, 1.5])
+            (name, uses24Hours, language, textScale),
+  ];
 
-  for (final MapEntry(key: name, value: page) in pages.entries) {
-    for (final language in ['id', 'en']) {
-      for (final textScale in [1.0, 1.5]) {
-        testWidgets('$name, $language, text x$textScale', (tester) async {
-          await tester.runAsync(() async {
-            await HiveService.saveSetting('language', language);
-            await Hive.box<dynamic>(HiveService.quranBookmarksBoxName).put(
-              'last_read',
-              {'surah': 2, 'verse': 1, 'surahName': 'Al-Baqarah'},
-            );
-          });
-          goRouter.go(AppRoutes.tracker);
-          tester.view.physicalSize = const Size(360, 4000);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          await tester.pumpWidget(
-            ProviderScope(
-              overrides: [
-                surahDetailProvider.overrideWith(
-                  (ref, number) => Stream.value(surah),
-                ),
-                quranAudioProvider.overrideWith((ref) => _FakeAudio()),
-                townSearchProvider.overrideWith((ref) => towns),
-              ],
-              child: MaterialApp(
-                theme: phoneTheme(AppTheme.lightTheme),
-                locale: Locale(language),
-                supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: const [
-                  AppLocalizations.delegate,
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
-                ],
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(textScaler: TextScaler.linear(textScale)),
-                  child: child!,
-                ),
-                home: page(),
-              ),
+  for (final (name, uses24Hours, language, textScale) in looks) {
+    final page = pages[name]!;
+    testWidgets('$name, $language, text x$textScale, '
+        '${uses24Hours ? 24 : 12} hours', (tester) async {
+      tester.platformDispatcher.alwaysUse24HourFormatTestValue = uses24Hours;
+      await tester.runAsync(() async {
+        await HiveService.saveSetting('language', language);
+        await Hive.box<dynamic>(
+          HiveService.quranBookmarksBoxName,
+        ).put('last_read', {'surah': 2, 'verse': 1, 'surahName': 'Al-Baqarah'});
+      });
+      goRouter.go(AppRoutes.tracker);
+      tester.view.physicalSize = const Size(360, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            surahDetailProvider.overrideWith(
+              (ref, number) => Stream.value(surah),
             ),
-          );
-          Future<void> settle() async {
-            for (var i = 0; i < 12; i++) {
-              await tester.pump(const Duration(milliseconds: 100));
-            }
-          }
-
-          await settle();
-          if (name == 'More menu') {
-            await tester.tap(
-              find.text(language == 'en' ? 'More' : 'Lainnya').last,
-            );
-            await settle();
-          }
-          expect(cutTexts(tester), isEmpty);
-          expect(tester.takeException(), isNull);
-        });
+            quranAudioProvider.overrideWith((ref) => _FakeAudio()),
+            townSearchProvider.overrideWith((ref) => towns),
+          ],
+          child: MaterialApp(
+            theme: phoneTheme(AppTheme.lightTheme),
+            locale: Locale(language),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
+            home: page(),
+          ),
+        ),
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
-    }
+
+      await settle();
+      if (name == 'More menu') {
+        await tester.tap(find.text(language == 'en' ? 'More' : 'Lainnya').last);
+        await settle();
+      }
+      expect(cutTexts(tester), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
   }
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 
@@ -224,7 +224,6 @@ class _PrayerOffsetDialogState extends State<PrayerOffsetDialog> {
     final canSave = value != null && orderError == null;
     final canDecrease = (value ?? 0) > kPrayerOffsetMin;
     final canIncrease = (value ?? 0) < kPrayerOffsetMax;
-    final timeFormat = DateFormat('HH:mm');
 
     return AlertDialog(
       scrollable: true,
@@ -264,11 +263,11 @@ class _PrayerOffsetDialogState extends State<PrayerOffsetDialog> {
                       child: Text(
                         l.isEnglish
                             ? 'Today: standard '
-                                  '${timeFormat.format(widget.standardTimes![widget.prayerKey]!)}'
-                                  '${check == null ? '' : ', becomes ${timeFormat.format(check.correctedTime)}'}'
+                                  '${context.clockTime(widget.standardTimes![widget.prayerKey]!)}'
+                                  '${check == null ? '' : ', becomes ${context.clockTime(check.correctedTime)}'}'
                             : 'Hari ini: standar '
-                                  '${timeFormat.format(widget.standardTimes![widget.prayerKey]!)}'
-                                  '${check == null ? '' : ', menjadi ${timeFormat.format(check.correctedTime)}'}',
+                                  '${context.clockTime(widget.standardTimes![widget.prayerKey]!)}'
+                                  '${check == null ? '' : ', menjadi ${context.clockTime(check.correctedTime)}'}',
                         style: TextStyle(
                           color: SolatifyColors.text(context),
                           fontSize: SolatifyType.caption,
