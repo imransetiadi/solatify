@@ -6,7 +6,12 @@ import { paths, type Locale } from "@/lib/languages";
 /** Title, sharing tags, and the address of the other language, for the page in [locale]. */
 export function metadataFor(locale: Locale): Metadata {
   const { title, description, shareTitle } = localizedContent[locale].meta;
-  const image = { url: "/icon.png", width: 512, height: 512, alt: "Solatify" };
+  const image = {
+    url: `/share/${locale}.jpg`,
+    width: 1200,
+    height: 630,
+    alt: `Solatify. ${localizedContent[locale].hero.title.join(" ")}`
+  };
 
   return {
     metadataBase: new URL("https://solatify.my.id"),
@@ -33,10 +38,10 @@ export function metadataFor(locale: Locale): Metadata {
       images: [image]
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: shareTitle,
       description,
-      images: [image.url]
+      images: [image]
     }
   };
 }
