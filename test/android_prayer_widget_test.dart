@@ -83,6 +83,40 @@ void main() {
     expect(manifest, contains('android.intent.action.TIMEZONE_CHANGED'));
   });
 
+  test('Android widget moves on by its own alarm and lets the phone sleep', () {
+    const main = 'android/app/src/main';
+    const code = '$main/kotlin/com/solatify/app/solatify';
+    final info = File(
+      '$main/res/xml/prayer_widget_info.xml',
+    ).readAsStringSync();
+    final provider = File(
+      '$code/widget/PrayerWidgetProvider.kt',
+    ).readAsStringSync();
+    final scheduler = File(
+      '$code/notifications/PrayerAlarmScheduler.kt',
+    ).readAsStringSync();
+
+    // Each update by Android wakes the phone: not more than a few a day.
+    final period = RegExp(
+      r'updatePeriodMillis="(\d+)"',
+    ).firstMatch(info)!.group(1)!;
+    expect(
+      Duration(milliseconds: int.parse(period)),
+      greaterThanOrEqualTo(const Duration(hours: 6)),
+    );
+    // Its own alarm is on time, but does not wake the phone.
+    expect(
+      provider,
+      contains('setExactAndAllowWhileIdle(AlarmManager.RTC, triggerAt'),
+    );
+    expect(provider, isNot(contains('RTC_WAKEUP')));
+    // Android deletes that alarm together with the permission.
+    expect(
+      scheduler.split('fun checkAlarms()').last,
+      contains('PrayerWidgetStore.refreshWidgets(context)'),
+    );
+  });
+
   test('encodes each day with the moment it starts and its Hijri date', () {
     final start = DateTime.fromMillisecondsSinceEpoch(1700000000000);
     expect(

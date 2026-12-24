@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Each of Android's own updates wakes the phone, also at night. They are only
+     a safety net (PrayerWidgetProvider sets its own alarm): every 6 hours. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/prayer_widget_description"
     android:initialLayout="@layout/prayer_widget"
@@ -10,5 +12,5 @@
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="21600000"
     android:widgetCategory="home_screen" />
