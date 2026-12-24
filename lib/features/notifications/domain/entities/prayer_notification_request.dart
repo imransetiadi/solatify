@@ -10,6 +10,7 @@ class PrayerNotificationRequest {
     this.rings = false,
     this.logDate,
     this.khatamPart,
+    this.hijriDay,
     this.timesAgainOn,
   });
 
@@ -29,6 +30,10 @@ class PrayerNotificationRequest {
   /// What to read that day, for the reminder of the target to finish the
   /// Qur'an.
   final KhatamPart? khatamPart;
+
+  /// The day of the fast in the Hijri calendar of the app, for a fast that
+  /// follows it.
+  final ({int day, int month})? hijriDay;
 
   /// The day from which there are prayer times again, for the notification that
   /// the adhan pauses because the sun does not rise or not set.

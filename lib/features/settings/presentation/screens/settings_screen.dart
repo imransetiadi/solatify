@@ -37,6 +37,18 @@ export 'package:solatify/features/settings/presentation/widgets/prayer_offset_di
 
 enum PrayerOffsetType { subuh, dzuhur, ashar, magrib, isya }
 
+/// The fasts next to each other.
+const List<ExtraReminder> _extraReminders = [
+  ExtraReminder.morningDhikr,
+  ExtraReminder.eveningDhikr,
+  ExtraReminder.kahf,
+  ExtraReminder.voluntaryFast,
+  ExtraReminder.whiteDaysFast,
+  ExtraReminder.yearlyFasts,
+  ExtraReminder.khatam,
+  ExtraReminder.lastThird,
+];
+
 class _NotificationV2Controls extends StatelessWidget {
   const _NotificationV2Controls({
     required this.settings,
@@ -695,7 +707,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: ResponsiveLayout.itemGap),
                   SettingsGroup(
                     children: [
-                      for (final reminder in ExtraReminder.values)
+                      for (final reminder in _extraReminders)
                         SettingsSwitchTile(
                           icon: switch (reminder) {
                             ExtraReminder.morningDhikr =>
@@ -705,6 +717,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ExtraReminder.kahf => Icons.menu_book_outlined,
                             ExtraReminder.voluntaryFast =>
                               Icons.nightlight_outlined,
+                            ExtraReminder.yearlyFasts => Icons.event_outlined,
+                            ExtraReminder.whiteDaysFast =>
+                              Icons.brightness_1_outlined,
                             ExtraReminder.khatam => Icons.flag_outlined,
                             ExtraReminder.lastThird => Icons.dark_mode_outlined,
                           },

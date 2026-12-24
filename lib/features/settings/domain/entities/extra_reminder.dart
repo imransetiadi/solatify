@@ -1,4 +1,5 @@
-/// Reminders beside the prayer times. All are off until chosen.
+/// Reminders beside the prayer times. All are off until chosen. New ones go
+/// to the end: the ID of a notification counts from here.
 enum ExtraReminder {
   morningDhikr('zikir_pagi'),
   eveningDhikr('zikir_petang'),
@@ -9,7 +10,13 @@ enum ExtraReminder {
   khatam('khatam'),
 
   /// At the time chosen in `SettingsState.lastThirdReminderMinutes`.
-  lastThird('sepertiga_malam');
+  lastThird('sepertiga_malam'),
+
+  /// Arafah, Tasua and Ashura.
+  yearlyFasts('puasa_arafah_asyura'),
+
+  /// The 13th, 14th and 15th of a Hijri month.
+  whiteDaysFast('puasa_ayyamul_bidh');
 
   const ExtraReminder(this.key);
 

@@ -9,6 +9,7 @@ import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
+import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
@@ -457,6 +458,9 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     final l = AppLocalizations(Locale(isEnglish ? 'en' : 'id'));
     if (request.khatamPart case final part?) {
       return khatamPartText(l, part, request.notificationTime);
+    }
+    if (request.hijriDay case (:final day, :final month)) {
+      return '$day ${hijriMonthName(month, isEnglish: isEnglish)}';
     }
     if (request.timesAgainOn case final day?) {
       return l.adhanCanSoundAgain(
