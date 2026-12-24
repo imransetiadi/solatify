@@ -42,9 +42,7 @@ class TrackerScreen extends ConsumerWidget {
     final calendarMonth = ref.watch(trackerCalendarMonthProvider);
     final fastingDay = ramadanDay(
       selectedDate,
-      hijriDayAdjustment: ref.watch(
-        settingsProvider.select((settings) => settings.hijriDayAdjustment),
-      ),
+      hijri: ref.watch(settingsProvider.select((settings) => settings.hijri)),
     );
     final customHabits = ref.watch(customHabitProvider);
     final customHabitTargets = ref.watch(customHabitTargetProvider);

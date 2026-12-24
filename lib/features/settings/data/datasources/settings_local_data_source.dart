@@ -16,6 +16,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateAsrMadhab(String madhab);
   Future<void> updateHighLatitudeRule(String rule);
   Future<void> updateHijriDayAdjustment(int days);
+  Future<void> updateRamadanLengths(Map<int, int> lengths);
   Future<void> dismissMethodSuggestion();
   Future<void> completeOnboarding();
   Future<void> updatePrayerOffsets(Map<String, int> offsets);
@@ -109,6 +110,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         highLatitudeRule: highLatitudeRule,
         highLatitudeRuleChosen: storedRule != null,
         hijriDayAdjustment: hijriDayAdjustment,
+        ramadanLengths: _readRamadanLengths(),
         methodSuggestionDismissed: methodSuggestionDismissed,
         onboardingCompleted: onboarding,
         prayerOffsets: offsets,
@@ -172,6 +174,16 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
     return SettingsState.defaultPreNotificationMinutes;
   }
 
+  Map<int, int> _readRamadanLengths() {
+    final raw = HiveService.getSetting(_ramadanLengthsKey);
+    if (raw is! Map) return const {};
+    return {
+      for (final MapEntry(:key, :value) in raw.entries)
+        if ((int.tryParse('$key'), value) case (final year?, 29 || 30))
+          year: value as int,
+    };
+  }
+
   int _readSuhoorReminderMinutes() {
     final raw = HiveService.getSetting(_suhoorReminderKey);
     return SettingsState.suhoorReminderOptions.contains(raw) ? raw as int : 0;
@@ -233,6 +245,13 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   }
 
   @override
+  Future<void> updateRamadanLengths(Map<int, int> lengths) async {
+    await HiveService.saveSetting(_ramadanLengthsKey, {
+      for (final MapEntry(:key, :value) in lengths.entries) '$key': value,
+    });
+  }
+
+  @override
   Future<void> updateHighLatitudeRule(String rule) async {
     await HiveService.saveSetting(
       'high_latitude_rule',
@@ -257,6 +276,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   }
 
   static const _suhoorReminderKey = 'suhoor_reminder_minutes';
+  static const _ramadanLengthsKey = 'ramadan_lengths';
   static const _extraRemindersKey = 'extra_reminders';
   static const _khatamReminderKey = 'khatam_reminder_minutes';
   static const _lastThirdReminderKey = 'last_third_reminder_minutes';

@@ -139,7 +139,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
                 previous.khatamReminderMinutes != next.khatamReminderMinutes ||
                 previous.lastThirdReminderMinutes !=
                     next.lastThirdReminderMinutes ||
-                previous.hijriDayAdjustment != next.hijriDayAdjustment) &&
+                previous.hijri != next.hijri) &&
             next.adhanNotificationsEnabled) {
           _scheduleAllNotifications();
         }
@@ -259,7 +259,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
             ? timesOn(-1)['magrib']
             : null,
         lastThirdReminderMinutes: settings.lastThirdReminderMinutes,
-        hijriDayAdjustment: settings.hijriDayAdjustment,
+        hijri: settings.hijri,
       );
 
       final uses24Hours = _ref.read(uses24HoursProvider);

@@ -84,7 +84,7 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
           hijriLabel:
               hijriLabelOfDay(
                 start,
-                dayAdjustment: settings.hijriDayAdjustment,
+                hijri: settings.hijri,
                 isEnglish: settings.language == 'en',
               ) ??
               '',

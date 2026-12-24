@@ -83,6 +83,7 @@ void main() {
       'madhab': settings.asrMadhab,
       'high latitude': settings.highLatitudeRule,
       'hijri': settings.hijriDayAdjustment,
+      'ramadans': settings.ramadanLengths,
       'offsets': settings.prayerOffsets,
       'ihtiyat': settings.ihtiyatNoticeDismissed,
       'suggestion': settings.methodSuggestionDismissed,
@@ -125,6 +126,7 @@ void main() {
     await settings.updateAsrMadhab('hanafi');
     await settings.updateHighLatitudeRule('seventh');
     await settings.updateHijriDayAdjustment(-1);
+    await settings.setRamadanLength(1448, 30);
     await settings.updatePrayerOffsets('subuh', 3);
     await settings.dismissIhtiyatNotice();
     await settings.updateAdhanNotificationsEnabled(true);

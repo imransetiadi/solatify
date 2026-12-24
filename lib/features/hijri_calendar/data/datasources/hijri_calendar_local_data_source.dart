@@ -1,18 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:hijri/hijri_calendar.dart';
 
+import '../../domain/entities/hijri_correction.dart';
 import '../models/hijri_event_dto.dart';
 
 abstract class HijriCalendarLocalDataSource {
   /// Events for the Hijri year containing [today] and the following year,
   /// with Gregorian dates computed from the Umm al-Qura calendar.
   ///
-  /// [dayAdjustment] shifts every date by that many days (-2 to 2), for
-  /// regions whose official or locally sighted calendar differs from
-  /// Umm al-Qura.
+  /// [hijri] moves the dates for regions whose official or locally sighted
+  /// calendar differs from Umm al-Qura.
   Future<List<HijriEventDto>> getHijriEvents({
     required DateTime today,
-    int dayAdjustment = 0,
+    HijriCorrection hijri = const HijriCorrection(),
   });
 }
 
@@ -22,9 +22,9 @@ class HijriCalendarLocalDataSourceImpl implements HijriCalendarLocalDataSource {
   @override
   Future<List<HijriEventDto>> getHijriEvents({
     required DateTime today,
-    int dayAdjustment = 0,
+    HijriCorrection hijri = const HijriCorrection(),
   }) async {
-    return buildHijriEvents(today, dayAdjustment: dayAdjustment);
+    return buildHijriEvents(today, hijri: hijri);
   }
 }
 
@@ -157,30 +157,26 @@ const List<_HijriEventTemplate> _templates = [
 /// Dates follow the Umm al-Qura calendar. Indonesia's official dates (sidang
 /// isbat) can differ by a day, so they are presented as estimates.
 @visibleForTesting
-List<HijriEventDto> buildHijriEvents(DateTime today, {int dayAdjustment = 0}) {
-  final shift = dayAdjustment.clamp(-2, 2);
+List<HijriEventDto> buildHijriEvents(
+  DateTime today, {
+  HijriCorrection hijri = const HijriCorrection(),
+}) {
   final currentHijriYear = HijriCalendar.fromDate(today).hYear;
-  final converter = HijriCalendar();
   final events = <HijriEventDto>[];
 
   for (final hijriYear in [currentHijriYear, currentHijriYear + 1]) {
     for (final template in _templates) {
       try {
-        final gregorian = converter.hijriToGregorian(
-          hijriYear,
-          template.hijriMonth,
-          template.hijriDay,
-        );
         events.add(
           HijriEventDto(
             // Unique per occurrence: the same event recurs every year.
             id: hijriYear * 100 + template.id,
             nameAr: template.nameAr,
             nameId: template.nameId,
-            gregorianDate: DateTime(
-              gregorian.year,
-              gregorian.month,
-              gregorian.day + shift,
+            gregorianDate: hijri.civilDateOf(
+              hijriYear,
+              template.hijriMonth,
+              template.hijriDay,
             ),
             hijriYear: hijriYear,
             hijriMonth: template.hijriMonth,

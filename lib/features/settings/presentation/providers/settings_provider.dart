@@ -59,6 +59,16 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     state = state.copyWith(hijriDayAdjustment: clamped);
   }
 
+  /// Ramadan of [hijriYear] has [days] days, 29 or 30, where the user lives.
+  /// Null takes the answer back.
+  Future<void> setRamadanLength(int hijriYear, int? days) async {
+    final lengths = {...state.ramadanLengths}..remove(hijriYear);
+    if (days != null) lengths[hijriYear] = days;
+    await _repository.updateRamadanLengths(lengths);
+    if (!mounted) return;
+    state = state.copyWith(ramadanLengths: lengths);
+  }
+
   Future<void> updateHighLatitudeRule(String rule) async {
     final normalized = HighLatitudeRuleKey.fromKey(rule).key;
     await _repository.updateHighLatitudeRule(normalized);

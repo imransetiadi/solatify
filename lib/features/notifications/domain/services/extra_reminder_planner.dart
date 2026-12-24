@@ -1,7 +1,7 @@
 import 'package:solatify/core/navigation/app_routes.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
-import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
@@ -50,7 +50,7 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
   required List<Map<String, DateTime?>> days,
   required DateTime now,
   required Set<ExtraReminder> reminders,
-  int hijriDayAdjustment = 0,
+  HijriCorrection hijri = const HijriCorrection(),
   KhatamPlan? khatamPlan,
   int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
   DateTime? maghribYesterday,
@@ -122,8 +122,7 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
             DateTime.thursday => thursdayFastKey,
             _ => null,
           };
-          if (key == null ||
-              !_isForVoluntaryFast(fastDay, hijriDayAdjustment)) {
+          if (key == null || !_isForVoluntaryFast(fastDay, hijri)) {
             continue;
           }
           add(reminder, key, prayerTime: fajr, at: maghrib.add(_afterPrayer));
@@ -163,12 +162,12 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
 }
 
 /// Not in Ramadan, on the two Eids or on the three days of Tashriq.
-bool _isForVoluntaryFast(DateTime date, int hijriDayAdjustment) {
-  final hijri = hijriDate(date, hijriDayAdjustment: hijriDayAdjustment);
-  return switch (hijri.hMonth) {
+bool _isForVoluntaryFast(DateTime date, HijriCorrection hijri) {
+  final hijriDate = hijri.dateOf(date);
+  return switch (hijriDate.hMonth) {
     9 => false,
-    10 => hijri.hDay != 1,
-    12 => hijri.hDay < 10 || hijri.hDay > 13,
+    10 => hijriDate.hDay != 1,
+    12 => hijriDate.hDay < 10 || hijriDate.hDay > 13,
     _ => true,
   };
 }

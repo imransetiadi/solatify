@@ -35,6 +35,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
+  Future<void> updateRamadanLengths(Map<int, int> lengths) {
+    return localDataSource.updateRamadanLengths(lengths);
+  }
+
+  @override
   Future<void> updateHighLatitudeRule(String rule) {
     return localDataSource.updateHighLatitudeRule(rule);
   }

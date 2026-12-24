@@ -1,3 +1,4 @@
+import '../entities/hijri_correction.dart';
 import '../entities/hijri_event.dart';
 import '../repositories/hijri_calendar_repository.dart';
 
@@ -8,11 +9,8 @@ class GetHijriEvents {
 
   Future<List<HijriEvent>> execute({
     required DateTime today,
-    int dayAdjustment = 0,
+    HijriCorrection hijri = const HijriCorrection(),
   }) async {
-    return repository.getHijriEvents(
-      today: today,
-      dayAdjustment: dayAdjustment,
-    );
+    return repository.getHijriEvents(today: today, hijri: hijri);
   }
 }

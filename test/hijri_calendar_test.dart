@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar_local_data_source.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
 
@@ -11,7 +12,11 @@ void main() {
 
   test('labels a calendar day with its Hijri date', () {
     String? label(DateTime day, {int adjustment = 0, bool isEnglish = false}) =>
-        hijriLabelOfDay(day, dayAdjustment: adjustment, isEnglish: isEnglish);
+        hijriLabelOfDay(
+          day,
+          hijri: HijriCorrection(days: adjustment),
+          isEnglish: isEnglish,
+        );
 
     expect(label(DateTime(2026, 2, 18)), '1 Ramadan 1447 H');
     expect(label(DateTime(2026, 2, 18), isEnglish: true), '1 Ramadan 1447 H');
@@ -115,7 +120,10 @@ void main() {
 void hijriAdjustmentTests() {
   group('Hijri day adjustment', () {
     DateTime ramadanStart(int adjustment) =>
-        buildHijriEvents(DateTime(2026, 3, 1), dayAdjustment: adjustment)
+        buildHijriEvents(
+              DateTime(2026, 3, 1),
+              hijri: HijriCorrection(days: adjustment),
+            )
             .firstWhere(
               (e) =>
                   e.hijriYear == 1447 && e.hijriMonth == 9 && e.hijriDay == 1,
@@ -128,11 +136,18 @@ void hijriAdjustmentTests() {
       expect(ramadanStart(-1), DateTime(2026, 2, 17));
       expect(ramadanStart(2), DateTime(2026, 2, 20));
       // Crosses a month boundary correctly: 1 Shawwal is 20 March.
-      final shawwal = buildHijriEvents(DateTime(2026, 3, 1), dayAdjustment: -2)
-          .firstWhere(
-            (e) => e.hijriYear == 1447 && e.hijriMonth == 10 && e.hijriDay == 1,
-          )
-          .gregorianDate;
+      final shawwal =
+          buildHijriEvents(
+                DateTime(2026, 3, 1),
+                hijri: HijriCorrection(days: -2),
+              )
+              .firstWhere(
+                (e) =>
+                    e.hijriYear == 1447 &&
+                    e.hijriMonth == 10 &&
+                    e.hijriDay == 1,
+              )
+              .gregorianDate;
       expect(shawwal, DateTime(2026, 3, 18));
     });
 

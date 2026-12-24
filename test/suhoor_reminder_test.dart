@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
@@ -35,7 +36,7 @@ List<PrayerNotificationRequest> _requests(
     enabledPrayerNotifications: enabled,
     preNotificationMinutes: preNotificationMinutes,
     suhoorReminderMinutes: minutes,
-    hijriDayAdjustment: hijriDayAdjustment,
+    hijri: HijriCorrection(days: hijriDayAdjustment),
   );
 }
 

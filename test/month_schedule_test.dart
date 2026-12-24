@@ -11,6 +11,7 @@ import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/repositories/location_repository.dart';
@@ -29,7 +30,7 @@ void main() {
     ScheduleMonth hijri(DateTime day, {int adjustment = 0}) => ScheduleMonth.of(
       day,
       MonthCalendar.hijri,
-      hijriDayAdjustment: adjustment,
+      hijri: HijriCorrection(days: adjustment),
     );
 
     test('a calendar month, also in a leap year', () {

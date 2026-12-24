@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
 
@@ -42,11 +43,14 @@ class KhatamPlanNotifier extends StateNotifier<KhatamPlan?> {
 
 /// The last day of a Ramadan that ends in one week to three months from
 /// [today], or null.
-DateTime? endOfRamadanNear(DateTime today, {int hijriDayAdjustment = 0}) {
+DateTime? endOfRamadanNear(
+  DateTime today, {
+  HijriCorrection hijri = const HijriCorrection(),
+}) {
   DateTime? last;
   for (var days = 0; days <= 90; days++) {
     final day = addCalendarDays(today, days);
-    if (ramadanDay(day, hijriDayAdjustment: hijriDayAdjustment) != null) {
+    if (ramadanDay(day, hijri: hijri) != null) {
       last = day;
     } else if (last != null) {
       return calendarDaysBetween(today, last) >= 6 ? last : null;

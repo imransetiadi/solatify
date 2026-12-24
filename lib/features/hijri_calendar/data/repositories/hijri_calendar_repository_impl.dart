@@ -1,3 +1,4 @@
+import '../../domain/entities/hijri_correction.dart';
 import '../../domain/entities/hijri_event.dart';
 import '../../domain/repositories/hijri_calendar_repository.dart';
 import '../datasources/hijri_calendar_local_data_source.dart';
@@ -10,11 +11,8 @@ class HijriCalendarRepositoryImpl implements HijriCalendarRepository {
   @override
   Future<List<HijriEvent>> getHijriEvents({
     required DateTime today,
-    int dayAdjustment = 0,
+    HijriCorrection hijri = const HijriCorrection(),
   }) async {
-    return localDataSource.getHijriEvents(
-      today: today,
-      dayAdjustment: dayAdjustment,
-    );
+    return localDataSource.getHijriEvents(today: today, hijri: hijri);
   }
 }
