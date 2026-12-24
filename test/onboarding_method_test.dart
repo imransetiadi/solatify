@@ -88,7 +88,7 @@ void main() {
     expect(find.text('Kemenag RI'), findsOneWidget);
     expect(find.textContaining('Diyanet (Turkey)'), findsOneWidget);
     expect(find.text('Pakai'), findsOneWidget);
-    expect(find.text('Tetap yang sekarang'), findsOneWidget);
+    expect(find.text('Tetap Kemenag RI'), findsOneWidget);
   });
 
   testWidgets('on a small phone the offer is in sight without scrolling', (

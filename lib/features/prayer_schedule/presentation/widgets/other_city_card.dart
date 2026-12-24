@@ -12,6 +12,7 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/other_city_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
@@ -133,12 +134,9 @@ class OtherCityCard extends ConsumerWidget {
             const SizedBox(height: SolatifySpacing.sm),
             Text(
               [
-                l.otherCityMethod(
-                  calculationMethodLabels[times.method] ?? times.method,
-                  commonIn: times.isMethodOfCountry
-                      ? place.country.split(',').last.trim()
-                      : null,
-                ),
+                _reason(l, place, times),
+                if (times.hanafiAsr case final asr?)
+                  l.hanafiAsrThere(context.clockTime(asr)),
                 if (hasCorrections) l.otherCityWithoutCorrections,
                 if (times.dependsOnRule) l.otherCityShortNight,
                 l.adhanFollows(ref.watch(locationProvider).city),
@@ -149,6 +147,22 @@ class OtherCityCard extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// Which method the times follow, and why that one.
+  String _reason(AppLocalizations l, LocationEntity place, OtherCityDay times) {
+    final method = calculationMethodLabels[times.method] ?? times.method;
+    final country = place.country.split(',').last.trim();
+    if (suggestsOwnTimetable(place.country)) {
+      return l.otherCityOfficialMethod(method, country);
+    }
+    return switch (timetableBehindSuggestion(place.country)) {
+      final timetable? => l.otherCityClosestMethod(method, timetable),
+      null => l.otherCityMethod(
+        method,
+        commonIn: times.isMethodOfCountry ? country : null,
+      ),
+    };
   }
 
   Future<void> _remove(

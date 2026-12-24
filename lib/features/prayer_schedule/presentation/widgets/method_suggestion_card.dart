@@ -15,7 +15,7 @@ import 'package:solatify/features/settings/presentation/providers/settings_provi
 
 /// Offers the method commonly used in [country], or the one closest to a
 /// timetable published there. It never changes the setting
-/// by itself: "Use it" applies the method, "Keep current" dismisses the offer,
+/// by itself: "Use it" applies the method, "Keep ..." dismisses the offer,
 /// and either answer hides the card everywhere it is shown.
 ///
 /// A method after the country's own timetable can come with the Hanafi Asr of
@@ -121,7 +121,12 @@ class MethodSuggestionCard extends ConsumerWidget {
                   SolatifyHaptics.selection();
                   notifier.dismissMethodSuggestion();
                 },
-                child: Text(l.methodSuggestionKeep),
+                child: Text(
+                  l.keepMethod(
+                    calculationMethodLabels[settings.calculationMethod] ??
+                        settings.calculationMethod,
+                  ),
+                ),
               ),
             ],
           ),
