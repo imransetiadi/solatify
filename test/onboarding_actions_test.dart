@@ -63,7 +63,7 @@ void main() {
   }
 
   const steps = [
-    (['Indonesia', 'English'], 'LANJUT'),
+    (['Indonesia', 'English', 'Pulihkan dari cadangan'], 'LANJUT'),
     (
       ['Deteksi Lokasi Otomatis (GPS)', 'Pilih Kota Manual (Offline)'],
       'Lewati',

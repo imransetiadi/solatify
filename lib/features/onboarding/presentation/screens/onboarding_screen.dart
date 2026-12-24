@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
+import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/onboarding/presentation/widgets/onboarding_step_indicator.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
@@ -16,6 +19,7 @@ import 'package:solatify/features/prayer_schedule/presentation/location_provider
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -40,6 +44,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// True while the OS notification permission prompt is in flight.
   bool _isRequestingNotifications = false;
+
+  /// True while a backup is being chosen and read.
+  bool _isRestoring = false;
 
   @override
   void dispose() {
@@ -98,6 +105,29 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _nextPage();
       }
     }
+  }
+
+  /// Someone with a backup has gone through these steps before, on another
+  /// phone. Only the permission is new here.
+  Future<void> _restoreBackup() async {
+    setState(() => _isRestoring = true);
+    final isRestored = await restoreChosenBackup(context, ref);
+    if (!mounted) return;
+    setState(() => _isRestoring = false);
+    if (!isRestored) return;
+    final settings = ref.read(settingsProvider);
+    if (!settings.onboardingCompleted) return;
+    if (settings.adhanNotificationsEnabled) {
+      // After a no, Home says that the adhan will not sound.
+      await NotificationService().ensureNotificationPermission();
+      if (!mounted) return;
+      unawaited(
+        ref
+            .read(notificationSchedulerProvider.notifier)
+            .refreshSchedules(force: true),
+      );
+    }
+    context.go(AppRoutes.home);
   }
 
   void _prevPage() {
@@ -243,7 +273,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       height >= 300 + MediaQuery.textScalerOf(context).scale(160);
 
   Widget? _stepActions(int step, LocationEntity location) => switch (step) {
-    _welcomeStep => _buildLanguageSwitch(),
+    _welcomeStep => _buildWelcomeActions(),
     _locationStep => _buildLocationActions(location),
     _notificationStep => _buildNotificationAction(),
     _ => null,
@@ -443,12 +473,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           if (!pinActions) ...[
             const SizedBox(height: SolatifySpacing.lg),
-            _buildLanguageSwitch(),
+            _buildWelcomeActions(),
           ],
         ],
       ),
     );
   }
+
+  Widget _buildWelcomeActions() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _buildLanguageSwitch(),
+      const SizedBox(height: SolatifySpacing.xs),
+      TextButton.icon(
+        onPressed: _isRestoring ? null : _restoreBackup,
+        icon: const Icon(Icons.settings_backup_restore_rounded, size: 18),
+        label: Text(
+          _t('Pulihkan dari cadangan', 'Restore from a backup'),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ],
+  );
 
   /// Each language is written in itself, so it can be found from the other.
   Widget _buildLanguageSwitch() {
