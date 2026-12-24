@@ -162,11 +162,26 @@ void main() {
       expect(find.textContaining('Checking device GPS'), findsNothing);
       expect(find.textContaining('Searching for mosques'), findsOneWidget);
       expect(find.text('GPS: 1.3521, 103.8198'), findsOneWidget);
+      expect(find.textContaining('longer than usual'), findsNothing);
 
-      await tester.pump(const Duration(seconds: 40));
+      await tester.pump(const Duration(seconds: 6));
+      expect(
+        find.textContaining('longer than usual, still searching'),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(seconds: 34));
       await tester.pump();
+      expect(find.textContaining('longer than usual'), findsNothing);
       expect(find.textContaining('Searching for mosques'), findsNothing);
       expect(find.textContaining('your connection is slow'), findsOneWidget);
+    });
+
+    testWidgets('a page that is left no longer waits', (tester) async {
+      await open(tester, _silence);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 40));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('says what is wrong, in both languages', (tester) async {
