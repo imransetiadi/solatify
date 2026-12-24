@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/utils/decimal_text.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -89,7 +90,7 @@ class _InsightContent extends StatelessWidget {
         .where((day) => day.counts)
         .toList();
     final countedDays = lastSevenDays.isEmpty ? 7 : lastSevenDays.length;
-    final average = stats.averagePerDay.toStringAsFixed(1);
+    final average = oneDecimal(stats.averagePerDay, isEnglish: isEnglish);
     final activeDays = lastSevenDays.where((day) => day.progress > 0).length;
     final isEmpty = _hasData && stats.totalDone == 0 && activeDays == 0;
 

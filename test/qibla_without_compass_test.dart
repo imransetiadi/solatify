@@ -102,6 +102,7 @@ void main() {
     expect(_dialDegrees(tester), 0);
     expect(_needleDegrees(tester), closeTo(295.2, 0.2));
     expect(find.text('295°'), findsOneWidget);
+    expect(find.text('Kiblat: 295,2° dari Utara'), findsOneWidget);
     expect(find.text('Barat Laut'), findsOneWidget);
     expect(
       find.bySemanticsLabel(

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/utils/decimal_text.dart';
 import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/core/utils/sign_in_page.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
@@ -770,9 +771,11 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
   }
 }
 
-String _formatDistance(double meters) {
+String _formatDistance(double meters, {required bool isEnglish}) {
   final km = meters / 1000;
-  return km < 1 ? '${meters.round()} m' : '${km.toStringAsFixed(1)} km';
+  return km < 1
+      ? '${meters.round()} m'
+      : '${oneDecimal(km, isEnglish: isEnglish)} km';
 }
 
 class _MosqueCard extends StatelessWidget {
@@ -797,7 +800,10 @@ class _MosqueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final distanceLabel = _formatDistance(mosque.distanceInMeters);
+    final distanceLabel = _formatDistance(
+      mosque.distanceInMeters,
+      isEnglish: isEnglish,
+    );
     final name = displayMosqueName(mosque.name, isEnglish: isEnglish);
     final address = displayMosqueAddress(mosque.address, isEnglish: isEnglish);
     const buttonPadding = EdgeInsets.symmetric(horizontal: SolatifySpacing.sm);
