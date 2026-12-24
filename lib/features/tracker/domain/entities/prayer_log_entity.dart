@@ -32,9 +32,10 @@ class PrayerLogEntity {
     'dhuha',
     'shalawat',
     'sedekah',
-    'puasa_sunnah',
+    voluntaryFastKey,
     'murojaah',
   ];
+  static const voluntaryFastKey = 'puasa_sunnah';
 
   final DateTime date;
   final Map<String, bool> prayers;

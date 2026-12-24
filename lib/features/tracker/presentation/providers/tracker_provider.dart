@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/core/database/hive_constants.dart';
 import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/features/hijri_calendar/domain/services/voluntary_fast.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import '../../data/datasources/tracker_local_data_source.dart';
@@ -185,11 +186,13 @@ final trackerWeeklyStatsProvider = FutureProvider<WeeklyStatsEntity>((ref) {
   );
   final excusedDays = ref.watch(excusedDaysProvider);
   final todayTimes = ref.watch(trackerTodayTimesProvider);
+  final hijri = ref.watch(settingsProvider.select((s) => s.hijri));
   final now = DateTime.now();
   return GetWeeklyStats(repository).execute(
     now,
     isEnglish: isEnglish,
     isExcused: excusedDays.contains,
+    hasVoluntaryFast: (date) => isForVoluntaryFast(date, hijri: hijri),
     // A time that is unknown, near the poles, counts as begun.
     hasBegun: (prayer) => !now.isBefore(todayTimes[prayer] ?? now),
   );
@@ -213,6 +216,7 @@ final trackerMonthProvider = FutureProvider.autoDispose
     .family<List<TrackerHeatmapDayEntity>, DateTime>((ref, month) async {
       ref.watch(trackerWeeklyStatsProvider);
       final excusedDays = ref.watch(excusedDaysProvider);
+      final hijri = ref.watch(settingsProvider.select((s) => s.hijri));
       final last = DateTime(month.year, month.month + 1, 0);
       final logs = await ref
           .watch(trackerRepositoryProvider)
@@ -225,6 +229,10 @@ final trackerMonthProvider = FutureProvider.autoDispose
             byDay[day],
             isExcused: excusedDays.contains(
               DateTime(month.year, month.month, day),
+            ),
+            hasVoluntaryFast: isForVoluntaryFast(
+              DateTime(month.year, month.month, day),
+              hijri: hijri,
             ),
           ),
       ];

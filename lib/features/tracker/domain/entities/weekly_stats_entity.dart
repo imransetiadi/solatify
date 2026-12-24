@@ -7,15 +7,23 @@ class TrackerHeatmapDayEntity {
     this.isExcused = false,
   });
 
-  /// What was ticked on [date], of which [log] is null when nothing was.
+  /// What was ticked on [date], of which [log] is null when nothing was. The
+  /// voluntary fast is left out on a day that is not for it
+  /// ([hasVoluntaryFast]), so that such a day can be a full one as well.
   TrackerHeatmapDayEntity.of(
     this.date,
     PrayerLogEntity? log, {
     this.isExcused = false,
+    bool hasVoluntaryFast = true,
   }) : progress =
            (log?.completedCount ?? 0) /
            (PrayerLogEntity.prayerKeys.length +
-               PrayerLogEntity.habitKeys.length);
+               PrayerLogEntity.habitKeys.length -
+               (hasVoluntaryFast ||
+                       (log?.isHabitDone(PrayerLogEntity.voluntaryFastKey) ??
+                           false)
+                   ? 0
+                   : 1));
 
   final DateTime date;
   final double progress;
