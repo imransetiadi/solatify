@@ -8,6 +8,7 @@ import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/database/hive_constants.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -38,12 +39,17 @@ void main() {
 
   tearDown(Hive.close);
 
-  Future<void> open(WidgetTester tester, {String language = 'id'}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    String language = 'id',
+    DateTime Function() clock = DateTime.now,
+  }) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [clockProvider.overrideWithValue(clock)],
         child: MaterialApp(
           theme: phoneTheme(AppTheme.lightTheme),
           locale: Locale(language),
@@ -77,6 +83,28 @@ void main() {
       expect(page.contains(row.topLeft), isTrue, reason: name);
       expect(page.contains(row.bottomRight), isTrue, reason: name);
     }
+  });
+
+  testWidgets('open at midnight it stays on the day that ends, as yesterday', (
+    tester,
+  ) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final midnight = addCalendarDays(today, 1);
+    var now = midnight.subtract(const Duration(minutes: 1));
+    await open(tester, clock: () => now);
+    expect(find.text('Ceklis Ibadah Hari Ini'), findsOneWidget);
+    expect(find.text('Ke hari ini'), findsNothing);
+
+    now = midnight;
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Ceklis Ibadah Hari Ini'), findsNothing);
+    expect(find.text('Ceklis Ibadah'), findsOneWidget);
+    expect(find.text('Ke hari ini'), findsOneWidget);
+    // The prayers of that day, to be ticked.
+    expect(prayer('Isya'), findsOneWidget);
+    final day = trackerLongDate(today, isEnglish: false);
+    expect(find.textContaining('ditunaikan pada $day'), findsOneWidget);
   });
 
   testWidgets('a day chosen in the calendar brings up its prayers', (
@@ -170,7 +198,11 @@ void main() {
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.symmetric(horizontal: SolatifySpacing.md),
-            child: TrackerDateSelector(selectedDate: day, onSelectDate: (_) {}),
+            child: TrackerDateSelector(
+              today: DateUtils.dateOnly(DateTime.now()),
+              selectedDate: day,
+              onSelectDate: (_) {},
+            ),
           ),
         ),
       ),
