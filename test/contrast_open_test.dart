@@ -213,6 +213,7 @@ void main() {
         'Metode Perhitungan',
         'Perhitungan Ashar',
         'Aturan Lintang Tinggi',
+        'Kalender Hijriah',
         'Penyesuaian Tanggal Hijriah',
         'Bahasa',
         'Tema Aplikasi',
@@ -301,6 +302,15 @@ void main() {
         await show(tester, const SettingsScreen());
         await tap(tester, find.text('Pulihkan dari file'));
         await check(tester, within: AlertDialog);
+      });
+
+      testWidgets('the corrections of the times', (tester) async {
+        await Hive.box<dynamic>(
+          HiveService.settingsBoxName,
+        ).put('prayer_offsets', {'subuh': 3});
+        await show(tester, const SettingsScreen());
+        await tap(tester, find.text('Koreksi Waktu Salat'));
+        await check(tester, within: BottomSheet);
       });
 
       testWidgets('all corrections to reset', (tester) async {

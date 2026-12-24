@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
@@ -16,7 +17,9 @@ import 'package:solatify/features/onboarding/presentation/widgets/onboarding_ste
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/method_choices_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/method_choice_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
@@ -714,6 +717,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       settings,
       location.country,
     );
+    final choices = ref.watch(methodChoicesProvider(ref.watch(todayProvider)));
     return OnboardingSlideFrame(
       padding: _slidePadding(),
       child: _slideCard(
@@ -729,6 +733,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           ),
           const SizedBox(height: SolatifySpacing.xl),
           // Before the list: below it nobody would see it on a small phone.
+          if (choices != null) ...[
+            MethodChoiceCard(choices: choices),
+            const SizedBox(height: SolatifySpacing.md),
+          ],
           if (suggested != null) ...[
             MethodSuggestionCard(country: location.country, method: suggested),
             const SizedBox(height: SolatifySpacing.md),
@@ -756,7 +764,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 ),
                 const Divider(height: SolatifySpacing.xl),
                 _buildSummaryRow(
-                  _t('Metode Kalkulasi', 'Calculation Method'),
+                  AppLocalizations.of(context).calculationMethod,
                   calculationMethodLabels[method] ?? method,
                   SolatifyColors.accent(context),
                 ),

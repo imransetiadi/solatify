@@ -1,15 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:hijri/hijri_calendar.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 
 const int _ramadan = 9;
 const int _monthsFromRamadan = 4;
 
-/// How the Hijri months where the user lives differ from the Umm al-Qura
-/// calendar.
+/// The Hijri calendar that the user follows: whose months it has and how the
+/// months where they live differ from it.
 @immutable
 class HijriCorrection {
-  const HijriCorrection({int days = 0, this.ramadanLengths = const {}})
-    : days = days < -2 ? -2 : (days > 2 ? 2 : days);
+  const HijriCorrection({
+    int days = 0,
+    this.ramadanLengths = const {},
+    this.months = HijriMonths.ummAlQura,
+  }) : days = days < -2 ? -2 : (days > 2 ? 2 : days);
+
+  /// The calendar that [days] and [ramadanLengths] correct.
+  final HijriMonths months;
 
   /// Moves every date, by two days at most: +1 makes each month begin a day
   /// later.
@@ -22,7 +29,7 @@ class HijriCorrection {
 
   /// The Hijri date of [civilDate].
   HijriCalendar dateOf(DateTime civilDate) {
-    final hijri = HijriCalendar.fromDate(
+    final hijri = months.dateOf(
       DateTime(civilDate.year, civilDate.month, civilDate.day - days),
     );
     if (hijri.hMonth < _ramadan || !ramadanLengths.containsKey(hijri.hYear)) {
@@ -30,7 +37,7 @@ class HijriCorrection {
     }
     var day = hijri.hDay;
     for (var month = _ramadan; month < hijri.hMonth; month++) {
-      day += hijri.getDaysInMonth(hijri.hYear, month);
+      day += months.lengthOf(hijri.hYear, month);
     }
     var month = _ramadan;
     for (final length in _lengthsFromRamadan(hijri.hYear)) {
@@ -45,12 +52,11 @@ class HijriCorrection {
 
   /// The calendar day on which a Hijri date falls.
   DateTime civilDateOf(int year, int month, int day) {
-    final calendar = HijriCalendar();
     if (month <= _ramadan || !ramadanLengths.containsKey(year)) {
-      final date = calendar.hijriToGregorian(year, month, day);
-      return DateTime(date.year, date.month, date.day + days);
+      final first = months.firstDayOf(year, month);
+      return DateTime(first.year, first.month, first.day + day - 1 + days);
     }
-    final start = calendar.hijriToGregorian(year, _ramadan, 1);
+    final start = months.firstDayOf(year, _ramadan);
     final before = _lengthsFromRamadan(
       year,
     ).take(month - _ramadan).fold(0, (sum, length) => sum + length);
@@ -63,10 +69,9 @@ class HijriCorrection {
 
   /// Days in Ramadan and the months after it.
   List<int> _lengthsFromRamadan(int year) {
-    final calendar = HijriCalendar();
     final lengths = [
       for (var i = 0; i < _monthsFromRamadan; i++)
-        calendar.getDaysInMonth(year, _ramadan + i),
+        months.lengthOf(year, _ramadan + i),
     ];
     var late = ramadanLengths[year]! - lengths.first;
     lengths.first += late;
@@ -83,11 +88,13 @@ class HijriCorrection {
   @override
   bool operator ==(Object other) =>
       other is HijriCorrection &&
+      other.months == months &&
       other.days == days &&
       mapEquals(other.ramadanLengths, ramadanLengths);
 
   @override
   int get hashCode => Object.hash(
+    months,
     days,
     Object.hashAllUnordered(
       ramadanLengths.entries.map(

@@ -6,14 +6,33 @@
 /// location label stored with the city (English or Indonesian names, as the
 /// device geocoder localises them).
 String? suggestCalculationMethod(String country) {
-  final normalized = country.toLowerCase();
   for (final entry in _suggestions) {
-    for (final name in entry.names) {
-      final pattern = RegExp('(^|[^a-z])${RegExp.escape(name)}(\$|[^a-z])');
-      if (pattern.hasMatch(normalized)) return entry.method;
-    }
+    if (_isIn(country, entry.names)) return entry.method;
   }
   return null;
+}
+
+/// The methods to choose from in [country], where its mosques follow different
+/// timetables, so that no single one can be suggested. Empty elsewhere.
+///
+/// United Kingdom, compared in December 2026: the London Unified Prayer
+/// Timetable (every day of 2026 and 2027 at East London Mosque) and Cambridge
+/// Central Mosque are close to the Moonsighting Committee, the Manchester
+/// Central Mosque to the Muslim World League.
+List<String> calculationMethodsToChooseFrom(String country) =>
+    _isIn(country, _unitedKingdom)
+    ? const ['MoonsightingCommittee', 'MWL']
+    : const [];
+
+const _unitedKingdom = ['united kingdom', 'britania raya', 'inggris'];
+
+bool _isIn(String country, List<String> names) {
+  final normalized = country.toLowerCase();
+  return names.any(
+    (name) => RegExp(
+      '(^|[^a-z])${RegExp.escape(name)}(\$|[^a-z])',
+    ).hasMatch(normalized),
+  );
 }
 
 class _Suggestion {
@@ -48,9 +67,6 @@ const List<_Suggestion> _suggestions = [
     'kanada',
   ]),
   _Suggestion('MWL', [
-    'united kingdom',
-    'britania raya',
-    'inggris',
     'ireland',
     'irlandia',
     'france',

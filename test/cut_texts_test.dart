@@ -129,6 +129,9 @@ void main() {
     'Schedule': () => const PrayerScheduleScreen(),
     'Schedule on a Ramadan Friday': () =>
         PrayerScheduleScreen(initialDate: DateTime(2027, 2, 19)),
+    // The longest that the card can say, beside a city with a long name.
+    'Schedule with another city': () =>
+        PrayerScheduleScreen(initialDate: DateTime(2027, 6, 18)),
     'Month schedule': () => const MonthScheduleScreen(),
     'Settings': () => const SettingsScreen(),
     'Tracker': () => const TrackerScreen(),
@@ -180,6 +183,7 @@ void main() {
     'Home',
     'Schedule',
     'Schedule on a Ramadan Friday',
+    'Schedule with another city',
     'Month schedule',
     'Settings',
     'Notification health',
@@ -203,6 +207,16 @@ void main() {
       tester.platformDispatcher.alwaysUse24HourFormatTestValue = uses24Hours;
       await tester.runAsync(() async {
         await HiveService.saveSetting('language', language);
+        if (name == 'Schedule with another city') {
+          await HiveService.saveSetting('other_city', {
+            'latitude': 53.6466,
+            'longitude': -1.782,
+            'city': 'Huddersfield and Kirklees',
+            'country': 'England, United Kingdom',
+            'timezone': 'Europe/London',
+          });
+          await HiveService.savePrayerOffsets({'subuh': 2});
+        }
         await Hive.box<dynamic>(
           HiveService.quranBookmarksBoxName,
         ).put('last_read', {'surah': 2, 'verse': 1, 'surahName': 'Al-Baqarah'});
