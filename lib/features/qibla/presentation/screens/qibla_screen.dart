@@ -765,48 +765,50 @@ class _Compass extends StatelessWidget {
         : SolatifyColors.borderStrong(context);
     final hubColor = isAligned ? success : SolatifyColors.accent(context);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = (constraints.maxWidth * 0.82).clamp(200.0, 340.0);
-
-        return SizedBox(
-          width: size,
-          height: size,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Dial face so ticks/labels stay readable on any background.
-              AnimatedContainer(
-                duration: SolatifyMotion.of(context, SolatifyMotion.medium),
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: SolatifyColors.softSurface(
-                    context,
-                  ).withValues(alpha: 0.92),
-                  border: Border.all(
-                    color: ringColor,
-                    width: isAligned ? 3 : 1.5,
-                  ),
+    // Layers of their own: the needle turns on nearly every frame, and nothing
+    // but its angle and that of the dial changes then. (With a LayoutBuilder
+    // here, each of those frames would lay out the whole page again.)
+    return CustomSingleChildLayout(
+      delegate: const _CompassSize(),
+      child: RepaintBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Dial face so ticks/labels stay readable on any background.
+            AnimatedContainer(
+              duration: SolatifyMotion.of(context, SolatifyMotion.medium),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: SolatifyColors.softSurface(
+                  context,
+                ).withValues(alpha: 0.92),
+                border: Border.all(
+                  color: ringColor,
+                  width: isAligned ? 3 : 1.5,
                 ),
               ),
-              // Rotate the dial according to the compass heading
-              AnimatedRotation(
-                turns: dialTurns,
-                duration: rotationDuration,
-                curve: Curves.easeOut,
-                child: CompassDialPaint(size: size, isEnglish: isEnglish),
+            ),
+            // Rotate the dial according to the compass heading
+            AnimatedRotation(
+              turns: dialTurns,
+              duration: rotationDuration,
+              curve: Curves.easeOut,
+              child: RepaintBoundary(
+                child: CompassDialPaint(isEnglish: isEnglish),
               ),
-              // Rotate the pointing Qibla needle relative to top
-              AnimatedRotation(
-                turns: needleTurns,
-                duration: rotationDuration,
-                curve: Curves.easeOut,
-                child: QiblaNeedlePaint(size: size, isAligned: isAligned),
+            ),
+            // Rotate the pointing Qibla needle relative to top
+            AnimatedRotation(
+              turns: needleTurns,
+              duration: rotationDuration,
+              curve: Curves.easeOut,
+              child: RepaintBoundary(
+                child: QiblaNeedlePaint(isAligned: isAligned),
               ),
-              // Center hub
-              Container(
+            ),
+            // Center hub
+            Center(
+              child: Container(
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
@@ -818,12 +820,28 @@ class _Compass extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      ),
     );
   }
+}
+
+/// A square that grows with the width of the page.
+class _CompassSize extends SingleChildLayoutDelegate {
+  const _CompassSize();
+
+  @override
+  Size getSize(BoxConstraints constraints) =>
+      Size.square((constraints.maxWidth * 0.82).clamp(200.0, 340.0));
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.tight(getSize(constraints));
+
+  @override
+  bool shouldRelayout(_CompassSize oldDelegate) => false;
 }
 
 class _HeadingReadout extends StatelessWidget {
@@ -983,19 +1001,14 @@ class _CalibrationHint extends StatelessWidget {
 
 // Custom Painter for the Compass Card (North, South, East, West indices)
 class CompassDialPaint extends StatelessWidget {
-  const CompassDialPaint({
-    super.key,
-    required this.size,
-    this.isEnglish = false,
-  });
+  const CompassDialPaint({super.key, this.isEnglish = false});
 
-  final double size;
   final bool isEnglish;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: Size.square(size),
+      size: Size.infinite,
       painter: _CompassDialPainter(
         tickColor: SolatifyColors.muted(context).withValues(alpha: 0.55),
         majorTickColor: SolatifyColors.text(context),
@@ -1103,19 +1116,14 @@ class _CompassDialPainter extends CustomPainter {
 
 // Custom Painter for the pointing Qibla needle (arrow pointed up)
 class QiblaNeedlePaint extends StatelessWidget {
-  const QiblaNeedlePaint({
-    super.key,
-    required this.size,
-    this.isAligned = false,
-  });
+  const QiblaNeedlePaint({super.key, this.isAligned = false});
 
-  final double size;
   final bool isAligned;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: Size.square(size),
+      size: Size.infinite,
       painter: _QiblaNeedlePainter(
         color: isAligned
             ? SolatifyColors.success(context)

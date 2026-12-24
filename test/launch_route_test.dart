@@ -189,7 +189,8 @@ void main() {
       expect(find.textContaining('Istanbul'), findsWidgets);
       expect(find.textContaining('Jakarta'), findsNothing);
       expect(
-        find.textContaining(RegExp(r'^\d\d:\d\d:\d\d$')),
+        // Invisible zeros keep the room for it.
+        find.textContaining(RegExp(r'^(?!00:00:00$)\d\d:\d\d:\d\d$')),
         findsOneWidget,
         reason: 'the time left until the next prayer',
       );

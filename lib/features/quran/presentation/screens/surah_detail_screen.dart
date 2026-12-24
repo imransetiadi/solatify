@@ -1663,7 +1663,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
 }
 
 /// Progress through the playing verse. Kept separate so position updates
-/// rebuild only this bar, not the whole reader.
+/// rebuild and paint only this bar, not the whole reader.
 class _AudioProgressBar extends ConsumerWidget {
   const _AudioProgressBar({required this.isLoading, required this.color});
 
@@ -1680,11 +1680,13 @@ class _AudioProgressBar extends ConsumerWidget {
       }),
     );
     return ExcludeSemantics(
-      child: LinearProgressIndicator(
-        value: isLoading ? null : fraction,
-        minHeight: 3,
-        backgroundColor: SolatifyColors.raisedSurface(context),
-        valueColor: AlwaysStoppedAnimation<Color>(color),
+      child: RepaintBoundary(
+        child: LinearProgressIndicator(
+          value: isLoading ? null : fraction,
+          minHeight: 3,
+          backgroundColor: SolatifyColors.raisedSurface(context),
+          valueColor: AlwaysStoppedAnimation<Color>(color),
+        ),
       ),
     );
   }
