@@ -826,9 +826,11 @@ details p { margin: 14px 0 0; }
     border-radius: 999px;
     background: var(--surface);
     box-shadow: var(--neo-shadow-sm);
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), visibility 500ms;
   }
+  /* Out of the way, also for the keyboard and screen readers. */
+  .mobile-sticky-cta.away { transform: translateY(calc(100% + 24px)); visibility: hidden; }
   .mobile-sticky-cta a { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 13px 16px; color: #fff8ef; background: var(--accent); font-weight: 900; }
-  .mobile-sticky-cta a::before { content: "▶"; font-size: 0.92rem; }
   .mobile-sticky-cta a:active { transform: translateY(2px); }
   body:has(.mobile-sticky-cta) { padding-bottom: 84px; }
   .footer { flex-direction: column; align-items: flex-start; }
