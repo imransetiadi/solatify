@@ -302,9 +302,14 @@ class AppLocalizations {
       : 'Gunakan nilai minus untuk memajukan waktu.';
   String get prayerOffsetLimitHint =>
       isEnglish ? 'Range: ±60 minutes.' : 'Batas: ±60 menit.';
-  String get generalSettings => isEnglish ? 'GENERAL' : 'UMUM';
+  String get prayerTimesSettings => isEnglish ? 'PRAYER TIMES' : 'WAKTU SALAT';
+  String get calendarAndTrackerSettings =>
+      isEnglish ? 'CALENDAR AND TRACKER' : 'KALENDER DAN TRACKER';
+  String get languageAndLookSettings =>
+      isEnglish ? 'LANGUAGE AND APPEARANCE' : 'BAHASA DAN TAMPILAN';
   String get prayerTimeCorrection =>
-      isEnglish ? 'PRAYER TIME CORRECTION' : 'KOREKSI WAKTU SALAT';
+      isEnglish ? 'Prayer Time Correction' : 'Koreksi Waktu Salat';
+  String get noCorrections => isEnglish ? 'No corrections' : 'Tanpa koreksi';
   String get chooseCity => isEnglish ? 'Choose a city' : 'Pilih kota';
   String get changeLocation => isEnglish ? 'Change Location' : 'Ubah Lokasi';
   String get otherCity => isEnglish ? 'Another city' : 'Kota lain';
@@ -1186,7 +1191,7 @@ class AppLocalizations {
   String get adhanRecordingsEntryNote => isEnglish
       ? 'Who calls the adhan, and where the recordings come from'
       : 'Suara siapa dan dari mana asalnya';
-  String get dataBackup => isEnglish ? 'Backup' : 'Cadangan data';
+  String get dataBackup => isEnglish ? 'BACKUP' : 'CADANGAN DATA';
   String get dataBackupNote => isEnglish
       ? 'Settings, prayer tracker, location and Qur\'an bookmarks, for a new phone or a reinstall.'
       : 'Pengaturan, tracker ibadah, lokasi, dan penanda Al-Qur\'an, untuk HP baru atau instal ulang.';

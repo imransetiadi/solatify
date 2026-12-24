@@ -400,7 +400,14 @@ void main() {
         'the correction of a prayer',
         AppRoutes.settings,
         '7',
-        (tester) => tap(tester, find.text('Koreksi Ashar')),
+        (tester) async {
+          // The sheet with the prayers stays open when the dialog closes.
+          final asr = find.text('Koreksi Ashar');
+          if (asr.evaluate().isEmpty) {
+            await tap(tester, find.text('Koreksi Waktu Salat'));
+          }
+          await tap(tester, asr);
+        },
       ),
       (
         'a city',
