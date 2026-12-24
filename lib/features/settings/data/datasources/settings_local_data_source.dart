@@ -55,11 +55,8 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
                   'Kemenag')
               .toString();
 
-      final asrMadhab =
-          HiveService.getSetting('asr_madhab', defaultValue: 'standard') ==
-              'hanafi'
-          ? 'hanafi'
-          : 'standard';
+      final storedMadhab = HiveService.getSetting('asr_madhab');
+      final asrMadhab = storedMadhab == 'hanafi' ? 'hanafi' : 'standard';
 
       final storedRule = HiveService.getSetting('high_latitude_rule');
       final highLatitudeRule = HighLatitudeRuleKey.fromKey(
@@ -111,6 +108,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         language: _readLanguage(onboardingCompleted: onboarding),
         calculationMethod: method,
         asrMadhab: asrMadhab,
+        asrMadhabChosen: storedMadhab != null,
         highLatitudeRule: highLatitudeRule,
         highLatitudeRuleChosen: storedRule != null,
         hijriMonths: HijriMonths.fromKey(
