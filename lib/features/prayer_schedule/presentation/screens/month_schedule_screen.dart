@@ -28,22 +28,44 @@ class MonthScheduleScreen extends ConsumerStatefulWidget {
       _MonthScheduleScreenState();
 }
 
-class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen> {
+class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen>
+    with RestorationMixin {
   /// How many months the arrows go back and ahead.
   static const int _farthest = 24;
 
-  MonthCalendar _calendar = MonthCalendar.gregorian;
+  final RestorableEnum<MonthCalendar> _calendar = RestorableEnum(
+    MonthCalendar.gregorian,
+    values: MonthCalendar.values,
+  );
 
   /// Any day of the month that is shown; null for the month of today.
-  DateTime? _around;
-  int _monthsAway = 0;
+  final RestorableDateTimeN _around = RestorableDateTimeN(null);
+  final RestorableInt _monthsAway = RestorableInt(0);
   bool _isSharing = false;
+
+  @override
+  String get restorationId => 'month';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_calendar, 'calendar');
+    registerForRestoration(_around, 'around');
+    registerForRestoration(_monthsAway, 'months away');
+  }
+
+  @override
+  void dispose() {
+    _calendar.dispose();
+    _around.dispose();
+    _monthsAway.dispose();
+    super.dispose();
+  }
 
   void _go(ScheduleMonth month, int step) {
     SolatifyHaptics.selection();
     setState(() {
-      _around = month.days.first;
-      _monthsAway += step;
+      _around.value = month.days.first;
+      _monthsAway.value += step;
     });
   }
 
@@ -54,8 +76,8 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen> {
   }) {
     SolatifyHaptics.selection();
     setState(() {
-      _around = month.inCalendar(calendar, around: today).days.first;
-      _calendar = calendar;
+      _around.value = month.inCalendar(calendar, around: today).days.first;
+      _calendar.value = calendar;
     });
   }
 
@@ -108,8 +130,8 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen> {
       ),
     );
     final month = ScheduleMonth.of(
-      _around ?? today,
-      _calendar,
+      _around.value ?? today,
+      _calendar.value,
       hijriDayAdjustment: settings.hijriDayAdjustment,
     );
     final table = buildMonthScheduleTable(
@@ -133,6 +155,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen> {
         ),
       ],
       child: ListView(
+        restorationId: 'list',
         padding: ResponsiveLayout.pagePadding(
           context,
         ).copyWith(bottom: ResponsiveLayout.bottomSafeGap),
@@ -151,7 +174,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen> {
                     label: Text(l.hijriMonth),
                   ),
                 ],
-                selected: {_calendar},
+                selected: {_calendar.value},
                 onSelectionChanged: (selection) =>
                     _useCalendar(month, selection.single, today: today),
               ),
@@ -160,7 +183,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen> {
           Row(
             children: [
               IconButton(
-                onPressed: _monthsAway > -_farthest
+                onPressed: _monthsAway.value > -_farthest
                     ? () => _go(month.previous, -1)
                     : null,
                 tooltip: l.previousMonth,
@@ -195,7 +218,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen> {
                 ),
               ),
               IconButton(
-                onPressed: _monthsAway < _farthest
+                onPressed: _monthsAway.value < _farthest
                     ? () => _go(month.next, 1)
                     : null,
                 tooltip: l.nextMonth,

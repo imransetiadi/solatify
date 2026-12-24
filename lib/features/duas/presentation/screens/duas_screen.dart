@@ -24,11 +24,25 @@ class DuasScreen extends ConsumerStatefulWidget {
   ConsumerState<DuasScreen> createState() => _DuasScreenState();
 }
 
-class _DuasScreenState extends ConsumerState<DuasScreen> {
+class _DuasScreenState extends ConsumerState<DuasScreen> with RestorationMixin {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
-  String? _selectedCategory;
+
+  /// For when Android ends the app in the background.
+  final RestorableString _keptSearch = RestorableString('');
+  final RestorableStringN _keptCategory = RestorableStringN(null);
+  String? get _selectedCategory => _keptCategory.value;
+
+  @override
+  String get restorationId => 'duas';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_keptSearch, 'search');
+    registerForRestoration(_keptCategory, 'category');
+    _searchController.text = _keptSearch.value;
+  }
 
   @override
   void initState() {
@@ -37,6 +51,7 @@ class _DuasScreenState extends ConsumerState<DuasScreen> {
   }
 
   void _onSearchChanged() {
+    _keptSearch.value = _searchController.text;
     final next = _searchController.text.trim().toLowerCase();
     if (next == _searchQuery) return;
     setState(() => _searchQuery = next);
@@ -44,7 +59,7 @@ class _DuasScreenState extends ConsumerState<DuasScreen> {
 
   void _clearFilters() {
     _searchController.clear();
-    setState(() => _selectedCategory = null);
+    setState(() => _keptCategory.value = null);
   }
 
   @override
@@ -52,6 +67,8 @@ class _DuasScreenState extends ConsumerState<DuasScreen> {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _keptSearch.dispose();
+    _keptCategory.dispose();
     super.dispose();
   }
 
@@ -134,7 +151,7 @@ class _DuasScreenState extends ConsumerState<DuasScreen> {
                         horizontalPadding: pagePadding.left,
                         onSelected: (category) {
                           SolatifyHaptics.selection();
-                          setState(() => _selectedCategory = category);
+                          setState(() => _keptCategory.value = category);
                         },
                       ),
                     const SizedBox(height: SolatifySpacing.xs),
@@ -164,6 +181,7 @@ class _DuasScreenState extends ConsumerState<DuasScreen> {
                               ),
                             )
                           : ListView.builder(
+                              restorationId: 'list',
                               keyboardDismissBehavior:
                                   ScrollViewKeyboardDismissBehavior.onDrag,
                               itemCount: filteredList.length,

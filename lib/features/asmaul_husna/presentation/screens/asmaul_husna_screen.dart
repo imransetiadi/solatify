@@ -20,10 +20,23 @@ class AsmaulHusnaScreen extends ConsumerStatefulWidget {
   ConsumerState<AsmaulHusnaScreen> createState() => _AsmaulHusnaScreenState();
 }
 
-class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
+class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen>
+    with RestorationMixin {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
+
+  /// For when Android ends the app in the background.
+  final RestorableString _keptSearch = RestorableString('');
+
+  @override
+  String get restorationId => 'names';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_keptSearch, 'search');
+    _searchController.text = _keptSearch.value;
+  }
 
   @override
   void initState() {
@@ -32,6 +45,7 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
   }
 
   void _onSearchChanged() {
+    _keptSearch.value = _searchController.text;
     final next = _searchController.text.trim().toLowerCase();
     if (next == _searchQuery) return;
     setState(() => _searchQuery = next);
@@ -47,6 +61,7 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _keptSearch.dispose();
     super.dispose();
   }
 
@@ -140,6 +155,7 @@ class _AsmaulHusnaScreenState extends ConsumerState<AsmaulHusnaScreen> {
                     const SizedBox(height: SolatifySpacing.xs),
                     Expanded(
                       child: ListView.builder(
+                        restorationId: 'list',
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
                         padding: const EdgeInsets.only(

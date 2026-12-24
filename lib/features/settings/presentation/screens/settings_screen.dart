@@ -489,6 +489,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: SafeArea(
           child: ResponsiveCenter(
             child: SingleChildScrollView(
+              restorationId: 'list',
               physics: const BouncingScrollPhysics(),
               padding: ResponsiveLayout.pagePadding(context).copyWith(
                 top: ResponsiveLayout.pageTopGap,

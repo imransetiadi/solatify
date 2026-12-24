@@ -66,6 +66,7 @@ class DhikrTallyView extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
+        restorationId: 'tally',
         padding: ResponsiveLayout.pagePadding(context).copyWith(top: 16),
         child: ConstrainedBox(
           // Fills the page; on a phone on its side the page scrolls.

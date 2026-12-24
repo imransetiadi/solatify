@@ -20,8 +20,24 @@ class IslamicTipsScreen extends ConsumerStatefulWidget {
   ConsumerState<IslamicTipsScreen> createState() => _IslamicTipsScreenState();
 }
 
-class _IslamicTipsScreenState extends ConsumerState<IslamicTipsScreen> {
-  String? _selectedCategory;
+class _IslamicTipsScreenState extends ConsumerState<IslamicTipsScreen>
+    with RestorationMixin {
+  /// For when Android ends the app in the background.
+  final RestorableStringN _keptCategory = RestorableStringN(null);
+  String? get _selectedCategory => _keptCategory.value;
+
+  @override
+  String get restorationId => 'tips';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) =>
+      registerForRestoration(_keptCategory, 'category');
+
+  @override
+  void dispose() {
+    _keptCategory.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +101,7 @@ class _IslamicTipsScreenState extends ConsumerState<IslamicTipsScreen> {
                 ),
               Expanded(
                 child: ListView.builder(
+                  restorationId: 'list',
                   padding: pagePadding.copyWith(
                     top: 8,
                     bottom: ResponsiveLayout.bottomSafeGap,
@@ -126,7 +143,7 @@ class _IslamicTipsScreenState extends ConsumerState<IslamicTipsScreen> {
 
   void _select(String? category) {
     SolatifyHaptics.selection();
-    setState(() => _selectedCategory = category);
+    setState(() => _keptCategory.value = category);
   }
 }
 

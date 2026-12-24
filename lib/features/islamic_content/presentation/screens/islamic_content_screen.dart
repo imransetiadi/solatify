@@ -25,9 +25,30 @@ class IslamicContentScreen extends ConsumerStatefulWidget {
       _IslamicContentScreenState();
 }
 
-class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen> {
+class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen>
+    with RestorationMixin {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+
+  /// For when Android ends the app in the background, and the provider with it.
+  final RestorableString _keptSearch = RestorableString('');
+
+  @override
+  String get restorationId => 'content';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_keptSearch, 'search');
+    final kept = _keptSearch.value;
+    if (kept.isEmpty || _searchController.text.isNotEmpty) {
+      _keptSearch.value = _searchController.text;
+      return;
+    }
+    // The provider cannot change while the page is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchController.text = kept;
+    });
+  }
 
   @override
   void initState() {
@@ -40,6 +61,7 @@ class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen> {
   }
 
   void _onSearchChanged() {
+    _keptSearch.value = _searchController.text;
     ref.read(islamicContentSearchQueryProvider.notifier).state =
         _searchController.text;
   }
@@ -54,6 +76,7 @@ class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen> {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _keptSearch.dispose();
     super.dispose();
   }
 
@@ -89,6 +112,7 @@ class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen> {
       body: IslamicBackground(
         child: ResponsiveCenter(
           child: ListView(
+            restorationId: 'list',
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: ResponsiveLayout.pagePadding(context).copyWith(
               top: ResponsiveLayout.pageTopGap,

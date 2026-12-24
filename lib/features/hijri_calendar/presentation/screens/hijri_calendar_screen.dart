@@ -93,6 +93,7 @@ class HijriCalendarScreen extends ConsumerWidget {
                   );
                 }
                 return ListView.builder(
+                  restorationId: 'list',
                   padding: const EdgeInsets.only(
                     bottom: ResponsiveLayout.bottomSafeGap,
                   ),

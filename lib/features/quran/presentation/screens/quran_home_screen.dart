@@ -33,7 +33,7 @@ class QuranHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, RestorationMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -41,6 +41,30 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   /// Of the cards above the tabs. Moving it also moves every list to its
   /// start.
   final ScrollController _cardsController = ScrollController();
+
+  /// For when Android ends the app in the background.
+  final RestorableInt _keptTab = RestorableInt(0);
+  final RestorableString _keptSearch = RestorableString('');
+
+  @override
+  String get restorationId => 'quran';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_keptTab, 'tab');
+    registerForRestoration(_keptSearch, 'search');
+    _tabController.index = _keptTab.value;
+    final kept = _keptSearch.value;
+    if (kept.isEmpty || _searchController.text.isNotEmpty) {
+      _keptSearch.value = _searchController.text;
+      return;
+    }
+    _searchController.text = kept;
+    // The provider cannot change while the page is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _updateQuery(kept);
+    });
+  }
 
   Color get _textColor => SolatifyColors.text(context);
   Color get _textSecondary => SolatifyColors.muted(context);
@@ -55,7 +79,8 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 3, vsync: this)
+      ..addListener(() => _keptTab.value = _tabController.index);
     // Keep the field in sync with a query that survived navigation.
     final existingQuery = ref.read(surahSearchQueryProvider);
     if (existingQuery.isNotEmpty) {
@@ -70,10 +95,13 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     _searchController.dispose();
     _searchFocusNode.dispose();
     _cardsController.dispose();
+    _keptTab.dispose();
+    _keptSearch.dispose();
     super.dispose();
   }
 
   void _updateQuery(String value) {
+    _keptSearch.value = value;
     ref.read(surahSearchQueryProvider.notifier).state = value;
     // The results are in the surah list.
     if (value.isNotEmpty && _tabController.index != 0) {
@@ -200,6 +228,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                   ),
                   Expanded(
                     child: NestedScrollView(
+                      restorationId: 'cards',
                       controller: _cardsController,
                       headerSliverBuilder: (context, innerBoxIsScrolled) => [
                         SliverPadding(
@@ -538,6 +567,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
           if (asked.isNotEmpty || verses.isNotEmpty) _buildVersesSource,
         ];
         return ListView.builder(
+          restorationId: 'surahs',
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: ResponsiveLayout.pagePadding(
@@ -630,6 +660,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
           byNumber[ref.surah]?.name ?? 'Surah ${ref.surah}';
       final plan = ref.watch(khatamPlanProvider);
       return ListView.builder(
+        restorationId: 'juz',
         physics: const BouncingScrollPhysics(),
         padding: ResponsiveLayout.pagePadding(
           context,
@@ -753,6 +784,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
       final verseAt = ref.watch(verseLookupProvider).valueOrNull;
       final showSource = parsedBookmarks.isNotEmpty && verseAt != null;
       return ListView.builder(
+        restorationId: 'saved',
         physics: const BouncingScrollPhysics(),
         padding: ResponsiveLayout.pagePadding(
           context,
