@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -30,6 +31,8 @@ import 'package:solatify/features/settings/presentation/screens/adhan_recordings
 import 'package:solatify/features/settings/presentation/screens/notification_health_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/privacy_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
+import 'package:solatify/features/tracker/domain/services/day_key.dart';
+import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
@@ -93,6 +96,22 @@ CustomTransitionPage<void> _buildSeamlessPage(
       );
     },
   );
+}
+
+/// The page Tracker opened with a day shows that one. The day does not stay in
+/// the address, so that the same one can be asked for again later.
+String? _openTrackerDay(BuildContext context, GoRouterState state) {
+  final asked = state.uri.queryParameters['day'];
+  if (asked == null) return null;
+  final day = dayOfKey(asked);
+  if (day != null && !day.isAfter(DateTime.now())) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    // The providers cannot change while the pages are being built.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => showTrackerDay(container, day))
+      ..ensureVisualUpdate();
+  }
+  return AppRoutes.tracker;
 }
 
 final goRouter = GoRouter(
@@ -215,6 +234,7 @@ final goRouter = GoRouter(
         ),
         GoRoute(
           path: AppRoutes.tracker,
+          redirect: _openTrackerDay,
           pageBuilder: (context, state) =>
               _buildSeamlessPage(state, const TrackerScreen()),
         ),

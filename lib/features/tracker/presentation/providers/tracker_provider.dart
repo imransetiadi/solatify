@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/core/database/hive_constants.dart';
@@ -176,10 +175,37 @@ final trackerProvider =
       return TrackerNotifier(repository);
     });
 
-final trackerSelectedDateProvider = StateProvider<DateTime>((ref) {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month, now.day);
-});
+/// The day that the page Tracker shows.
+class TrackerDayNotifier extends StateNotifier<DateTime> {
+  TrackerDayNotifier() : super(_today());
+
+  static DateTime _today() => DateUtils.dateOnly(DateTime.now());
+
+  /// The shown day was today when it was chosen.
+  bool _followsToday = true;
+
+  void show(DateTime day) {
+    _followsToday = DateUtils.isSameDay(day, _today());
+    state = day;
+  }
+
+  /// Moves on to the new day after a night in the background, unless the user
+  /// was looking at another one or has just opened yesterday.
+  void catchUp() {
+    if (_followsToday) state = _today();
+  }
+}
+
+final trackerSelectedDateProvider =
+    StateNotifierProvider<TrackerDayNotifier, DateTime>(
+      (ref) => TrackerDayNotifier(),
+    );
+
+/// Shows [day] on the page Tracker, whether it is open or about to open.
+void showTrackerDay(ProviderContainer container, DateTime day) {
+  container.read(trackerSelectedDateProvider.notifier).show(day);
+  unawaited(container.read(trackerProvider.notifier).loadLogForDate(day));
+}
 
 final trackerWeeklyStatsProvider = FutureProvider<WeeklyStatsEntity>((ref) {
   final repository = ref.watch(trackerRepositoryProvider);

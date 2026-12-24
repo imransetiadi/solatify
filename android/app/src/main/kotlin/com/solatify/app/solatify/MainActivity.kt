@@ -124,8 +124,14 @@ class MainActivity : AudioServiceActivity() {
      * activity of this app, because any app could send it. So only the pages
      * that are meant to be opened this way are accepted.
      */
-    private fun routeOf(intent: Intent?): String? =
-        intent?.getStringExtra("route")?.takeIf { it in PrayerAlarmScheduler.OPENABLE_ROUTES }
+    private fun routeOf(intent: Intent?): String? {
+        val route = intent?.getStringExtra("route")
+            ?.takeIf { it in PrayerAlarmScheduler.OPENABLE_ROUTES }
+        val day = intent?.getStringExtra(PrayerAlarmScheduler.EXTRA_LOG_DATE)
+            ?.takeIf { DAY.matches(it) }
+        // As trackerOn in app_routes.dart writes it.
+        return if (route == PrayerAlarmScheduler.TRACKER_ROUTE && day != null) "$route?day=$day" else route
+    }
 
     /** Who opens the notification of the suhoor reminder is awake. */
     private fun stopRingingFor(intent: Intent?) {
@@ -483,6 +489,9 @@ class MainActivity : AudioServiceActivity() {
         /** Lives as long as the process: the alarms still have to be written
          *  when the activity is closed right after a change. */
         val alarmExecutor = Executors.newSingleThreadExecutor()
+
+        /** A day of the tracker, yyyy-MM-dd. */
+        val DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
 
         /** The page of "Do not disturb". Android has it since 6.0 but gives
          *  it no public name; [openSoundSettings] has another one ready. */

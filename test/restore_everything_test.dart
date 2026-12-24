@@ -216,7 +216,7 @@ void main() {
     await newPhone.read(settingsProvider.notifier).completeOnboarding();
     await newPhone.read(quranBookmarksProvider.notifier).toggleBookmark(114, 1);
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    newPhone.read(trackerSelectedDateProvider.notifier).state = yesterday;
+    newPhone.read(trackerSelectedDateProvider.notifier).show(yesterday);
     await newPhone.read(trackerProvider.notifier).loadLogForDate(yesterday);
     shown(newPhone);
     await settle();

@@ -40,8 +40,7 @@ class _TrackerDayKeeperState extends ConsumerState<TrackerDayKeeper>
     // The providers cannot change while the page is being built.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(trackerSelectedDateProvider.notifier).state = day;
-      ref.read(trackerProvider.notifier).loadLogForDate(day);
+      showTrackerDay(ProviderScope.containerOf(context, listen: false), day);
     });
   }
 

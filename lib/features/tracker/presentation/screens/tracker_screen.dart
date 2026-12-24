@@ -98,7 +98,7 @@ class TrackerScreen extends ConsumerWidget {
                   },
                   onSelectDate: (date) {
                     SolatifyHaptics.selection();
-                    ref.read(trackerSelectedDateProvider.notifier).state = date;
+                    ref.read(trackerSelectedDateProvider.notifier).show(date);
                     if (trackerIsSameDay(date, DateTime.now())) {
                       ref.invalidate(trackerCalendarMonthProvider);
                     }

@@ -33,8 +33,9 @@ const Duration _kahfBeforeDhuhr = Duration(hours: 3);
 int extraReminderNotificationId(int dayIndex, ExtraReminder reminder) =>
     7000 + dayIndex * 10 + reminder.index + 1;
 
-/// The page that a tap on a notification opens. PrayerAlarmScheduler.kt
-/// holds the same list for Android.
+/// The page that a tap on a notification opens; [key] can also be a
+/// [notificationPayload]. PrayerAlarmScheduler.kt holds the same list for
+/// Android.
 String notificationRoute(String key) => switch (key) {
   morningDhikrKey || eveningDhikrKey => AppRoutes.dhikr,
   kahfKey => AppRoutes.quranSurah(18),
@@ -44,7 +45,10 @@ String notificationRoute(String key) => switch (key) {
   tasuaFastKey ||
   ashuraFastKey ||
   whiteDaysFastKey => AppRoutes.hijriCalendar,
-  _ when prayerOfEndsKey(key) != null => AppRoutes.tracker,
+  _ when prayerOfEndsKey(key) != null => switch (dayOfPayload(key)) {
+    final day? => AppRoutes.trackerOn(day),
+    null => AppRoutes.tracker,
+  },
   _ => AppRoutes.schedule,
 };
 

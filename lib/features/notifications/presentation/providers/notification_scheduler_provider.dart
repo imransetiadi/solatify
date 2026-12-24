@@ -394,6 +394,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           ),
           isEnglish: isEnglish,
           uses24Hours: uses24Hours,
+          logDate: request.logDate,
         );
         // Track progress so a failure part-way through does not forget what
         // was already scheduled.
@@ -605,6 +606,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     required String soundMode,
     required bool isEnglish,
     required bool uses24Hours,
+    required DateTime? logDate,
   }) async {
     try {
       final prayerTimeStr = formatClockTime(
@@ -627,6 +629,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         reminderMinutes: isReminder
             ? prayerTime.difference(notificationTime).inMinutes
             : null,
+        logDate: logDate,
         refreshExactAlarmCapability: false,
         // Permission was already checked once for this sync; asking again
         // for each notification is redundant.

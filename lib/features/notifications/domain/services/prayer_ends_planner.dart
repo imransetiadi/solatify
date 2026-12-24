@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
+import 'package:solatify/features/tracker/domain/services/day_key.dart';
 
 const String _prefix = 'belum_';
 
@@ -9,9 +10,27 @@ const String _prefix = 'belum_';
 /// PrayerAlarmScheduler.kt knows it by the same first letters.
 String prayerEndsKey(String prayer) => '$_prefix$prayer';
 
+/// What a tap on a reminder hands to the app: its [key] and, for one that asks
+/// about a prayer, the day of the tracker. Isha of yesterday can still be
+/// asked about after midnight.
+String notificationPayload(String key, DateTime? logDate) =>
+    logDate == null || !key.startsWith(_prefix)
+    ? key
+    : '$key$_daySeparator${dayKey(logDate)}';
+
+const String _daySeparator = '/';
+
 /// The prayer that a reminder with [key] asks about, null for any other key.
-String? prayerOfEndsKey(String key) =>
-    key.startsWith(_prefix) ? key.substring(_prefix.length) : null;
+/// [key] can also be a [notificationPayload].
+String? prayerOfEndsKey(String key) => key.startsWith(_prefix)
+    ? key.substring(_prefix.length).split(_daySeparator).first
+    : null;
+
+/// The day in a [notificationPayload], as dayKey writes it.
+String? dayOfPayload(String payload) =>
+    payload.startsWith(_prefix) && payload.contains(_daySeparator)
+    ? payload.split(_daySeparator).last
+    : null;
 
 /// IDs: today is 9001–9005, tomorrow 9011–9015, and so on. The ones for
 /// yesterday, whose Isha can still go on after midnight, are 8991–8995.
