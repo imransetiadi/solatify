@@ -8,7 +8,7 @@
 </p>
 <p align="center">
   <a href="https://solatify.my.id">solatify.my.id</a> ·
-  <a href="docs/releases/v1.8.0.md">Yang baru di 1.8.0</a> ·
+  <a href="docs/releases/v1.9.0.md">Yang baru di 1.9.0</a> ·
   <a href="https://github.com/imransetiadi/solatify/releases">Semua rilis</a>
 </p>
 <p align="center">
@@ -28,19 +28,19 @@
 
 | Platform | Status |
 |---|---|
-| Android 7 ke atas | [Unduh APK 1.8.0](https://github.com/imransetiadi/solatify/releases/download/v1.8.0/solatify-1.8.0.apk) · [catatan rilis dan checksum](docs/releases/v1.8.0.md) |
+| Android 7 ke atas | [Unduh APK 1.9.0](https://github.com/imransetiadi/solatify/releases/download/v1.9.0/solatify-1.9.0.apk) · [catatan rilis dan checksum](docs/releases/v1.9.0.md) |
 | iOS | Menyusul |
 
-> **Sebelum memasang:** masih punya versi uji `1.0.0` (rc5 atau sebelumnya)? Hapus dulu, karena versi itu ditandatangani dengan kunci lain. Datanya ikut terhapus. Di atas 1.4.0 atau yang lebih baru, 1.8.0 bisa langsung dipasang dan data tetap ada. Cara memasang ada di [RELEASE_TESTING.md](RELEASE_TESTING.md).
+> **Sebelum memasang:** masih punya versi uji `1.0.0` (rc5 atau sebelumnya)? Hapus dulu, karena versi itu ditandatangani dengan kunci lain. Datanya ikut terhapus. Di atas 1.4.0 atau yang lebih baru, 1.9.0 bisa langsung dipasang dan data tetap ada. Cara memasang ada di [RELEASE_TESTING.md](RELEASE_TESTING.md).
 
-Catatan tiap versi: [1.8.0](docs/releases/v1.8.0.md) · [1.7.0](docs/releases/v1.7.0.md) · [1.6.0](docs/releases/v1.6.0.md) · [1.5.0](docs/releases/v1.5.0.md) · [1.4.0](docs/releases/v1.4.0.md)
+Catatan tiap versi: [1.9.0](docs/releases/v1.9.0.md) · [1.8.0](docs/releases/v1.8.0.md) · [1.7.0](docs/releases/v1.7.0.md) · [1.6.0](docs/releases/v1.6.0.md) · [1.5.0](docs/releases/v1.5.0.md) · [1.4.0](docs/releases/v1.4.0.md)
 
 ## ✨ Fitur Utama
 
 - 🕋 **Jadwal salat**: 14 metode, antara lain Kemenag, JAKIM, MUIS, Diyanet, Umm al-Qura, Muslim World League, dan ISNA, dengan saran metode menurut negara, Ashar mazhab Hanafi, dan aturan untuk lintang tinggi. Metode Kemenag sudah termasuk ihtiyat resmi. Setiap waktu bisa digeser beberapa menit untuk menyamakan dengan masjid setempat ([aturannya](docs/prayer-time-corrections.md)). Tersedia waktu terbit, sepertiga malam terakhir, dan jadwal sebulan yang bisa dibagikan.
 - 🌍 **Tempat di seluruh dunia**: 66.709 kota dan kecamatan bisa dicari tanpa internet, atau pakai GPS. Saat HP berpindah zona waktu, misalnya ketika umrah, Beranda menawarkan untuk mengganti lokasi, dan jadwal tidak pernah berubah sendiri.
 - 🔔 **Adzan otomatis**: dijadwalkan di HP **30 hari ke depan** di Android, dan berbunyi dengan layar mati, tanpa internet, dan setelah HP dinyalakan ulang. Subuh punya rekaman sendiri. Adzan bergantian dengan alarm jam, diam selama telepon, dan Beranda memberi tahu bila ada pengaturan HP yang menahannya. Tiap waktu salat bisa dimatikan sendiri, dengan pilihan adzan, bunyi pendek, atau senyap.
-- ⏰ **Pengingat lain**: 5, 10, atau 15 menit sebelum salat, sahur selama Ramadan, sepertiga malam terakhir, puasa Senin dan Kamis, Surah Al-Kahf, target khatam, serta dzikir pagi dan petang.
+- ⏰ **Pengingat lain**: 5, 10, atau 15 menit sebelum salat, sahur selama Ramadan (di Android bisa berdering seperti alarm), sepertiga malam terakhir, puasa Senin dan Kamis, Arafah, Tasua, Asyura, dan Ayyamul Bidh, Surah Al-Kahf, target khatam, serta dzikir pagi dan petang.
 - 📖 **Al-Qur'an tanpa internet**: teks Arab Tanzil dan terjemahan Kemenag ada di dalam aplikasi. Cari surah, isi ayat, atau nomor seperti "2:255", buka per juz, tandai ayat, lihat tanda sajdah, dan buat target khatam.
 - 🎧 **Murotal** Mishary Rashid Alafasy per ayat atau satu surah, juga di latar belakang dan saat layar mati. Bisa mengulang beberapa ayat untuk hafalan, berhenti dengan timer tidur, lanjut ke surah berikutnya, dan disimpan di HP. Murotal berhenti sejenak saat adzan, lalu lanjut di ayat yang sama.
 - 🌙 **Ramadan dan kalender Hijriah**: hitung mundur sahur dan berbuka di Beranda, catatan puasa dan qada, serta hari besar Islam menurut Umm al-Qura (tanggal resmi pemerintah bisa berbeda 1 hari, dan bisa disesuaikan).
@@ -100,10 +100,10 @@ Untuk Android, notifikasi salat memakai channel "Waktu salat dengan adzan" (`pra
 
 ## ✅ QA & Kesiapan Build
 
-Status versi `1.8.0`:
+Status versi `1.9.0`:
 
-- `flutter analyze` tanpa error dan peringatan, dan 1.921 tes otomatis lulus.
-- APK dan AAB ditandatangani dengan kunci rilis. APK-nya dicoba di emulator Android 14 (pemasangan baru) dan Android 11 (pembaruan dari 1.7.0), termasuk adzan pada menitnya dengan layar mati. Sebelumnya, perubahannya dicoba satu per satu di emulator Android 7.0 sampai 16.
+- `flutter analyze` tanpa error dan peringatan, dan 2.049 tes otomatis lulus.
+- APK dan AAB ditandatangani dengan kunci rilis. APK-nya dicoba di emulator Android 14 (pemasangan baru) dan Android 11 (pembaruan dari 1.8.0), termasuk adzan pada menitnya dengan layar mati. Sebelumnya, perubahannya dicoba satu per satu di emulator Android 7.0 sampai 16.
 - Jadwal salat dibandingkan dengan jadwal resmi: Kemenag, 121 dari 140 waktu sama persis dan sisanya selisih 1 menit ([detail](docs/prayer-time-corrections.md)); MUIS, setiap hari di tahun 2026 dengan selisih paling banyak 2 menit; JAKIM dan Diyanet, paling banyak 2 menit di kota yang diuji ([tesnya](test/official_timetables_test.dart)).
 
 Belum dicoba di HP sungguhan: mendengar adzannya lewat speaker, penghemat baterai bawaan merek HP, telepon dan Bluetooth sungguhan, serta GPS dan kompas. Versi ini juga belum dibangun untuk iPhone. Dokumen QA lain ada di `docs/qa/`, dan catatan pengembangan di `docs/DEVELOPMENT_NOTES.md`.
