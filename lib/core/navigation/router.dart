@@ -565,13 +565,20 @@ class MainLayoutScreen extends StatelessWidget {
                   thickness: 1,
                   color: theme.dividerColor.withValues(alpha: 0.35),
                 ),
+                // A route hides everything that was painted before it from a
+                // screen reader. Without a container of its own the page took
+                // the whole rail away from TalkBack and VoiceOver.
                 Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(child: child),
-                      const AdhanNowPlayingBar(),
-                      const QuranMiniPlayer(),
-                    ],
+                  child: Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Column(
+                      children: [
+                        Expanded(child: child),
+                        const AdhanNowPlayingBar(),
+                        const QuranMiniPlayer(),
+                      ],
+                    ),
                   ),
                 ),
               ],
