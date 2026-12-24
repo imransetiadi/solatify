@@ -319,6 +319,7 @@ class PrayerAlarmScheduler(private val context: Context) {
             "zikir_petang" to "/islamic-content/dhikr",
             "al_kahf" to "/quran/surah/18",
             "khatam" to "/quran",
+            "akhir_ramadan" to "/home",
         )
         const val TRACKER_ROUTE = "/tracker"
         val OPENABLE_ROUTES = REMINDER_ROUTES.values.toSet() + SCHEDULE_ROUTE + TRACKER_ROUTE

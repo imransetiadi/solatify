@@ -653,6 +653,7 @@ class NotificationService {
       adhanEndsNotificationKey,
       adhanPausesNotificationKey,
       adhanReturnsNotificationKey,
+      ramadanEndKey,
       morningDhikrKey,
       eveningDhikrKey,
       kahfKey,
@@ -968,6 +969,11 @@ class NotificationService {
                 ? 'Prayer reminders can start again tomorrow'
                 : 'Besok pengingat salat bisa dimulai lagi');
     }
+    if (prayerKey == ramadanEndKey) {
+      return isEnglish
+          ? 'Is tomorrow still a day of fasting?'
+          : 'Besok masih puasa?';
+    }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
           ? 'Suhoor: Fajr in $reminderMinutes min - $location'
@@ -1037,6 +1043,11 @@ class NotificationService {
           ? 'Open Solatify today to schedule the prayer times of $location.'
           : 'Buka Solatify hari ini supaya waktu salat di $location '
                 'dijadwalkan.';
+    }
+    if (prayerKey == ramadanEndKey) {
+      return isEnglish
+          ? 'Tap to answer, so that the suhoor reminder is on the right day.'
+          : 'Ketuk untuk menjawab, supaya pengingat sahur tepat harinya.';
     }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish

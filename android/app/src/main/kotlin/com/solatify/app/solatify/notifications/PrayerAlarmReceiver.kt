@@ -224,8 +224,8 @@ private const val SOUND_MODE_BEEP = "beep"
 private const val SOUND_MODE_SILENT = "silent"
 private const val ALMOST_A_DAY = 23 * 60 * 60_000L
 
-/** Reminders of what ends when Fajr begins. */
-private val UNTIL_FAJR_KEYS = setOf("sahur", "sepertiga_malam")
+/** Reminders of what ends when Fajr begins, and the question about "tomorrow". */
+private val UNTIL_FAJR_KEYS = setOf("sahur", "sepertiga_malam", "akhir_ramadan")
 
 /**
  * Takes away the notifications from the same prayer of the day before and

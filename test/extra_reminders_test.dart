@@ -401,9 +401,16 @@ void main() {
         match[1]!: match[2]!,
     };
     expect(native, {
-      for (final key in [morningDhikrKey, eveningDhikrKey, kahfKey, khatamKey])
+      for (final key in [
+        morningDhikrKey,
+        eveningDhikrKey,
+        kahfKey,
+        khatamKey,
+        ramadanEndKey,
+      ])
         key: notificationRoute(key),
     });
+    expect(notificationRoute(ramadanEndKey), '/home');
     expect(notificationRoute(mondayFastKey), '/schedule');
     expect(notificationRoute(lastThirdKey), '/schedule');
     expect(notificationRoute('subuh'), '/schedule');
