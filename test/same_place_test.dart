@@ -400,7 +400,10 @@ void main() {
         'the correction of a prayer',
         AppRoutes.settings,
         '7',
-        (tester) => tap(tester, find.text('Koreksi Ashar')),
+        (tester) async {
+          await tap(tester, find.text('Koreksi Waktu Salat'));
+          await tap(tester, find.text('Koreksi Ashar'));
+        },
       ),
       (
         'a city',
