@@ -19,6 +19,7 @@ import 'package:solatify/features/prayer_schedule/data/prayer_calculation_servic
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/no_prayer_times_notice.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/other_city_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/schedule_footnote.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_question_card.dart';
@@ -515,7 +516,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen>
                   child: Padding(
                     padding: pagePadding.copyWith(
                       top: ResponsiveLayout.itemGap,
-                      bottom: ResponsiveLayout.bottomSafeGap,
+                      bottom: 0,
                     ),
                     child: computedTimes.isEmpty
                         ? NoPrayerTimesNotice(
@@ -571,6 +572,18 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen>
                               ],
                             ),
                           ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: pagePadding.copyWith(
+                      top: ResponsiveLayout.sectionGap,
+                      bottom: ResponsiveLayout.bottomSafeGap,
+                    ),
+                    child: OtherCityCard(
+                      day: _pickedDate.value,
+                      ownDay: selectedDate,
+                    ),
                   ),
                 ),
               ],

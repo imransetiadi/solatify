@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 
 class SettingsState {
@@ -10,6 +11,7 @@ class SettingsState {
     this.asrMadhab = 'standard',
     this.highLatitudeRule = 'middle',
     this.highLatitudeRuleChosen = false,
+    this.hijriMonths = HijriMonths.ummAlQura,
     this.hijriDayAdjustment = 0,
     this.ramadanLengths = const {},
     this.methodSuggestionDismissed = false,
@@ -63,15 +65,21 @@ class SettingsState {
   /// The user picked [highLatitudeRule], also when it is the default one.
   final bool highLatitudeRuleChosen;
 
+  /// The calendar that says when a Hijri month begins.
+  final HijriMonths hijriMonths;
+
   /// Shift applied to Hijri event dates, -2 to 2 days.
   final int hijriDayAdjustment;
 
   /// How many days Ramadan had where the user lives, by Hijri year.
   final Map<int, int> ramadanLengths;
 
-  /// Both corrections of the Hijri calendar.
-  HijriCorrection get hijri =>
-      HijriCorrection(days: hijriDayAdjustment, ramadanLengths: ramadanLengths);
+  /// The Hijri calendar with both corrections.
+  HijriCorrection get hijri => HijriCorrection(
+    months: hijriMonths,
+    days: hijriDayAdjustment,
+    ramadanLengths: ramadanLengths,
+  );
 
   /// The one-time "use the method common in your country" card was
   /// answered, or the user chose a method themselves.
@@ -111,6 +119,7 @@ class SettingsState {
     String? asrMadhab,
     String? highLatitudeRule,
     bool? highLatitudeRuleChosen,
+    HijriMonths? hijriMonths,
     int? hijriDayAdjustment,
     Map<int, int>? ramadanLengths,
     bool? methodSuggestionDismissed,
@@ -136,6 +145,7 @@ class SettingsState {
       highLatitudeRule: highLatitudeRule ?? this.highLatitudeRule,
       highLatitudeRuleChosen:
           highLatitudeRuleChosen ?? this.highLatitudeRuleChosen,
+      hijriMonths: hijriMonths ?? this.hijriMonths,
       hijriDayAdjustment: hijriDayAdjustment ?? this.hijriDayAdjustment,
       ramadanLengths: ramadanLengths ?? this.ramadanLengths,
       methodSuggestionDismissed:
