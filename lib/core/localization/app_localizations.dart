@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/core/backup/backup_service.dart';
@@ -98,6 +99,66 @@ class AppLocalizations {
             'out the times'
       : 'Disarankan untuk lintang di atas 48° oleh Adhan, pustaka penghitung '
             'waktunya';
+  String get hijriMonths => isEnglish ? 'Hijri Calendar' : 'Kalender Hijriah';
+
+  /// [days] is the adjustment that choosing another calendar takes away.
+  String hijriMonthsNote(int days) => [
+    isEnglish
+        ? 'A Hijri month can begin on another day from country to country. '
+              'Pick the calendar in use where you live. Dates in years whose '
+              'calendar has not been published yet are an estimate and can '
+              'still move by a day. If your community follows another '
+              'calendar, use $hijriAdjustment.'
+        : 'Awal bulan Hijriah bisa berbeda antarnegara. Pilih kalender yang '
+              'dipakai di tempatmu. Tanggal di tahun yang kalendernya belum '
+              'terbit masih perkiraan dan bisa bergeser sehari. Bila '
+              'komunitasmu memakai kalender lain, pakai $hijriAdjustment.',
+    if (days != 0)
+      isEnglish
+          ? 'Your adjustment of ${hijriAdjustmentLabel(days)} is removed when '
+                'you pick another calendar.'
+          : 'Penyesuaian ${hijriAdjustmentLabel(days)} yang sekarang dipakai '
+                'akan dihapus bila kamu memilih kalender lain.',
+  ].join(' ');
+  String hijriMonthsLabel(HijriMonths months) => switch (months) {
+    HijriMonths.ummAlQura => 'Umm al-Qura',
+    HijriMonths.indonesia => 'Indonesia (Kemenag)',
+    HijriMonths.malaysiaSingapore =>
+      isEnglish ? 'Malaysia and Singapore' : 'Malaysia dan Singapura',
+  };
+  String hijriMonthsDescription(HijriMonths months) => switch (months) {
+    HijriMonths.ummAlQura =>
+      isEnglish
+          ? 'The official calendar of Saudi Arabia.'
+          : 'Kalender resmi Arab Saudi.',
+    HijriMonths.indonesia =>
+      isEnglish
+          ? 'The calendar of the Ministry of Religious Affairs (Kemenag). The '
+                'government still announces Ramadan, Shawwal and Dhu al-Hijjah '
+                'the evening before.'
+          : 'Kalender Kementerian Agama. Awal Ramadan, Syawal, dan Dzulhijjah '
+                'tetap ditetapkan pemerintah lewat sidang isbat.',
+    HijriMonths.malaysiaSingapore =>
+      isEnglish
+          ? 'The calendar of JAKIM and MUIS. The beginning of Ramadan and the '
+                'Eids is still announced officially.'
+          : 'Kalender JAKIM dan MUIS. Awal Ramadan dan hari raya tetap '
+                'menunggu pengumuman resmi.',
+  };
+
+  /// The calendar within a sentence.
+  String _hijriMonthsName(HijriMonths months) => switch (months) {
+    HijriMonths.ummAlQura =>
+      isEnglish ? 'the Umm al-Qura calendar' : 'kalender Umm al-Qura',
+    HijriMonths.indonesia =>
+      isEnglish
+          ? 'the calendar of Indonesia\'s Ministry of Religious Affairs'
+          : 'kalender Kementerian Agama Indonesia',
+    HijriMonths.malaysiaSingapore =>
+      isEnglish
+          ? 'the calendar of Malaysia and Singapore'
+          : 'kalender Malaysia dan Singapura',
+  };
   String get hijriAdjustment =>
       isEnglish ? 'Hijri Date Adjustment' : 'Penyesuaian Tanggal Hijriah';
   String hijriAdjustmentLabel(int days) => switch (days) {
@@ -107,30 +168,31 @@ class AppLocalizations {
           ? '${days > 0 ? '+' : ''}$days ${days.abs() == 1 ? 'day' : 'days'}'
           : '${days > 0 ? '+' : ''}$days hari',
   };
-  String get hijriAdjustmentNote => isEnglish
-      ? 'Event dates follow the Umm al-Qura calendar. Local moon sighting or '
+  String hijriAdjustmentNote(HijriMonths months) => isEnglish
+      ? 'Event dates follow ${_hijriMonthsName(months)}. Local moon sighting or '
             'your country\'s announcement can differ by a day or two; shift the '
             'dates here to match.'
-      : 'Tanggal acara mengikuti kalender Umm al-Qura. Rukyat setempat atau '
+      : 'Tanggal acara mengikuti ${_hijriMonthsName(months)}. Rukyat setempat atau '
             'pengumuman pemerintah negaramu bisa berbeda satu atau dua hari; '
             'geser tanggal di sini agar sesuai.';
 
   /// [days] is the adjustment that the user has chosen.
-  String hijriCalendarNote(int days) {
+  String hijriCalendarNote(int days, HijriMonths months) {
+    final calendar = _hijriMonthsName(months);
     if (days != 0) {
       return isEnglish
-          ? 'Dates follow the Umm al-Qura calendar, moved by '
+          ? 'Dates follow $calendar, moved by '
                 '${hijriAdjustmentLabel(days)} as chosen in Settings, '
                 '$hijriAdjustment.'
-          : 'Tanggal mengikuti kalender Umm al-Qura, digeser '
+          : 'Tanggal mengikuti $calendar, digeser '
                 '${hijriAdjustmentLabel(days)} sesuai pilihanmu di '
                 'Pengaturan, $hijriAdjustment.';
     }
     return isEnglish
-        ? 'Dates follow the Umm al-Qura calendar and may differ by a day from '
+        ? 'Dates follow $calendar and may differ by a day from '
               'the official announcement. Change them in Settings, '
               '$hijriAdjustment.'
-        : 'Tanggal mengikuti kalender Umm al-Qura dan bisa berbeda 1 hari '
+        : 'Tanggal mengikuti $calendar dan bisa berbeda 1 hari '
               'dari penetapan resmi pemerintah. Ubah di Pengaturan, '
               '$hijriAdjustment.';
   }
@@ -284,10 +346,10 @@ class AppLocalizations {
   String get pictureNotShared => isEnglish
       ? 'The picture could not be shared. Please try again.'
       : 'Gambarnya belum bisa dibagikan. Coba lagi.';
-  String get hijriDatesNote => isEnglish
-      ? 'Hijri dates follow the Umm al-Qura calendar and may differ by a day '
+  String hijriDatesNote(HijriMonths months) => isEnglish
+      ? 'Hijri dates follow ${_hijriMonthsName(months)} and may differ by a day '
             'from the official announcement.'
-      : 'Tanggal Hijriah mengikuti kalender Umm al-Qura dan bisa berbeda 1 '
+      : 'Tanggal Hijriah mengikuti ${_hijriMonthsName(months)} dan bisa berbeda 1 '
             'hari dari penetapan resmi pemerintah.';
   String calculatedWith(String method) => isEnglish
       ? 'Calculated by the Solatify app with the method $method. Where it '

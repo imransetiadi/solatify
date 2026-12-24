@@ -213,6 +213,7 @@ void main() {
         'Metode Perhitungan',
         'Perhitungan Ashar',
         'Aturan Lintang Tinggi',
+        'Kalender Hijriah',
         'Penyesuaian Tanggal Hijriah',
         'Bahasa',
         'Tema Aplikasi',

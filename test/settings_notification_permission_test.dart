@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/domain/repositories/settings_repository.dart';
@@ -62,6 +63,11 @@ class _FakeSettingsRepository implements SettingsRepository {
   @override
   Future<void> updateRamadanLengths(Map<int, int> lengths) async {
     _settings = _settings.copyWith(ramadanLengths: lengths);
+  }
+
+  @override
+  Future<void> updateHijriMonths(HijriMonths months) async {
+    _settings = _settings.copyWith(hijriMonths: months);
   }
 
   @override
