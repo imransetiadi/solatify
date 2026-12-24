@@ -62,6 +62,20 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    /** A second window of the app took over what draws it. */
+    private var isReplaced = false
+
+    override fun detachFromFlutterEngine() {
+        super.detachFromFlutterEngine()
+        isReplaced = true
+    }
+
+    /** Whoever comes back to the first window would find it white for good. */
+    override fun onStart() {
+        super.onStart()
+        if (isReplaced) recreate()
+    }
+
     private var uses24Hours: Boolean? = null
 
     /**
