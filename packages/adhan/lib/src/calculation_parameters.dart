@@ -69,10 +69,9 @@ class CalculationParameters {
         }
       case HighLatitudeRule.twilight_angle:
         {
-          if (ishaAngle == null) {
-            throw FormatException('ishaAngle\'s value isn\'t define');
-          }
-          return _NightPortions(fajrAngle / 60.0, ishaAngle! / 60.0);
+          // Without an angle Isha comes at ishaInterval, which no portion of
+          // the night limits.
+          return _NightPortions(fajrAngle / 60.0, (ishaAngle ?? 0) / 60.0);
         }
       default:
         {
