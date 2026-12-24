@@ -17,7 +17,6 @@ import 'package:solatify/features/tracker/presentation/widgets/tracker_prayer_ch
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
 
 import 'support/cut_texts.dart';
-import 'support/spoken.dart';
 
 /// The page is opened up to five times a day to tick a prayer. It used to
 /// begin with two weeks of past days, and the prayers were out of sight.
