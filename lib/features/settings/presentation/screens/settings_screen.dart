@@ -344,6 +344,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _showHighLatitudeSheet(String current) async {
     final l = AppLocalizations.of(context);
     SolatifyHaptics.selection();
+    if (current == 'diyanet') {
+      await showSettingsChoiceSheet<String>(
+        context: context,
+        title: l.highLatitudeRule,
+        description: l.diyanetRuleNote,
+        selected: current,
+        choices: [
+          SettingsChoice(
+            value: current,
+            label: l.highLatitudeRuleLabel(current),
+            description: l.diyanetRuleDescription,
+          ),
+        ],
+      );
+      return;
+    }
     final rule = await showSettingsChoiceSheet<String>(
       context: context,
       title: l.highLatitudeRule,
@@ -542,6 +558,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final displayMethod =
         calculationMethodLabels[settings.calculationMethod] ??
         settings.calculationMethod;
+    final highLatitudeRule = PrayerCalculationService.highLatitudeRuleInUse(
+      method: settings.calculationMethod,
+      latitude: ref.watch(locationProvider.select((l) => l.latitude)),
+      chosen: settings.highLatitudeRule,
+    );
     final displayLang = l.languageLabel(settings.language);
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
     final reliabilityMessage = defaultTargetPlatform == TargetPlatform.iOS
@@ -603,11 +624,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       SettingsTile(
                         icon: Icons.nightlight_round,
                         title: l.highLatitudeRule,
-                        value: l.highLatitudeRuleLabel(
-                          settings.highLatitudeRule,
-                        ),
-                        onTap: () =>
-                            _showHighLatitudeSheet(settings.highLatitudeRule),
+                        value: l.highLatitudeRuleLabel(highLatitudeRule),
+                        onTap: () => _showHighLatitudeSheet(highLatitudeRule),
                       ),
                       SettingsTile(
                         icon: Icons.calendar_month_outlined,
