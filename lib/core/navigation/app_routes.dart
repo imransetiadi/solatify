@@ -27,6 +27,9 @@ class AppRoutes {
   static const adhanRecordings = '/settings/adhan-recordings';
   static const more = '/more';
 
+  /// The [tracker] on [day], a key as dayKey writes it: "2026-12-24".
+  static String trackerOn(String day) => '$tracker?day=$day';
+
   static String quranSurah(int surahId, {int? scrollTo}) {
     final base = '$quran/surah/$surahId';
     if (scrollTo == null) return base;

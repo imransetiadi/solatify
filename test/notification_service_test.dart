@@ -525,6 +525,33 @@ void main() {
     expect(zonedSchedule.arguments['platformSpecifics']['playSound'], isTrue);
   });
 
+  test(
+    'the question about a prayer hands over the day it asks about',
+    () async {
+      await service.init();
+      for (final prayerKey in ['belum_isya', 'isya']) {
+        await service.schedulePrayerNotification(
+          prayerKey: prayerKey,
+          location: 'London, United Kingdom',
+          prayerTime: '00:58',
+          notificationTime: DateTime.now().add(const Duration(minutes: 10)),
+          timezoneName: 'Europe/London',
+          notificationId: 8995,
+          isReminder: true,
+          logDate: DateTime(2027, 6, 20),
+        );
+      }
+
+      expect(
+        [
+          for (final call in capturedMethods)
+            if (call.method == 'zonedSchedule') call.arguments['payload'],
+        ],
+        ['belum_isya/2027-06-20', 'isya'],
+      );
+    },
+  );
+
   test('disables sound for silent notification mode', () async {
     await service.init();
 

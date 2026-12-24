@@ -219,14 +219,14 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
     _activeDay = today;
     if (today == previousDay) return;
 
-    if (ref.exists(trackerSelectedDateProvider) &&
-        ref.read(trackerSelectedDateProvider) == previousDay) {
-      ref.read(trackerSelectedDateProvider.notifier).state = today;
+    if (ref.exists(trackerSelectedDateProvider)) {
+      ref.read(trackerSelectedDateProvider.notifier).catchUp();
     }
     if (ref.exists(trackerProvider)) {
       final shown = ref.read(trackerProvider).valueOrNull?.date;
-      if (shown == null || DateUtils.isSameDay(shown, previousDay)) {
-        ref.read(trackerProvider.notifier).loadLogForDate(today);
+      final day = ref.read(trackerSelectedDateProvider);
+      if (shown == null || !DateUtils.isSameDay(shown, day)) {
+        ref.read(trackerProvider.notifier).loadLogForDate(day);
       }
     }
     if (ref.exists(excusedDaysProvider)) {

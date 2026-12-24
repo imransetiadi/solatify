@@ -296,7 +296,7 @@ void main() {
     await openPage(tester, AppRoutes.tracker);
     final now = DateTime.now();
     final yesterday = DateTime(now.year, now.month, now.day - 1);
-    container.read(trackerSelectedDateProvider.notifier).state = yesterday;
+    container.read(trackerSelectedDateProvider.notifier).show(yesterday);
     await container.read(trackerProvider.notifier).loadLogForDate(yesterday);
 
     await comeBack(tester);

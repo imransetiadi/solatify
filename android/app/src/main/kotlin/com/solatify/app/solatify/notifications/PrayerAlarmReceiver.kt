@@ -101,7 +101,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
-            .setContentIntent(buildContentIntent(context, id, prayerKey))
+            .setContentIntent(buildContentIntent(context, id, prayerKey, logDate))
             .setOnlyAlertOnce(false)
             .addExtras(Bundle().apply {
                 putString("prayerKey", prayerKey)
@@ -206,10 +206,16 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun buildContentIntent(context: Context, id: Int, prayerKey: String): PendingIntent {
+    private fun buildContentIntent(
+        context: Context,
+        id: Int,
+        prayerKey: String,
+        logDate: String?,
+    ): PendingIntent {
         val launchIntent = PrayerAlarmScheduler.openAppIntent(context)
         launchIntent.putExtra("route", PrayerAlarmScheduler.routeFor(prayerKey))
         launchIntent.putExtra("prayerKey", prayerKey)
+        launchIntent.putExtra(PrayerAlarmScheduler.EXTRA_LOG_DATE, logDate)
         launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
 
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
