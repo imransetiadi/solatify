@@ -130,6 +130,7 @@ String buildPrayerNotificationKey({
   bool isReminder = false,
   bool rings = false,
   KhatamPart? khatamPart,
+  ({int day, int month})? hijriDay,
 }) {
   final targetTime = notificationTime ?? prayerTime;
   final kind = switch (isReminder) {
@@ -137,12 +138,13 @@ String buildPrayerNotificationKey({
     true => 'reminder',
     false => 'adhan',
   };
-  // The text of the notification names the part, so a new part is a new
-  // notification.
+  // The text of the notification names the part or the date, so a new one is a
+  // new notification.
   final part = khatamPart == null
       ? ''
       : ':${khatamPart.juz.join(',')}:${khatamPart.dueBy.toIso8601String()}';
-  return '${kind}_$prayerKey${part}_${prayerTime.toIso8601String()}_${targetTime.toIso8601String()}';
+  final date = hijriDay == null ? '' : ':${hijriDay.month}-${hijriDay.day}';
+  return '${kind}_$prayerKey$part${date}_${prayerTime.toIso8601String()}_${targetTime.toIso8601String()}';
 }
 
 /// Requests for every enabled prayer still ahead of [now], for [today],
@@ -438,6 +440,7 @@ PrayerNotificationSyncPlan buildPrayerNotificationSyncPlan({
             isReminder: request.isReminder,
             rings: request.rings,
             khatamPart: request.khatamPart,
+            hijriDay: request.hijriDay,
           ),
   };
 
