@@ -19,6 +19,8 @@ import 'package:solatify/features/islamic_tips/presentation/screens/islamic_tips
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:solatify/features/prayer_guide/presentation/screens/prayer_guide_screen.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/month_schedule_screen.dart';
+import 'package:solatify/features/quran/data/bundled_quran.dart';
+import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/adhan_recordings_screen.dart';
@@ -26,6 +28,8 @@ import 'package:solatify/features/settings/presentation/screens/privacy_screen.d
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_fasting_card.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_owed_prayers_card.dart';
 import 'package:solatify/main.dart';
 
 const _alarms = MethodChannel('solatify/android_prayer_alarms');
@@ -38,6 +42,8 @@ const _notifications = MethodChannel(
 void main() {
   late Directory tempDir;
   late ProviderContainer container;
+  late Surah fatihah;
+  setUpAll(() async => fatihah = await BundledQuran().surah(1));
 
   setUp(() async {
     tempDir = Directory.systemTemp.createTempSync('same_place_test');
@@ -81,7 +87,10 @@ void main() {
   /// As main() does it.
   Future<void> start(WidgetTester tester) async {
     container = ProviderContainer(
-      overrides: [quranAudioProvider.overrideWith((ref) => _SilentAudio())],
+      overrides: [
+        quranAudioProvider.overrideWith((ref) => _SilentAudio()),
+        surahDetailProvider.overrideWith((ref, _) => Stream.value(fatihah)),
+      ],
     );
     addTearDown(container.dispose);
     await prepareStartPage(goRouter, container);
@@ -100,7 +109,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  Future<void> open(
+  Future<void> openPage(
     WidgetTester tester,
     String page, {
     bool isSetUp = true,
@@ -159,7 +168,7 @@ void main() {
     (AppRoutes.monthSchedule, MonthScheduleScreen),
   ]) {
     testWidgets('$screen is scrolled as before', (tester) async {
-      await open(tester, page);
+      await openPage(tester, page);
       await tester.dragFrom(const Offset(180, 450), const Offset(0, -180));
       await settle(tester);
       final before = placeOn(tester, screen).pixels;
@@ -181,7 +190,7 @@ void main() {
     (AppRoutes.islamicContent, 'tidur', null),
   ]) {
     testWidgets('$page still shows what was searched for', (tester) async {
-      await open(tester, page);
+      await openPage(tester, page);
       await tester.enterText(find.byType(TextField), typed);
       await settle(tester);
       if (found != null) expect(find.textContaining(found), findsWidgets);
@@ -202,7 +211,7 @@ void main() {
   }
 
   testWidgets('the list of the surahs is where it was', (tester) async {
-    await open(tester, AppRoutes.quran);
+    await openPage(tester, AppRoutes.quran);
     for (var i = 0; i < 6; i++) {
       await tester.dragFrom(const Offset(180, 500), const Offset(0, -300));
       await settle(tester);
@@ -221,7 +230,7 @@ void main() {
   });
 
   testWidgets('the tab of the Quran page is still open', (tester) async {
-    await open(tester, AppRoutes.quran);
+    await openPage(tester, AppRoutes.quran);
     await tester.tap(find.text('Juz'));
     await comeBack(tester);
     final tabs = tester.widget<TabBar>(
@@ -235,7 +244,7 @@ void main() {
   });
 
   testWidgets('the category of the duas is still chosen', (tester) async {
-    await open(tester, AppRoutes.duas);
+    await openPage(tester, AppRoutes.duas);
     ChoiceChip second() =>
         tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).elementAt(1);
     await tester.tap(find.byType(ChoiceChip).at(1));
@@ -247,7 +256,7 @@ void main() {
   });
 
   testWidgets('the chosen day of the schedule is kept', (tester) async {
-    await open(tester, AppRoutes.schedule);
+    await openPage(tester, AppRoutes.schedule);
     // Tomorrow here may be today in the city of the app.
     final other = DateTime.now().add(const Duration(days: 2));
     await tester.tap(find.text('${other.day}').first);
@@ -258,7 +267,7 @@ void main() {
   });
 
   testWidgets('the month that was turned to is kept', (tester) async {
-    await open(tester, AppRoutes.monthSchedule);
+    await openPage(tester, AppRoutes.monthSchedule);
     String title() => tester
         .widgetList<Text>(
           find.descendant(
@@ -284,7 +293,7 @@ void main() {
   testWidgets('the tracker is still on the day that is being filled in', (
     tester,
   ) async {
-    await open(tester, AppRoutes.tracker);
+    await openPage(tester, AppRoutes.tracker);
     final now = DateTime.now();
     final yesterday = DateTime(now.year, now.month, now.day - 1);
     container.read(trackerSelectedDateProvider.notifier).state = yesterday;
@@ -298,7 +307,7 @@ void main() {
   });
 
   testWidgets('the setup goes on at its step', (tester) async {
-    await open(tester, AppRoutes.onboarding, isSetUp: false);
+    await openPage(tester, AppRoutes.onboarding, isSetUp: false);
     await tester.tap(find.text('LANJUT'));
     await settle(tester);
     final step = find.text('Langkah 2 dari 4');
@@ -315,6 +324,121 @@ void main() {
     await end(tester);
   });
 
+  group('what was typed in a dialog is there when it is opened again', () {
+    Future<void> tap(WidgetTester tester, Finder what) async {
+      await tester.ensureVisible(what);
+      await settle(tester);
+      await tester.tap(what);
+      await settle(tester);
+    }
+
+    Finder on(Type card, String button) =>
+        find.descendant(of: find.byType(card), matching: find.text(button));
+
+    TextField field(WidgetTester tester) => tester.widget<TextField>(
+      find.byWidgetPredicate((w) => w is TextField && w.enabled != false).first,
+    );
+
+    Future<void> surah(WidgetTester tester, String choice) async {
+      await tap(tester, find.text('Aa'));
+      await tap(tester, find.text(choice));
+    }
+
+    for (final (name, page, typed, open) in <_Dialog>[
+      (
+        'the goal of the tally',
+        AppRoutes.dhikrTally,
+        '70',
+        (tester) => tap(tester, find.text('Lainnya...')),
+      ),
+      (
+        'a new habit',
+        AppRoutes.tracker,
+        'Istigfar',
+        (tester) => tap(tester, find.text('Tambah Habit')),
+      ),
+      (
+        'another name for a habit',
+        AppRoutes.tracker,
+        'Tilawah',
+        (tester) async {
+          await tap(tester, find.text('Kelola'));
+          await tap(tester, find.byTooltip('Ubah nama Sedekah'));
+        },
+      ),
+      (
+        'prayers to make up',
+        AppRoutes.tracker,
+        '12',
+        (tester) => tap(tester, on(TrackerOwedPrayersCard, 'Ubah jumlah')),
+      ),
+      (
+        'fasts to make up',
+        AppRoutes.tracker,
+        '9',
+        (tester) => tap(tester, on(TrackerFastingCard, 'Ubah jumlah')),
+      ),
+      (
+        'the number of a verse',
+        AppRoutes.quranSurah(1),
+        '5',
+        (tester) => tap(tester, find.text('Ayat 1 / 7')),
+      ),
+      (
+        'the verses to repeat',
+        AppRoutes.quranSurah(1),
+        '3',
+        (tester) => surah(tester, 'Ulangi ayat'),
+      ),
+      (
+        'the sleep timer',
+        AppRoutes.quranSurah(1),
+        '25',
+        (tester) => surah(tester, 'Timer tidur'),
+      ),
+      (
+        'the correction of a prayer',
+        AppRoutes.settings,
+        '7',
+        (tester) => tap(tester, find.text('Koreksi Ashar')),
+      ),
+      (
+        'a city',
+        AppRoutes.schedule,
+        'bandung',
+        (tester) => tap(tester, find.byTooltip('Ubah Lokasi')),
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        await tester.runAsync(
+          () => Hive.box<dynamic>(
+            'settings',
+          ).put('tracker_custom_habits', ['Sedekah']),
+        );
+        await openPage(tester, page);
+        await open(tester);
+        final first = find.byWidget(field(tester));
+        final before = field(tester).controller!.text;
+        await tester.enterText(first, typed);
+        await comeBack(tester);
+
+        // Not in the way of somebody who only looks at a prayer time.
+        expect(find.byType(TextField), findsNothing);
+        await open(tester);
+        expect(field(tester).controller!.text, typed);
+
+        // Closed without saving, as always.
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        expect(find.byType(TextField), findsNothing);
+        await open(tester);
+        expect(field(tester).controller!.text, before);
+        expect(tester.takeException(), isNull);
+        await end(tester);
+      });
+    }
+  });
+
   test('a chosen day counts no longer on the next day', () {
     var today = DateTime(2026, 12, 24, 22);
     final day = RestorableChosenDay(now: () => today)..initWithValue(null);
@@ -326,6 +450,13 @@ void main() {
     expect(day.fromPrimitives('something else'), isNull);
   });
 }
+
+typedef _Dialog = (
+  String name,
+  String page,
+  String typed,
+  Future<void> Function(WidgetTester tester) open,
+);
 
 class _SilentAudio extends QuranAudioNotifier {
   _SilentAudio() : super.withoutPlayer(QuranAudioState());

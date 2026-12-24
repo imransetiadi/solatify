@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -262,7 +263,13 @@ class _GoalDialog extends StatefulWidget {
   State<_GoalDialog> createState() => _GoalDialogState();
 }
 
-class _GoalDialogState extends State<_GoalDialog> {
+class _GoalDialogState extends State<_GoalDialog> with KeepsTexts<_GoalDialog> {
+  @override
+  String get keptName => 'tally goal';
+
+  @override
+  List<TextEditingController> get keptFields => [_controller];
+
   late final _controller =
       TextEditingController(text: widget.goal == 0 ? '' : '${widget.goal}')
         ..selection = TextSelection(

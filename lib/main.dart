@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/navigation/start_page.dart';
 import 'package:solatify/core/network/old_android_certificates.dart';
@@ -292,8 +293,10 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
           ),
           child: SaveFailureMessages(
             child: InterruptedFileChoice(
-              child: SystemBars(
-                child: KeyboardPan(child: child ?? const SizedBox.shrink()),
+              child: KeptTexts(
+                child: SystemBars(
+                  child: KeyboardPan(child: child ?? const SizedBox.shrink()),
+                ),
               ),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 
 /// Asks after how long the recitation should end and pops that time, or
@@ -18,7 +19,14 @@ class SleepTimerDialog extends StatefulWidget {
   State<SleepTimerDialog> createState() => _SleepTimerDialogState();
 }
 
-class _SleepTimerDialogState extends State<SleepTimerDialog> {
+class _SleepTimerDialogState extends State<SleepTimerDialog>
+    with KeepsTexts<SleepTimerDialog> {
+  @override
+  String get keptName => 'sleep timer';
+
+  @override
+  List<TextEditingController> get keptFields => [_controller];
+
   final _controller = TextEditingController(text: '30');
 
   @override

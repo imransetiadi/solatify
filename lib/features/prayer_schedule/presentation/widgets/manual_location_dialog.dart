@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -36,7 +37,17 @@ class _ManualLocationDialog extends ConsumerStatefulWidget {
       _ManualLocationDialogState();
 }
 
-class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
+class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog>
+    with KeepsTexts<_ManualLocationDialog> {
+  @override
+  String get keptName => 'city';
+
+  @override
+  List<TextEditingController> get keptFields => [_controller];
+
+  @override
+  void onTextsFilledIn() => _query = _controller.text;
+
   /// Height in which the title, the field, a few cities and the button fit.
   static const double _roomForTitle = 480;
 
