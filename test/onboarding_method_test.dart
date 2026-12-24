@@ -135,6 +135,49 @@ void main() {
     }
   });
 
+  for (final (city, latitude, longitude, sentence, rule) in [
+    (
+      'Almaty',
+      43.24,
+      76.95,
+      'dengan Ashar mazhab Hanafi. Pakai untuk jadwalmu?',
+      null,
+    ),
+    (
+      'Astana',
+      51.13,
+      71.43,
+      'dengan Ashar mazhab Hanafi dan aturan malam pendeknya. Pakai untuk '
+          'jadwalmu?',
+      'twilight',
+    ),
+  ]) {
+    testWidgets('$city: the method comes with what its timetable has', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => seedCity(city, 'Kazakhstan', latitude, longitude),
+      );
+      await openSummary(tester);
+
+      expect(find.textContaining(sentence), findsOneWidget);
+      final settings = Hive.box<dynamic>('settings');
+      expect(settings.get('asr_madhab'), isNull);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Pakai'));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pumpAndSettle();
+
+      expect(settings.get('calculation_method'), 'Kazakhstan');
+      expect(settings.get('asr_madhab'), 'hanafi');
+      expect(settings.get('high_latitude_rule'), rule);
+      expect(find.text('Pakai'), findsNothing);
+      expect(find.text('Muftiyat (Kazakhstan)'), findsOneWidget);
+    });
+  }
+
   testWidgets('no offer for Indonesia, where Kemenag is already in use', (
     tester,
   ) async {

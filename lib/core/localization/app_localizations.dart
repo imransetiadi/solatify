@@ -820,6 +820,27 @@ class AppLocalizations {
               'Pakai untuk jadwalmu?';
   }
 
+  /// For a [method] written after the country's own published timetable. The
+  /// answer "Use it" also sets what the sentence names.
+  String ownTimetableTitle(
+    String method, {
+    bool hanafiAsr = false,
+    bool shortNights = false,
+  }) {
+    final extras = [
+      if (hanafiAsr) isEnglish ? 'Hanafi Asr' : 'Ashar mazhab Hanafi',
+      if (shortNights)
+        isEnglish ? 'its rule for short nights' : 'aturan malam pendeknya',
+    ].join(isEnglish ? ' and ' : ' dan ');
+    return isEnglish
+        ? 'The $method method follows the official local timetable'
+              '${extras.isEmpty ? '' : ', with $extras'}. '
+              'Use it for your times?'
+        : 'Metode $method mengikuti jadwal resmi setempat'
+              '${extras.isEmpty ? '' : ', dengan $extras'}. '
+              'Pakai untuk jadwalmu?';
+  }
+
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>
       isEnglish ? 'Keep current' : 'Tetap yang sekarang';

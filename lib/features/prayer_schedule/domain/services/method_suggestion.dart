@@ -2,11 +2,17 @@
 /// apply silently) to someone who has not chosen one.
 ///
 /// Only countries where one method is well established are listed, or where one
-/// comes close to a published timetable ([timetableBehindSuggestion]); for any
+/// was written after the country's own timetable ([suggestsOwnTimetable]) or
+/// comes close to a published one ([timetableBehindSuggestion]); for any
 /// other the answer is null and nothing is suggested. The country is the
 /// location label stored with the city (English or Indonesian names, as the
 /// device geocoder localises them).
 String? suggestCalculationMethod(String country) => _find(country)?.method;
+
+/// Whether the method suggested for [country] was written after that
+/// country's own published timetable, instead of being what many use there.
+bool suggestsOwnTimetable(String country) =>
+    _find(country)?.ownTimetable ?? false;
 
 /// Whose timetable the suggestion for [country] was compared with, or null
 /// where the method is simply what many people there use.
@@ -57,10 +63,16 @@ bool _isIn(String country, List<String> names) {
 }
 
 class _Suggestion {
-  const _Suggestion(this.method, this.names, {this.timetable});
+  const _Suggestion(
+    this.method,
+    this.names, {
+    this.timetable,
+    this.ownTimetable = false,
+  });
   final String method;
   final List<String> names;
   final Timetable? timetable;
+  final bool ownTimetable;
 }
 
 const List<_Suggestion> _suggestions = [
@@ -115,4 +127,13 @@ const List<_Suggestion> _suggestions = [
   _Suggestion('Dubai', ['oman'], timetable: Timetable.oman),
   _Suggestion('Turkey', ['japan', 'jepang'], timetable: Timetable.tokyoCamii),
   _Suggestion('Qatar', ['australia'], timetable: Timetable.lakemba),
+  _Suggestion('Algeria', ['algeria', 'aljazair'], ownTimetable: true),
+  _Suggestion('Tunisia', ['tunisia'], ownTimetable: true),
+  _Suggestion('Kazakhstan', ['kazakhstan', 'kazakstan'], ownTimetable: true),
+  _Suggestion('Kyrgyzstan', [
+    'kyrgyzstan',
+    'kirgizstan',
+    'kirgistan',
+  ], ownTimetable: true),
+  _Suggestion('Uzbekistan', ['uzbekistan'], ownTimetable: true),
 ];

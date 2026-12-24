@@ -12,6 +12,11 @@ const Map<String, String> calculationMethodLabels = {
   'Qatar': 'Qatar',
   'Kuwait': 'Kuwait',
   'Dubai': 'Gulf Region (Dubai)',
+  'Algeria': 'Ministry of Religious Affairs (Algeria)',
+  'Tunisia': 'Institute of Meteorology (Tunisia)',
+  'Kazakhstan': 'Muftiyat (Kazakhstan)',
+  'Kyrgyzstan': 'Muftiyat (Kyrgyzstan)',
+  'Uzbekistan': 'Muslim Board (Uzbekistan)',
   'MoonsightingCommittee': 'Moonsighting Committee',
   'Tehran': 'Institute of Geophysics, University of Tehran',
 };
