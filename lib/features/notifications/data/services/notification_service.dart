@@ -257,6 +257,9 @@ class NotificationService {
           .invokeMethod<List<dynamic>>('syncPrayerAlarms', {
             'cancelIds': cancelIds,
             'alarms': alarms,
+            // For a notice when the phone leaves this time zone.
+            'city': _town(location),
+            'timezone': timezoneName,
           });
       if (failedIds == null) return null;
 

@@ -391,6 +391,9 @@ void main() {
       final call = capturedNativeAlarmMethods.single;
       expect(call.method, 'syncPrayerAlarms');
       expect(call.arguments['cancelIds'], [1, 1003]);
+      // For the notice when the phone is in another time zone.
+      expect(call.arguments['city'], 'Jakarta');
+      expect(call.arguments['timezone'], 'Asia/Jakarta');
       final [adhan, reminder] = call.arguments['alarms'] as List;
       expect(adhan, {
         'id': 1002,

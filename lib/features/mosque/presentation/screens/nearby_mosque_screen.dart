@@ -40,6 +40,10 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
     with WidgetsBindingObserver {
   static const _searchRadiusMeters = MosqueRemoteDataSource.searchRadiusMeters;
 
+  /// The first server answers in about a second; slow ones may need half a
+  /// minute.
+  static const _longSearch = Duration(seconds: 6);
+
   /// Copy is built when a message is set, in the current app language.
   String _t(String id, String en) =>
       mounted && AppLocalizations.of(context).isEnglish ? en : id;
@@ -236,6 +240,18 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
         if (cachedMosques != null) _mosques = cachedMosques;
       });
 
+      final longSearch = Timer(_longSearch, () {
+        if (!mounted) return;
+        setState(
+          () => _locationStatusMessage = [
+            locationStatusMessage,
+            _t(
+              'Lebih lama dari biasanya, masih mencari...',
+              'Taking longer than usual, still searching...',
+            ),
+          ].join(' '),
+        );
+      });
       final List<MosqueItem> mosques;
       try {
         mosques = await _remoteDataSource.searchNearby(
@@ -257,6 +273,8 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
           _errorMessage = _messageFor(error);
         });
         return;
+      } finally {
+        longSearch.cancel();
       }
 
       // An overloaded server can answer "no results" for an area that has

@@ -277,11 +277,66 @@ class AppLocalizations {
       : 'Gunakan nilai minus untuk memajukan waktu.';
   String get prayerOffsetLimitHint =>
       isEnglish ? 'Range: ±60 minutes.' : 'Batas: ±60 menit.';
-  String get generalSettings => isEnglish ? 'GENERAL' : 'UMUM';
+  String get prayerTimesSettings => isEnglish ? 'PRAYER TIMES' : 'WAKTU SALAT';
+  String get calendarAndTrackerSettings =>
+      isEnglish ? 'CALENDAR AND TRACKER' : 'KALENDER DAN TRACKER';
+  String get languageAndLookSettings =>
+      isEnglish ? 'LANGUAGE AND APPEARANCE' : 'BAHASA DAN TAMPILAN';
   String get prayerTimeCorrection =>
-      isEnglish ? 'PRAYER TIME CORRECTION' : 'KOREKSI WAKTU SALAT';
+      isEnglish ? 'Prayer Time Correction' : 'Koreksi Waktu Salat';
+  String get noCorrections => isEnglish ? 'No corrections' : 'Tanpa koreksi';
   String get chooseCity => isEnglish ? 'Choose a city' : 'Pilih kota';
   String get changeLocation => isEnglish ? 'Change Location' : 'Ubah Lokasi';
+  String get otherCity => isEnglish ? 'Another city' : 'Kota lain';
+  String get chooseOtherCity =>
+      isEnglish ? 'Choose another city' : 'Pilih kota lain';
+  String get seeOtherCity => isEnglish
+      ? 'See the prayer times of another city'
+      : 'Lihat waktu salat di kota lain';
+  String seeOtherCityNote(String city) => isEnglish
+      ? 'For family far away or a journey ahead. The adhan keeps following '
+            '$city.'
+      : 'Untuk keluarga di tempat jauh atau rencana perjalanan. Adzan tetap '
+            'mengikuti $city.';
+  String changeOtherCity(String city) =>
+      isEnglish ? 'Choose another city than $city' : 'Ganti $city';
+  String removeOtherCity(String city) =>
+      isEnglish ? 'Remove $city' : 'Hapus $city';
+  String otherCityRemoved(String city) => isEnglish
+      ? '$city removed from the schedule'
+      : '$city dihapus dari jadwal';
+  String timeThere(String time, {String? date}) => isEnglish
+      ? 'It is $time there now${date == null ? '' : ', $date'}'
+      : 'Di sana sekarang pukul $time${date == null ? '' : ', $date'}';
+
+  /// How the times of another city were worked out.
+  String otherCityMethod(String method, {String? commonIn}) =>
+      switch (commonIn) {
+        final country? when isEnglish =>
+          'By the method $method, which many people in '
+              '${_inEnglishSentence(country)} use.',
+        final country? =>
+          'Dihitung dengan metode $method, yang banyak dipakai di $country.',
+        null when isEnglish => 'By the same method as your city: $method.',
+        null => 'Dihitung dengan metode yang sama seperti kotamu: $method.',
+      };
+  String get otherCityWithoutCorrections => isEnglish
+      ? 'Your corrections in minutes are not included.'
+      : 'Koreksi menit yang kamu atur tidak ikut dihitung.';
+  String get otherCityShortNight => isEnglish
+      ? 'The nights there are short in this season, so Fajr and Isha depend on '
+            'a rule. Mosques there may use other times.'
+      : 'Malam di sana sedang pendek, jadi waktu Subuh dan Isya bergantung '
+            'pada aturan perhitungan. Masjid di sana bisa memakai waktu lain.';
+  String otherCityWithoutTimes(String city) => isEnglish
+      ? 'On this date the sun in $city does not rise or set as usual, so the '
+            'times cannot be calculated. Ask a mosque there for its timetable.'
+      : 'Pada tanggal ini matahari di $city tidak terbit atau terbenam seperti '
+            'biasa, jadi waktunya tidak bisa dihitung. Tanyakan jadwalnya ke '
+            'masjid di sana.';
+  String adhanFollows(String city) => isEnglish
+      ? 'The adhan and the reminders keep following $city.'
+      : 'Adzan dan pengingat tetap mengikuti $city.';
   String get prayerSchedule => isEnglish ? 'Prayer Schedule' : 'Jadwal Salat';
   String get today => isEnglish ? 'Today' : 'Hari ini';
   String get monthSchedule => isEnglish ? 'Month schedule' : 'Jadwal sebulan';
@@ -1013,7 +1068,7 @@ class AppLocalizations {
   String get adhanRecordingsEntryNote => isEnglish
       ? 'Who calls the adhan, and where the recordings come from'
       : 'Suara siapa dan dari mana asalnya';
-  String get dataBackup => isEnglish ? 'Backup' : 'Cadangan data';
+  String get dataBackup => isEnglish ? 'BACKUP' : 'CADANGAN DATA';
   String get dataBackupNote => isEnglish
       ? 'Settings, prayer tracker, location and Qur\'an bookmarks, for a new phone or a reinstall.'
       : 'Pengaturan, tracker ibadah, lokasi, dan penanda Al-Qur\'an, untuk HP baru atau instal ulang.';
