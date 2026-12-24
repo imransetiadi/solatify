@@ -373,6 +373,41 @@ class AppLocalizations {
   String noPrayerTimesOnDate(String city) => isEnglish
       ? 'On this date the sun in $city $_sunAsUsualEn'
       : 'Pada tanggal ini matahari di $city $_sunAsUsualId';
+  String get qiblaFromHere =>
+      isEnglish ? 'Your position now' : 'Posisimu saat ini';
+  String get qiblaFindingPosition =>
+      isEnglish ? 'Finding your position' : 'Mencari posisimu';
+  String get qiblaDiffersNearKaaba => isEnglish
+      ? 'Around Makkah the direction of the qibla differs from one place to '
+            'the next.'
+      : 'Di sekitar Makkah arah kiblat berbeda dari satu tempat ke tempat '
+            'lain.';
+  String qiblaPhoneIsElsewhere(String city) => isEnglish
+      ? 'Your phone does not seem to be in $city now.'
+      : 'HP-mu tampaknya sedang tidak di $city.';
+  String get qiblaNeedsPosition => isEnglish
+      ? 'Solatify needs the position of your phone to point the way. Until '
+            'then, follow the direction in the nearest mosque.'
+      : 'Solatify perlu posisi HP-mu untuk menunjukkannya. Sementara itu, '
+            'ikuti arah di masjid terdekat.';
+  String get qiblaPositionNotFound =>
+      isEnglish ? 'Your position was not found' : 'Posisimu belum ditemukan';
+  String get qiblaPositionRough =>
+      isEnglish ? 'Your position is too rough' : 'Posisimu masih terlalu kasar';
+  String get qiblaTryOutside => isEnglish
+      ? 'Try again near a window or outside. Until then, follow the '
+            'direction in the nearest mosque.'
+      : 'Coba lagi di dekat jendela atau di luar ruangan. Sementara itu, '
+            'ikuti arah di masjid terdekat.';
+  String get qiblaAllowPrecise => isEnglish
+      ? 'Allow Solatify the precise location in your phone\'s settings. Until '
+            'then, follow the direction in the nearest mosque.'
+      : 'Izinkan lokasi yang akurat untuk Solatify di pengaturan HP. '
+            'Sementara itu, ikuti arah di masjid terdekat.';
+  String get qiblaMeasureAgain =>
+      isEnglish ? 'Find my position again' : 'Cari posisi lagi';
+  String get qiblaOpenPhoneSettings =>
+      isEnglish ? 'Open Settings' : 'Buka Pengaturan';
   // The qibla and the mosques use the same city as the times.
   static const _sunAsUsualEn =
       'does not rise or set as usual, so no adhan will sound. Follow the '
