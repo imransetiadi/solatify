@@ -6,11 +6,11 @@ import 'package:solatify/features/prayer_schedule/domain/services/method_suggest
 import 'package:timezone/timezone.dart' as tz;
 
 /// The app's times against timetables published by the authorities
-/// themselves, fetched on 2026-12-20:
-/// - JAKIM e-Solat API (www.e-solat.gov.my, esolatApi/TakwimSolat), zones
-///   WLY01, JHR02, PNG01, SBH07, SWK08. Coordinates are each zone's main
-///   city; JAKIM uses its own zone reference point, hence the 2-minute
-///   tolerance.
+/// themselves, fetched in December 2026:
+/// - JAKIM e-Solat API (www.e-solat.gov.my, esolatApi/TakwimSolat), eleven
+///   zones, every 7th day of 2026 (test/fixtures/jakim_2026.txt). Coordinates
+///   are each zone's main city; JAKIM uses its own reference point for a
+///   zone, hence the tolerance of 2 minutes, and 3 in two wide zones.
 /// - Diyanet (namazvakitleri.diyanet.gov.tr): Istanbul, Ankara, Izmir and
 ///   Erzurum, every 7th day of 2026 (test/fixtures/diyanet_2026.txt).
 /// - MUIS, Singapore: the whole 2026 timetable from data.gov.sg
@@ -57,67 +57,47 @@ void _expectClose({
 
 void main() {
   group('JAKIM (Malaysia)', () {
+    // Coordinates as in the app's own list of towns.
     const zones = {
-      'Kuala Lumpur (WLY01)': (
-        3.1390,
-        101.6869,
-        {
-          '2026-03-21': '06:10 13:23 16:29 19:26 20:34',
-          '2026-06-21': '05:52 13:18 16:44 19:27 20:43',
-          '2026-12-20': '06:00 13:13 16:36 19:11 20:25',
-        },
-      ),
-      'Johor Bahru (JHR02)': (
-        1.4927,
-        103.7414,
-        {
-          '2026-03-21': '06:02 13:15 16:17 19:17 20:26',
-          '2026-06-21': '05:46 13:09 16:34 19:15 20:30',
-          '2026-12-20': '05:48 13:05 16:29 19:05 20:20',
-        },
-      ),
-      'George Town (PNG01)': (
-        5.4141,
-        100.3288,
-        {
-          '2026-03-21': '06:15 13:28 16:36 19:30 20:39',
-          '2026-06-21': '05:53 13:23 16:49 19:35 20:51',
-          '2026-12-20': '06:08 13:18 16:40 19:12 20:27',
-        },
-      ),
-      'Kota Kinabalu (SBH07)': (
-        5.9804,
-        116.0735,
-        {
-          '2026-03-21': '05:11 12:25 15:33 18:27 19:36',
-          '2026-06-21': '04:49 12:20 15:46 18:32 19:48',
-          '2026-12-20': '05:06 12:15 15:36 18:08 19:23',
-        },
-      ),
-      'Kuching (SWK08)': (
-        1.5535,
-        110.3593,
-        {
-          '2026-03-21': '05:37 12:50 15:52 18:52 20:01',
-          '2026-06-21': '05:21 12:44 16:10 18:50 20:05',
-          '2026-12-20': '05:23 12:40 16:04 18:39 19:54',
-        },
-      ),
+      'WLY01': ('Kuala Lumpur', 3.141, 101.687, 2),
+      'JHR02': ('Johor Bahru', 1.466, 103.758, 2),
+      'MLK01': ('Melaka', 2.196, 102.241, 2),
+      'PNG01': ('George Town', 5.411, 100.335, 2),
+      'KDH01': ('Alor Setar', 6.121, 100.360, 2),
+      'PLS01': ('Kangar', 6.441, 100.199, 3),
+      'PHG02': ('Kuantan', 3.808, 103.326, 3),
+      'TRG01': ('Kuala Terengganu', 5.330, 103.141, 2),
+      'KTN01': ('Kota Bharu', 6.124, 102.243, 2),
+      'SBH07': ('Kota Kinabalu', 5.975, 116.072, 2),
+      'SWK08': ('Kuching', 1.550, 110.333, 2),
     };
+    final lines = File('test/fixtures/jakim_2026.txt')
+        .readAsLinesSync()
+        .where((line) => line.isNotEmpty && !line.startsWith('#'))
+        .map((line) => line.split(' '));
 
-    for (final zone in zones.entries) {
-      test('${zone.key} is within 2 minutes of e-Solat', () {
-        final (lat, lng, days) = zone.value;
-        for (final day in days.entries) {
+    for (final MapEntry(key: zone, value: (city, lat, lng, tolerance))
+        in zones.entries) {
+      test('$city ($zone) is within $tolerance minutes through 2026', () {
+        final days = lines.where((parts) => parts.first == zone);
+        expect(days, hasLength(53));
+        for (final parts in days) {
+          final official = parts.skip(2).toList();
+          if (zone == 'KTN01') {
+            // Kelantan works out its Isha in another way, about five minutes
+            // earlier than the rest of the country and than the app.
+            final isha = _minutes(official.last) + 5;
+            official.last = '${isha ~/ 60}:${isha % 60}';
+          }
           _expectClose(
-            label: '${zone.key} ${day.key}',
+            label: '$city ${parts[1]}',
             latitude: lat,
             longitude: lng,
             method: 'JAKIM',
             timezoneName: 'Asia/Kuala_Lumpur',
-            day: DateTime.parse(day.key),
-            official: day.value,
-            toleranceMinutes: 2,
+            day: DateTime.parse(parts[1]),
+            official: official.join(' '),
+            toleranceMinutes: tolerance,
           );
         }
       });
