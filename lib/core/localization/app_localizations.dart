@@ -787,6 +787,17 @@ class AppLocalizations {
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>
       isEnglish ? 'Keep current' : 'Tetap yang sekarang';
+  String methodChoiceTitle(String country) => isEnglish
+      ? 'Mosques in ${_inEnglishSentence(country)} use different times'
+      : 'Masjid di $country memakai jadwal yang berbeda-beda';
+  String get methodChoiceNote => isEnglish
+      ? 'Pick the method that comes closest to your local mosque.'
+      : 'Pilih metode yang paling dekat dengan jadwal masjid setempat.';
+  String get nearLondonTimetable => isEnglish
+      ? 'Close to the London Unified Prayer Timetable'
+      : 'Mendekati London Unified Prayer Timetable';
+  String keepMethod(String method) =>
+      isEnglish ? 'Keep $method' : 'Tetap $method';
   String get otherZoneTitle => isEnglish
       ? 'Your phone is in another time zone'
       : 'HP-mu ada di zona waktu lain';
