@@ -11,7 +11,6 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
-import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/onboarding/presentation/widgets/onboarding_step_indicator.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
@@ -115,19 +114,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!mounted) return;
     setState(() => _isRestoring = false);
     if (!isRestored) return;
-    final settings = ref.read(settingsProvider);
-    if (!settings.onboardingCompleted) return;
-    if (settings.adhanNotificationsEnabled) {
-      // After a no, Home says that the adhan will not sound.
-      await NotificationService().ensureNotificationPermission();
-      if (!mounted) return;
-      unawaited(
-        ref
-            .read(notificationSchedulerProvider.notifier)
-            .refreshSchedules(force: true),
-      );
-    }
-    context.go(AppRoutes.home);
+    if (!ref.read(settingsProvider).onboardingCompleted) return;
+    await allowRestoredAdhan(ref);
+    if (mounted) context.go(AppRoutes.home);
   }
 
   void _prevPage() {

@@ -69,12 +69,12 @@ object FileSaver {
     ): Boolean {
         if (requestCode != REQUEST) return false
         val waiting = waitingFile(activity)
-        val result = answer
+        val result = answer ?: LateAnswer.make()
         answer = null
         val chosen = data?.data
         if (resultCode != Activity.RESULT_OK || chosen == null) {
             waiting.delete()
-            result?.success(false)
+            result.success(false)
             return true
         }
         val context = activity.applicationContext
@@ -84,9 +84,9 @@ object FileSaver {
             waiting.delete()
             activity.runOnUiThread {
                 if (failure == null) {
-                    result?.success(true)
+                    result.success(true)
                 } else {
-                    result?.error("not_written", failure.message, null)
+                    result.error("not_written", failure.message, null)
                 }
             }
         }
