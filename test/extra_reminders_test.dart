@@ -582,6 +582,12 @@ void main() {
     await box.put('last_third_reminder_minutes', 7);
     expect(source.getSettings().lastThirdReminderMinutes, 0);
 
+    expect(source.getSettings().prayerEndsReminderMinutes, 30);
+    await notifier.updatePrayerEndsReminderMinutes(60);
+    expect(source.getSettings().prayerEndsReminderMinutes, 60);
+    await box.put('prayer_ends_reminder_minutes', 0);
+    expect(source.getSettings().prayerEndsReminderMinutes, 30);
+
     await box.put('extra_reminders', ['al_kahf', 'something', 3]);
     expect(source.getSettings().extraReminders, {ExtraReminder.kahf});
     await box.put('extra_reminders', 'al_kahf');

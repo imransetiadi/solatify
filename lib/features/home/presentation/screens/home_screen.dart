@@ -19,6 +19,7 @@ import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/hijri_calendar/presentation/widgets/upcoming_event_card.dart';
 import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
 import 'package:solatify/features/home/presentation/providers/home_hijri_event_provider.dart';
+import 'package:solatify/features/home/presentation/providers/home_ticks_provider.dart';
 import 'package:solatify/features/home/presentation/providers/ramadan_moment_provider.dart';
 import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
@@ -29,6 +30,8 @@ import 'package:solatify/features/prayer_schedule/presentation/location_provider
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
 
 /// Icon used for each prayer, shared by the Home list.
 IconData _prayerIcon(String key) {
@@ -77,6 +80,8 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
     final pagePadding = ResponsiveLayout.pagePadding(context);
+
+    final ticks = ref.watch(homeTicksProvider);
 
     final ramadan = ref.watch(ramadanMomentProvider);
     final ramadanEnd = ref.watch(ramadanEndProvider);
@@ -239,6 +244,24 @@ class HomeScreen extends ConsumerWidget {
                                   isActive:
                                       countdownMarkers.activePrayerName ==
                                       item.name,
+                                  tick: ticks.isEmpty
+                                      ? null
+                                      : switch (ticks[item.key]) {
+                                          // Keeps the times in one column.
+                                          null => const SizedBox(
+                                            width: SolatifyTapTarget.min,
+                                          ),
+                                          final isDone => _PrayerTick(
+                                            prayerKey: item.key,
+                                            isDone: isDone,
+                                            onToggle: () => _togglePrayer(
+                                              context,
+                                              ref,
+                                              item.key,
+                                              isDone: !isDone,
+                                            ),
+                                          ),
+                                        },
                                 ),
                               );
                             }, childCount: prayerList.length),
@@ -255,6 +278,37 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Ticks or unticks a prayer in the tracker, without leaving Home.
+Future<void> _togglePrayer(
+  BuildContext context,
+  WidgetRef ref,
+  String prayerKey, {
+  required bool isDone,
+}) async {
+  final before = ref.read(todayLogProvider).valueOrNull;
+  isDone ? SolatifyHaptics.success() : SolatifyHaptics.light();
+  final isSaved = await ref
+      .read(todayLogProvider.notifier)
+      .setPrayer(prayerKey, isDone: isDone);
+  if (!isSaved || !context.mounted) return;
+  showPrayerTickMessage(
+    context,
+    label: AppLocalizations.of(context).prayerName(prayerKey),
+    isDone: isDone,
+    onUndo: () {
+      if (!context.mounted) return;
+      SolatifyHaptics.selection();
+      ref
+          .read(todayLogProvider.notifier)
+          .setPrayer(
+            prayerKey,
+            isDone: !isDone,
+            status: before?.getPrayerStatus(prayerKey),
+          );
+    },
+  );
 }
 
 class _RamadanEndSection extends ConsumerWidget {
@@ -578,6 +632,7 @@ class _PrayerRow extends StatelessWidget {
     required this.today,
     required this.nextAt,
     required this.isActive,
+    this.tick,
   });
 
   final PrayerItemEntity item;
@@ -588,6 +643,9 @@ class _PrayerRow extends StatelessWidget {
   /// When this prayer is the next one: its time, after Isha that of tomorrow.
   final DateTime? nextAt;
   final bool isActive;
+
+  /// At the end of the row, for those who use the tracker.
+  final Widget? tick;
 
   @override
   Widget build(BuildContext context) {
@@ -624,96 +682,158 @@ class _PrayerRow extends StatelessWidget {
       if (badge != null) badge,
     ].join(', ');
 
-    return Semantics(
-      container: true,
-      label: semanticsLabel,
-      excludeSemantics: true,
-      child: GlassContainer(
-        borderRadius: SolatifyRadius.md,
-        fillColor: isActive
-            ? Color.alphaBlend(
-                SolatifyColors.accentSoft(context),
-                SolatifyColors.softSurface(context),
-              )
-            : null,
-        borderColor: isActive
-            ? SolatifyColors.borderStrong(context)
-            : isNext
-            ? accent.withValues(alpha: 0.30)
-            : null,
-        padding: const EdgeInsets.symmetric(
-          horizontal: SolatifySpacing.lg,
-          vertical: SolatifySpacing.md,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: SolatifyIconSize.cardBox,
-              height: SolatifyIconSize.cardBox,
-              decoration: BoxDecoration(
-                color: highlighted
-                    ? accent
-                    : SolatifyColors.raisedSurface(context),
-                borderRadius: SolatifyRadius.icon,
-              ),
-              child: Icon(
-                _prayerIcon(item.key),
-                size: SolatifyIconSize.cardIcon,
-                color: highlighted
-                    ? SolatifyColors.onAccent(context)
-                    : SolatifyColors.muted(context),
-              ),
-            ),
-            const SizedBox(width: SolatifySpacing.md),
-            Expanded(
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: SolatifySpacing.sm,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    name,
-                    style: TextStyle(
-                      color: isActive ? accent : SolatifyColors.text(context),
-                      fontSize: SolatifyType.cardTitle,
-                      fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                    ),
-                  ),
-                  AnimatedSwitcher(
-                    transitionBuilder: SolatifyMotion.fade,
-                    duration: SolatifyMotion.of(context, SolatifyMotion.medium),
-                    child: badge == null
-                        ? const SizedBox.shrink(key: ValueKey('no-badge'))
-                        : _StatusBadge(
-                            key: ValueKey(badge),
-                            label: badge,
-                            filled: isActive,
-                          ),
-                  ),
-                  if (shownTime == null)
-                    Text(
-                      l.prayerTimeUnknown,
-                      style: TextStyle(
-                        color: SolatifyColors.muted(context),
-                        fontSize: SolatifyType.caption,
-                        height: 1.3,
+    return GlassContainer(
+      borderRadius: SolatifyRadius.md,
+      fillColor: isActive
+          ? Color.alphaBlend(
+              SolatifyColors.accentSoft(context),
+              SolatifyColors.softSurface(context),
+            )
+          : null,
+      borderColor: isActive
+          ? SolatifyColors.borderStrong(context)
+          : isNext
+          ? accent.withValues(alpha: 0.30)
+          : null,
+      padding: const EdgeInsets.only(left: SolatifySpacing.lg),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: semanticsLabel,
+              excludeSemantics: true,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  top: SolatifySpacing.md,
+                  bottom: SolatifySpacing.md,
+                  right: tick == null ? SolatifySpacing.lg : 0,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: SolatifyIconSize.cardBox,
+                      height: SolatifyIconSize.cardBox,
+                      decoration: BoxDecoration(
+                        color: highlighted
+                            ? accent
+                            : SolatifyColors.raisedSurface(context),
+                        borderRadius: SolatifyRadius.icon,
+                      ),
+                      child: Icon(
+                        _prayerIcon(item.key),
+                        size: SolatifyIconSize.cardIcon,
+                        color: highlighted
+                            ? SolatifyColors.onAccent(context)
+                            : SolatifyColors.muted(context),
                       ),
                     ),
-                ],
+                    const SizedBox(width: SolatifySpacing.md),
+                    Expanded(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: SolatifySpacing.sm,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            name,
+                            style: TextStyle(
+                              color: isActive
+                                  ? accent
+                                  : SolatifyColors.text(context),
+                              fontSize: SolatifyType.cardTitle,
+                              fontWeight: isActive
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                          AnimatedSwitcher(
+                            transitionBuilder: SolatifyMotion.fade,
+                            duration: SolatifyMotion.of(
+                              context,
+                              SolatifyMotion.medium,
+                            ),
+                            child: badge == null
+                                ? const SizedBox.shrink(
+                                    key: ValueKey('no-badge'),
+                                  )
+                                : _StatusBadge(
+                                    key: ValueKey(badge),
+                                    label: badge,
+                                    filled: isActive,
+                                  ),
+                          ),
+                          if (shownTime == null)
+                            Text(
+                              l.prayerTimeUnknown,
+                              style: TextStyle(
+                                color: SolatifyColors.muted(context),
+                                fontSize: SolatifyType.caption,
+                                height: 1.3,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: SolatifySpacing.sm),
+                    Text(
+                      formattedTime,
+                      style: TextStyle(
+                        color: highlighted
+                            ? accent
+                            : SolatifyColors.text(context),
+                        fontSize: SolatifyType.sectionTitle,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: SolatifySpacing.sm),
-            Text(
-              formattedTime,
-              style: TextStyle(
-                color: highlighted ? accent : SolatifyColors.text(context),
-                fontSize: SolatifyType.sectionTitle,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
+          ),
+          ?tick,
+        ],
+      ),
+    );
+  }
+}
+
+class _PrayerTick extends StatelessWidget {
+  const _PrayerTick({
+    required this.prayerKey,
+    required this.isDone,
+    required this.onToggle,
+  });
+
+  final String prayerKey;
+  final bool isDone;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Semantics(
+      container: true,
+      checked: isDone,
+      label: l.prayerPrayed(l.prayerName(prayerKey)),
+      onTap: onToggle,
+      excludeSemantics: true,
+      child: IconButton(
+        constraints: const BoxConstraints(
+          minWidth: SolatifyTapTarget.min,
+          minHeight: SolatifyTapTarget.min,
+        ),
+        onPressed: onToggle,
+        icon: Icon(
+          isDone
+              ? Icons.check_circle_rounded
+              : Icons.radio_button_unchecked_rounded,
+          size: 26,
+          color: isDone
+              ? SolatifyColors.success(context)
+              : SolatifyColors.muted(context),
         ),
       ),
     );

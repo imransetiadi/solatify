@@ -101,6 +101,7 @@ void main() {
       await box.put('onboarding_completed', true);
       await box.put('adhan_notifications_enabled', true);
       await Hive.openBox<dynamic>(HiveService.locationBoxName);
+      await Hive.openBox<dynamic>(HiveService.trackerBoxName);
     });
 
     tearDown(() async {

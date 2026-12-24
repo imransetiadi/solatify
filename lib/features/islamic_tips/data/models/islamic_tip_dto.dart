@@ -7,6 +7,7 @@ class IslamicTipDto extends IslamicTip {
     required super.content,
     required super.reference,
     required super.category,
+    super.season,
   });
 
   factory IslamicTipDto.fromJson(Map<String, dynamic> json) {

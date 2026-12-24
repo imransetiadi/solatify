@@ -5,7 +5,8 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
 
-/// Lets the user pick one of the last 7 days to log or correct prayers.
+/// Lets the user pick one of the last 7 days to log or correct prayers. Kept
+/// low, so that the prayers below it are in sight as soon as the page opens.
 class TrackerDateSelector extends StatelessWidget {
   const TrackerDateSelector({
     super.key,
@@ -33,14 +34,6 @@ class TrackerDateSelector extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TrackerCardHeader(
-            icon: Icons.event_note_outlined,
-            title: isEnglish ? 'Tracker History' : 'Riwayat Tracker',
-            subtitle: isEnglish
-                ? 'Pick a date to log or correct past prayers.'
-                : 'Pilih tanggal untuk koreksi salat dan status yang sudah lewat.',
-          ),
-          const SizedBox(height: SolatifySpacing.sm),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: SolatifySpacing.xs,
@@ -111,6 +104,7 @@ class _SelectedDateBadge extends StatelessWidget {
         : SolatifyColors.warning(context);
 
     return Semantics(
+      header: true,
       liveRegion: true,
       label: isEnglish
           ? 'Showing $label${isToday ? ', today' : ', past date'}'

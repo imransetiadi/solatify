@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
@@ -29,25 +30,15 @@ class QuranMiniPlayer extends ConsumerWidget {
       if (previous == null || next <= previous) return;
       final l = AppLocalizations.of(context);
       final notifier = ref.read(quranAudioProvider.notifier);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              l.isEnglish
-                  ? 'Recitation could not be loaded. Check your connection.'
-                  : 'Murotal gagal dimuat. Periksa koneksi internet.',
-            ),
-            duration: const Duration(seconds: 6),
-            persist: false,
-            action: notifier.canRetry
-                ? SnackBarAction(
-                    label: l.isEnglish ? 'Retry' : 'Coba lagi',
-                    onPressed: notifier.retryAfterFailure,
-                  )
-                : null,
-          ),
-        );
+      showActionMessage(
+        context,
+        message: l.isEnglish
+            ? 'Recitation could not be loaded. Check your connection.'
+            : 'Murotal gagal dimuat. Periksa koneksi internet.',
+        duration: const Duration(seconds: 6),
+        actionLabel: l.retry,
+        onAction: notifier.canRetry ? notifier.retryAfterFailure : null,
+      );
     });
 
     final info = ref.watch(

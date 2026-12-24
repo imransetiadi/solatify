@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
@@ -70,6 +71,26 @@ String trackerLongDate(
   withYear ? 'EEEE, d MMMM yyyy' : 'EEEE, d MMMM',
   isEnglish ? 'en_US' : 'id_ID',
 ).format(date);
+
+/// Tells that the prayer [label] was ticked or, without [isDone], unticked,
+/// and offers to undo it.
+void showPrayerTickMessage(
+  BuildContext context, {
+  required String label,
+  required bool isDone,
+  required VoidCallback onUndo,
+}) {
+  final isEnglish = trackerIsEnglish(context);
+  final message = isDone
+      ? (isEnglish ? '$label marked done' : '$label ditandai selesai')
+      : (isEnglish ? '$label unchecked' : '$label batal ditandai');
+  showActionMessage(
+    context,
+    message: message,
+    actionLabel: AppLocalizations.of(context).undo,
+    onAction: onUndo,
+  );
+}
 
 String trackerStatusTitle(PrayerStatus status, {bool isEnglish = false}) {
   return switch (status) {

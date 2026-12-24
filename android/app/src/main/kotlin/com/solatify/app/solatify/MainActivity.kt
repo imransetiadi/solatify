@@ -6,6 +6,7 @@ import com.solatify.app.solatify.backup.LateAnswer
 import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
+import com.solatify.app.solatify.notifications.dismissNotifications
 import com.solatify.app.solatify.qibla.CompassStreamHandler
 import com.solatify.app.solatify.service.AdhanPlaybackService
 import com.solatify.app.solatify.widget.PrayerWidgetStore
@@ -24,6 +25,7 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.Surface
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import com.ryanheise.audioservice.AudioServiceActivity
 import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngine
@@ -60,6 +62,20 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    /** A second window of the app took over what draws it. */
+    private var isReplaced = false
+
+    override fun detachFromFlutterEngine() {
+        super.detachFromFlutterEngine()
+        isReplaced = true
+    }
+
+    /** Whoever comes back to the first window would find it white for good. */
+    override fun onStart() {
+        super.onStart()
+        if (isReplaced) recreate()
+    }
+
     private var uses24Hours: Boolean? = null
 
     /**
@@ -79,6 +95,18 @@ class MainActivity : AudioServiceActivity() {
     /** An app that still runs knows its page better than Android does. */
     override fun shouldRestoreAndSaveState(): Boolean =
         !isStillRunning && super.shouldRestoreAndSaveState()
+
+    /**
+     * Android's setting "Time to take action" in milliseconds, 0 when it is
+     * left to the app.
+     */
+    private fun timeToAct(): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+        return getSystemService(AccessibilityManager::class.java)?.getRecommendedTimeoutMillis(
+            0,
+            AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
+        ) ?: 0
+    }
 
     private fun screenRotation(): Int {
         val screen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -206,6 +234,15 @@ class MainActivity : AudioServiceActivity() {
                     result.success(null)
                 }
 
+                "removePrayerEndsReminders" -> {
+                    val except = call.argument<List<String>>("except").orEmpty()
+                    dismissNotifications(applicationContext) { prayerKey ->
+                        prayerKey.startsWith(PrayerAlarmScheduler.PRAYER_ENDS_PREFIX) &&
+                            prayerKey !in except
+                    }
+                    result.success(null)
+                }
+
                 "hidePrayedButtonThrough" -> {
                     PrayedStore.hideButtonThrough(applicationContext, call.argument<String>("day"))
                     result.success(null)
@@ -254,6 +291,8 @@ class MainActivity : AudioServiceActivity() {
                     result.success("Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}")
 
                 "sdk" -> result.success(Build.VERSION.SDK_INT)
+
+                "timeToAct" -> result.success(timeToAct())
 
                 else -> result.notImplemented()
             }
@@ -345,6 +384,7 @@ class MainActivity : AudioServiceActivity() {
             soundMode = fields["soundMode"] as? String ?: "adhan",
             language = fields["language"] as? String,
             logDate = fields["logDate"] as? String,
+            endsAtMillis = fields["endsAtMillis"] as? Long ?: 0L,
         )
     }
 

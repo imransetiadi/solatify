@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -156,11 +157,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         .updateLocationWithGPS();
     // Someone who chose a city instead of waiting has moved on already.
     if (!mounted || _currentPage != page) return;
-    final messenger = ScaffoldMessenger.of(context);
     if (success) {
       final loc = ref.read(locationProvider);
       setState(() => _gpsFailed = false);
-      messenger.showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             _t(
@@ -173,26 +173,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       _nextPage();
     } else {
       setState(() => _gpsFailed = true);
-      messenger.showSnackBar(
-        SnackBar(
-          // The provider's errorMessage is a raw, Indonesian-only exception
-          // string; show a localised message instead.
-          content: Text(
-            _t(
-              'Lokasi tidak dapat dideteksi. Pastikan GPS aktif, atau pilih kota secara manual.',
-              'Your location could not be detected. Turn on GPS or choose a city manually.',
-            ),
-          ),
-          duration: const Duration(seconds: 6),
-          // A SnackBar with an action persists by default; let it time out.
-          persist: false,
-          action: SnackBarAction(
-            label: _t('Pilih Manual', 'Choose Manually'),
-            onPressed: () {
-              if (mounted) _showManualCityDialog();
-            },
-          ),
+      // The provider's errorMessage is a raw, Indonesian-only exception
+      // string; show a localised message instead.
+      showActionMessage(
+        context,
+        message: _t(
+          'Lokasi tidak dapat dideteksi. Pastikan GPS aktif, atau pilih kota secara manual.',
+          'Your location could not be detected. Turn on GPS or choose a city manually.',
         ),
+        duration: const Duration(seconds: 6),
+        actionLabel: _t('Pilih Manual', 'Choose Manually'),
+        onAction: () {
+          if (mounted) _showManualCityDialog();
+        },
       );
     }
   }
@@ -466,7 +459,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           const SizedBox(height: SolatifySpacing.md),
           _slideBody(
             _t(
-              "Solatify membantu Anda mengelola jadwal salat, membaca Al-Qur'an, mencari kiblat, dan menemukan masjid terdekat.",
+              "Solatify membantumu mengelola jadwal salat, membaca Al-Qur'an, mencari kiblat, dan menemukan masjid terdekat.",
               "Solatify helps you keep prayer times, read the Qur'an, find the qibla, and discover nearby mosques.",
             ),
           ),
@@ -536,11 +529,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         children: [
           _slideIcon(Icons.location_on_outlined, isShort),
           SizedBox(height: isShort ? SolatifySpacing.lg : SolatifySpacing.xl),
-          _slideTitle(_t('Atur Lokasi Anda', 'Set Your Location')),
+          _slideTitle(_t('Atur Lokasimu', 'Set Your Location')),
           const SizedBox(height: SolatifySpacing.sm),
           _slideBody(
             _t(
-              'Lokasi dipakai untuk menghitung jadwal salat dan arah kiblat yang akurat di tempat Anda.',
+              'Lokasi dipakai untuk menghitung jadwal salat dan arah kiblat yang akurat di tempatmu.',
               'Your location is used to calculate accurate prayer times and qibla direction where you are.',
             ),
           ),
@@ -653,11 +646,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             ),
           ),
           const SizedBox(height: SolatifySpacing.md),
+          // Nobody should be surprised by it in the middle of a meeting.
+          if (ref.watch(settingsProvider).notificationSoundMode == 'adhan') ...[
+            _InfoLine(
+              icon: Icons.volume_up_outlined,
+              text: _t(
+                'Adzan berbunyi di HP ini setiap kali waktu salat tiba.',
+                'The adhan sounds on this phone whenever a prayer time begins.',
+              ),
+            ),
+            const SizedBox(height: SolatifySpacing.xs),
+          ],
           _InfoLine(
             icon: Icons.tune,
             text: _t(
-              'Anda dapat mengatur atau mematikan pengingat kapan saja di Pengaturan.',
-              'You can adjust or turn off reminders anytime in Settings.',
+              'Bunyinya dapat diganti, dan pengingat tiap salat dapat dimatikan, kapan saja di Pengaturan.',
+              'You can change the sound, or turn off the reminder of any prayer, anytime in Settings.',
             ),
           ),
           if (!pinActions) ...[
@@ -741,9 +745,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 const Divider(height: SolatifySpacing.xl),
                 _buildSummaryRow(
                   _t('Pengingat Salat', 'Prayer Reminders'),
-                  settings.adhanNotificationsEnabled
-                      ? _t('Aktif', 'On')
-                      : _t('Mati', 'Off'),
+                  !settings.adhanNotificationsEnabled
+                      ? _t('Mati', 'Off')
+                      : settings.notificationSoundMode == 'adhan'
+                      ? _t('Aktif, dengan adzan', 'On, with the adhan')
+                      : _t('Aktif', 'On'),
                   SolatifyColors.text(context),
                 ),
               ],

@@ -15,8 +15,8 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
-import com.solatify.app.solatify.MainActivity
 import com.solatify.app.solatify.R
+import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 
 /**
  * The home-screen widget: next prayer with a live countdown, the Hijri date
@@ -268,9 +268,12 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         }
 
         /**
-         * Wakes the widget when the next prayer starts, or at midnight for the
-         * Hijri date, so it moves on while the app is closed (instead of
-         * counting into negative time until the next 30-minute system update).
+         * Draws the widget again when the next prayer starts, or at midnight
+         * for the Hijri date, so it moves on while the app is closed (instead
+         * of counting into negative time). RTC does not wake a sleeping phone:
+         * nobody looks at the widget then. It must be exact, because Android
+         * may put off an inexact alarm by an hour or more, and its own updates
+         * (prayer_widget_info.xml) are rare because each one does wake it.
          */
         private fun scheduleRefresh(
             context: Context,
@@ -286,10 +289,10 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             }
             val triggerAt = minOf(next.epochMillis, data.nextDayStart(now) ?: Long.MAX_VALUE) + 1_000
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
+                if (PrayerAlarmScheduler(context).canScheduleExactAlarms()) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
                 } else {
-                    alarmManager.set(AlarmManager.RTC, triggerAt, pendingIntent)
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
                 }
             } catch (error: SecurityException) {
                 // Inexact alarms need no permission; ignore unexpected OEM limits.
@@ -307,11 +310,13 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         }
 
         private fun openAppIntent(context: Context, toSchedule: Boolean): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java).apply {
-                // Without times the app may not be set up yet: start normally.
-                if (toSchedule) putExtra("route", "/schedule")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
+            // The same intent as the icon's. With another one Android opens a
+            // second window of the app when it is left on a page of the phone,
+            // such as the file picker, and opened again with its icon.
+            val intent = PrayerAlarmScheduler.openAppIntent(context)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            // Without times the app may not be set up yet: start normally.
+            if (toSchedule) intent.putExtra("route", "/schedule")
             return PendingIntent.getActivity(context, 0, intent, immutableUpdateFlags())
         }
 

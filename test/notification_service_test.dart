@@ -333,7 +333,7 @@ void main() {
       );
       expect(
         capturedNativeAlarmMethods.single.arguments['title'],
-        'Waktu Isya - Jakarta, Indonesia',
+        'Waktu Isya - Jakarta',
       );
       expect(
         capturedMethods.where((call) => call.method == 'zonedSchedule'),

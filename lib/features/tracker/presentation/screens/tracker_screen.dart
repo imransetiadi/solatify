@@ -103,6 +103,15 @@ class TrackerScreen extends ConsumerWidget {
                       ref.invalidate(trackerCalendarMonthProvider);
                     }
                     ref.read(trackerProvider.notifier).loadLogForDate(date);
+                    // The calendar stands far below what it changes.
+                    final page = PrimaryScrollController.maybeOf(context);
+                    if (page != null && page.hasClients) {
+                      page.animateTo(
+                        0,
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOut,
+                      );
+                    }
                   },
                   onToggleHabit: (habit) async {
                     SolatifyHaptics.light();
@@ -200,7 +209,6 @@ class TrackerScreen extends ConsumerWidget {
     PrayerLogEntity log,
     String prayer,
   ) {
-    final isEnglish = trackerIsEnglish(context);
     final wasDone = log.isPrayerDone(prayer);
     final previousStatus = log.getPrayerStatus(prayer);
     final logDate = log.date;
@@ -246,51 +254,35 @@ class TrackerScreen extends ConsumerWidget {
     ref.read(trackerProvider.notifier).togglePrayer(prayer);
     ref.invalidate(trackerWeeklyStatsProvider);
 
-    final message = wasDone
-        ? (isEnglish ? '$label unchecked' : '$label batal ditandai')
-        : (isEnglish ? '$label marked done' : '$label ditandai selesai');
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 4),
-          // A SnackBar with an action persists by default (Flutter 3.29+);
-          // the undo offer should go away on its own.
-          persist: false,
-          action: SnackBarAction(
-            label: isEnglish ? 'Undo' : 'Urungkan',
-            onPressed: () async {
-              if (!context.mounted) return;
-              try {
-                final notifier = ref.read(trackerProvider.notifier);
-                final current = ref.read(trackerProvider).value;
-                // Only undo if the user is still looking at the same date and
-                // the prayer is still in the state we left it in.
-                if (current == null ||
-                    !trackerIsSameDay(current.date, logDate) ||
-                    current.isPrayerDone(prayer) == wasDone) {
-                  return;
-                }
-                await notifier.togglePrayer(prayer);
-                if (wasDone &&
-                    previousStatus != null &&
-                    previousStatus != PrayerStatus.onTime) {
-                  await notifier.updatePrayerStatusDetail(
-                    prayer,
-                    previousStatus,
-                  );
-                }
-                ref.invalidate(trackerWeeklyStatsProvider);
-                SolatifyHaptics.selection();
-              } catch (error) {
-                debugPrint('Tracker undo skipped: $error');
-              }
-            },
-          ),
-        ),
-      );
+    showPrayerTickMessage(
+      context,
+      label: label,
+      isDone: !wasDone,
+      onUndo: () async {
+        if (!context.mounted) return;
+        try {
+          final notifier = ref.read(trackerProvider.notifier);
+          final current = ref.read(trackerProvider).value;
+          // Only undo if the user is still looking at the same date and
+          // the prayer is still in the state we left it in.
+          if (current == null ||
+              !trackerIsSameDay(current.date, logDate) ||
+              current.isPrayerDone(prayer) == wasDone) {
+            return;
+          }
+          await notifier.togglePrayer(prayer);
+          if (wasDone &&
+              previousStatus != null &&
+              previousStatus != PrayerStatus.onTime) {
+            await notifier.updatePrayerStatusDetail(prayer, previousStatus);
+          }
+          ref.invalidate(trackerWeeklyStatsProvider);
+          SolatifyHaptics.selection();
+        } catch (error) {
+          debugPrint('Tracker undo skipped: $error');
+        }
+      },
+    );
   }
 }
 
@@ -361,28 +353,6 @@ class _TrackerContent extends ConsumerWidget {
           onSelectDate: onSelectDate,
         ),
         SizedBox(height: gap),
-        TrackerHeatmapCard(
-          weeklyStatsAsync: weeklyStatsAsync,
-          selectedDate: selectedDate,
-          onSelectDate: onSelectDate,
-          firstDate: ref.watch(trackerFirstDateProvider).value,
-          month: calendarMonth,
-          monthAsync: calendarMonth == null
-              ? null
-              : ref.watch(trackerMonthProvider(calendarMonth!)),
-          onChangeMonth: (month) {
-            SolatifyHaptics.selection();
-            ref.read(trackerCalendarMonthProvider.notifier).state = month;
-          },
-        ),
-        SizedBox(height: gap),
-        TrackerProgressCard(
-          completedCount: completedCount,
-          totalCount: trackerPrayerKeys.length,
-          isToday: trackerIsSameDay(selectedDate, DateTime.now()),
-          isExcused: isExcused,
-        ),
-        SizedBox(height: gap),
         TrackerPrayerChecklist(
           log: log,
           onTogglePrayer: onTogglePrayer,
@@ -396,6 +366,13 @@ class _TrackerContent extends ConsumerWidget {
           footer: excusedDays.enabled && !isExcused
               ? TrackerExcusedButton(date: selectedDate)
               : null,
+        ),
+        SizedBox(height: gap),
+        TrackerProgressCard(
+          completedCount: completedCount,
+          totalCount: trackerPrayerKeys.length,
+          isToday: trackerIsSameDay(selectedDate, DateTime.now()),
+          isExcused: isExcused,
         ),
         SizedBox(height: gap),
         // Part of the day's worship in Ramadan, a side note otherwise.
@@ -415,6 +392,22 @@ class _TrackerContent extends ConsumerWidget {
         SizedBox(height: gap),
         if (fastingDay == null) ...[fastingCard, SizedBox(height: gap)],
         const TrackerOwedPrayersCard(),
+        SizedBox(height: gap),
+        // To look at, not to fill in: below everything that is ticked daily.
+        TrackerHeatmapCard(
+          weeklyStatsAsync: weeklyStatsAsync,
+          selectedDate: selectedDate,
+          onSelectDate: onSelectDate,
+          firstDate: ref.watch(trackerFirstDateProvider).value,
+          month: calendarMonth,
+          monthAsync: calendarMonth == null
+              ? null
+              : ref.watch(trackerMonthProvider(calendarMonth!)),
+          onChangeMonth: (month) {
+            SolatifyHaptics.selection();
+            ref.read(trackerCalendarMonthProvider.notifier).state = month;
+          },
+        ),
         SizedBox(height: gap),
         TrackerInsightCard(weeklyStatsAsync: weeklyStatsAsync),
         if (completedCount > 0 || _hasOtherLogs)

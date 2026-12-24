@@ -283,6 +283,10 @@ class AppLocalizations {
   String currentPrayerTime(String prayerName) => isEnglish
       ? 'Current prayer time: $prayerName'
       : 'Saat ini waktu $prayerName';
+
+  /// A box to tick for [prayerName], read out before "checked".
+  String prayerPrayed(String prayerName) =>
+      isEnglish ? '$prayerName prayed' : 'Sudah salat $prayerName';
   String trackerPrayerNotYet(String key, String from) => isEnglish
       ? 'It is not time for ${prayerName(key)} yet. You can check it from $from.'
       : '${prayerName(key)} belum masuk waktu. Bisa ditandai mulai $from.';
@@ -386,6 +390,8 @@ class AppLocalizations {
       isEnglish ? 'Fast of the white days' : 'Puasa Ayyamul Bidh',
     ExtraReminder.khatam => khatamTitle,
     ExtraReminder.lastThird => lastThirdOfNight,
+    ExtraReminder.prayerEnds =>
+      isEnglish ? 'Before a prayer\'s time ends' : 'Sebelum waktu salat habis',
   };
   String extraReminderTime(ExtraReminder reminder) => switch (reminder) {
     ExtraReminder.morningDhikr =>
@@ -416,6 +422,10 @@ class AppLocalizations {
       isEnglish
           ? 'Every night, at its beginning or before Fajr'
           : 'Setiap malam, saat dimulai atau sebelum Subuh',
+    ExtraReminder.prayerEnds =>
+      isEnglish
+          ? 'Only for a prayer you have not ticked yet. For Isha, before the middle of the night.'
+          : 'Hanya untuk salat yang belum kamu tandai. Untuk Isya, sebelum pertengahan malam.',
   };
   String get lastThirdReminderTime => isEnglish
       ? 'Reminder for the last third'
@@ -428,6 +438,11 @@ class AppLocalizations {
         ? '$minutesBeforeFajr minutes before Fajr'
         : '$minutesBeforeFajr menit sebelum Subuh';
   }
+
+  String get prayerEndsReminderTime =>
+      isEnglish ? 'Reminder before the time ends' : 'Waktu pengingat salat';
+  String prayerEndsReminderAt(int minutes) =>
+      isEnglish ? '$minutes minutes before' : '$minutes menit sebelumnya';
 
   String get khatamReminderNeedsTarget => isEnglish
       ? 'Set a target to finish on the Qur\'an page first.'
@@ -632,6 +647,7 @@ class AppLocalizations {
       : 'Jadwal salat dan adzan masih mengikuti $city.';
   String keepPlace(String city) => isEnglish ? 'Keep $city' : 'Tetap $city';
   String get undo => isEnglish ? 'Undo' : 'Urungkan';
+  String get retry => isEnglish ? 'Retry' : 'Coba lagi';
   String get ramadanFastTitle => isEnglish ? 'Ramadan Fast' : 'Puasa Ramadan';
   String get fasted => isEnglish ? 'Fasted' : 'Puasa';
   String get notFasted => isEnglish ? 'Did not fast' : 'Tidak puasa';

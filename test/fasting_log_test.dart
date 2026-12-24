@@ -182,6 +182,12 @@ void main() {
       expect(find.text('1 fast to make up'), findsOneWidget);
       await tap(tester, 'Undo');
       expect(find.text('2 fasts to make up'), findsOneWidget);
+
+      // Changing the number ends the offer to go back.
+      await tap(tester, 'Made one up');
+      expect(find.text('Undo'), findsOneWidget);
+      await tap(tester, 'Set the number');
+      expect(find.text('Undo'), findsNothing);
       // Lets the message finish closing before the test ends.
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     });

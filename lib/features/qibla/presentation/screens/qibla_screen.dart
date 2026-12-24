@@ -240,7 +240,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
         ? '$bearing Facing the sun, that is $offset degrees to your '
               '${right ? 'right' : 'left'}.'
         : '$bearing Bila menghadap matahari, itu $offset derajat ke '
-              '${right ? 'kanan' : 'kiri'} Anda.';
+              '${right ? 'kananmu' : 'kirimu'}.';
   }
 
   @override
@@ -425,9 +425,9 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                         l.isEnglish
                             ? 'Hold your phone flat. Turn until the Kaaba '
                                   'needle points straight up, ahead of you.'
-                            : 'Posisikan HP Anda mendatar. Putar hingga '
+                            : 'Posisikan HP mendatar. Putar hingga '
                                   'jarum berlambang Kabah lurus tegak ke '
-                                  'arah depan Anda.',
+                                  'arah depanmu.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: SolatifyColors.muted(context),

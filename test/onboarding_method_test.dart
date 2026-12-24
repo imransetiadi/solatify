@@ -88,6 +88,38 @@ void main() {
     expect(find.text('Pakai'), findsNothing);
   });
 
+  testWidgets('the adhan is announced before it sounds', (tester) async {
+    await tester.runAsync(
+      () => Hive.box<dynamic>(
+        'settings',
+      ).put('adhan_notifications_enabled', true),
+    );
+    await openSummary(tester);
+    expect(find.text('Aktif, dengan adzan'), findsOneWidget);
+
+    await tester.tap(find.text('Kembali'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Adzan berbunyi di HP ini setiap kali waktu salat tiba.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('no word about the adhan for another sound', (tester) async {
+    await tester.runAsync(
+      () => Hive.box<dynamic>('settings').putAll({
+        'adhan_notifications_enabled': true,
+        'notification_sound_mode': 'beep',
+      }),
+    );
+    await openSummary(tester);
+    expect(find.text('Aktif'), findsOneWidget);
+
+    await tester.tap(find.text('Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Adzan berbunyi'), findsNothing);
+  });
+
   test('pendingFor respects dismissal and the method in use', () {
     const base = SettingsState(
       themeMode: ThemeMode.system,

@@ -90,7 +90,7 @@ class MosqueAreaMapCard extends StatelessWidget {
                               : 'Menunggu lokasi')
                         : (isEnglish
                               ? 'Area map with ${visibleMosques.length} nearby mosques around your location'
-                              : 'Peta area dengan ${visibleMosques.length} masjid di sekitar lokasi Anda'),
+                              : 'Peta area dengan ${visibleMosques.length} masjid di sekitar lokasimu'),
                     child: ClipRRect(
                       borderRadius: SolatifyRadius.compactCard,
                       child: CustomPaint(

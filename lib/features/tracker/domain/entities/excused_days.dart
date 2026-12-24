@@ -41,6 +41,15 @@ class ExcusedDays {
 
   bool contains(DateTime date) => days.contains(dayKey(date));
 
+  /// Also a day still to come while a period is going on: it is marked when it
+  /// comes.
+  bool covers(DateTime date) {
+    final last = markedUntil;
+    return contains(date) ||
+        // Keys sort by date.
+        (last != null && dayKey(date).compareTo(dayKey(last)) > 0);
+  }
+
   /// Marks the days that went by since the app was last used.
   ExcusedDays caughtUp(DateTime today) {
     final last = markedUntil;

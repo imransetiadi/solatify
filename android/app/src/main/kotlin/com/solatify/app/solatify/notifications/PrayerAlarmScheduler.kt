@@ -11,6 +11,7 @@ import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 import com.solatify.app.solatify.MainActivity
+import com.solatify.app.solatify.widget.PrayerWidgetStore
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -130,6 +131,12 @@ class PrayerAlarmScheduler(private val context: Context) {
         updateStoredAlarms { stored -> stored.filterNot { it.id == id } }
     }
 
+    /** [prayerKey] of [logDate] is ticked: nobody needs to ask for it before its
+     *  time ends. */
+    fun cancelPrayerEnds(prayerKey: String, logDate: String) = getStoredAlarms()
+        .filter { it.prayerKey == PRAYER_ENDS_PREFIX + prayerKey && it.logDate == logDate }
+        .forEach { cancel(it.id) }
+
     private fun cancelPendingIntent(id: Int) {
         val pendingIntent = buildPendingIntentForId(id, PendingIntent.FLAG_NO_CREATE) ?: return
         alarmManager.cancel(pendingIntent)
@@ -190,6 +197,8 @@ class PrayerAlarmScheduler(private val context: Context) {
         }
         val alarms = getStoredAlarms()
         rescheduleStoredAlarms(showMissed = true)
+        // Android deleted the exact alarm of the widget too.
+        PrayerWidgetStore.refreshWidgets(context)
         Log.w(TAG, "Exact alarms were taken away; ${alarms.size} prayers are inexact now")
         if (alarms.isNotEmpty()) {
             showNotOnTime(
@@ -228,6 +237,7 @@ class PrayerAlarmScheduler(private val context: Context) {
             putExtra(EXTRA_SOUND_MODE, alarm.soundMode)
             putExtra(EXTRA_LANGUAGE, alarm.language)
             putExtra(EXTRA_LOG_DATE, alarm.logDate)
+            putExtra(EXTRA_ENDS_AT, alarm.endsAtMillis)
         }
     }
 
@@ -329,10 +339,15 @@ class PrayerAlarmScheduler(private val context: Context) {
             "puasa_ayyamul_bidh" to "/islamic-content/hijri-calendar",
         )
         const val TRACKER_ROUTE = "/tracker"
+
+        /** Stands before the key of a prayer in the reminder that its time is
+         *  about to end. The same as in prayer_ends_planner.dart. */
+        const val PRAYER_ENDS_PREFIX = "belum_"
         val OPENABLE_ROUTES = REMINDER_ROUTES.values.toSet() + SCHEDULE_ROUTE + TRACKER_ROUTE
 
         /** The page that a tap on the notification opens. */
-        fun routeFor(prayerKey: String): String = REMINDER_ROUTES[prayerKey] ?: SCHEDULE_ROUTE
+        fun routeFor(prayerKey: String): String = REMINDER_ROUTES[prayerKey]
+            ?: if (prayerKey.startsWith(PRAYER_ENDS_PREFIX)) TRACKER_ROUTE else SCHEDULE_ROUTE
 
         const val ACTION_PRAYER_ALARM = "com.solatify.app.solatify.PRAYER_ALARM"
         const val ACTION_WATCH = "com.solatify.app.solatify.WATCH_ALARMS"
@@ -345,6 +360,7 @@ class PrayerAlarmScheduler(private val context: Context) {
         const val EXTRA_SOUND_MODE = "soundMode"
         const val EXTRA_LANGUAGE = "language"
         const val EXTRA_LOG_DATE = "logDate"
+        const val EXTRA_ENDS_AT = "endsAtMillis"
     }
 }
 
@@ -363,6 +379,9 @@ data class PrayerAlarm(
     /** The day in the tracker that a prayer belongs to (yyyy-MM-dd), for the
      *  button "Sudah salat"; null for everything else. */
     val logDate: String? = null,
+    /** When the notification has nothing more to say and goes away; 0 for
+     *  never. */
+    val endsAtMillis: Long = 0L,
 ) {
     fun toJson(): JSONObject {
         return JSONObject()
@@ -375,6 +394,7 @@ data class PrayerAlarm(
             .put("soundMode", soundMode)
             .put("language", language ?: JSONObject.NULL)
             .put("logDate", logDate ?: JSONObject.NULL)
+            .put("endsAtMillis", endsAtMillis)
     }
 
     companion object {
@@ -389,6 +409,7 @@ data class PrayerAlarm(
                 soundMode = json.optString("soundMode", "adhan"),
                 language = if (json.isNull("language")) null else json.optString("language"),
                 logDate = if (json.isNull("logDate")) null else json.optString("logDate"),
+                endsAtMillis = json.optLong("endsAtMillis", 0L),
             )
         }
     }

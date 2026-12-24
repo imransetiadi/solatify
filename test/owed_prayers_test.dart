@@ -151,6 +151,22 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     });
 
+    testWidgets('the offer to undo ends when the numbers are changed', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => Hive.box<dynamic>(
+          'settings',
+        ).put(OwedPrayersNotifier.storageKey, {'subuh': 5}),
+      );
+      await pumpCard(tester, 'id');
+      await tap(tester, find.text('Sudah qadha 1'));
+      expect(find.text('Urungkan'), findsOneWidget);
+      await tap(tester, find.text('Ubah jumlah'));
+      expect(find.text('Urungkan'), findsNothing);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    });
+
     testWidgets('closing the sheet changes nothing', (tester) async {
       await pumpCard(tester, 'en');
       await tap(tester, find.text('Set the number'));
