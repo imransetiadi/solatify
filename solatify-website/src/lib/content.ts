@@ -7,7 +7,7 @@ export type { Locale } from "@/lib/languages";
  * checks for a newer version about it (src/app/version.json).
  */
 export const release: { version: string; published: boolean } = {
-  version: "1.8.0",
+  version: "1.11.0",
   published: true
 };
 
@@ -57,7 +57,7 @@ export const localizedContent = {
         { value: "114 surahs", label: "without internet" },
         { value: "66,000 places", label: "without internet" }
       ],
-      proof: "In our tests, at most 2 minutes from the official timetables of Kemenag, MUIS, JAKIM, and Diyanet."
+      proof: "In our tests, at most 3 minutes from the official timetables of Kemenag, MUIS, JAKIM, and Diyanet, except on Svalbard."
     },
     preview: {
       label: "Solatify on an Android phone",
@@ -85,7 +85,7 @@ export const localizedContent = {
         icon: "🕌",
         title: "Prayer times for where you are",
         description:
-          "14 methods, from Kemenag and JAKIM to Diyanet and Umm al Qura, Hanafi Asr, and rules for the long summer nights of the far north."
+          "19 methods, from Kemenag and JAKIM to Diyanet and Umm al Qura, Hanafi Asr, rules for the short summer nights of the far north, and the times of one more city beside yours."
       },
       {
         icon: "🔔",
@@ -109,13 +109,13 @@ export const localizedContent = {
         icon: "🌙",
         title: "Ramadan and the Hijri calendar",
         description:
-          "Countdown to suhoor and iftar, a suhoor reminder, a log of fasts to make up, and the coming Islamic days by the Umm al Qura calendar."
+          "Countdown to suhoor and iftar, a suhoor reminder, a log of fasts to make up, and the coming Islamic days by the Umm al Qura calendar or the official one of Indonesia, Malaysia, or Singapore."
       },
       {
         icon: "✅",
         title: "Prayer tracker and widget",
         description:
-          "Tap “Already prayed” in the adhan notification and the tracker is marked. Streak, calendar, missed prayers, and a widget with all prayer times."
+          "Tick a prayer on Home, or tap “Already prayed” in the adhan notification. Streak, calendar, missed prayers, and a widget with all prayer times."
       },
       {
         icon: "🤲",
@@ -144,7 +144,7 @@ export const localizedContent = {
       points: [
         "Home tells you when notifications are off or your phone holds the adhan back, with a button to fix it.",
         "Turn each prayer on or off by itself. Reminders use a short sound, so they never sound like the adhan.",
-        "More reminders if you want them: suhoor, the last third of the night, Monday and Thursday fasts, Surah Al Kahf, and dhikr."
+        "More reminders if you want them: before the time of a prayer you have not ticked ends, suhoor, which can ring like an alarm on Android, the last third of the night, the fasts of Monday, Thursday, Arafah, Ashura, and the white days, Surah Al Kahf, and dhikr."
       ],
       examplesLabel: "Examples of notifications",
       primaryTime: "Now",
@@ -259,12 +259,12 @@ export const localizedContent = {
       {
         question: "Which calculation methods are there?",
         answer:
-          "Kemenag, JAKIM, MUIS, Diyanet, Umm al Qura, Muslim World League, ISNA, Egypt, Karachi, Qatar, Kuwait, the Gulf Region, Tehran, and Moonsighting Committee. Asr can follow the Hanafi school, and there are rules for places far north or south."
+          "Kemenag, JAKIM, MUIS, Diyanet, Umm al Qura, Muslim World League, ISNA, Egypt, Karachi, Qatar, Kuwait, the Gulf Region, Tehran, Moonsighting Committee, and the official timetables of Algeria, Tunisia, Kazakhstan, Kyrgyzstan, and Uzbekistan. Asr can follow the Hanafi school, and there are rules for places far north or south."
       },
       {
         question: "How accurate are the prayer times?",
         answer:
-          "We compared them with official timetables. Kemenag: 140 times in 7 cities, 121 of them the same minute and the rest one minute apart. MUIS: every day of 2026 within 2 minutes. JAKIM and Diyanet: within 2 minutes in the cities we tested. If your mosque follows another time, you can move each prayer by a few minutes."
+          "We compared them with official timetables. Kemenag: 140 times in 7 cities, 121 of them the same minute and the rest one minute apart. MUIS: every day of 2026 within 2 minutes. JAKIM and Diyanet: within 3 minutes in the cities we tested, and up to 8 on Svalbard. If your mosque follows another time, you can move each prayer by a few minutes."
       },
       {
         question: "What works without internet?",
@@ -345,7 +345,7 @@ export const localizedContent = {
         { value: "114 surah", label: "tanpa internet" },
         { value: "66.000 tempat", label: "tanpa internet" }
       ],
-      proof: "Dalam pengujian kami, selisihnya paling banyak 2 menit dari jadwal resmi Kemenag, MUIS, JAKIM, dan Diyanet."
+      proof: "Dalam pengujian kami, selisihnya paling banyak 3 menit dari jadwal resmi Kemenag, MUIS, JAKIM, dan Diyanet, kecuali di Svalbard."
     },
     preview: {
       label: "Solatify di HP Android",
@@ -373,7 +373,7 @@ export const localizedContent = {
         icon: "🕌",
         title: "Jadwal salat sesuai tempatmu",
         description:
-          "14 metode, dari Kemenag dan JAKIM sampai Diyanet dan Umm al Qura, Ashar mazhab Hanafi, dan aturan untuk malam musim panas di lintang tinggi."
+          "19 metode, dari Kemenag dan JAKIM sampai Diyanet dan Umm al Qura, Ashar mazhab Hanafi, aturan untuk malam musim panas di lintang tinggi, dan jadwal satu kota lain di samping kotamu."
       },
       {
         icon: "🔔",
@@ -397,13 +397,13 @@ export const localizedContent = {
         icon: "🌙",
         title: "Ramadan dan kalender Hijriah",
         description:
-          "Hitung mundur sahur dan berbuka, pengingat sahur, catatan puasa dan qada, serta hari penting Islam menurut kalender Umm al Qura."
+          "Hitung mundur sahur dan berbuka, pengingat sahur, catatan puasa dan qada, serta hari penting Islam menurut kalender Umm al Qura atau kalender resmi Indonesia, Malaysia, atau Singapura."
       },
       {
         icon: "✅",
         title: "Tracker salat dan widget",
         description:
-          "Ketuk “Sudah salat” di notifikasi adzan dan tracker langsung tercentang. Ada streak, kalender, utang salat, dan widget semua waktu salat."
+          "Centang salat di Beranda, atau ketuk “Sudah salat” di notifikasi adzan. Ada streak, kalender, utang salat, dan widget semua waktu salat."
       },
       {
         icon: "🤲",
@@ -432,7 +432,7 @@ export const localizedContent = {
       points: [
         "Beranda memberi tahu bila notifikasi mati atau HP menahan adzan, dengan tombol untuk memperbaikinya.",
         "Setiap waktu salat bisa dinyalakan atau dimatikan sendiri. Pengingat memakai bunyi pendek, jadi tidak terdengar seperti adzan.",
-        "Pengingat lain bila kamu mau: sahur, sepertiga malam terakhir, puasa Senin dan Kamis, Surah Al Kahfi, dan dzikir."
+        "Pengingat lain bila kamu mau: sebelum waktu salat yang belum dicentang habis, sahur yang di Android bisa berdering seperti alarm, sepertiga malam terakhir, puasa Senin, Kamis, Arafah, Asyura, dan Ayyamul Bidh, Surah Al Kahfi, dan dzikir."
       ],
       examplesLabel: "Contoh notifikasi",
       primaryTime: "Sekarang",
@@ -547,12 +547,12 @@ export const localizedContent = {
       {
         question: "Metode perhitungan apa saja yang tersedia?",
         answer:
-          "Kemenag, JAKIM, MUIS, Diyanet, Umm al Qura, Muslim World League, ISNA, Mesir, Karachi, Qatar, Kuwait, kawasan Teluk, Teheran, dan Moonsighting Committee. Ashar bisa mengikuti mazhab Hanafi, dan ada aturan untuk tempat yang jauh di utara atau selatan."
+          "Kemenag, JAKIM, MUIS, Diyanet, Umm al Qura, Muslim World League, ISNA, Mesir, Karachi, Qatar, Kuwait, kawasan Teluk, Teheran, Moonsighting Committee, serta jadwal resmi Aljazair, Tunisia, Kazakhstan, Kirgizstan, dan Uzbekistan. Ashar bisa mengikuti mazhab Hanafi, dan ada aturan untuk tempat yang jauh di utara atau selatan."
       },
       {
         question: "Seberapa akurat jadwal salatnya?",
         answer:
-          "Kami membandingkannya dengan jadwal resmi. Kemenag: 140 waktu di 7 kota, 121 di antaranya sama sampai ke menitnya dan sisanya berselisih 1 menit. MUIS: setiap hari di tahun 2026, selisih paling banyak 2 menit. JAKIM dan Diyanet: paling banyak 2 menit di kota yang kami uji. Bila masjidmu memakai waktu lain, setiap waktu salat bisa digeser beberapa menit."
+          "Kami membandingkannya dengan jadwal resmi. Kemenag: 140 waktu di 7 kota, 121 di antaranya sama sampai ke menitnya dan sisanya berselisih 1 menit. MUIS: setiap hari di tahun 2026, selisih paling banyak 2 menit. JAKIM dan Diyanet: paling banyak 3 menit di kota yang kami uji, dan sampai 8 menit di Svalbard. Bila masjidmu memakai waktu lain, setiap waktu salat bisa digeser beberapa menit."
       },
       {
         question: "Apa saja yang bisa dipakai tanpa internet?",
