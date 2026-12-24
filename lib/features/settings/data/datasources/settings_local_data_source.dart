@@ -25,6 +25,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateEnabledPrayerNotifications(Map<String, bool> enabled);
   Future<void> updatePreNotificationMinutes(int minutes);
   Future<void> updateSuhoorReminderMinutes(int minutes);
+  Future<void> updateSuhoorRings(bool rings);
   Future<void> updateExtraReminders(Set<ExtraReminder> reminders);
   Future<void> updateKhatamReminderMinutes(int minutes);
   Future<void> updateLastThirdReminderMinutes(int minutes);
@@ -118,6 +119,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         enabledPrayerNotifications: enabledPrayerNotifications,
         preNotificationMinutes: preNotificationMinutes,
         suhoorReminderMinutes: _readSuhoorReminderMinutes(),
+        suhoorRings: HiveService.getSetting(_suhoorRingsKey) == true,
         extraReminders: ExtraReminder.fromStored(
           HiveService.getSetting(_extraRemindersKey),
         ),
@@ -276,6 +278,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   }
 
   static const _suhoorReminderKey = 'suhoor_reminder_minutes';
+  static const _suhoorRingsKey = 'suhoor_rings';
   static const _ramadanLengthsKey = 'ramadan_lengths';
   static const _extraRemindersKey = 'extra_reminders';
   static const _khatamReminderKey = 'khatam_reminder_minutes';
@@ -318,6 +321,11 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   Future<void> updateSuhoorReminderMinutes(int minutes) async {
     await HiveService.saveSetting(_suhoorReminderKey, minutes);
+  }
+
+  @override
+  Future<void> updateSuhoorRings(bool rings) async {
+    await HiveService.saveSetting(_suhoorRingsKey, rings);
   }
 
   @override

@@ -144,6 +144,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     state = state.copyWith(suhoorReminderMinutes: normalized);
   }
 
+  Future<void> updateSuhoorRings(bool rings) async {
+    await _repository.updateSuhoorRings(rings);
+    state = state.copyWith(suhoorRings: rings);
+  }
+
   Future<void> setExtraReminder(ExtraReminder reminder, bool enabled) async {
     final next = {...state.extraReminders};
     enabled ? next.add(reminder) : next.remove(reminder);

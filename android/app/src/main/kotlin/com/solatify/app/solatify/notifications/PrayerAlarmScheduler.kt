@@ -155,6 +155,9 @@ class PrayerAlarmScheduler(private val context: Context) {
         return future.size
     }
 
+    /** Shows [alarm] at once, as if its time had come. */
+    fun showNow(alarm: PrayerAlarm) = context.sendBroadcast(alarmIntent(alarm))
+
     /**
      * Android 12 lets the user, and Android itself, take back the permission
      * for exact alarms. It then deletes every exact alarm and tells the app
