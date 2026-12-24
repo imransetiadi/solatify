@@ -40,6 +40,7 @@ class LocationNotifier extends StateNotifier<LocationEntity> {
           longitude: 106.8456,
           city: 'Jakarta',
           country: 'Indonesia',
+          isAssumed: true,
           isLoading: true,
         ),
       ) {

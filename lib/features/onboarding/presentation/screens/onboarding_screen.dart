@@ -550,10 +550,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             const SizedBox(height: SolatifySpacing.xs),
             _InfoLine(
               icon: Icons.place_outlined,
-              text: _t(
-                'Lokasi saat ini: ${location.label}',
-                'Current location: ${location.label}',
-              ),
+              text: location.isAssumed
+                  ? _t(
+                      'Selama belum dipilih, jadwalnya untuk ${location.label}.',
+                      'Until you choose, the times are for ${location.label}.',
+                    )
+                  : _t(
+                      'Lokasi saat ini: ${location.label}',
+                      'Current location: ${location.label}',
+                    ),
             ),
           ],
           if (_gpsFailed && !location.isLoading) ...[

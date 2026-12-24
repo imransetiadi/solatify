@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
@@ -38,6 +40,20 @@ void main() {
     ]) {
       expect(suggestCalculationMethod(country), isNull, reason: country);
     }
+  });
+
+  test('a country is named as in an English sentence', () {
+    String title(String country, String language) => AppLocalizations(
+      Locale(language),
+    ).methodSuggestionTitle(country, 'Muslim World League');
+    expect(
+      title('United Kingdom', 'en'),
+      contains('in the United Kingdom use'),
+    );
+    expect(title('United States', 'en'), contains('in the United States use'));
+    expect(title('Netherlands', 'en'), contains('in the Netherlands use'));
+    expect(title('France', 'en'), contains('in France use'));
+    expect(title('Belanda', 'id'), contains('di Belanda memakai'));
   });
 
   test('names that merely contain a listed word do not match', () {

@@ -179,11 +179,11 @@ const Map<String, String> _translations = {
   'Isra dan Miraj (27 Rajab)': 'Isra and Mi\'raj (27 Rajab)',
   '10 Malam Terakhir Ramadan': 'The Last Ten Nights of Ramadan',
   'Tasua (9 Muharram)': 'Tasu\'a (9 Muharram)',
-  'Hari Arafah (9 Dzulhijjah)': 'Day of Arafah (9 Dhul Hijjah)',
+  'Hari Arafah (9 Dzulhijjah)': 'Day of Arafah (9 Dhu al-Hijjah)',
   'Hari ke-9 Muharram, sehari sebelum Asyura. Banyak umat Islam berpuasa Tasua dan Asyura.':
       'The 9th of Muharram, the day before Ashura. Many Muslims fast on Tasu\'a and Ashura.',
   'Hari ke-9 Dzulhijjah, hari wukuf di Arafah bagi jamaah haji. Bagi yang tidak berhaji, puasa Arafah sangat dianjurkan.':
-      'The 9th of Dhul Hijjah, the day of standing at Arafah for pilgrims. For those not performing Hajj, fasting on this day is highly recommended.',
+      'The 9th of Dhu al-Hijjah, the day of standing at Arafah for pilgrims. For those not performing Hajj, fasting on this day is highly recommended.',
   'Hari ke-10 Muharram adalah hari bersejarah dalam Islam. Musa as. dan pengikutnya diselamatkan dari Firaun pada hari ini.':
       'The 10th of Muharram is a historic day in Islam: Prophet Musa and his followers were saved from Pharaoh on this day.',
   'Peringatan kelahiran Nabi Muhammad SAW. Tanggal 12 Rabiul Awal adalah pendapat yang masyhur.':

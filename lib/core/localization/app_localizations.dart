@@ -183,12 +183,12 @@ class AppLocalizations {
   String get save => isEnglish ? 'Save' : 'Simpan';
   String get minutes => isEnglish ? 'minutes' : 'menit';
   String get adjustOffsetHint => isEnglish
-      ? 'The standard time already includes the safety margin (ihtiyat) of '
-            'the calculation method. Only adjust it to match your local '
-            'mosque.'
-      : 'Waktu standar sudah termasuk ihtiyat (waktu kehati-hatian) dari '
-            'metode perhitungan. Ubah hanya untuk menyamakan dengan masjid '
-            'setempat.';
+      ? 'The standard time follows the calculation method, including any '
+            'safety margin (ihtiyat) it adds. Only adjust it to match your '
+            'local mosque.'
+      : 'Waktu standar mengikuti metode perhitungan, termasuk ihtiyat (waktu '
+            'kehati-hatian) bila metodenya memakainya. Ubah hanya untuk '
+            'menyamakan dengan masjid setempat.';
   String get offsetNegativeHint => isEnglish
       ? 'Use negative values to make it earlier.'
       : 'Gunakan nilai minus untuk memajukan waktu.';
@@ -561,8 +561,16 @@ class AppLocalizations {
   String setPrayerOffset(String prayerName) =>
       isEnglish ? 'Adjust $prayerName time' : 'Atur koreksi waktu $prayerName';
 
+  /// "the United Kingdom", but "France". Knows the countries for which there is
+  /// a method to suggest.
+  static String _inEnglishSentence(String country) =>
+      country.startsWith('United ') || country == 'Netherlands'
+      ? 'the $country'
+      : country;
+
   String methodSuggestionTitle(String country, String method) => isEnglish
-      ? 'Many people in $country use $method. Use it for your times?'
+      ? 'Many people in ${_inEnglishSentence(country)} use $method. '
+            'Use it for your times?'
       : 'Banyak orang di $country memakai $method. Pakai untuk jadwalmu?';
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>

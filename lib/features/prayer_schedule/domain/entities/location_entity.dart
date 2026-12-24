@@ -5,6 +5,7 @@ class LocationEntity {
     required this.city,
     required this.country,
     this.timezoneName,
+    this.isAssumed = false,
     this.isLoading = false,
     this.errorMessage,
   });
@@ -18,6 +19,9 @@ class LocationEntity {
   /// GPS found this place, kept only where the country alone does not settle
   /// it. Null means: work it out from [country] and the coordinates.
   final String? timezoneName;
+
+  /// Whether this only stands in for a place that nobody has chosen yet.
+  final bool isAssumed;
   final bool isLoading;
   final String? errorMessage;
 
@@ -41,6 +45,7 @@ class LocationEntity {
       city: city ?? this.city,
       country: country ?? this.country,
       timezoneName: timezoneName ?? this.timezoneName,
+      isAssumed: isAssumed,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
     );
