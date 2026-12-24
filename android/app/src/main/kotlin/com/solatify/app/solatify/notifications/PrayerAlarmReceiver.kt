@@ -65,6 +65,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         if (!canShow(context, channelId)) {
             Log.w(TAG, "Notifications are off; no prayer notification id=$id")
             PrayerAlarmScheduler(context).cancel(id)
+            AdhanPlaybackService.tellEnded()
             return
         }
 
@@ -73,8 +74,12 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         // changed once created), so when the service is running the
         // notification itself is posted silently to avoid two overlapping
         // adhans. If the service cannot start, the channel sound still plays.
-        val playsFullAdhan = soundMode == SOUND_MODE_ADHAN && !isReminder &&
+        // A reminder that rings uses the same service. Its own channel has the
+        // short sound, which is heard when the service cannot start.
+        val rings = soundMode == AdhanPlaybackService.SOUND_MODE_RING
+        val playsInService = (rings || soundMode == SOUND_MODE_ADHAN && !isReminder) &&
             startAdhanPlayback(context, intent, isEnglish, prayerKey)
+        if (rings && !playsInService) AdhanPlaybackService.tellEnded()
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_solatify)
@@ -94,14 +99,17 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             })
             .applySoundAndVibration(context, soundMode)
 
-        if (playsFullAdhan) {
+        if (playsInService) {
             val stopAdhan = AdhanPlaybackService.stopIntent(context)
             builder
                 .setSilent(true)
                 .addAction(
                     NotificationCompat.Action.Builder(
                         R.drawable.ic_stat_solatify,
-                        if (isEnglish) "Stop adhan" else "Hentikan adzan",
+                        when {
+                            rings -> if (isEnglish) "Stop" else "Hentikan"
+                            else -> if (isEnglish) "Stop adhan" else "Hentikan adzan"
+                        },
                         stopAdhan,
                     )
                         .addExtras(
@@ -146,7 +154,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     ): NotificationCompat.Builder {
         return when (soundMode) {
             SOUND_MODE_SILENT -> setSilent(true).setVibrate(null)
-            SOUND_MODE_BEEP -> setDefaults(NotificationCompat.DEFAULT_SOUND).setVibrate(longArrayOf(0, 180))
+            SOUND_MODE_BEEP, AdhanPlaybackService.SOUND_MODE_RING ->
+                setDefaults(NotificationCompat.DEFAULT_SOUND).setVibrate(longArrayOf(0, 180))
             else -> setSound(adhanSoundUri(context)).setVibrate(longArrayOf(0, 700, 300, 700))
         }
     }
@@ -224,8 +233,8 @@ private const val SOUND_MODE_BEEP = "beep"
 private const val SOUND_MODE_SILENT = "silent"
 private const val ALMOST_A_DAY = 23 * 60 * 60_000L
 
-/** Reminders of what ends when Fajr begins. */
-private val UNTIL_FAJR_KEYS = setOf("sahur", "sepertiga_malam")
+/** Reminders of what ends when Fajr begins, and the question about "tomorrow". */
+private val UNTIL_FAJR_KEYS = setOf("sahur", "sepertiga_malam", "akhir_ramadan")
 
 /**
  * Takes away the notifications from the same prayer of the day before and
@@ -301,7 +310,7 @@ fun adhanSoundUri(context: Context): Uri {
 
 private fun channelIdFor(soundMode: String): String {
     return when (soundMode) {
-        SOUND_MODE_BEEP -> BEEP_CHANNEL_ID
+        SOUND_MODE_BEEP, AdhanPlaybackService.SOUND_MODE_RING -> BEEP_CHANNEL_ID
         SOUND_MODE_SILENT -> SILENT_CHANNEL_ID
         else -> CHANNEL_ID
     }
@@ -310,7 +319,7 @@ private fun channelIdFor(soundMode: String): String {
 private fun priorityFor(soundMode: String): Int {
     return when (soundMode) {
         SOUND_MODE_SILENT -> NotificationCompat.PRIORITY_DEFAULT
-        SOUND_MODE_BEEP -> NotificationCompat.PRIORITY_HIGH
+        SOUND_MODE_BEEP, AdhanPlaybackService.SOUND_MODE_RING -> NotificationCompat.PRIORITY_HIGH
         else -> NotificationCompat.PRIORITY_MAX
     }
 }

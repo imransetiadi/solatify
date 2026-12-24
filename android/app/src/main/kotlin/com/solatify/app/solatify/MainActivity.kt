@@ -7,6 +7,7 @@ import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 import com.solatify.app.solatify.qibla.CompassStreamHandler
+import com.solatify.app.solatify.service.AdhanPlaybackService
 import com.solatify.app.solatify.widget.PrayerWidgetStore
 import android.app.ActivityManager
 import android.app.NotificationManager
@@ -46,6 +47,7 @@ class MainActivity : AudioServiceActivity() {
         }
         isStillRunning = AudioServicePlugin.getFlutterEngineId()
             .let(FlutterEngineCache.getInstance()::contains)
+        stopRingingFor(intent)
         super.onCreate(savedInstanceState)
         isStillRunning = false
         // From Android 15 on this colour is not drawn. But while an app names
@@ -97,6 +99,13 @@ class MainActivity : AudioServiceActivity() {
     private fun routeOf(intent: Intent?): String? =
         intent?.getStringExtra("route")?.takeIf { it in PrayerAlarmScheduler.OPENABLE_ROUTES }
 
+    /** Who opens the notification of the suhoor reminder is awake. */
+    private fun stopRingingFor(intent: Intent?) {
+        if (intent?.getStringExtra("prayerKey") == AdhanPlaybackService.SUHOOR_KEY) {
+            AdhanPlaybackService.stopRinging(this)
+        }
+    }
+
     override fun getInitialRoute(): String? = routeOf(intent) ?: super.getInitialRoute()
 
     /**
@@ -109,6 +118,7 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        stopRingingFor(intent)
         routeOf(intent)?.let {
             openedRoute = it
             flutterEngine?.navigationChannel?.pushRouteInformation(it)
@@ -143,6 +153,21 @@ class MainActivity : AudioServiceActivity() {
                         return@setMethodCallHandler
                     }
                     answerLater(result) { scheduler.schedule(alarm) }
+                }
+
+                "ringNow" -> {
+                    val alarm = prayerAlarmOf(call.arguments)
+                    if (alarm == null) {
+                        result.error("invalid_arguments", "Missing prayer alarm fields", null)
+                        return@setMethodCallHandler
+                    }
+                    AdhanPlaybackService.whenEnded { result.success(null) }
+                    scheduler.showNow(alarm)
+                }
+
+                "stopRinging" -> {
+                    AdhanPlaybackService.stopRinging(applicationContext)
+                    result.success(null)
                 }
 
                 "syncPrayerAlarms" -> {
@@ -291,6 +316,7 @@ class MainActivity : AudioServiceActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         PrayedStore.onAdded = null
+        AdhanPlaybackService.whenEnded(null)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

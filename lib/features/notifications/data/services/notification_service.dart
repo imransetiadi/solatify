@@ -118,6 +118,57 @@ class NotificationService {
   bool _startedWithoutRoute = false;
   bool _canUseExactAlarms = true;
 
+  /// Rings like an alarm clock; see `AdhanPlaybackService.kt`. iOS lets no
+  /// notification sound for more than 30 seconds.
+  static const String ringSoundMode = 'ring';
+  static const int _ringTrialNotificationId = 8005;
+  static bool get canRing => defaultTargetPlatform == TargetPlatform.android;
+
+  static String soundModeOf(
+    PrayerNotificationRequest request,
+    String soundMode,
+  ) => request.rings ? ringSoundMode : soundMode;
+
+  /// Lets the suhoor reminder ring now, to hear what it does. Completes when
+  /// it has ended or was stopped.
+  Future<void> tryRinging({
+    required String title,
+    required String body,
+    required bool isEnglish,
+  }) async {
+    if (!canRing) return;
+
+    try {
+      await _androidPrayerAlarmChannel.invokeMethod<void>(
+        'ringNow',
+        _androidPrayerAlarm(
+          prayerKey: suhoorNotificationKey,
+          text: (title: title, body: body),
+          scheduledAt: DateTime.now(),
+          notificationId: _ringTrialNotificationId,
+          isReminder: true,
+          soundMode: ringSoundMode,
+          language: isEnglish ? 'en' : 'id',
+        ),
+      );
+      await _flutterLocalNotificationsPlugin.cancel(
+        id: _ringTrialNotificationId,
+      );
+    } catch (e) {
+      debugPrint('Error trying the ringing: $e');
+    }
+  }
+
+  Future<void> stopRinging() async {
+    if (!canRing) return;
+
+    try {
+      await _androidPrayerAlarmChannel.invokeMethod<void>('stopRinging');
+    } catch (e) {
+      debugPrint('Error stopping the ringing: $e');
+    }
+  }
+
   Future<bool> scheduleAndroidPrayerAlarm({
     required String prayerKey,
     required String title,
@@ -193,7 +244,7 @@ class NotificationService {
             scheduledAt: request.notificationTime,
             notificationId: request.notificationId,
             isReminder: request.isReminder,
-            soundMode: soundMode,
+            soundMode: soundModeOf(request, soundMode),
             language: isEnglish ? 'en' : 'id',
             logDate: request.logDate,
           ),
@@ -653,6 +704,7 @@ class NotificationService {
       adhanEndsNotificationKey,
       adhanPausesNotificationKey,
       adhanReturnsNotificationKey,
+      ramadanEndKey,
       morningDhikrKey,
       eveningDhikrKey,
       kahfKey,
@@ -968,6 +1020,11 @@ class NotificationService {
                 ? 'Prayer reminders can start again tomorrow'
                 : 'Besok pengingat salat bisa dimulai lagi');
     }
+    if (prayerKey == ramadanEndKey) {
+      return isEnglish
+          ? 'Is tomorrow still a day of fasting?'
+          : 'Besok masih puasa?';
+    }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
           ? 'Suhoor: Fajr in $reminderMinutes min - $location'
@@ -1037,6 +1094,11 @@ class NotificationService {
           ? 'Open Solatify today to schedule the prayer times of $location.'
           : 'Buka Solatify hari ini supaya waktu salat di $location '
                 'dijadwalkan.';
+    }
+    if (prayerKey == ramadanEndKey) {
+      return isEnglish
+          ? 'Tap to answer, so that the suhoor reminder is on the right day.'
+          : 'Ketuk untuk menjawab, supaya pengingat sahur tepat harinya.';
     }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
@@ -1333,7 +1395,8 @@ class NotificationService {
             presentSound: false,
           ),
         );
-      case 'beep':
+      // A notification itself cannot ring; the service on Android does.
+      case 'beep' || ringSoundMode:
         final category = _category(_prayerBeepChannelId);
         return NotificationDetails(
           android: AndroidNotificationDetails(

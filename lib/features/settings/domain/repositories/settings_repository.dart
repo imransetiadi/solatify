@@ -18,6 +18,7 @@ abstract class SettingsRepository {
   Future<void> updateEnabledPrayerNotifications(Map<String, bool> enabled);
   Future<void> updatePreNotificationMinutes(int minutes);
   Future<void> updateSuhoorReminderMinutes(int minutes);
+  Future<void> updateSuhoorRings(bool rings);
   Future<void> updateExtraReminders(Set<ExtraReminder> reminders);
   Future<void> updateKhatamReminderMinutes(int minutes);
   Future<void> updateLastThirdReminderMinutes(int minutes);

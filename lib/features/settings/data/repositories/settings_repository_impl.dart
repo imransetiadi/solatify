@@ -85,6 +85,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
+  Future<void> updateSuhoorRings(bool rings) {
+    return localDataSource.updateSuhoorRings(rings);
+  }
+
+  @override
   Future<void> updateExtraReminders(Set<ExtraReminder> reminders) {
     return localDataSource.updateExtraReminders(reminders);
   }

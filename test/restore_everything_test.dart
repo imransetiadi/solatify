@@ -92,6 +92,7 @@ void main() {
       'prayers with adhan': settings.enabledPrayerNotifications,
       'before': settings.preNotificationMinutes,
       'suhoor': settings.suhoorReminderMinutes,
+      'suhoor rings': settings.suhoorRings,
       'extra': settings.extraReminders,
       'khatam reminder': settings.khatamReminderMinutes,
       'last third': settings.lastThirdReminderMinutes,
@@ -133,6 +134,7 @@ void main() {
     await settings.updateEnabledPrayerNotification('dzuhur', false);
     await settings.updatePreNotificationMinutes(10);
     await settings.updateSuhoorReminderMinutes(60);
+    await settings.updateSuhoorRings(true);
     await settings.setExtraReminder(ExtraReminder.kahf, true);
     await settings.setExtraReminder(ExtraReminder.khatam, true);
     await settings.updateKhatamReminderMinutes(20 * 60);

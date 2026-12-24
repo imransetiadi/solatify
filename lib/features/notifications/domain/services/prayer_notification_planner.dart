@@ -42,6 +42,13 @@ const int adhanPausesNotificationId = 8002;
 const String adhanReturnsNotificationKey = 'adzan_kembali';
 const int adhanReturnsNotificationId = 8003;
 
+/// For [ramadanEndKey].
+const int ramadanEndNotificationId = 8004;
+
+/// Countries say it between Maghrib and about Isha.
+const Duration _ramadanEndAfterIsha = Duration(minutes: 30);
+const Duration _ramadanEndAfterMaghrib = Duration(hours: 2);
+
 /// The first [day] with prayer times after a plan that ends in days without,
 /// and when to ask to open the app for it: the day before.
 typedef TimesAgain = ({DateTime day, DateTime noticeAt});
@@ -97,6 +104,7 @@ final Set<int> managedPrayerNotificationIds = {
   adhanEndsNotificationId,
   adhanPausesNotificationId,
   adhanReturnsNotificationId,
+  ramadanEndNotificationId,
   for (var prayer = 0; prayer < prayerNotificationKeys.length; prayer++) ...[
     adhanNotificationId(_yesterday, prayer),
     reminderNotificationId(_yesterday, prayer),
@@ -120,10 +128,15 @@ String buildPrayerNotificationKey({
   required DateTime prayerTime,
   DateTime? notificationTime,
   bool isReminder = false,
+  bool rings = false,
   KhatamPart? khatamPart,
 }) {
   final targetTime = notificationTime ?? prayerTime;
-  final kind = isReminder ? 'reminder' : 'adhan';
+  final kind = switch (isReminder) {
+    true when rings => 'ring',
+    true => 'reminder',
+    false => 'adhan',
+  };
   // The text of the notification names the part, so a new part is a new
   // notification.
   final part = khatamPart == null
@@ -135,7 +148,9 @@ String buildPrayerNotificationKey({
 /// Requests for every enabled prayer still ahead of [now], for [today],
 /// [tomorrow] and any [laterDays], capped at [prayerNotificationHorizonDays].
 /// With [suhoorReminderMinutes], Ramadan days also get a reminder that long
-/// before Fajr, whether or not Fajr itself has a notification. [lateTimes] are
+/// before Fajr, whether or not Fajr itself has a notification, and the evening
+/// of the 29th day one that asks if there is a 30th; with [suhoorRings] the
+/// one before Fajr rings like an alarm clock. [lateTimes] are
 /// the prayers of yesterday that begin after midnight. For
 /// [extraReminders] see [buildExtraReminderRequests]. The day before the last
 /// adhan comes a notification to open the app, which plans the next ones.
@@ -151,6 +166,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
       SettingsState.defaultEnabledPrayerNotifications,
   int preNotificationMinutes = SettingsState.defaultPreNotificationMinutes,
   int suhoorReminderMinutes = 0,
+  bool suhoorRings = false,
   Set<ExtraReminder> extraReminders = const {},
   HijriCorrection hijri = const HijriCorrection(),
   KhatamPlan? khatamPlan,
@@ -218,11 +234,18 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
             notificationTime: reminderTime,
             notificationId: suhoorNotificationId(day),
             isReminder: true,
+            rings: suhoorRings,
           ),
         );
       }
     }
     addPrayers(day, days[day], date);
+  }
+  if (suhoorReminderMinutes > 0) {
+    if (_ramadanEndRequest(days: days, now: now, hijri: hijri)
+        case final request?) {
+      requests.add(request);
+    }
   }
 
   int byTime(PrayerNotificationRequest a, PrayerNotificationRequest b) =>
@@ -245,6 +268,33 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     ...pause,
     ?_adhanEndsRequest(requests, days: days, now: now),
   ]..sort(byTime);
+}
+
+/// Not once the user has answered. The suhoor reminder of that night depends
+/// on it, and who does not open the app in the evening would miss it.
+PrayerNotificationRequest? _ramadanEndRequest({
+  required List<Map<String, DateTime?>> days,
+  required DateTime now,
+  required HijriCorrection hijri,
+}) {
+  for (final times in days) {
+    final date = scheduleDate(times);
+    if (date == null || ramadanDay(date, hijri: hijri) != 29) continue;
+    if (hijri.ramadanLengths.containsKey(hijri.dateOf(date).hYear)) continue;
+    final isha = times['isya'];
+    final time =
+        isha?.add(_ramadanEndAfterIsha) ??
+        times['magrib']?.add(_ramadanEndAfterMaghrib);
+    if (time == null || !time.isAfter(now)) continue;
+    return PrayerNotificationRequest(
+      prayerKey: ramadanEndKey,
+      prayerTime: isha ?? time,
+      notificationTime: time,
+      notificationId: ramadanEndNotificationId,
+      isReminder: true,
+    );
+  }
+  return null;
 }
 
 PrayerNotificationRequest? _adhanPausesRequest({
@@ -386,6 +436,7 @@ PrayerNotificationSyncPlan buildPrayerNotificationSyncPlan({
             prayerTime: request.prayerTime,
             notificationTime: request.notificationTime,
             isReminder: request.isReminder,
+            rings: request.rings,
             khatamPart: request.khatamPart,
           ),
   };

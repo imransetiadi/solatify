@@ -26,7 +26,7 @@ void main() {
     ).firstMatch(kotlin('PrayerAlarmReceiver'))![1]!;
     expect(
       {for (final key in RegExp(r'"(\w+)"').allMatches(keys)) key[1]},
-      {suhoorNotificationKey, lastThirdKey},
+      {suhoorNotificationKey, lastThirdKey, ramadanEndKey},
     );
     expect(prayerNotificationKeys.first, 'subuh');
     expect(

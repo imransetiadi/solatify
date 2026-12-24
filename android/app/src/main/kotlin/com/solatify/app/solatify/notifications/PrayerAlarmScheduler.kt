@@ -155,6 +155,9 @@ class PrayerAlarmScheduler(private val context: Context) {
         return future.size
     }
 
+    /** Shows [alarm] at once, as if its time had come. */
+    fun showNow(alarm: PrayerAlarm) = context.sendBroadcast(alarmIntent(alarm))
+
     /**
      * Android 12 lets the user, and Android itself, take back the permission
      * for exact alarms. It then deletes every exact alarm and tells the app
@@ -319,6 +322,7 @@ class PrayerAlarmScheduler(private val context: Context) {
             "zikir_petang" to "/islamic-content/dhikr",
             "al_kahf" to "/quran/surah/18",
             "khatam" to "/quran",
+            "akhir_ramadan" to "/home",
         )
         const val TRACKER_ROUTE = "/tracker"
         val OPENABLE_ROUTES = REMINDER_ROUTES.values.toSet() + SCHEDULE_ROUTE + TRACKER_ROUTE
