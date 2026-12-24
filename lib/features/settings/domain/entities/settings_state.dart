@@ -10,6 +10,7 @@ class SettingsState {
     this.asrMadhab = 'standard',
     this.highLatitudeRule = 'middle',
     this.highLatitudeRuleChosen = false,
+    this.asrMadhabChosen = false,
     this.hijriDayAdjustment = 0,
     this.ramadanLengths = const {},
     this.methodSuggestionDismissed = false,
@@ -56,6 +57,9 @@ class SettingsState {
   /// Asr shadow rule: 'standard' (one times, Shafi'i/Maliki/Hanbali) or
   /// 'hanafi' (two times).
   final String asrMadhab;
+
+  /// The user picked [asrMadhab], also when it is the default one.
+  final bool asrMadhabChosen;
 
   /// Fajr/Isha limit at high latitudes: 'middle', 'seventh' or 'twilight'.
   final String highLatitudeRule;
@@ -111,6 +115,7 @@ class SettingsState {
     String? asrMadhab,
     String? highLatitudeRule,
     bool? highLatitudeRuleChosen,
+    bool? asrMadhabChosen,
     int? hijriDayAdjustment,
     Map<int, int>? ramadanLengths,
     bool? methodSuggestionDismissed,
@@ -136,6 +141,7 @@ class SettingsState {
       highLatitudeRule: highLatitudeRule ?? this.highLatitudeRule,
       highLatitudeRuleChosen:
           highLatitudeRuleChosen ?? this.highLatitudeRuleChosen,
+      asrMadhabChosen: asrMadhabChosen ?? this.asrMadhabChosen,
       hijriDayAdjustment: hijriDayAdjustment ?? this.hijriDayAdjustment,
       ramadanLengths: ramadanLengths ?? this.ramadanLengths,
       methodSuggestionDismissed:

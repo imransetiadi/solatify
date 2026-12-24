@@ -7,6 +7,7 @@ import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -15,7 +16,9 @@ import 'package:solatify/features/notifications/data/services/notification_servi
 import 'package:solatify/features/onboarding/presentation/widgets/onboarding_step_indicator.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
+import 'package:solatify/features/prayer_schedule/presentation/asr_question_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/asr_question_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
@@ -708,12 +711,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   }
 
   Widget _buildSummarySlide(LocationEntity location, bool isShort) {
+    final l = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final method = settings.calculationMethod;
     final suggested = MethodSuggestionCard.pendingFor(
       settings,
       location.country,
     );
+    final asr = ref.watch(asrQuestionProvider(ref.watch(todayProvider)));
     return OnboardingSlideFrame(
       padding: _slidePadding(),
       child: _slideCard(
@@ -731,6 +736,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           // Before the list: below it nobody would see it on a small phone.
           if (suggested != null) ...[
             MethodSuggestionCard(country: location.country, method: suggested),
+            const SizedBox(height: SolatifySpacing.md),
+          ] else if (asr != null) ...[
+            AsrQuestionCard(times: asr),
             const SizedBox(height: SolatifySpacing.md),
           ],
           Container(
@@ -761,6 +769,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                   SolatifyColors.accent(context),
                 ),
                 const Divider(height: SolatifySpacing.xl),
+                if (settings.asrMadhabChosen) ...[
+                  _buildSummaryRow(
+                    l.asrMadhab,
+                    l.asrMadhabLabel(settings.asrMadhab),
+                    SolatifyColors.text(context),
+                  ),
+                  const Divider(height: SolatifySpacing.xl),
+                ],
                 _buildSummaryRow(
                   _t('Pengingat Salat', 'Prayer Reminders'),
                   !settings.adhanNotificationsEnabled

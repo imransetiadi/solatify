@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/features/prayer_schedule/presentation/asr_question_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/asr_question_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/high_latitude_rule_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
@@ -24,15 +26,24 @@ class ScheduleQuestionCard extends ConsumerWidget {
     final country = ref.watch(
       locationProvider.select((place) => place.country),
     );
-    // The method goes first: it moves the times that the other one is about.
+    // The method goes first: it moves the times that the others are about.
     final method = MethodSuggestionCard.pendingFor(
       ref.watch(settingsProvider),
       country,
     );
-    if (method == null) return HighLatitudeRuleCard(day: day, margin: margin);
-    return Padding(
-      padding: margin,
-      child: MethodSuggestionCard(country: country, method: method),
-    );
+    if (method != null) {
+      return Padding(
+        padding: margin,
+        child: MethodSuggestionCard(country: country, method: method),
+      );
+    }
+    final asr = ref.watch(asrQuestionProvider(day));
+    if (asr != null) {
+      return Padding(
+        padding: margin,
+        child: AsrQuestionCard(times: asr),
+      );
+    }
+    return HighLatitudeRuleCard(day: day, margin: margin);
   }
 }

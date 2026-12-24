@@ -81,7 +81,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> updateAsrMadhab(String madhab) async {
     final normalized = madhab == 'hanafi' ? 'hanafi' : 'standard';
     await _repository.updateAsrMadhab(normalized);
-    state = state.copyWith(asrMadhab: normalized);
+    state = state.copyWith(asrMadhab: normalized, asrMadhabChosen: true);
   }
 
   Future<void> completeOnboarding() async {

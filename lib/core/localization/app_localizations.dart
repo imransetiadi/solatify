@@ -48,6 +48,14 @@ class AppLocalizations {
   String get asrMadhabHanafi => 'Hanafi';
   String asrMadhabLabel(String key) =>
       key == 'hanafi' ? asrMadhabHanafi : asrMadhabStandard;
+  String get asrQuestionTitle => isEnglish
+      ? 'When does Asr begin at your mosque?'
+      : 'Kapan Ashar dimulai di masjidmu?';
+  String get asrQuestionNote => isEnglish
+      ? 'The Hanafi school begins Asr later than the other schools. Your '
+            'answer holds for every city, and you can change it in Settings.'
+      : 'Mazhab Hanafi memulai Ashar lebih akhir daripada mazhab lain. '
+            'Pilihanmu berlaku di semua kota dan bisa diubah di Pengaturan.';
   String get highLatitudeRule =>
       isEnglish ? 'High-Latitude Rule' : 'Aturan Lintang Tinggi';
   String highLatitudeRuleLabel(String key) => switch (key) {
