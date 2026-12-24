@@ -18,6 +18,7 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/hijri_calendar/presentation/widgets/upcoming_event_card.dart';
 import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
+import 'package:solatify/features/home/presentation/providers/home_hijri_event_provider.dart';
 import 'package:solatify/features/home/presentation/providers/ramadan_moment_provider.dart';
 import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
@@ -168,6 +169,7 @@ class HomeScreen extends ConsumerWidget {
                   _RamadanEndSection(ramadanEnd),
                 SliverToBoxAdapter(
                   child: UpcomingEventCard(
+                    event: ref.watch(homeHijriEventProvider),
                     margin: pagePadding.copyWith(
                       top: SolatifySpacing.md,
                       bottom: 0,

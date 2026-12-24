@@ -134,6 +134,33 @@ void main() {
     expect(cardTexts(tester).last, 'Today, Sunday, 16 May');
   });
 
+  testWidgets('from Maghrib on the day of tomorrow is next, if there is one', (
+    tester,
+  ) async {
+    // Home shows the times of Jakarta; the clock of a test is on UTC.
+    DateTime jakarta(int year, int month, int day, int hour, int minute) =>
+        DateTime.utc(year, month, day, hour - 7, minute).toLocal();
+    const arafah = 'Hari Arafah (9 Dzulhijjah)';
+    for (final (time, expected) in [
+      (jakarta(2027, 5, 15, 17, 30), [arafah, 'Hari ini, Sabtu, 15 Mei']),
+      (
+        jakarta(2027, 5, 15, 18, 30),
+        ['Hari Raya Idul Adha', 'Besok, Minggu, 16 Mei'],
+      ),
+      // Not two days before.
+      (jakarta(2027, 5, 14, 18, 30), [arafah, 'Besok, Sabtu, 15 Mei']),
+      // The nights begin at this Maghrib.
+      (
+        jakarta(2027, 2, 27, 18, 30),
+        ['10 Malam Terakhir Ramadan', 'Hari ini, Sabtu, 27 Februari'],
+      ),
+    ]) {
+      now = time;
+      await openHome(tester);
+      expect(cardTexts(tester), expected, reason: '$time');
+    }
+  });
+
   testWidgets('no line for the days without a worship', (tester) async {
     // Isra and Miraj, 27 Rajab 1448.
     now = DateTime(2027, 1, 5, 9);
