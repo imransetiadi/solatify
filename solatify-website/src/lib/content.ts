@@ -7,7 +7,7 @@ export type Locale = "en" | "id";
  */
 export const release: { version: string; published: boolean } = {
   version: "1.7.0",
-  published: false
+  published: true
 };
 
 const repository = "https://github.com/imransetiadi/solatify";

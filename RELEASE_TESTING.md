@@ -4,19 +4,19 @@ Panduan ini dipakai untuk internal testing Solatify tanpa Google Play Store. Tes
 
 ## Download APK
 
-Release candidate terbaru:
+Versi terbaru:
 
-- GitHub Release: https://github.com/imransetiadi/solatify/releases/tag/v1.0.0-rc5
-- File yang dipakai tester Android: `solatify-1.0.0.apk`
+- GitHub Release: https://github.com/imransetiadi/solatify/releases/tag/v1.7.0
+- File yang dipakai tester Android: `solatify-1.7.0.apk`
 
-Checksum SHA-256 APK tercantum di halaman GitHub Release di atas.
+Checksum SHA-256 APK tercantum di [catatan rilis 1.7.0](docs/releases/v1.7.0.md#checksum).
 
-Sudah memasang rc3 atau rc4? APK rc5 bisa langsung dipasang di atasnya tanpa uninstall, dan data aplikasi tetap tersimpan.
+Sudah memasang 1.0.0-rc5 atau versi sebelumnya? Hapus dulu, baru pasang 1.7.0. Kunci tanda tangannya sudah berganti ke kunci rilis tetap, jadi Android menolak 1.7.0 di atas versi lama. Data di aplikasi lama ikut terhapus. Ini hanya sekali: di atas 1.4.0 atau yang lebih baru, 1.7.0 bisa langsung dipasang dan data tetap ada.
 
 ## Cara Install Android
 
 1. Buka link GitHub Release dari HP Android.
-2. Download `solatify-1.0.0.apk`.
+2. Download `solatify-1.7.0.apk`.
 3. Jika Android menampilkan peringatan, izinkan install dari browser/file manager yang dipakai.
 4. Install APK.
 5. Buka Solatify dari launcher.
@@ -86,12 +86,12 @@ Catatan: Karena APK belum dari Play Store, Android bisa menampilkan warning inst
 
 ## Format Laporan Bug
 
-Kirim laporan dengan format berikut:
+Buka Pengaturan, gulir ke paling bawah, lalu ketuk **Versi** untuk menyalin versi aplikasi, HP, dan pengaturan waktu salat. Tempel di laporan dengan format berikut:
 
 ```text
 Device:
 Android version:
-Solatify version: v1.0.0-rc5
+Solatify version: 1.7.0 (12)
 Fitur yang dites:
 Langkah reproduksi:
 Hasil yang terjadi:
@@ -105,7 +105,7 @@ Contoh:
 ```text
 Device: Redmi Note 13
 Android version: Android 14
-Solatify version: v1.0.0-rc5
+Solatify version: 1.7.0 (12)
 Fitur yang dites: Settings > Test notification
 Langkah reproduksi:
 1. Buka Settings
@@ -120,5 +120,5 @@ Catatan tambahan: Izin notifikasi sudah aktif
 
 - Distribusi saat ini menggunakan APK GitHub Release, bukan Google Play Store.
 - Android mungkin menampilkan warning karena install manual dari APK.
-- APK ditandatangani dengan debug key untuk uji coba. Versi Play Store nanti memakai kunci rilis dan perlu uninstall versi uji coba terlebih dahulu.
+- Mulai 1.4.0, APK ditandatangani dengan kunci rilis tetap. rc5 dan sebelumnya memakai debug key, jadi harus dihapus dulu.
 - Jika notifikasi tidak muncul, cek izin notifikasi Android dan pengaturan battery optimization device.

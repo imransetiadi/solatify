@@ -28,10 +28,10 @@
 
 | Platform | Status |
 |---|---|
-| Android | Versi `1.7.0` sudah selesai dan diuji, tetapi **belum terbit**. Begitu terbit, APK-nya ada di [GitHub Releases](https://github.com/imransetiadi/solatify/releases). |
+| Android 7 ke atas | [Unduh APK 1.7.0](https://github.com/imransetiadi/solatify/releases/download/v1.7.0/solatify-1.7.0.apk) · [catatan rilis dan checksum](docs/releases/v1.7.0.md) |
 | iOS | Menyusul |
 
-> **Sebelum memasang:** README ini menjelaskan 1.7.0. APK yang sekarang ada di GitHub Releases (`v1.0.0-rc5` dan sebelumnya) adalah versi uji lama yang belum berisi sebagian besar fitur di bawah. Versi uji itu ditandatangani dengan kunci lain, jadi nanti harus dihapus dulu sebelum memasang 1.7.0, dan datanya tidak bisa dipindahkan. Mulai 1.4.0, versi baru bisa langsung dipasang di atas versi lama dan data tetap ada.
+> **Sebelum memasang:** masih punya versi uji `1.0.0` (rc5 atau sebelumnya)? Hapus dulu, karena versi itu ditandatangani dengan kunci lain. Datanya ikut terhapus. Di atas 1.4.0 atau yang lebih baru, 1.7.0 bisa langsung dipasang dan data tetap ada. Cara memasang ada di [RELEASE_TESTING.md](RELEASE_TESTING.md).
 
 Catatan tiap versi: [1.7.0](docs/releases/v1.7.0.md) · [1.6.0](docs/releases/v1.6.0.md) · [1.5.0](docs/releases/v1.5.0.md) · [1.4.0](docs/releases/v1.4.0.md)
 
