@@ -7,7 +7,7 @@ export type Locale = "en" | "id";
  * checks for a newer version about it (src/app/version.json).
  */
 export const release: { version: string; published: boolean } = {
-  version: "1.9.0",
+  version: "1.10.0",
   published: true
 };
 
@@ -108,7 +108,7 @@ export const localizedContent = {
         icon: "✅",
         title: "Prayer tracker and widget",
         description:
-          "Tap “Already prayed” in the adhan notification and the tracker is marked. Streak, calendar, missed prayers, and a widget with all prayer times."
+          "Tick a prayer on Home, or tap “Already prayed” in the adhan notification. Streak, calendar, missed prayers, and a widget with all prayer times."
       },
       {
         icon: "🤲",
@@ -137,7 +137,7 @@ export const localizedContent = {
       points: [
         "Home tells you when notifications are off or your phone holds the adhan back, with a button to fix it.",
         "Turn each prayer on or off by itself. Reminders use a short sound, so they never sound like the adhan.",
-        "More reminders if you want them: suhoor, which can ring like an alarm on Android, the last third of the night, the fasts of Monday, Thursday, Arafah, Ashura, and the white days, Surah Al Kahf, and dhikr."
+        "More reminders if you want them: before the time of a prayer you have not ticked ends, suhoor, which can ring like an alarm on Android, the last third of the night, the fasts of Monday, Thursday, Arafah, Ashura, and the white days, Surah Al Kahf, and dhikr."
       ],
       examplesLabel: "Examples of notifications",
       primaryTime: "Now",
@@ -384,7 +384,7 @@ export const localizedContent = {
         icon: "✅",
         title: "Tracker salat dan widget",
         description:
-          "Ketuk “Sudah salat” di notifikasi adzan dan tracker langsung tercentang. Ada streak, kalender, utang salat, dan widget semua waktu salat."
+          "Centang salat di Beranda, atau ketuk “Sudah salat” di notifikasi adzan. Ada streak, kalender, utang salat, dan widget semua waktu salat."
       },
       {
         icon: "🤲",
@@ -413,7 +413,7 @@ export const localizedContent = {
       points: [
         "Beranda memberi tahu bila notifikasi mati atau HP menahan adzan, dengan tombol untuk memperbaikinya.",
         "Setiap waktu salat bisa dinyalakan atau dimatikan sendiri. Pengingat memakai bunyi pendek, jadi tidak terdengar seperti adzan.",
-        "Pengingat lain bila kamu mau: sahur yang di Android bisa berdering seperti alarm, sepertiga malam terakhir, puasa Senin, Kamis, Arafah, Asyura, dan Ayyamul Bidh, Surah Al Kahfi, dan dzikir."
+        "Pengingat lain bila kamu mau: sebelum waktu salat yang belum dicentang habis, sahur yang di Android bisa berdering seperti alarm, sepertiga malam terakhir, puasa Senin, Kamis, Arafah, Asyura, dan Ayyamul Bidh, Surah Al Kahfi, dan dzikir."
       ],
       examplesLabel: "Contoh notifikasi",
       primaryTime: "Sekarang",
