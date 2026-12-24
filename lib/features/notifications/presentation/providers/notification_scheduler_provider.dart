@@ -11,11 +11,13 @@ import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
+import 'package:solatify/features/notifications/domain/services/prayer_ends_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_times_state_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
@@ -24,6 +26,10 @@ import 'package:solatify/features/quran/presentation/khatam_text.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/tracker/domain/entities/excused_days.dart';
+import 'package:solatify/features/tracker/domain/services/day_key.dart';
+import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
+import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 
 /// Days to look ahead for the return of the prayer times: more than half a
 /// year, the longest that the sun can stay up or away.
@@ -46,6 +52,14 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
   ProviderSubscription<bool>? _phoneClockSubscription;
   ProviderSubscription<SettingsState>? _settingsSubscription;
   ProviderSubscription<KhatamPlan?>? _khatamSubscription;
+  ProviderSubscription<ExcusedDays>? _excusedDaysSubscription;
+
+  /// Follows the tracker only while [ExtraReminder.prayerEnds] is on.
+  StreamSubscription<void>? _ticksSubscription;
+
+  /// The prayers of yesterday and today that were ticked when the reminders
+  /// were last planned.
+  Set<String> _ticked = const {};
   bool _schedulingInProgress = false;
   bool _rescheduleRequested = false;
 
@@ -94,6 +108,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
       _phoneClockSubscription?.close();
       _settingsSubscription?.close();
       _khatamSubscription?.close();
+      _excusedDaysSubscription?.close();
       _prayerTimesSubscription = _ref.listen<PrayerTimesStateEntity>(
         prayerTimesProvider,
         (previous, next) {
@@ -150,6 +165,8 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
                 previous.khatamReminderMinutes != next.khatamReminderMinutes ||
                 previous.lastThirdReminderMinutes !=
                     next.lastThirdReminderMinutes ||
+                previous.prayerEndsReminderMinutes !=
+                    next.prayerEndsReminderMinutes ||
                 previous.hijri != next.hijri) &&
             next.adhanNotificationsEnabled) {
           _scheduleAllNotifications();
@@ -175,6 +192,14 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
                 .read(settingsProvider)
                 .extraReminders
                 .contains(ExtraReminder.khatam)) {
+          _scheduleAllNotifications();
+        }
+      });
+      _excusedDaysSubscription = _ref.listen<ExcusedDays>(excusedDaysProvider, (
+        previous,
+        next,
+      ) {
+        if (mounted && _ticksSubscription != null) {
           _scheduleAllNotifications();
         }
       });
@@ -249,6 +274,29 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         now: now,
       );
       final laterDays = _calculateLaterDays(timesOn);
+      final asksBeforeEnd = settings.extraReminders.contains(
+        ExtraReminder.prayerEnds,
+      );
+      final yesterday =
+          asksBeforeEnd ||
+              settings.extraReminders.contains(ExtraReminder.lastThird)
+          ? timesOn(-1)
+          : const <String, DateTime>{};
+      final unprayed = await _followUnprayed(
+        asksBeforeEnd
+            ? prayerWindows(
+                yesterday: yesterday,
+                days: [today, tomorrow, ...laterDays],
+                sunriseOf: (times) => sunriseAfterFajr(
+                  times,
+                  location: location,
+                  method: settings.calculationMethod,
+                  highLatitudeRule: settings.highLatitudeRule,
+                ),
+              )
+            : null,
+        now: now,
+      );
 
       final requests = buildPrayerNotificationRequests(
         today: today,
@@ -266,11 +314,10 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         extraReminders: settings.extraReminders,
         khatamPlan: _ref.read(khatamPlanProvider),
         khatamReminderMinutes: settings.khatamReminderMinutes,
-        maghribYesterday:
-            settings.extraReminders.contains(ExtraReminder.lastThird)
-            ? timesOn(-1)['magrib']
-            : null,
+        maghribYesterday: yesterday['magrib'],
         lastThirdReminderMinutes: settings.lastThirdReminderMinutes,
+        unprayed: unprayed,
+        prayerEndsReminderMinutes: settings.prayerEndsReminderMinutes,
         hijri: settings.hijri,
       );
 
@@ -374,6 +421,78 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         await _scheduleAllNotifications();
       }
     }
+  }
+
+  /// The [windows] of prayers that are not ticked in the tracker, up to
+  /// [prayerEndsHorizonDays]. From now on every tick plans them again, until
+  /// this is called with null.
+  Future<List<PrayerWindow>> _followUnprayed(
+    List<PrayerWindow>? windows, {
+    required DateTime now,
+  }) async {
+    if (windows == null) {
+      if (_ticksSubscription == null) return const [];
+      unawaited(_ticksSubscription?.cancel());
+      _ticksSubscription = null;
+      await _removeAnsweredQuestions(const {});
+      return const [];
+    }
+
+    // First of all this opens the tracker.
+    final ticked = _ticked = await _readTicked();
+    _ticksSubscription ??= _ref
+        .read(trackerRepositoryProvider)
+        .changes
+        .listen((_) => _onTrackerChanged());
+    final excusedDays = _ref.read(excusedDaysProvider);
+    final unprayed = [
+      for (final window in windows)
+        if (window.day < prayerEndsHorizonDays &&
+            !ticked.contains(_tick(window.logDate, window.prayer)) &&
+            !excusedDays.covers(window.logDate))
+          window,
+    ];
+    await _removeAnsweredQuestions({
+      for (final window in unprayed)
+        if (!now.isBefore(window.begins) && now.isBefore(window.ends))
+          window.prayer,
+    });
+    return unprayed;
+  }
+
+  /// A dhikr that is counted writes in the tracker with every tap, so only a
+  /// change of the prayers plans the reminders again.
+  Future<void> _onTrackerChanged() async {
+    final ticked = await _readTicked();
+    if (mounted && !setEquals(ticked, _ticked)) {
+      await _scheduleAllNotifications();
+    }
+  }
+
+  Future<Set<String>> _readTicked() async {
+    final today = scheduleDate(_ref.read(prayerTimesProvider).todayTimes);
+    if (today == null) return const {};
+    final repository = _ref.read(trackerRepositoryProvider);
+    final ticked = <String>{};
+    for (var daysAgo = 0; daysAgo <= 1; daysAgo++) {
+      final day = DateTime(today.year, today.month, today.day - daysAgo);
+      final log = await repository.getLogByDate(day);
+      for (final prayer in prayerNotificationKeys) {
+        if (log.isPrayerDone(prayer)) ticked.add(_tick(day, prayer));
+      }
+    }
+    return ticked;
+  }
+
+  static String _tick(DateTime day, String prayer) => '${dayKey(day)} $prayer';
+
+  /// Takes away the shown questions about all prayers but [unanswered].
+  Future<void> _removeAnsweredQuestions(Set<String> unanswered) async {
+    final removedIds = await NotificationService().removePrayerEndsReminders(
+      except: unanswered,
+    );
+    // On an iPhone the one planned under the same ID is gone too.
+    removedIds.forEach(_scheduledNotificationKeysById.remove);
   }
 
   /// Prayer times for day 2 onwards (today and tomorrow come from the prayer
@@ -541,6 +660,8 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
     _phoneClockSubscription?.close();
     _settingsSubscription?.close();
     _khatamSubscription?.close();
+    _excusedDaysSubscription?.close();
+    unawaited(_ticksSubscription?.cancel());
     super.dispose();
   }
 }

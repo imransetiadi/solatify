@@ -23,8 +23,9 @@ class PrayerNotificationRequest {
   /// Whether it rings like an alarm clock, whatever the sound of the others.
   final bool rings;
 
-  /// The day of the tracker that a prayer belongs to, null for reminders. An
-  /// Isha that begins after midnight belongs to the day before.
+  /// The day of the tracker that a prayer belongs to, null for reminders except
+  /// the one before the time of a prayer ends. An Isha that begins after
+  /// midnight belongs to the day before.
   final DateTime? logDate;
 
   /// What to read that day, for the reminder of the target to finish the

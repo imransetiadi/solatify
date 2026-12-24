@@ -10,6 +10,7 @@ import 'package:solatify/features/notifications/domain/entities/adhan_problem.da
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
+import 'package:solatify/features/notifications/domain/services/prayer_ends_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/tracker/domain/services/day_key.dart';
@@ -247,6 +248,9 @@ class NotificationService {
             soundMode: soundModeOf(request, soundMode),
             language: isEnglish ? 'en' : 'id',
             logDate: request.logDate,
+            endsAt: prayerOfEndsKey(request.prayerKey) == null
+                ? null
+                : request.prayerTime,
           ),
       ];
       final failedIds = await _androidPrayerAlarmChannel
@@ -287,6 +291,7 @@ class NotificationService {
     required String soundMode,
     required String? language,
     DateTime? logDate,
+    DateTime? endsAt,
   }) => {
     'id': notificationId,
     'prayerKey': prayerKey,
@@ -300,6 +305,8 @@ class NotificationService {
     'language': ?language,
     // Gives the notification its button "Sudah salat".
     if (logDate != null) 'logDate': dayKey(logDate),
+    // Then the notification goes away by itself.
+    'endsAtMillis': ?endsAt?.millisecondsSinceEpoch,
   };
 
   /// The prayers ticked with the button "Sudah salat" of a notification that
@@ -360,6 +367,39 @@ class NotificationService {
       );
     } catch (e) {
       debugPrint('Error hiding the button on prayer notifications: $e');
+    }
+  }
+
+  /// Takes away the shown reminders that the time of a prayer is about to end,
+  /// [except] those about the given prayers. Returns the IDs that it cancelled
+  /// with everything planned under them.
+  Future<Set<int>> removePrayerEndsReminders({
+    required Set<String> except,
+  }) async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        await _androidPrayerAlarmChannel.invokeMethod<void>(
+          'removePrayerEndsReminders',
+          {
+            'except': [for (final prayer in except) prayerEndsKey(prayer)],
+          },
+        );
+        return const {};
+      }
+
+      final removedIds = <int>{};
+      for (final shown
+          in await _flutterLocalNotificationsPlugin.getActiveNotifications()) {
+        final prayer = prayerOfEndsKey(shown.payload ?? '');
+        final id = shown.id;
+        if (prayer == null || id == null || except.contains(prayer)) continue;
+        await _flutterLocalNotificationsPlugin.cancel(id: id);
+        removedIds.add(id);
+      }
+      return removedIds;
+    } catch (e) {
+      debugPrint('Error removing the reminders before a time ends: $e');
+      return const {};
     }
   }
 
@@ -716,7 +756,7 @@ class NotificationService {
       whiteDaysFastKey,
       khatamKey,
       lastThirdKey,
-    }.contains(payload.toLowerCase());
+    }.contains(prayerOfEndsKey(payload.toLowerCase()) ?? payload.toLowerCase());
   }
 
   Future<void> _createNotificationChannel() async {
@@ -1066,11 +1106,17 @@ class NotificationService {
             ? 'Last third of the night'
             : 'Sepertiga malam terakhir';
     }
+    final endingPrayer = prayerOfEndsKey(prayerKey);
     final prayerName = _prayerDisplayName(
-      prayerKey,
+      endingPrayer ?? prayerKey,
       isEnglish,
       isFriday: isFriday,
     );
+    if (endingPrayer != null) {
+      return isEnglish
+          ? 'Have you prayed $prayerName?'
+          : 'Sudah salat $prayerName?';
+    }
     if (reminderMinutes != null) {
       return isEnglish
           ? '$prayerName in $reminderMinutes min - ${_town(location)}'
@@ -1164,6 +1210,9 @@ class NotificationService {
             ? 'It lasts until Fajr at $prayerTime.'
             : 'Berlangsung sampai Subuh pukul $prayerTime.';
     }
+    if (prayerOfEndsKey(prayerKey) case final prayer?) {
+      return _prayerEndsMessage(prayer, prayerTime, isEnglish: isEnglish);
+    }
     final prayerName = _prayerDisplayName(
       prayerKey,
       isEnglish,
@@ -1210,6 +1259,34 @@ class NotificationService {
       default:
         return 'Telah masuk waktu salat $prayerName di wilayah $location pada pukul $prayerTime.';
     }
+  }
+
+  static String _prayerEndsMessage(
+    String prayer,
+    String endsAt, {
+    required bool isEnglish,
+  }) {
+    if (prayer == 'isya') {
+      // Not that the time of Isha ends then: scholars differ on that.
+      return isEnglish
+          ? 'The middle of the night, counted from Maghrib to Fajr, is at '
+                '$endsAt.'
+          : 'Pertengahan malam, dihitung dari Magrib sampai Subuh, pukul '
+                '$endsAt.';
+    }
+    if (prayer == 'subuh') {
+      return isEnglish
+          ? 'Its time ends at $endsAt, at sunrise.'
+          : 'Waktunya berakhir pukul $endsAt, saat matahari terbit.';
+    }
+    final next = _prayerDisplayName(switch (prayer) {
+      'dzuhur' => 'ashar',
+      'ashar' => 'magrib',
+      _ => 'isya',
+    }, isEnglish);
+    return isEnglish
+        ? 'Its time ends at $endsAt, when $next begins.'
+        : 'Waktunya berakhir pukul $endsAt, saat masuk waktu $next.';
   }
 
   Future<void> schedulePrayerNotification({

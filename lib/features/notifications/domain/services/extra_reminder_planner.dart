@@ -2,6 +2,7 @@ import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/hijri_calendar/domain/services/voluntary_fast.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
+import 'package:solatify/features/notifications/domain/services/prayer_ends_planner.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
@@ -43,6 +44,7 @@ String notificationRoute(String key) => switch (key) {
   tasuaFastKey ||
   ashuraFastKey ||
   whiteDaysFastKey => AppRoutes.hijriCalendar,
+  _ when prayerOfEndsKey(key) != null => AppRoutes.tracker,
   _ => AppRoutes.schedule,
 };
 
@@ -184,6 +186,8 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
                 ? start
                 : beforeFajr,
           );
+        case ExtraReminder.prayerEnds:
+          break; // Five a day: see buildPrayerEndsRequests.
       }
     }
   }

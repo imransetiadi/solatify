@@ -28,6 +28,13 @@ class PrayedReceiver : BroadcastReceiver() {
 
         val isKept = PrayedStore.add(context, prayerKey, logDate)
         AdhanPlaybackService.stopForTicked(context, prayerKey, id)
+        if (isKept) {
+            // Ticked on the adhan, it is not asked for later; ticked on the
+            // question, the adhan in the tray has nothing left to say.
+            val question = PrayerAlarmScheduler.PRAYER_ENDS_PREFIX + prayerKey
+            PrayerAlarmScheduler(context).cancelPrayerEnds(prayerKey, logDate)
+            dismissNotifications(context, exceptId = id) { it == prayerKey || it == question }
+        }
         showAnswer(context, id, prayerKey, isKept, isEnglish)
         Log.d(TAG, "Prayed $prayerKey of $logDate, kept: $isKept")
     }

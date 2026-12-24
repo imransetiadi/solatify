@@ -23,6 +23,7 @@ class SettingsState {
     this.extraReminders = const {},
     this.khatamReminderMinutes = defaultKhatamReminderMinutes,
     this.lastThirdReminderMinutes = 0,
+    this.prayerEndsReminderMinutes = defaultPrayerEndsReminderMinutes,
     this.notificationSoundMode = defaultNotificationSoundMode,
     this.ihtiyatNoticeDismissed = false,
   });
@@ -42,6 +43,10 @@ class SettingsState {
 
   /// Choices for [lastThirdReminderMinutes].
   static const List<int> lastThirdReminderOptions = [0, 60, 45, 30];
+
+  /// Choices for [prayerEndsReminderMinutes].
+  static const List<int> prayerEndsReminderOptions = [15, 30, 45, 60];
+  static const int defaultPrayerEndsReminderMinutes = 30;
   static const String defaultNotificationSoundMode = 'adhan';
 
   final ThemeMode themeMode;
@@ -90,6 +95,9 @@ class SettingsState {
   /// When [ExtraReminder.lastThird] comes, in minutes before Fajr; 0 is the
   /// beginning of the last third of the night.
   final int lastThirdReminderMinutes;
+
+  /// When [ExtraReminder.prayerEnds] comes, in minutes before the end.
+  final int prayerEndsReminderMinutes;
   final String notificationSoundMode;
 
   /// The user has read that Kemenag times now include ihtiyat, which a
@@ -116,6 +124,7 @@ class SettingsState {
     Set<ExtraReminder>? extraReminders,
     int? khatamReminderMinutes,
     int? lastThirdReminderMinutes,
+    int? prayerEndsReminderMinutes,
     String? notificationSoundMode,
     bool? ihtiyatNoticeDismissed,
   }) {
@@ -147,6 +156,8 @@ class SettingsState {
           khatamReminderMinutes ?? this.khatamReminderMinutes,
       lastThirdReminderMinutes:
           lastThirdReminderMinutes ?? this.lastThirdReminderMinutes,
+      prayerEndsReminderMinutes:
+          prayerEndsReminderMinutes ?? this.prayerEndsReminderMinutes,
       notificationSoundMode:
           notificationSoundMode ?? this.notificationSoundMode,
       ihtiyatNoticeDismissed:

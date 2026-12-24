@@ -47,6 +47,7 @@ const List<ExtraReminder> _extraReminders = [
   ExtraReminder.yearlyFasts,
   ExtraReminder.khatam,
   ExtraReminder.lastThird,
+  ExtraReminder.prayerEnds,
 ];
 
 class _NotificationV2Controls extends StatelessWidget {
@@ -442,6 +443,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .updateLastThirdReminderMinutes(minutes);
   }
 
+  Future<void> _showPrayerEndsReminderSheet(int current) async {
+    final l = AppLocalizations.of(context);
+    SolatifyHaptics.selection();
+    final minutes = await showSettingsChoiceSheet<int>(
+      context: context,
+      title: l.prayerEndsReminderTime,
+      selected: current,
+      choices: [
+        for (final minutes in SettingsState.prayerEndsReminderOptions)
+          SettingsChoice(
+            value: minutes,
+            label: l.prayerEndsReminderAt(minutes),
+          ),
+      ],
+    );
+    if (minutes == null) return;
+    // The scheduler follows this on its own.
+    await ref
+        .read(settingsProvider.notifier)
+        .updatePrayerEndsReminderMinutes(minutes);
+  }
+
   String _clockTime(int minutes) =>
       context.clockTime(DateTime(2000, 1, 1, 0, minutes));
 
@@ -722,6 +745,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               Icons.brightness_1_outlined,
                             ExtraReminder.khatam => Icons.flag_outlined,
                             ExtraReminder.lastThird => Icons.dark_mode_outlined,
+                            ExtraReminder.prayerEnds =>
+                              Icons.hourglass_bottom_rounded,
                           },
                           title: l.extraReminderName(reminder),
                           description:
@@ -769,6 +794,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           highlightValue: true,
                           onTap: () => _showLastThirdReminderSheet(
                             settings.lastThirdReminderMinutes,
+                          ),
+                        ),
+                      if (settings.adhanNotificationsEnabled &&
+                          settings.extraReminders.contains(
+                            ExtraReminder.prayerEnds,
+                          ))
+                        SettingsTile(
+                          icon: Icons.schedule_rounded,
+                          title: l.prayerEndsReminderTime,
+                          value: l.prayerEndsReminderAt(
+                            settings.prayerEndsReminderMinutes,
+                          ),
+                          highlightValue: true,
+                          onTap: () => _showPrayerEndsReminderSheet(
+                            settings.prayerEndsReminderMinutes,
                           ),
                         ),
                     ],

@@ -6,6 +6,7 @@ import com.solatify.app.solatify.backup.LateAnswer
 import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
+import com.solatify.app.solatify.notifications.dismissNotifications
 import com.solatify.app.solatify.qibla.CompassStreamHandler
 import com.solatify.app.solatify.service.AdhanPlaybackService
 import com.solatify.app.solatify.widget.PrayerWidgetStore
@@ -219,6 +220,15 @@ class MainActivity : AudioServiceActivity() {
                     result.success(null)
                 }
 
+                "removePrayerEndsReminders" -> {
+                    val except = call.argument<List<String>>("except").orEmpty()
+                    dismissNotifications(applicationContext) { prayerKey ->
+                        prayerKey.startsWith(PrayerAlarmScheduler.PRAYER_ENDS_PREFIX) &&
+                            prayerKey !in except
+                    }
+                    result.success(null)
+                }
+
                 "hidePrayedButtonThrough" -> {
                     PrayedStore.hideButtonThrough(applicationContext, call.argument<String>("day"))
                     result.success(null)
@@ -360,6 +370,7 @@ class MainActivity : AudioServiceActivity() {
             soundMode = fields["soundMode"] as? String ?: "adhan",
             language = fields["language"] as? String,
             logDate = fields["logDate"] as? String,
+            endsAtMillis = fields["endsAtMillis"] as? Long ?: 0L,
         )
     }
 

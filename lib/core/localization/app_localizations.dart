@@ -390,6 +390,8 @@ class AppLocalizations {
       isEnglish ? 'Fast of the white days' : 'Puasa Ayyamul Bidh',
     ExtraReminder.khatam => khatamTitle,
     ExtraReminder.lastThird => lastThirdOfNight,
+    ExtraReminder.prayerEnds =>
+      isEnglish ? 'Before a prayer\'s time ends' : 'Sebelum waktu salat habis',
   };
   String extraReminderTime(ExtraReminder reminder) => switch (reminder) {
     ExtraReminder.morningDhikr =>
@@ -420,6 +422,10 @@ class AppLocalizations {
       isEnglish
           ? 'Every night, at its beginning or before Fajr'
           : 'Setiap malam, saat dimulai atau sebelum Subuh',
+    ExtraReminder.prayerEnds =>
+      isEnglish
+          ? 'Only for a prayer you have not ticked yet. For Isha, before the middle of the night.'
+          : 'Hanya untuk salat yang belum kamu tandai. Untuk Isya, sebelum pertengahan malam.',
   };
   String get lastThirdReminderTime => isEnglish
       ? 'Reminder for the last third'
@@ -432,6 +438,11 @@ class AppLocalizations {
         ? '$minutesBeforeFajr minutes before Fajr'
         : '$minutesBeforeFajr menit sebelum Subuh';
   }
+
+  String get prayerEndsReminderTime =>
+      isEnglish ? 'Reminder before the time ends' : 'Waktu pengingat salat';
+  String prayerEndsReminderAt(int minutes) =>
+      isEnglish ? '$minutes minutes before' : '$minutes menit sebelumnya';
 
   String get khatamReminderNeedsTarget => isEnglish
       ? 'Set a target to finish on the Qur\'an page first.'
