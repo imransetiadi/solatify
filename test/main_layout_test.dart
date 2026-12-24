@@ -8,8 +8,9 @@ import 'package:solatify/core/theme/theme.dart';
 
 void main() {
   Future<void> pumpShell(WidgetTester tester, Size size) async {
-    await tester.binding.setSurfaceSize(size);
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final router = GoRouter(
       initialLocation: AppRoutes.home,
       routes: [
@@ -18,7 +19,13 @@ void main() {
           routes: [
             GoRoute(
               path: AppRoutes.home,
-              builder: (context, state) => const SizedBox.expand(),
+              builder: (context, state) =>
+                  const Scaffold(body: Center(child: Text('page'))),
+            ),
+            GoRoute(
+              path: AppRoutes.schedule,
+              builder: (context, state) =>
+                  const Scaffold(body: Center(child: Text('schedule page'))),
             ),
           ],
         ),
@@ -51,6 +58,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getRect(settingsIcon).bottom, lessThanOrEqualTo(402));
   });
+
+  for (final (name, size) in [
+    ('phone in landscape', const Size(740, 360)),
+    ('tablet upright', const Size(820, 1180)),
+    ('tablet in landscape', const Size(1280, 800)),
+    ('phone upright', const Size(390, 844)),
+  ]) {
+    // The page covers what was painted before it for a screen reader, which
+    // took the whole rail away from people who use TalkBack or VoiceOver.
+    testWidgets('$name: a screen reader finds the destinations and the page', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpShell(tester, size);
+
+      final home = find.semantics.byLabel(RegExp('^Beranda'));
+      expect(home, findsOne);
+      expect(
+        find.semantics.byLabel(RegExp(r'^(Jadwal|Qur.an|Konten)')),
+        findsExactly(3),
+      );
+      expect(find.semantics.byLabel('page'), findsOne);
+
+      tester.semantics.tap(find.semantics.byLabel(RegExp('^Jadwal')));
+      await tester.pumpAndSettle();
+      expect(find.semantics.byLabel('schedule page'), findsOne);
+      semantics.dispose();
+    });
+  }
 
   testWidgets('tablet keeps the labelled rail without overflow', (
     tester,
