@@ -11,21 +11,27 @@ import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_event.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
-import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
 
 /// The next day to get ready for, such as Ashura, in the few days before it.
 /// Opens the Hijri calendar, which explains the day and that its date is an
 /// estimate. Takes no room on other days.
 class UpcomingEventCard extends ConsumerWidget {
-  const UpcomingEventCard({super.key, this.margin = EdgeInsets.zero});
+  const UpcomingEventCard({
+    super.key,
+    required this.event,
+    this.margin = EdgeInsets.zero,
+  });
+
+  final HijriEvent? event;
 
   /// Around the card, and not there when the card is not.
   final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final event = ref.watch(homeHijriEventProvider);
+    final event = this.event;
     if (event == null) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);
     final countdown = hijriCountdownLabel(
