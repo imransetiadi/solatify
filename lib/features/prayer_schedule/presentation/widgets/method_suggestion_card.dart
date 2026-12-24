@@ -13,7 +13,8 @@ import 'package:solatify/features/prayer_schedule/presentation/location_provider
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
-/// Offers the method commonly used in [country]. It never changes the setting
+/// Offers the method commonly used in [country], or the one closest to a
+/// timetable published there. It never changes the setting
 /// by itself: "Use it" applies the method, "Keep current" dismisses the offer,
 /// and either answer hides the card everywhere it is shown.
 ///
@@ -50,6 +51,7 @@ class MethodSuggestionCard extends ConsumerWidget {
         ? country.split(',').last.trim()
         : country;
     final methodName = calculationMethodLabels[method] ?? method;
+    final published = timetableBehindSuggestion(country);
     final settings = ref.watch(settingsProvider);
     final isOwn = suggestsOwnTimetable(country);
     final timetable = PrayerCalculationService.getParameters(method);
@@ -77,7 +79,9 @@ class MethodSuggestionCard extends ConsumerWidget {
                       hanafiAsr: hanafiAsr,
                       shortNights: shortNights,
                     )
-                  : l.methodSuggestionTitle(countryName, methodName),
+                  : published == null
+                  ? l.methodSuggestionTitle(countryName, methodName)
+                  : l.closestMethodTitle(countryName, methodName, published),
               style: TextStyle(
                 color: SolatifyColors.text(context),
                 fontSize: SolatifyType.body,

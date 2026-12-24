@@ -17,7 +17,9 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/qibla/domain/entities/qibla_place.dart';
 import 'package:solatify/features/qibla/presentation/providers/qibla_heading_provider.dart';
+import 'package:solatify/features/qibla/presentation/providers/qibla_place_provider.dart';
 import 'package:solatify/features/qibla/presentation/providers/sun_position_provider.dart';
 import 'package:solatify/features/qibla/presentation/widgets/qibla_without_compass.dart';
 
@@ -95,6 +97,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkLocationAccess();
+      ref.read(qiblaPlaceProvider.notifier).refresh();
     }
   }
 
@@ -134,6 +137,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
           if (permission == LocationPermission.always ||
               permission == LocationPermission.whileInUse) {
             await ref.read(locationProvider.notifier).updateLocationWithGPS();
+            if (mounted) await ref.read(qiblaPlaceProvider.notifier).refresh();
           }
         case _LocationAccess.unknown:
         case _LocationAccess.granted:
@@ -247,7 +251,8 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final location = ref.watch(locationProvider);
-    final coordinates = Coordinates(location.latitude, location.longitude);
+    final place = ref.watch(qiblaPlaceProvider);
+    final coordinates = Coordinates(place.latitude, place.longitude);
 
     // Calculate Qibla angle from North using adhan library
     final double qiblaAngle = Qibla(coordinates).direction;
@@ -284,7 +289,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
         : qiblaRelativeAngle - 360;
 
     if (!isCompassLoading) {
-      if (hasSensor) {
+      if (hasSensor && place.hasDirection) {
         _updateAlignment(offsetSigned.abs());
       } else {
         _isAligned = false;
@@ -311,12 +316,20 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
           child: ResponsiveCenter(
             child: Column(
               children: [
-                _LocationCard(
-                  place: location.label,
-                  qiblaAngle: qiblaAngle,
-                  isEnglish: l.isEnglish,
-                ),
-                if (_locationAccessNeedsAttention) ...[
+                if (place.hasDirection)
+                  _LocationCard(
+                    place: place.status == QiblaPlaceStatus.measured
+                        ? l.qiblaFromHere
+                        : location.label,
+                    qiblaAngle: qiblaAngle,
+                    isEnglish: l.isEnglish,
+                    onMeasureAgain: place.status == QiblaPlaceStatus.measured
+                        ? _measureAgain
+                        : null,
+                  )
+                else
+                  _buildMissingPosition(l, place, location.city),
+                if (place.hasDirection && _locationAccessNeedsAttention) ...[
                   const SizedBox(height: SolatifySpacing.md),
                   _buildLocationAccessState(l, location.city),
                 ],
@@ -325,7 +338,9 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                       ? SolatifySpacing.xl
                       : SolatifySpacing.sm,
                 ),
-                if (isCompassLoading)
+                if (!place.hasDirection)
+                  const SizedBox.shrink()
+                else if (isCompassLoading)
                   SolatifyStateView.loading(
                     compact: true,
                     title: l.isEnglish
@@ -457,7 +472,66 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
       _locationAccess == _LocationAccess.deniedForever ||
       _locationAccess == _LocationAccess.serviceDisabled;
 
-  Widget _buildLocationAccessState(AppLocalizations l, String city) {
+  void _measureAgain() {
+    SolatifyHaptics.selection();
+    ref.read(qiblaPlaceProvider.notifier).measureAgain();
+  }
+
+  /// In place of the needle, while any direction would be a guess.
+  Widget _buildMissingPosition(
+    AppLocalizations l,
+    QiblaPlace place,
+    String city,
+  ) {
+    final reason = place.isNearKaaba
+        ? l.qiblaDiffersNearKaaba
+        : l.qiblaPhoneIsElsewhere(city);
+    switch (place.status) {
+      case QiblaPlaceStatus.saved:
+      case QiblaPlaceStatus.measured:
+        return const SizedBox.shrink();
+      case QiblaPlaceStatus.measuring:
+        return SolatifyStateView.loading(
+          compact: true,
+          icon: Icons.my_location_rounded,
+          title: l.qiblaFindingPosition,
+          description: reason,
+        );
+      case QiblaPlaceStatus.notFound when _locationAccessNeedsAttention:
+        return _buildLocationAccessState(
+          l,
+          city,
+          description: '$reason ${l.qiblaNeedsPosition}',
+        );
+      case QiblaPlaceStatus.notFound:
+      case QiblaPlaceStatus.rough:
+        return SolatifyStateView.error(
+          compact: true,
+          icon: Icons.location_searching_rounded,
+          title: place.status == QiblaPlaceStatus.rough
+              ? l.qiblaPositionRough
+              : l.qiblaPositionNotFound,
+          description: '$reason ${l.qiblaTryOutside}',
+          actionLabel: l.qiblaMeasureAgain,
+          onAction: _measureAgain,
+        );
+      case QiblaPlaceStatus.approximateOnly:
+        return SolatifyStateView.permission(
+          compact: true,
+          icon: Icons.location_searching_rounded,
+          title: l.qiblaPositionRough,
+          description: '$reason ${l.qiblaAllowPrecise}',
+          actionLabel: l.qiblaOpenPhoneSettings,
+          onAction: Geolocator.openAppSettings,
+        );
+    }
+  }
+
+  Widget _buildLocationAccessState(
+    AppLocalizations l,
+    String city, {
+    String? description,
+  }) {
     final isEnglish = l.isEnglish;
     final (
       String title,
@@ -485,11 +559,13 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
       compact: true,
       icon: Icons.location_off_outlined,
       title: title,
-      description: isEnglish
-          ? 'Qibla is calculated from your saved location ($city). '
-                'Enable location for a more accurate direction.'
-          : 'Kiblat dihitung dari lokasi tersimpan ($city). Aktifkan lokasi '
-                'agar arah lebih akurat.',
+      description:
+          description ??
+          (isEnglish
+              ? 'Qibla is calculated from your saved location ($city). '
+                    'Enable location for a more accurate direction.'
+              : 'Kiblat dihitung dari lokasi tersimpan ($city). Aktifkan '
+                    'lokasi agar arah lebih akurat.'),
       actionLabel: action,
       actionIcon: actionIcon,
       onAction: _isRequestingAccess ? null : _resolveLocationAccess,
@@ -502,11 +578,15 @@ class _LocationCard extends StatelessWidget {
     required this.place,
     required this.qiblaAngle,
     required this.isEnglish,
+    this.onMeasureAgain,
   });
 
   final String place;
   final double qiblaAngle;
   final bool isEnglish;
+
+  /// For a direction from the position of the phone, which may have moved.
+  final VoidCallback? onMeasureAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -516,59 +596,75 @@ class _LocationCard extends StatelessWidget {
     return GlassContainer(
       borderRadius: SolatifyRadius.md,
       padding: SolatifySpacing.compactCard,
-      semanticLabel: isEnglish
-          ? 'Location $place. Qibla $bearing from North.'
-          : 'Lokasi $place. Kiblat $bearing dari Utara.',
-      child: ExcludeSemantics(
-        child: Row(
-          children: [
-            Container(
-              width: SolatifyIconSize.cardBox,
-              height: SolatifyIconSize.cardBox,
-              decoration: BoxDecoration(
-                color: SolatifyColors.accentSoft(context),
-                borderRadius: SolatifyRadius.icon,
-              ),
-              child: Icon(
-                Icons.my_location,
-                color: accent,
-                size: SolatifyIconSize.cardIcon,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: isEnglish
+                  ? 'Location $place. Qibla $bearing from North.'
+                  : 'Lokasi $place. Kiblat $bearing dari Utara.',
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    Container(
+                      width: SolatifyIconSize.cardBox,
+                      height: SolatifyIconSize.cardBox,
+                      decoration: BoxDecoration(
+                        color: SolatifyColors.accentSoft(context),
+                        borderRadius: SolatifyRadius.icon,
+                      ),
+                      child: Icon(
+                        Icons.my_location,
+                        color: accent,
+                        size: SolatifyIconSize.cardIcon,
+                      ),
+                    ),
+                    const SizedBox(width: SolatifySpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            place,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: SolatifyType.cardTitle,
+                              color: SolatifyColors.text(context),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isEnglish
+                                ? 'Qibla: $bearing from North'
+                                : 'Kiblat: $bearing dari Utara',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: SolatifyColors.muted(context),
+                              fontWeight: FontWeight.w600,
+                              fontSize: SolatifyType.caption,
+                              fontFeatures: _tabularFigures,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: SolatifySpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    place,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: SolatifyType.cardTitle,
-                      color: SolatifyColors.text(context),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    isEnglish
-                        ? 'Qibla: $bearing from North'
-                        : 'Kiblat: $bearing dari Utara',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: SolatifyColors.muted(context),
-                      fontWeight: FontWeight.w600,
-                      fontSize: SolatifyType.caption,
-                      fontFeatures: _tabularFigures,
-                    ),
-                  ),
-                ],
-              ),
+          ),
+          if (onMeasureAgain != null)
+            IconButton(
+              onPressed: onMeasureAgain,
+              tooltip: AppLocalizations.of(context).qiblaMeasureAgain,
+              color: accent,
+              icon: const Icon(Icons.refresh_rounded),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

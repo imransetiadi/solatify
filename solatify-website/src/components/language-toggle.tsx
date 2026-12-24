@@ -1,31 +1,45 @@
 "use client";
 
-import type { Locale } from "@/lib/content";
-import { languages } from "@/lib/content";
+import type { MouseEvent } from "react";
+import { languages, type Locale } from "@/lib/languages";
 
 type LanguageToggleProps = {
   locale: Locale;
-  onChange: (locale: Locale) => void;
+  label: string;
 };
 
-export function LanguageToggle({ locale, onChange }: LanguageToggleProps) {
-  return (
-    <div className="language-toggle" aria-label="Choose language" role="group">
-      {Object.entries(languages).map(([code, label]) => {
-        const nextLocale = code as Locale;
-        const isActive = locale === nextLocale;
+/** The section that is being read, so that the other language opens at the same one. */
+function sectionInSight() {
+  const sections = Array.from(document.querySelectorAll<HTMLElement>("section[id]"));
+  return sections.filter((section) => section.getBoundingClientRect().top < window.innerHeight / 2).pop()?.id;
+}
 
+export function LanguageToggle({ locale, label }: LanguageToggleProps) {
+  function keepPlace(event: MouseEvent<HTMLAnchorElement>) {
+    const section = window.scrollY > 0 ? sectionInSight() : undefined;
+    if (section) event.currentTarget.hash = section;
+  }
+
+  return (
+    <div className="language-toggle" aria-label={label} role="group">
+      {(Object.keys(languages) as Locale[]).map((code) => {
+        const isActive = locale === code;
+
+        // The address with ?lang= remembers the choice, see middleware.ts.
         return (
-          <button
-            aria-pressed={isActive}
+          <a
+            aria-current={isActive ? "true" : undefined}
+            aria-label={languages[code]}
             className={isActive ? "active" : undefined}
+            href={`/?lang=${code}`}
+            hrefLang={code}
             key={code}
-            onClick={() => onChange(nextLocale)}
-            title={label}
-            type="button"
+            lang={code}
+            onClick={keepPlace}
+            title={languages[code]}
           >
             {code.toUpperCase()}
-          </button>
+          </a>
         );
       })}
     </div>

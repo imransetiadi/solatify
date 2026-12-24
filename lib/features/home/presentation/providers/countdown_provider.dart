@@ -246,7 +246,13 @@ class CountdownNotifier extends StateNotifier<CountdownState>
       return;
     }
     _lastRefreshRequest = now;
-    _ref.read(prayerTimesProvider.notifier).refreshIfStale();
+    // Not at once: this also runs while the page that opens the countdown is
+    // being built, and the schedule must not change under it.
+    Future<void>.microtask(() {
+      if (!mounted) return;
+      _ref.read(prayerTimesProvider.notifier).refreshIfStale();
+      _updateCountdown();
+    });
   }
 
   @override

@@ -216,6 +216,44 @@ void main() {
     });
   });
 
+  testWidgets('a page opened just past midnight has the new times', (
+    tester,
+  ) async {
+    now = _jakarta(2026, 12, 22, 23, 59);
+    late WidgetRef ref;
+    late StateSetter setState;
+    var isOpen = false;
+    int? day;
+    CountdownState? countdown;
+    await pump(
+      tester,
+      Consumer(
+        builder: (context, widgetRef, _) => StatefulBuilder(
+          builder: (context, set) {
+            ref = widgetRef;
+            setState = set;
+            day = ref.watch(prayerTimesProvider).todayTimes['subuh']?.day;
+            if (isOpen) countdown = ref.watch(countdownProvider);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(day, 22);
+
+    // The schedule renews itself a minute after midnight.
+    now = _jakarta(2026, 12, 23, 0, 0).add(const Duration(seconds: 20));
+    setState(() => isOpen = true);
+    await tester.pump();
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(day, 23);
+    expect(countdown!.nextPrayerKey, 'subuh');
+    expect(countdown!.nextPrayerAt!.day, 23);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   group('dhikr', () {
     // The schedule asks the real clock whether it is out of date.
     final today = DateUtils.dateOnly(DateTime.now());

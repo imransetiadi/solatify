@@ -13,18 +13,19 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
-import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/schedule_footnote.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/arabic_text_size_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
-import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
+import 'package:solatify/features/settings/presentation/widgets/prayer_corrections_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_choice_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
 import 'package:solatify/features/settings/presentation/widgets/suhoor_ringing.dart';
@@ -34,8 +35,6 @@ import 'package:solatify/features/tracker/presentation/providers/excused_days_pr
 
 export 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart'
     show normalizePrayerOffsetInput, prayerOffsetInputFormatter;
-
-enum PrayerOffsetType { subuh, dzuhur, ashar, magrib, isya }
 
 /// The fasts next to each other.
 const List<ExtraReminder> _extraReminders = [
@@ -182,53 +181,6 @@ class _MinutesChips extends StatelessWidget {
   }
 }
 
-extension PrayerOffsetTypeExtension on PrayerOffsetType {
-  String get nameId {
-    switch (this) {
-      case PrayerOffsetType.subuh:
-        return 'Subuh';
-      case PrayerOffsetType.dzuhur:
-        return 'Dzuhur';
-      case PrayerOffsetType.ashar:
-        return 'Ashar';
-      case PrayerOffsetType.magrib:
-        return 'Magrib';
-      case PrayerOffsetType.isya:
-        return 'Isya';
-    }
-  }
-
-  String get key {
-    switch (this) {
-      case PrayerOffsetType.subuh:
-        return 'subuh';
-      case PrayerOffsetType.dzuhur:
-        return 'dzuhur';
-      case PrayerOffsetType.ashar:
-        return 'ashar';
-      case PrayerOffsetType.magrib:
-        return 'magrib';
-      case PrayerOffsetType.isya:
-        return 'isya';
-    }
-  }
-
-  IconData get icon {
-    switch (this) {
-      case PrayerOffsetType.subuh:
-        return Icons.wb_twilight_rounded;
-      case PrayerOffsetType.dzuhur:
-        return Icons.wb_sunny_outlined;
-      case PrayerOffsetType.ashar:
-        return Icons.filter_drama_outlined;
-      case PrayerOffsetType.magrib:
-        return Icons.nights_stay_outlined;
-      case PrayerOffsetType.isya:
-        return Icons.bedtime_outlined;
-    }
-  }
-}
-
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -237,93 +189,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  /// Today's times for the saved location and method, without any manual
-  /// correction, so the dialog can preview and validate a new value.
-  /// Null when they cannot be calculated; the dialog then edits blind.
-  Map<String, DateTime>? _standardTimesToday(SettingsState settings) {
-    try {
-      final location = ref.read(locationProvider);
-      return PrayerCalculationService.calculatePrayerTimes(
-        latitude: location.latitude,
-        longitude: location.longitude,
-        date: DateTime.now(),
-        method: settings.calculationMethod,
-        asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
-        highLatitudeRule: HighLatitudeRuleKey.fromKey(
-          settings.highLatitudeRule,
-        ),
-        timezoneName: PrayerTimezoneService.forLocation(location),
-        offsets: const {},
-      );
-    } catch (e) {
-      debugPrint('Could not calculate standard prayer times: $e');
-      return null;
-    }
-  }
-
-  Future<void> _showPrayerOffsetDialog(
-    PrayerOffsetType prayer,
-    int currentOffset,
-  ) async {
-    final l = AppLocalizations.of(context);
-    final settings = ref.read(settingsProvider);
-    SolatifyHaptics.selection();
-    final offset = await showPrayerOffsetDialog(
-      context: context,
-      title: l.setPrayerOffset(l.prayerName(prayer.key)),
-      prayerKey: prayer.key,
-      initialOffset: currentOffset,
-      standardTimes: _standardTimesToday(settings),
-      offsets: settings.prayerOffsets,
-    );
-    if (offset == null || offset == currentOffset || !mounted) return;
-    try {
-      await ref
-          .read(settingsProvider.notifier)
-          .updatePrayerOffsets(prayer.key, offset);
-    } catch (e) {
-      debugPrint('Error saving prayer offset: $e');
-    }
-  }
-
-  Future<void> _resetPrayerOffsets() async {
-    final l = AppLocalizations.of(context);
-    final title = l.isEnglish
-        ? 'Reset all corrections?'
-        : 'Kembalikan semua koreksi?';
-    SolatifyHaptics.selection();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        semanticLabel: title,
-        title: Text(title),
-        content: Text(
-          l.isEnglish
-              ? 'Every prayer goes back to the standard time of the selected '
-                    'calculation method.'
-              : 'Semua waktu salat kembali ke waktu standar metode '
-                    'perhitungan yang dipilih.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.isEnglish ? 'Reset' : 'Kembalikan'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    try {
-      await ref.read(settingsProvider.notifier).resetPrayerOffsets();
-    } catch (e) {
-      debugPrint('Error resetting prayer offsets: $e');
-    }
-  }
-
   Future<void> _showCalculationMethodSheet(String currentMethod) async {
     final l = AppLocalizations.of(context);
     SolatifyHaptics.selection();
@@ -343,6 +208,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _showHighLatitudeSheet(String current) async {
     final l = AppLocalizations.of(context);
     SolatifyHaptics.selection();
+    if (current == 'diyanet') {
+      await showSettingsChoiceSheet<String>(
+        context: context,
+        title: l.highLatitudeRule,
+        description: l.diyanetRuleNote,
+        selected: current,
+        choices: [
+          SettingsChoice(
+            value: current,
+            label: l.highLatitudeRuleLabel(current),
+            description: l.diyanetRuleDescription,
+          ),
+        ],
+      );
+      return;
+    }
     final rule = await showSettingsChoiceSheet<String>(
       context: context,
       title: l.highLatitudeRule,
@@ -361,13 +242,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.read(settingsProvider.notifier).updateHighLatitudeRule(rule);
   }
 
+  Future<void> _showHijriMonthsSheet(SettingsState settings) async {
+    final l = AppLocalizations.of(context);
+    SolatifyHaptics.selection();
+    final months = await showSettingsChoiceSheet<HijriMonths>(
+      context: context,
+      title: l.hijriMonths,
+      description: l.hijriMonthsNote(settings.hijriDayAdjustment),
+      selected: settings.hijriMonths,
+      choices: [
+        for (final months in HijriMonths.values)
+          SettingsChoice(
+            value: months,
+            label: l.hijriMonthsLabel(months),
+            description: l.hijriMonthsDescription(months),
+          ),
+      ],
+    );
+    if (months == null || months == settings.hijriMonths || !mounted) return;
+    ref.read(settingsProvider.notifier).updateHijriMonths(months);
+  }
+
   Future<void> _showHijriAdjustmentSheet(int current) async {
     final l = AppLocalizations.of(context);
     SolatifyHaptics.selection();
     final days = await showSettingsChoiceSheet<int>(
       context: context,
       title: l.hijriAdjustment,
-      description: l.hijriAdjustmentNote,
+      description: l.hijriAdjustmentNote(
+        ref.read(settingsProvider).hijriMonths,
+      ),
       selected: current,
       choices: [
         for (final d in const [-2, -1, 0, 1, 2])
@@ -518,7 +422,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final displayMethod =
         calculationMethodLabels[settings.calculationMethod] ??
         settings.calculationMethod;
+    final highLatitudeRule = PrayerCalculationService.highLatitudeRuleInUse(
+      method: settings.calculationMethod,
+      latitude: ref.watch(locationProvider.select((l) => l.latitude)),
+      chosen: settings.highLatitudeRule,
+    );
     final displayLang = l.languageLabel(settings.language);
+    final corrections = manualCorrections(l, settings);
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
     final reliabilityMessage = defaultTargetPlatform == TargetPlatform.iOS
         ? l.iosNotificationReliabilityMessage
@@ -554,10 +464,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: ResponsiveLayout.sectionGap),
 
-                  // General
+                  // Prayer times
                   SettingsSectionHeader(
-                    title: l.generalSettings,
-                    icon: Icons.tune_rounded,
+                    title: l.prayerTimesSettings,
+                    icon: Icons.schedule_rounded,
                   ),
                   const SizedBox(height: ResponsiveLayout.itemGap),
                   SettingsGroup(
@@ -579,59 +489,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       SettingsTile(
                         icon: Icons.nightlight_round,
                         title: l.highLatitudeRule,
-                        value: l.highLatitudeRuleLabel(
-                          settings.highLatitudeRule,
-                        ),
-                        onTap: () =>
-                            _showHighLatitudeSheet(settings.highLatitudeRule),
+                        value: l.highLatitudeRuleLabel(highLatitudeRule),
+                        onTap: () => _showHighLatitudeSheet(highLatitudeRule),
                       ),
                       SettingsTile(
-                        icon: Icons.event_available_rounded,
-                        title: l.hijriAdjustment,
-                        value: l.hijriAdjustmentLabel(
-                          settings.hijriDayAdjustment,
-                        ),
-                        onTap: () => _showHijriAdjustmentSheet(
-                          settings.hijriDayAdjustment,
-                        ),
-                      ),
-                      SettingsTile(
-                        icon: Icons.translate_rounded,
-                        title: l.language,
-                        value: displayLang,
-                        onTap: () => _showLanguageSheet(settings.language),
-                      ),
-                      SettingsTile(
-                        icon: _themeIcon(settings.themeMode),
-                        title: l.appTheme,
-                        value: l.themeLabel(settings.themeMode),
-                        onTap: () => _showThemeSheet(settings.themeMode),
-                      ),
-                      SettingsTile(
-                        icon: Icons.format_size_rounded,
-                        title: l.arabicTextSize,
-                        value: l.arabicTextSizeScope,
+                        icon: Icons.more_time_rounded,
+                        title: l.prayerTimeCorrection,
+                        value: corrections.isEmpty
+                            ? l.noCorrections
+                            : corrections.join(', '),
+                        highlightValue: corrections.isNotEmpty,
                         onTap: () {
                           SolatifyHaptics.selection();
-                          showArabicTextSizeSheet(context);
-                        },
-                      ),
-                      SettingsSwitchTile(
-                        icon: Icons.spa_outlined,
-                        title: l.excusedDaysSetting,
-                        description: l.excusedDaysSettingNote,
-                        value: ref.watch(
-                          excusedDaysProvider.select((days) => days.enabled),
-                        ),
-                        onChanged: (enabled) {
-                          SolatifyHaptics.light();
-                          ref
-                              .read(excusedDaysProvider.notifier)
-                              .setEnabled(enabled);
+                          showPrayerCorrectionsSheet(context);
                         },
                       ),
                     ],
                   ),
+                  if (_showIhtiyatNotice(settings)) ...[
+                    const SizedBox(height: ResponsiveLayout.itemGap),
+                    _buildIhtiyatNotice(),
+                  ],
                   const SizedBox(height: ResponsiveLayout.sectionGap),
 
                   // Adhan notifications
@@ -848,47 +726,81 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: ResponsiveLayout.sectionGap),
 
-                  // Prayer time correction
+                  // Calendar and tracker
                   SettingsSectionHeader(
-                    title: l.prayerTimeCorrection,
-                    icon: Icons.more_time_rounded,
-                    description: l.adjustOffsetHint,
+                    title: l.calendarAndTrackerSettings,
+                    icon: Icons.event_available_rounded,
                   ),
                   const SizedBox(height: ResponsiveLayout.itemGap),
-                  if (_showIhtiyatNotice(settings)) ...[
-                    _buildIhtiyatNotice(),
-                    const SizedBox(height: ResponsiveLayout.itemGap),
-                  ],
                   SettingsGroup(
                     children: [
-                      for (final prayer in PrayerOffsetType.values)
-                        _buildOffsetTile(
-                          prayer,
-                          settings.prayerOffsets[prayer.key] ?? 0,
+                      SettingsTile(
+                        icon: Icons.calendar_month_outlined,
+                        title: l.hijriMonths,
+                        value: l.hijriMonthsLabel(settings.hijriMonths),
+                        onTap: () => _showHijriMonthsSheet(settings),
+                      ),
+                      SettingsTile(
+                        icon: Icons.event_available_rounded,
+                        title: l.hijriAdjustment,
+                        value: l.hijriAdjustmentLabel(
+                          settings.hijriDayAdjustment,
                         ),
-                    ],
-                  ),
-                  // The notice card has its own reset button.
-                  if (hasActivePrayerOffsets(settings.prayerOffsets) &&
-                      !_showIhtiyatNotice(settings)) ...[
-                    const SizedBox(height: ResponsiveLayout.itemGap),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: _resetPrayerOffsets,
-                        icon: const Icon(
-                          Icons.restart_alt_rounded,
-                          size: SolatifyIconSize.inline,
-                        ),
-                        label: Text(
-                          l.isEnglish
-                              ? 'Reset all corrections'
-                              : 'Kembalikan semua koreksi',
+                        onTap: () => _showHijriAdjustmentSheet(
+                          settings.hijriDayAdjustment,
                         ),
                       ),
-                    ),
-                  ],
+                      SettingsSwitchTile(
+                        icon: Icons.spa_outlined,
+                        title: l.excusedDaysSetting,
+                        description: l.excusedDaysSettingNote,
+                        value: ref.watch(
+                          excusedDaysProvider.select((days) => days.enabled),
+                        ),
+                        onChanged: (enabled) {
+                          SolatifyHaptics.light();
+                          ref
+                              .read(excusedDaysProvider.notifier)
+                              .setEnabled(enabled);
+                        },
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: ResponsiveLayout.sectionGap),
+
+                  // Language and appearance
+                  SettingsSectionHeader(
+                    title: l.languageAndLookSettings,
+                    icon: Icons.palette_outlined,
+                  ),
+                  const SizedBox(height: ResponsiveLayout.itemGap),
+                  SettingsGroup(
+                    children: [
+                      SettingsTile(
+                        icon: Icons.translate_rounded,
+                        title: l.language,
+                        value: displayLang,
+                        onTap: () => _showLanguageSheet(settings.language),
+                      ),
+                      SettingsTile(
+                        icon: _themeIcon(settings.themeMode),
+                        title: l.appTheme,
+                        value: l.themeLabel(settings.themeMode),
+                        onTap: () => _showThemeSheet(settings.themeMode),
+                      ),
+                      SettingsTile(
+                        icon: Icons.format_size_rounded,
+                        title: l.arabicTextSize,
+                        value: l.arabicTextSizeScope,
+                        onTap: () {
+                          SolatifyHaptics.selection();
+                          showArabicTextSizeSheet(context);
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: ResponsiveLayout.sectionGap),
+
                   const BackupSection(),
                   const SizedBox(height: ResponsiveLayout.sectionGap),
                   SettingsGroup(
@@ -1003,7 +915,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             spacing: SolatifySpacing.sm,
             children: [
               TextButton(
-                onPressed: _resetPrayerOffsets,
+                onPressed: () => resetPrayerCorrections(context, ref),
                 child: Text(
                   l.isEnglish
                       ? 'Reset all corrections'
@@ -1028,20 +940,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } catch (e) {
       debugPrint('Error saving ihtiyat notice state: $e');
     }
-  }
-
-  Widget _buildOffsetTile(PrayerOffsetType prayer, int offset) {
-    final l = AppLocalizations.of(context);
-    final prayerName = l.prayerName(prayer.key);
-
-    return SettingsTile(
-      icon: prayer.icon,
-      title: l.prayerCorrectionTitle(prayerName),
-      value: formatPrayerOffset(l, offset),
-      highlightValue: offset != 0,
-      semanticHint: l.setPrayerOffset(prayerName),
-      onTap: () => _showPrayerOffsetDialog(prayer, offset),
-    );
   }
 
   Future<void> _toggleAdhanNotifications(

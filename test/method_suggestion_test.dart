@@ -21,9 +21,12 @@ void main() {
       'Dhaka, Bangladesh': 'Karachi',
       'Houston, United States': 'ISNA',
       'Toronto, Canada': 'ISNA',
-      'London, United Kingdom': 'MWL',
       'Paris, France': 'MWL',
       'Berlin, Jerman': 'MWL',
+      'Muscat, Oman': 'Dubai',
+      'Tokyo, Japan': 'Turkey',
+      'Tokyo, Jepang': 'Turkey',
+      'New South Wales, Australia': 'Qatar',
       'Algiers, Algeria': 'Algeria',
       'Oran, Aljazair': 'Algeria',
       'Sfax, Tunisia': 'Tunisia',
@@ -64,6 +67,37 @@ void main() {
     expect(title('Belanda', 'id'), contains('di Belanda memakai'));
   });
 
+  test('an offer by a timetable says whose it is', () {
+    expect(timetableBehindSuggestion('Paris, France'), isNull);
+    expect(timetableBehindSuggestion('Istanbul, Turkey'), isNull);
+    expect(timetableBehindSuggestion('Tokyo, Jepang'), Timetable.tokyoCamii);
+    final shown = <String>{};
+    for (final timetable in Timetable.values) {
+      for (final language in ['id', 'en']) {
+        shown.add(
+          AppLocalizations(
+            Locale(language),
+          ).closestMethodTitle('Oman', 'Qatar', timetable),
+        );
+      }
+    }
+    expect(shown, hasLength(2 * Timetable.values.length));
+    expect(
+      shown,
+      contains(
+        'Di Oman, metode Qatar paling dekat dengan jadwal Tokyo Camii. Pakai '
+        'untuk jadwalmu?',
+      ),
+    );
+    expect(
+      shown,
+      contains(
+        'In Oman, the Qatar method comes closest to the timetable of Lakemba '
+        'Mosque in Sydney. Use it for your times?',
+      ),
+    );
+  });
+
   test('only a method after the own timetable is called official', () {
     expect(suggestsOwnTimetable('Algiers, Algeria'), isTrue);
     expect(suggestsOwnTimetable('Tashkent, Uzbekistan'), isTrue);
@@ -96,9 +130,25 @@ void main() {
   });
 
   test('names that merely contain a listed word do not match', () {
-    // "Oman" is not listed, but check word boundaries on the ones that are.
+    expect(suggestCalculationMethod('Bucharest, Romania'), isNull);
     expect(suggestCalculationMethod('Dindia, Nowhere'), isNull);
     expect(suggestCalculationMethod('Kuwaitian Hills'), isNull);
+  });
+
+  test('nothing is suggested where the mosques differ, but asked', () {
+    const methods = ['MoonsightingCommittee', 'MWL'];
+    for (final country in [
+      'United Kingdom',
+      'London, United Kingdom',
+      'Britania Raya',
+      'Inggris',
+    ]) {
+      expect(suggestCalculationMethod(country), isNull, reason: country);
+      expect(calculationMethodsToChooseFrom(country), methods, reason: country);
+    }
+    for (final country in ['Ireland', 'France', 'Indonesia', 'Brazil', '']) {
+      expect(calculationMethodsToChooseFrom(country), isEmpty, reason: country);
+    }
   });
 
   test('every suggested method exists in the picker and the engine', () {
@@ -114,7 +164,6 @@ void main() {
       'Iran',
       'Pakistan',
       'United States',
-      'United Kingdom',
       'Algeria',
       'Tunisia',
       'Kazakhstan',
@@ -131,6 +180,9 @@ void main() {
         () => PrayerCalculationService.getParameters(method),
         returnsNormally,
       );
+    }
+    for (final method in calculationMethodsToChooseFrom('United Kingdom')) {
+      expect(calculationMethodLabels.containsKey(method), isTrue);
     }
   });
 }
