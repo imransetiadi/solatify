@@ -283,6 +283,10 @@ class AppLocalizations {
   String currentPrayerTime(String prayerName) => isEnglish
       ? 'Current prayer time: $prayerName'
       : 'Saat ini waktu $prayerName';
+
+  /// A box to tick for [prayerName], read out before "checked".
+  String prayerPrayed(String prayerName) =>
+      isEnglish ? '$prayerName prayed' : 'Sudah salat $prayerName';
   String trackerPrayerNotYet(String key, String from) => isEnglish
       ? 'It is not time for ${prayerName(key)} yet. You can check it from $from.'
       : '${prayerName(key)} belum masuk waktu. Bisa ditandai mulai $from.';

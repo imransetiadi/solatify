@@ -187,6 +187,7 @@ void main() {
       final box = await Hive.openBox<dynamic>(HiveService.settingsBoxName);
       await box.put('calculation_method', 'MWL');
       await Hive.openBox<dynamic>(HiveService.locationBoxName);
+      await Hive.openBox<dynamic>(HiveService.trackerBoxName);
     });
 
     tearDown(() async {

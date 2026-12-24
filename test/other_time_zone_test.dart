@@ -40,6 +40,7 @@ void main() {
     for (final box in [
       HiveService.settingsBoxName,
       HiveService.locationBoxName,
+      HiveService.trackerBoxName,
     ]) {
       await Hive.openBox<dynamic>(box, bytes: Uint8List(0));
     }
