@@ -3,7 +3,8 @@ export type Locale = "en" | "id";
 /**
  * The version this page describes. The download opens when `published` is
  * true: set it only once the APK is attached to the release on GitHub and its
- * checksum is the one in docs/releases.
+ * checksum is the one in docs/releases. From then on the app, too, tells whoever
+ * checks for a newer version about it (src/app/version.json).
  */
 export const release: { version: string; published: boolean } = {
   version: "1.7.0",

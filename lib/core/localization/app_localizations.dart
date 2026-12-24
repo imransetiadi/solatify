@@ -142,6 +142,37 @@ class AppLocalizations {
   String get copiedForBugReport => isEnglish
       ? 'Copied: version, phone and prayer time settings'
       : 'Disalin: versi, HP, dan pengaturan waktu salat';
+  String get checkForNewerVersion =>
+      isEnglish ? 'Check for a newer version' : 'Cek versi terbaru';
+  String get checkForNewerVersionNote => isEnglish
+      ? 'Asks solatify.my.id only when you tap here'
+      : 'Bertanya ke solatify.my.id hanya saat diketuk';
+  String get checkingVersion => isEnglish ? 'Checking...' : 'Mengecek...';
+  String get newestVersionInUse => isEnglish
+      ? 'You have the newest version.'
+      : 'Kamu sudah memakai versi terbaru.';
+  String newerVersion(String version) => isEnglish
+      ? 'Version $version is available'
+      : 'Versi $version sudah tersedia';
+  String get newerVersionNote => isEnglish
+      ? 'Tap to open the download page. Your data stays when you install it '
+            'over this version.'
+      : 'Ketuk untuk membuka halaman unduhan. Datamu tetap ada saat dipasang '
+            'di atas versi ini.';
+  String get versionCheckOffline => isEnglish
+      ? 'No internet connection. Tap to try again.'
+      : 'Tidak ada koneksi internet. Ketuk untuk mencoba lagi.';
+  String get versionCheckSignIn => isEnglish
+      ? 'This Wi-Fi may ask you to sign in first. Open your browser, sign in, '
+            'then tap to try again.'
+      : 'Wi-Fi ini mungkin meminta kamu masuk dulu. Buka browser, selesaikan '
+            'proses masuk, lalu ketuk untuk mencoba lagi.';
+  String get versionCheckFailed => isEnglish
+      ? 'The website did not answer. Tap to try again.'
+      : 'Situs belum bisa dihubungi. Ketuk untuk mencoba lagi.';
+  String openInBrowser(String address) => isEnglish
+      ? 'Could not open the browser. The address is $address'
+      : 'Browser tidak bisa dibuka. Alamatnya $address';
   String get correctionsInMinutes =>
       isEnglish ? 'Corrections in minutes' : 'Koreksi dalam menit';
   String get scheduleTimezone =>
