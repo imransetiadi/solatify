@@ -5,6 +5,8 @@ import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/widgets/quran_mini_player.dart';
 
+import 'support/painted.dart';
+
 /// Starts in a fixed state and records control calls instead of playing.
 class _FakeAudioNotifier extends QuranAudioNotifier {
   _FakeAudioNotifier(super.initial) : super.withoutPlayer();
@@ -28,6 +30,8 @@ class _FakeAudioNotifier extends QuranAudioNotifier {
 
   @override
   Future<void> retryAfterFailure() async => calls.add('retry');
+
+  void moveTo(Duration progress) => state = state.copyWith(progress: progress);
 
   /// Simulates a recitation that failed to load.
   void fail() => state = QuranAudioState(failureCount: state.failureCount + 1);
@@ -62,6 +66,29 @@ void main() {
 
     expect(find.textContaining('QS.'), findsNothing);
     expect(find.byIcon(Icons.close_rounded), findsNothing);
+  });
+
+  testWidgets('five times a second only its thin bar is painted', (
+    tester,
+  ) async {
+    final notifier = await pumpPlayer(
+      tester,
+      QuranAudioState(
+        playingSurah: 18,
+        playingSurahName: 'Al-Kahf',
+        playingVerse: 10,
+        isPlaying: true,
+        totalDuration: const Duration(seconds: 10),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final painted = await paintedDuring(() async {
+      notifier.moveTo(const Duration(seconds: 4));
+      await tester.pump();
+    });
+    expect(painted, isNotEmpty);
+    expect(painted, hasLength(lessThan(8)), reason: '$painted');
   });
 
   testWidgets('shows the playing surah and verse with a pause button', (

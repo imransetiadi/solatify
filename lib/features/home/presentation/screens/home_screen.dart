@@ -949,6 +949,49 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
+/// The seconds of the countdown. They change on their own, so that not all of
+/// Home is laid out and painted again each second.
+class _TickingTime extends StatelessWidget {
+  const _TickingTime(this.time);
+
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        // Takes the room, which is the same for every time.
+        const Opacity(opacity: 0, child: _TimeDigits('00:00:00')),
+        Positioned.fill(child: RepaintBoundary(child: _TimeDigits(time))),
+      ],
+    );
+  }
+}
+
+class _TimeDigits extends StatelessWidget {
+  const _TimeDigits(this.time);
+
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        time,
+        style: TextStyle(
+          color: SolatifyColors.accent(context),
+          fontSize: 38,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.2,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+}
+
 class _PrayerCountdownCard extends StatelessWidget {
   const _PrayerCountdownCard({required this.countdown});
 
@@ -1115,22 +1158,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                           key: const ValueKey('countdown-ready'),
                           label: _spokenRemaining(l),
                           excludeSemantics: true,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              countdown.formattedTime,
-                              style: TextStyle(
-                                color: accent,
-                                fontSize: 38,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.2,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
+                          child: _TickingTime(countdown.formattedTime),
                         ),
                 ),
               ],
