@@ -92,6 +92,45 @@ void main() {
     expect(_icons, Brightness.light);
   });
 
+  testWidgets('opened again after Back, the new window gets the colours', (
+    tester,
+  ) async {
+    Future<void> phoneSays(AppLifecycleState state) =>
+        tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'flutter/lifecycle',
+          const StringCodec().encodeMessage('$state'),
+          (_) {},
+        );
+    addTearDown(() => phoneSays(AppLifecycleState.resumed));
+    await tester.pumpWidget(_app(ThemeMode.light, const Scaffold()));
+    await tester.pumpAndSettle();
+
+    await phoneSays(AppLifecycleState.detached);
+    // A frame that was already under way when the app was closed.
+    tester.binding.scheduleForcedFrame();
+    await tester.pump();
+
+    final sent = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setSystemUIOverlayStyle') {
+          sent.add((call.arguments as Map)['statusBarIconBrightness']);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await phoneSays(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(sent, ['Brightness.dark']);
+  });
+
   testWidgets('the status bar has no colour of its own', (tester) async {
     await tester.pumpWidget(_app(ThemeMode.light, const Scaffold()));
     await tester.pumpAndSettle();
