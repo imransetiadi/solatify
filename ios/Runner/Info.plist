@@ -36,7 +36,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Solatify membutuhkan akses lokasi untuk menghitung jadwal salat yang akurat.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Solatify membutuhkan akses lokasi Anda untuk menghitung waktu salat yang akurat berdasarkan wilayah Anda.</string>
+	<string>Solatify membutuhkan akses lokasimu untuk menghitung waktu salat yang akurat di tempatmu.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

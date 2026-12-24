@@ -1255,7 +1255,7 @@ class NotificationService {
       case 'magrib':
         return 'Telah masuk waktu salat Magrib di wilayah $location pada pukul $prayerTime. Bukalah puasa (jika sedang berpuasa) dan segera salat Magrib.';
       case 'isya':
-        return 'Telah masuk waktu salat Isya di wilayah $location pada pukul $prayerTime. Sempurnakan ibadah Isya Anda sebelum tidur.';
+        return 'Telah masuk waktu salat Isya di wilayah $location pada pukul $prayerTime. Sempurnakan ibadah Isya sebelum tidur.';
       default:
         return 'Telah masuk waktu salat $prayerName di wilayah $location pada pukul $prayerTime.';
     }

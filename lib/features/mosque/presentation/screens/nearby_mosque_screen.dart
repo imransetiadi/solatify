@@ -45,7 +45,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
       mounted && AppLocalizations.of(context).isEnglish ? en : id;
 
   String get _serverBusyMessage => _t(
-    'Server peta sedang sibuk atau koneksi Anda lambat. Coba lagi beberapa saat lagi.',
+    'Server peta sedang sibuk atau koneksimu lambat. Coba lagi beberapa saat lagi.',
     'The map server is busy or your connection is slow. Please try again shortly.',
   );
   String get _offlineMessage => _t(
@@ -53,7 +53,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
     'No internet connection. Check your connection and try again.',
   );
   String get _signInMessage => _t(
-    'Wi-Fi ini mungkin meminta Anda masuk dulu. Buka browser, selesaikan proses masuk, lalu coba lagi.',
+    'Wi-Fi ini mungkin memintamu masuk dulu. Buka browser, selesaikan proses masuk, lalu coba lagi.',
     'This Wi-Fi may ask you to sign in first. Open your browser, sign in, then try again.',
   );
   String get _searchFailedMessage => _t(
@@ -629,7 +629,7 @@ class _NearbyMosqueScreenState extends ConsumerState<NearbyMosqueScreen>
               Text(
                 isEnglish
                     ? 'Find mosques around you'
-                    : 'Temukan Masjid terdekat di sekitar Anda',
+                    : 'Temukan masjid terdekat di sekitarmu',
                 style: TextStyle(
                   color: textColor,
                   fontSize: SolatifyType.body,

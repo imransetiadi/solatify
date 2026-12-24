@@ -29,7 +29,7 @@ void main() {
     ],
     ('isya', false, false, null): [
       'Waktu Isya - Bekasi',
-      'Telah masuk waktu salat Isya di wilayah Bekasi pada pukul 12:00. Sempurnakan ibadah Isya Anda sebelum tidur.',
+      'Telah masuk waktu salat Isya di wilayah Bekasi pada pukul 12:00. Sempurnakan ibadah Isya sebelum tidur.',
     ],
     for (final (key, name) in const [
       ('subuh', 'Subuh'),

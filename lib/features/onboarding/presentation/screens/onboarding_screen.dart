@@ -459,7 +459,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           const SizedBox(height: SolatifySpacing.md),
           _slideBody(
             _t(
-              "Solatify membantu Anda mengelola jadwal salat, membaca Al-Qur'an, mencari kiblat, dan menemukan masjid terdekat.",
+              "Solatify membantumu mengelola jadwal salat, membaca Al-Qur'an, mencari kiblat, dan menemukan masjid terdekat.",
               "Solatify helps you keep prayer times, read the Qur'an, find the qibla, and discover nearby mosques.",
             ),
           ),
@@ -529,11 +529,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         children: [
           _slideIcon(Icons.location_on_outlined, isShort),
           SizedBox(height: isShort ? SolatifySpacing.lg : SolatifySpacing.xl),
-          _slideTitle(_t('Atur Lokasi Anda', 'Set Your Location')),
+          _slideTitle(_t('Atur Lokasimu', 'Set Your Location')),
           const SizedBox(height: SolatifySpacing.sm),
           _slideBody(
             _t(
-              'Lokasi dipakai untuk menghitung jadwal salat dan arah kiblat yang akurat di tempat Anda.',
+              'Lokasi dipakai untuk menghitung jadwal salat dan arah kiblat yang akurat di tempatmu.',
               'Your location is used to calculate accurate prayer times and qibla direction where you are.',
             ),
           ),
