@@ -15,6 +15,7 @@ import 'package:solatify/core/widgets/arabic_size_slider.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/share_text_button.dart';
+import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/quran/domain/basmalah.dart';
@@ -1369,6 +1370,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
             final notifier = ref.read(quranReaderPreferencesProvider.notifier);
             final l = AppLocalizations.of(context);
             final isEnglish = l.isEnglish;
+            final title = isEnglish
+                ? 'Qur\'an Reading Display'
+                : 'Tampilan Baca Qur\'an';
             // The copy inside the app has the Arabic and the Indonesian
             // translation only.
             final surah = ref
@@ -1381,123 +1385,124 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                 isEnglish &&
                 verses.isNotEmpty &&
                 verses.every((v) => v.translationEn.isEmpty);
-            return SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                child: ResponsiveCenter(
-                  maxWidth: 560,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          isEnglish
-                              ? 'Qur\'an Reading Display'
-                              : 'Tampilan Baca Qur\'an',
-                          style: TextStyle(
-                            color: _textColor,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
+            return SheetName(
+              name: title,
+              child: SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  child: ResponsiveCenter(
+                    maxWidth: 560,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              color: _textColor,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: SolatifySpacing.lg),
-                      ArabicSizeSlider(
-                        size: preferences.arabicFontSize,
-                        min: quranReaderMinArabicFontSize,
-                        max: quranReaderMaxArabicFontSize,
-                        onChanged: notifier.updateArabicFontSize,
-                      ),
-                      const SizedBox(height: SolatifySpacing.sm),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          isEnglish
-                              ? 'Show transliteration'
-                              : 'Tampilkan transliterasi',
+                        const SizedBox(height: SolatifySpacing.lg),
+                        ArabicSizeSlider(
+                          size: preferences.arabicFontSize,
+                          min: quranReaderMinArabicFontSize,
+                          max: quranReaderMaxArabicFontSize,
+                          onChanged: notifier.updateArabicFontSize,
                         ),
-                        subtitle: withoutLatin
-                            ? Text(l.noTransliterationOffline)
-                            : null,
-                        value: preferences.showTransliteration,
-                        onChanged: (value) {
-                          SolatifyHaptics.light();
-                          notifier.updateShowTransliteration(value);
-                        },
-                      ),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          isEnglish
-                              ? 'Show translation'
-                              : 'Tampilkan terjemahan',
-                        ),
-                        subtitle: withoutEnglish
-                            ? Text(l.noEnglishOffline)
-                            : null,
-                        value: preferences.showTranslation,
-                        onChanged: (value) {
-                          SolatifyHaptics.light();
-                          notifier.updateShowTranslation(value);
-                        },
-                      ),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(isEnglish ? 'Focus mode' : 'Mode fokus'),
-                        subtitle: Text(
-                          isEnglish
-                              ? 'Compact header and reading area.'
-                              : 'Ringkas header dan area baca.',
-                        ),
-                        value: preferences.focusMode,
-                        onChanged: (value) {
-                          SolatifyHaptics.light();
-                          notifier.updateFocusMode(value);
-                        },
-                      ),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(l.nextSurah),
-                        subtitle: Text(l.nextSurahNote),
-                        value: preferences.goesOnWithNextSurah,
-                        onChanged: (value) {
-                          SolatifyHaptics.light();
-                          notifier.updateGoesOnWithNextSurah(value);
-                        },
-                      ),
-                      if (surah?.verses?.isNotEmpty ?? false)
-                        ListTile(
+                        const SizedBox(height: SolatifySpacing.sm),
+                        SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(_l.repeatVerses),
-                          subtitle: Text(_l.repeatVersesNote),
-                          trailing: Icon(
-                            Icons.repeat_rounded,
-                            color: _redAccent,
+                          title: Text(
+                            isEnglish
+                                ? 'Show transliteration'
+                                : 'Tampilkan transliterasi',
                           ),
-                          onTap: () {
-                            SolatifyHaptics.selection();
-                            Navigator.of(sheetContext).pop();
-                            _askToRepeat(surah!);
+                          subtitle: withoutLatin
+                              ? Text(l.noTransliterationOffline)
+                              : null,
+                          value: preferences.showTransliteration,
+                          onChanged: (value) {
+                            SolatifyHaptics.light();
+                            notifier.updateShowTransliteration(value);
                           },
                         ),
-                      if (surah?.verses?.isNotEmpty ?? false)
-                        ListTile(
+                        SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(_l.sleepTimer),
-                          subtitle: Text(_l.sleepTimerNote),
-                          trailing: Icon(
-                            Icons.bedtime_outlined,
-                            color: _redAccent,
+                          title: Text(
+                            isEnglish
+                                ? 'Show translation'
+                                : 'Tampilkan terjemahan',
                           ),
-                          onTap: () {
-                            SolatifyHaptics.selection();
-                            Navigator.of(sheetContext).pop();
-                            _askForSleepTimer(surah!);
+                          subtitle: withoutEnglish
+                              ? Text(l.noEnglishOffline)
+                              : null,
+                          value: preferences.showTranslation,
+                          onChanged: (value) {
+                            SolatifyHaptics.light();
+                            notifier.updateShowTranslation(value);
                           },
                         ),
-                    ],
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(isEnglish ? 'Focus mode' : 'Mode fokus'),
+                          subtitle: Text(
+                            isEnglish
+                                ? 'Compact header and reading area.'
+                                : 'Ringkas header dan area baca.',
+                          ),
+                          value: preferences.focusMode,
+                          onChanged: (value) {
+                            SolatifyHaptics.light();
+                            notifier.updateFocusMode(value);
+                          },
+                        ),
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(l.nextSurah),
+                          subtitle: Text(l.nextSurahNote),
+                          value: preferences.goesOnWithNextSurah,
+                          onChanged: (value) {
+                            SolatifyHaptics.light();
+                            notifier.updateGoesOnWithNextSurah(value);
+                          },
+                        ),
+                        if (surah?.verses?.isNotEmpty ?? false)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(_l.repeatVerses),
+                            subtitle: Text(_l.repeatVersesNote),
+                            trailing: Icon(
+                              Icons.repeat_rounded,
+                              color: _redAccent,
+                            ),
+                            onTap: () {
+                              SolatifyHaptics.selection();
+                              Navigator.of(sheetContext).pop();
+                              _askToRepeat(surah!);
+                            },
+                          ),
+                        if (surah?.verses?.isNotEmpty ?? false)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(_l.sleepTimer),
+                            subtitle: Text(_l.sleepTimerNote),
+                            trailing: Icon(
+                              Icons.bedtime_outlined,
+                              color: _redAccent,
+                            ),
+                            onTap: () {
+                              SolatifyHaptics.selection();
+                              Navigator.of(sheetContext).pop();
+                              _askForSleepTimer(surah!);
+                            },
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1720,6 +1725,7 @@ class _GoToVerseDialogState extends State<_GoToVerseDialog> {
     return AlertDialog(
       // Next to a keyboard there may be less room than the field needs.
       scrollable: true,
+      semanticLabel: l.goToVerse,
       title: Text(l.goToVerse),
       content: TextField(
         controller: _controller,

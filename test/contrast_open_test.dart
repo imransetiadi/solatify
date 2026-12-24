@@ -10,6 +10,7 @@ import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/features/asmaul_husna/presentation/screens/asmaul_husna_screen.dart';
+import 'package:solatify/features/dhikr/presentation/screens/dhikr_screen.dart';
 import 'package:solatify/features/duas/presentation/screens/duas_screen.dart';
 import 'package:solatify/features/islamic_content/presentation/screens/islamic_content_screen.dart';
 import 'package:solatify/features/mosque/data/mosque_local_data_source.dart';
@@ -23,6 +24,7 @@ import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
+import 'package:solatify/features/quran/presentation/widgets/sajdah_label.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/tracker/domain/entities/excused_days.dart';
@@ -276,6 +278,36 @@ void main() {
         );
         await check(tester, within: BottomSheet);
         await tap(tester, find.byTooltip('Hapus Istigfar'));
+        await check(tester, within: AlertDialog);
+        await tap(tester, find.text('Batal'));
+        await tap(tester, find.byTooltip('Ubah nama Istigfar'));
+        await check(tester, within: BottomSheet);
+      });
+
+      testWidgets('a goal for the counter', (tester) async {
+        await show(tester, const DhikrScreen(startTab: DhikrTab.tally));
+        await tap(tester, find.text('Lainnya...'));
+        await check(tester, within: AlertDialog);
+      });
+
+      testWidgets('a verse of prostration', (tester) async {
+        await show(tester, const Scaffold(body: SajdahLabel()));
+        await tap(tester, find.text('Ayat sajdah'));
+        await check(tester, within: AlertDialog);
+      });
+
+      testWidgets('data to restore', (tester) async {
+        await show(tester, const SettingsScreen());
+        await tap(tester, find.text('Pulihkan dari file'));
+        await check(tester, within: AlertDialog);
+      });
+
+      testWidgets('all corrections to reset', (tester) async {
+        await Hive.box<dynamic>(
+          HiveService.settingsBoxName,
+        ).put('prayer_offsets', {'subuh': 3});
+        await show(tester, const SettingsScreen());
+        await tap(tester, find.text('Kembalikan semua koreksi'));
         await check(tester, within: AlertDialog);
       });
 

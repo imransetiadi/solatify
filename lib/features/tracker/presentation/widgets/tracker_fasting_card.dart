@@ -204,6 +204,7 @@ class _OwedFastsDialogState extends State<_OwedFastsDialog> {
     return AlertDialog(
       // Next to a keyboard there may be less room than the field needs.
       scrollable: true,
+      semanticLabel: l.setOwedFasts,
       title: Text(l.setOwedFasts),
       content: TextField(
         controller: _controller,

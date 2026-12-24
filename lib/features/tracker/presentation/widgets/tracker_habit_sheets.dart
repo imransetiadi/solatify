@@ -124,10 +124,12 @@ void showTrackerManageHabitSheet(
 
 Future<bool> _confirmDelete(BuildContext context, String habit) async {
   final isEnglish = trackerIsEnglish(context);
+  final title = isEnglish ? 'Delete "$habit"?' : 'Hapus "$habit"?';
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(isEnglish ? 'Delete "$habit"?' : 'Hapus "$habit"?'),
+      semanticLabel: title,
+      title: Text(title),
       content: Text(
         isEnglish
             ? 'The habit will be removed from every date.'

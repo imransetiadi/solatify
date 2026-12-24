@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,7 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// * a button that cannot be pressed: it says it is one, but offers no action;
 /// * a button in one piece with the text above it, so that all of it is read
 ///   for the button, and again at every change when it is a live region;
-/// * a number without a name, such as "45" for a progress bar.
+/// * a number without a name, such as "45" for a progress bar;
+/// * a dialog or a bottom sheet that is not announced by a name of its own.
 List<String> spokenFaults(WidgetTester tester) {
   final found = <String>[];
   String nameOf(SemanticsData data) => [
@@ -54,8 +56,52 @@ List<String> spokenFaults(WidgetTester tester) {
     });
   }
 
-  visit(
-    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  final root = tester
+      .binding
+      .renderViews
+      .first
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!;
+  visit(root);
+
+  final sheet = find.byWidgetPredicate(
+    (widget) => widget is Dialog || widget is BottomSheet,
   );
+  if (sheet.evaluate().isNotEmpty) {
+    final generic = MaterialLocalizations.of(sheet.evaluate().last);
+    final name = _announced(root);
+    if (['', generic.alertDialogLabel, generic.dialogLabel].contains(name)) {
+      found.add('a window opens as "$name"');
+    }
+  }
   return found;
+}
+
+/// What Android and the iPhone say when a window opens: the first name in the
+/// innermost one.
+String _announced(SemanticsNode root) {
+  SemanticsNode? window;
+  void findWindow(SemanticsNode node) {
+    if (node.flagsCollection.scopesRoute) window = node;
+    node.visitChildren((child) {
+      findWindow(child);
+      return true;
+    });
+  }
+
+  String nameIn(SemanticsNode node) {
+    if (node.flagsCollection.namesRoute && node.label.isNotEmpty) {
+      return node.label;
+    }
+    var name = '';
+    node.visitChildren((child) {
+      name = nameIn(child);
+      return name.isEmpty;
+    });
+    return name;
+  }
+
+  findWindow(root);
+  return window == null ? '' : nameIn(window!);
 }

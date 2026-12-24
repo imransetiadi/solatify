@@ -151,6 +151,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Hapus murotal Al-Fatihah'));
     await tester.pumpAndSettle();
+    expect(spokenFaults(tester), isEmpty);
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
     expect(recitations.did, isEmpty);

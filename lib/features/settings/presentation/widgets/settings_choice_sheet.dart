@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 
 /// One selectable option shown by [showSettingsChoiceSheet].
@@ -78,92 +79,95 @@ class _SettingsChoiceSheetState<T> extends State<_SettingsChoiceSheet<T>> {
     final maxHeight = MediaQuery.sizeOf(context).height * 0.8;
     final accent = SolatifyColors.accent(context);
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          SolatifySpacing.sm,
-          0,
-          SolatifySpacing.sm,
-          SolatifySpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SolatifySpacing.md,
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  widget.title,
-                  style: TextStyle(
-                    color: SolatifyColors.text(context),
-                    fontSize: SolatifyType.pageTitle,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-            if (widget.description != null)
+    return SheetName(
+      name: widget.title,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            SolatifySpacing.sm,
+            0,
+            SolatifySpacing.sm,
+            SolatifySpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  SolatifySpacing.md,
-                  4,
-                  SolatifySpacing.md,
-                  0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolatifySpacing.md,
                 ),
-                child: Text(
-                  widget.description!,
-                  style: TextStyle(
-                    color: SolatifyColors.muted(context),
-                    fontSize: SolatifyType.caption,
-                    height: 1.35,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    widget.title,
+                    style: TextStyle(
+                      color: SolatifyColors.text(context),
+                      fontSize: SolatifyType.pageTitle,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-            const SizedBox(height: SolatifySpacing.sm),
-            RadioGroup<T>(
-              groupValue: _selected,
-              onChanged: _select,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final choice in widget.choices)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: RadioListTile<T>(
-                        value: choice.value,
-                        selected: choice.value == _selected,
-                        selectedTileColor: SolatifyColors.accentSoft(context),
-                        activeColor: accent,
-                        controlAffinity: ListTileControlAffinity.trailing,
-                        secondary: choice.icon == null
-                            ? null
-                            : Icon(choice.icon),
-                        title: Text(
-                          choice.label,
-                          style: TextStyle(
-                            color: choice.value == _selected
-                                ? accent
-                                : SolatifyColors.text(context),
-                            fontSize: SolatifyType.body,
-                            fontWeight: choice.value == _selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: choice.description == null
-                            ? null
-                            : Text(choice.description!),
-                      ),
+              if (widget.description != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SolatifySpacing.md,
+                    4,
+                    SolatifySpacing.md,
+                    0,
+                  ),
+                  child: Text(
+                    widget.description!,
+                    style: TextStyle(
+                      color: SolatifyColors.muted(context),
+                      fontSize: SolatifyType.caption,
+                      height: 1.35,
                     ),
-                ],
+                  ),
+                ),
+              const SizedBox(height: SolatifySpacing.sm),
+              RadioGroup<T>(
+                groupValue: _selected,
+                onChanged: _select,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final choice in widget.choices)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: RadioListTile<T>(
+                          value: choice.value,
+                          selected: choice.value == _selected,
+                          selectedTileColor: SolatifyColors.accentSoft(context),
+                          activeColor: accent,
+                          controlAffinity: ListTileControlAffinity.trailing,
+                          secondary: choice.icon == null
+                              ? null
+                              : Icon(choice.icon),
+                          title: Text(
+                            choice.label,
+                            style: TextStyle(
+                              color: choice.value == _selected
+                                  ? accent
+                                  : SolatifyColors.text(context),
+                              fontSize: SolatifyType.body,
+                              fontWeight: choice.value == _selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: choice.description == null
+                              ? null
+                              : Text(choice.description!),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

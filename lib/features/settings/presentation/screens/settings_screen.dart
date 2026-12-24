@@ -266,13 +266,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _resetPrayerOffsets() async {
     final l = AppLocalizations.of(context);
+    final title = l.isEnglish
+        ? 'Reset all corrections?'
+        : 'Kembalikan semua koreksi?';
     SolatifyHaptics.selection();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(
-          l.isEnglish ? 'Reset all corrections?' : 'Kembalikan semua koreksi?',
-        ),
+        semanticLabel: title,
+        title: Text(title),
         content: Text(
           l.isEnglish
               ? 'Every prayer goes back to the standard time of the selected '

@@ -25,6 +25,7 @@ class GlassContainer extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.semanticLabel,
+    this.semanticHint,
     this.selected = false,
   });
   final Widget child;
@@ -40,6 +41,9 @@ class GlassContainer extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final String? semanticLabel;
+
+  /// What a tap does, for screen readers. They say themselves how to tap.
+  final String? semanticHint;
   final bool selected;
 
   @override
@@ -82,6 +86,7 @@ class GlassContainer extends StatelessWidget {
         button: onTap != null,
         selected: selected,
         label: semanticLabel,
+        hint: semanticHint,
         container: true,
         child: card,
       );

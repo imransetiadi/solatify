@@ -44,6 +44,7 @@ class SajdahLabel extends StatelessWidget {
         onPressed: () => showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            semanticLabel: l.sajdahVerse,
             title: Text(l.sajdahVerse),
             content: Text(l.sajdahVerseNote),
             scrollable: true,

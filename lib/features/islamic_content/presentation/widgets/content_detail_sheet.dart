@@ -4,6 +4,7 @@ import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/arabic_text_block.dart';
 import 'package:solatify/core/widgets/share_text_button.dart';
+import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/islamic_content/presentation/providers/islamic_content_search_provider.dart';
 
@@ -48,6 +49,7 @@ class _ContentDetailSheet extends StatelessWidget {
       height: 1.6,
     );
     final category = item.categoryFor(english: english);
+    final title = item.titleFor(english: english);
     final meaning = item.meaningFor(english: english);
     final note = item.noteFor(english: english);
     final source = item.sourceFor(english: english);
@@ -85,98 +87,103 @@ class _ContentDetailSheet extends StatelessWidget {
         ],
     ];
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Flexible(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: SolatifySpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  category.toUpperCase(),
-                  style: TextStyle(
-                    color: accent,
-                    fontWeight: FontWeight.w700,
-                    fontSize: SolatifyType.eyebrow,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-                const SizedBox(height: SolatifySpacing.xs),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    item.titleFor(english: english),
-                    style: TextStyle(
-                      color: SolatifyColors.text(context),
-                      fontWeight: FontWeight.w800,
-                      fontSize: SolatifyType.sectionTitle,
-                      height: 1.25,
-                    ),
-                  ),
-                ),
-                if (item.count > 1) ...[
-                  const SizedBox(height: SolatifySpacing.xs),
+    return SheetName(
+      name: title,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SolatifySpacing.xl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Text(
-                    l.readCount(item.count),
+                    category.toUpperCase(),
                     style: TextStyle(
                       color: accent,
-                      fontWeight: FontWeight.bold,
-                      fontSize: SolatifyType.caption,
+                      fontWeight: FontWeight.w700,
+                      fontSize: SolatifyType.eyebrow,
+                      letterSpacing: 0.6,
                     ),
                   ),
+                  const SizedBox(height: SolatifySpacing.xs),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: SolatifyColors.text(context),
+                        fontWeight: FontWeight.w800,
+                        fontSize: SolatifyType.sectionTitle,
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                  if (item.count > 1) ...[
+                    const SizedBox(height: SolatifySpacing.xs),
+                    Text(
+                      l.readCount(item.count),
+                      style: TextStyle(
+                        color: accent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: SolatifyType.caption,
+                      ),
+                    ),
+                  ],
+                  for (final section in sections) ...[
+                    const SizedBox(height: SolatifySpacing.md),
+                    ...section,
+                  ],
                 ],
-                for (final section in sections) ...[
-                  const SizedBox(height: SolatifySpacing.md),
-                  ...section,
-                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SolatifySpacing.xl,
+              SolatifySpacing.md,
+              SolatifySpacing.xl,
+              SolatifySpacing.lg,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(SolatifyTapTarget.min),
+                    ),
+                    onPressed: onOpenList,
+                    icon: Icon(item.icon, size: SolatifyIconSize.inline),
+                    label: Text(
+                      english ? 'See all: $category' : 'Lihat semua: $category',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: SolatifySpacing.xs),
+                // The same, in the same order.
+                ShareTextButton(
+                  tooltip: l.share,
+                  color: accent,
+                  text: [
+                    item.titleFor(english: english),
+                    if (item.count > 1) l.readCount(item.count),
+                    if (meaning.isNotEmpty) lines.join('\n'),
+                    item.arabicText,
+                    item.latinText,
+                    if (meaning.isNotEmpty) meaning else lines.join('\n'),
+                    note,
+                    if (source.isNotEmpty) l.sourceIs(source),
+                  ],
+                ),
               ],
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            SolatifySpacing.xl,
-            SolatifySpacing.md,
-            SolatifySpacing.xl,
-            SolatifySpacing.lg,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(SolatifyTapTarget.min),
-                  ),
-                  onPressed: onOpenList,
-                  icon: Icon(item.icon, size: SolatifyIconSize.inline),
-                  label: Text(
-                    english ? 'See all: $category' : 'Lihat semua: $category',
-                  ),
-                ),
-              ),
-              const SizedBox(width: SolatifySpacing.xs),
-              // The same, in the same order.
-              ShareTextButton(
-                tooltip: l.share,
-                color: accent,
-                text: [
-                  item.titleFor(english: english),
-                  if (item.count > 1) l.readCount(item.count),
-                  if (meaning.isNotEmpty) lines.join('\n'),
-                  item.arabicText,
-                  item.latinText,
-                  if (meaning.isNotEmpty) meaning else lines.join('\n'),
-                  note,
-                  if (source.isNotEmpty) l.sourceIs(source),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

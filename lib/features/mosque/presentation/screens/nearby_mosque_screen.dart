@@ -808,8 +808,9 @@ class _MosqueCard extends StatelessWidget {
       padding: SolatifySpacing.compactCard,
       onTap: onOpenRoute,
       semanticLabel: isEnglish
-          ? '$name, $distanceLabel away. Double tap for directions.'
-          : '$name, berjarak $distanceLabel. Ketuk dua kali untuk rute.',
+          ? '$name, $distanceLabel away'
+          : '$name, berjarak $distanceLabel',
+      semanticHint: isEnglish ? 'Shows directions' : 'Menampilkan rute',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

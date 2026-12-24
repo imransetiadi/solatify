@@ -127,7 +127,7 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog> {
         horizontal: 20,
         vertical: tight ? SolatifySpacing.xs : SolatifySpacing.xl,
       ),
-      semanticLabel: tight ? l.chooseCity : null,
+      semanticLabel: l.chooseCity,
       contentPadding: tight
           ? const EdgeInsets.symmetric(
               horizontal: SolatifySpacing.md,
