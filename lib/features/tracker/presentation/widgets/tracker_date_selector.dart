@@ -10,17 +10,18 @@ import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helper
 class TrackerDateSelector extends StatelessWidget {
   const TrackerDateSelector({
     super.key,
+    required this.today,
     required this.selectedDate,
     required this.onSelectDate,
   });
 
+  final DateTime today;
   final DateTime selectedDate;
   final ValueChanged<DateTime> onSelectDate;
 
   @override
   Widget build(BuildContext context) {
     final isEnglish = trackerIsEnglish(context);
-    final today = trackerDateOnly(DateTime.now());
     final isToday = trackerIsSameDay(selectedDate, today);
     final days = List.generate(7, (index) => addCalendarDays(today, -index));
     final isThisYear = selectedDate.year == today.year;
