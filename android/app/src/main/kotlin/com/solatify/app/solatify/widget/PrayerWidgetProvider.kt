@@ -17,6 +17,7 @@ import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.solatify.app.solatify.MainActivity
 import com.solatify.app.solatify.R
+import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 
 /**
  * The home-screen widget: next prayer with a live countdown, the Hijri date
@@ -268,9 +269,12 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         }
 
         /**
-         * Wakes the widget when the next prayer starts, or at midnight for the
-         * Hijri date, so it moves on while the app is closed (instead of
-         * counting into negative time until the next 30-minute system update).
+         * Draws the widget again when the next prayer starts, or at midnight
+         * for the Hijri date, so it moves on while the app is closed (instead
+         * of counting into negative time). RTC does not wake a sleeping phone:
+         * nobody looks at the widget then. It must be exact, because Android
+         * may put off an inexact alarm by an hour or more, and its own updates
+         * (prayer_widget_info.xml) are rare because each one does wake it.
          */
         private fun scheduleRefresh(
             context: Context,
@@ -286,10 +290,10 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             }
             val triggerAt = minOf(next.epochMillis, data.nextDayStart(now) ?: Long.MAX_VALUE) + 1_000
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
+                if (PrayerAlarmScheduler(context).canScheduleExactAlarms()) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
                 } else {
-                    alarmManager.set(AlarmManager.RTC, triggerAt, pendingIntent)
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
                 }
             } catch (error: SecurityException) {
                 // Inexact alarms need no permission; ignore unexpected OEM limits.

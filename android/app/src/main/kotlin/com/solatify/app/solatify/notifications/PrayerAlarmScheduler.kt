@@ -11,6 +11,7 @@ import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 import com.solatify.app.solatify.MainActivity
+import com.solatify.app.solatify.widget.PrayerWidgetStore
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -190,6 +191,8 @@ class PrayerAlarmScheduler(private val context: Context) {
         }
         val alarms = getStoredAlarms()
         rescheduleStoredAlarms(showMissed = true)
+        // Android deleted the exact alarm of the widget too.
+        PrayerWidgetStore.refreshWidgets(context)
         Log.w(TAG, "Exact alarms were taken away; ${alarms.size} prayers are inexact now")
         if (alarms.isNotEmpty()) {
             showNotOnTime(
