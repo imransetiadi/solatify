@@ -119,6 +119,26 @@ Future<String?> openBackupFile() async {
   return file?.readAsString();
 }
 
+/// What became of the file that the user chose while Android had ended the app
+/// to free memory: its contents to restore, true for a backup that is kept, or
+/// null. Throws as saving and opening do.
+typedef LateFileAnswer = Future<Object?> Function();
+
+/// Its own provider so that tests need no phone.
+final lateFileAnswerProvider = Provider<LateFileAnswer>(
+  (ref) => takeLateFileAnswer,
+);
+
+@visibleForTesting
+Future<Object?> takeLateFileAnswer() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
+  try {
+    return await filesChannel.invokeMethod<Object>('takeLateAnswer');
+  } on MissingPluginException {
+    return null;
+  }
+}
+
 /// What to say when a backup could not be made. Android does not tell why.
 Future<String> backupFailureText(AppLocalizations l) async =>
     await hasRoomFor(BackupService.roomNeeded) ? l.backupFailed : l.phoneIsFull;
@@ -152,7 +172,12 @@ class BackupNotifier extends StateNotifier<BackupState> {
       title: title,
       origin: origin,
     );
-    if (!isKept) return false;
+    if (isKept) await noteKept();
+    return isKept;
+  }
+
+  /// Remembers that the user has a backup from now.
+  Future<void> noteKept() async {
     try {
       await _service.recordBackup();
     } catch (error) {
@@ -160,7 +185,6 @@ class BackupNotifier extends StateNotifier<BackupState> {
       debugPrint('Could not save the date of the backup: $error');
     }
     await _read();
-    return true;
   }
 
   Future<void> remindLater() async {

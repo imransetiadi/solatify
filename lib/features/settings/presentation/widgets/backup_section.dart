@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +10,8 @@ import 'package:solatify/core/theme/arabic_text_size.dart';
 import 'package:solatify/core/utils/full_storage.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_tally_provider.dart';
+import 'package:solatify/features/notifications/data/services/notification_service.dart';
+import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
@@ -49,8 +53,12 @@ void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
 
 /// Lets the user choose a backup file and puts what is in it in the place of
 /// what the app has. Tells them how it went, and returns whether the data is
-/// there.
-Future<bool> restoreChosenBackup(BuildContext context, WidgetRef ref) async {
+/// there. With [open] the file was chosen before.
+Future<bool> restoreChosenBackup(
+  BuildContext context,
+  WidgetRef ref, {
+  FileOpener? open,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   void say(String text) =>
       messenger.showSnackBar(SnackBar(content: Text(text)));
@@ -62,7 +70,8 @@ Future<bool> restoreChosenBackup(BuildContext context, WidgetRef ref) async {
       say(l.phoneIsFull);
       return false;
     }
-    final contents = await ref.read(backupOpenerProvider)();
+    final FileOpener choose = open ?? ref.read(backupOpenerProvider);
+    final contents = await choose();
     if (contents == null) return false;
     await ref.read(backupServiceProvider).restore(contents);
     refreshRestoredData(ref.invalidate);
@@ -82,6 +91,15 @@ Future<bool> restoreChosenBackup(BuildContext context, WidgetRef ref) async {
     );
   }
   return false;
+}
+
+/// Asks for what the adhan of a restored backup needs on a new phone. After a
+/// no, Home says that it will not sound.
+Future<void> allowRestoredAdhan(WidgetRef ref) async {
+  if (!ref.read(settingsProvider).adhanNotificationsEnabled) return;
+  final scheduler = ref.read(notificationSchedulerProvider.notifier);
+  await NotificationService().ensureNotificationPermission();
+  unawaited(scheduler.refreshSchedules(force: true));
 }
 
 /// Settings section to back up the user's data to a file and restore it,

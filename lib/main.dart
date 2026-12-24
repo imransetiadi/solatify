@@ -25,6 +25,7 @@ import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provi
 import 'package:solatify/features/quran/data/background_recitation.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/settings/presentation/widgets/interrupted_file_choice.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/prayed_ticks_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
@@ -290,8 +291,10 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
             alwaysUse24HourFormat: uses24Hours,
           ),
           child: SaveFailureMessages(
-            child: SystemBars(
-              child: KeyboardPan(child: child ?? const SizedBox.shrink()),
+            child: InterruptedFileChoice(
+              child: SystemBars(
+                child: KeyboardPan(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         );

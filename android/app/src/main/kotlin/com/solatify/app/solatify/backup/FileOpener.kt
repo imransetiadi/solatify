@@ -54,11 +54,11 @@ object FileOpener {
         data: Intent?,
     ): Boolean {
         if (requestCode != REQUEST) return false
-        val result = answer
+        val result = answer ?: LateAnswer.make()
         answer = null
         val chosen = data?.data
         if (resultCode != Activity.RESULT_OK || chosen == null) {
-            result?.success(null)
+            result.success(null)
             return true
         }
         val context = activity.applicationContext
@@ -66,10 +66,10 @@ object FileOpener {
         executor.execute {
             try {
                 val contents = read(context, chosen)
-                activity.runOnUiThread { result?.success(contents) }
+                activity.runOnUiThread { result.success(contents) }
             } catch (exception: Exception) {
                 Log.w(TAG, "Reading the file failed", exception)
-                activity.runOnUiThread { result?.error("not_read", exception.message, null) }
+                activity.runOnUiThread { result.error("not_read", exception.message, null) }
             }
         }
         return true

@@ -2,6 +2,7 @@ package com.solatify.app.solatify
 
 import com.solatify.app.solatify.backup.FileOpener
 import com.solatify.app.solatify.backup.FileSaver
+import com.solatify.app.solatify.backup.LateAnswer
 import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
@@ -251,6 +252,8 @@ class MainActivity : AudioServiceActivity() {
 
                 "open" ->
                     FileOpener.open(this, call.argument<List<String>>("types").orEmpty(), result)
+
+                "takeLateAnswer" -> LateAnswer.take(result)
 
                 else -> result.notImplemented()
             }
