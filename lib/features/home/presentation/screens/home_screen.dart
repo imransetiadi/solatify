@@ -444,11 +444,19 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _QuickAccessItem {
-  const _QuickAccessItem(this.label, this.icon, this.route);
+  const _QuickAccessItem(
+    this.label,
+    this.icon,
+    this.route, {
+    this.isWithinTab = false,
+  });
 
   final String label;
   final IconData icon;
   final String route;
+
+  /// Opened on top of Home, so that Back leads here and not to its tab.
+  final bool isWithinTab;
 }
 
 class _QuickAccessGrid extends StatelessWidget {
@@ -470,6 +478,7 @@ class _QuickAccessGrid extends StatelessWidget {
         l.isEnglish ? 'Dhikr' : 'Dzikir',
         Icons.auto_awesome_outlined,
         AppRoutes.dhikr,
+        isWithinTab: true,
       ),
       _QuickAccessItem(l.navQuran, Icons.menu_book_outlined, AppRoutes.quran),
     ];
@@ -519,7 +528,11 @@ class _QuickAccessTile extends StatelessWidget {
         ),
         onTap: () {
           SolatifyHaptics.selection();
-          context.go(item.route);
+          if (item.isWithinTab) {
+            context.push(item.route);
+          } else {
+            context.go(item.route);
+          }
         },
         child: Column(
           mainAxisSize: MainAxisSize.min,
