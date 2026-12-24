@@ -17,6 +17,7 @@ import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.da
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
+import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/schedule_footnote.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
@@ -492,12 +493,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         onTap: () => _showHighLatitudeSheet(highLatitudeRule),
                       ),
                       SettingsTile(
-                        icon: Icons.calendar_month_outlined,
-                        title: l.hijriMonths,
-                        value: l.hijriMonthsLabel(settings.hijriMonths),
-                        onTap: () => _showHijriMonthsSheet(settings),
-                      ),
-                      SettingsTile(
                         icon: Icons.more_time_rounded,
                         title: l.prayerTimeCorrection,
                         value: corrections.isEmpty
@@ -739,6 +734,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: ResponsiveLayout.itemGap),
                   SettingsGroup(
                     children: [
+                      SettingsTile(
+                        icon: Icons.calendar_month_outlined,
+                        title: l.hijriMonths,
+                        value: l.hijriMonthsLabel(settings.hijriMonths),
+                        onTap: () => _showHijriMonthsSheet(settings),
+                      ),
                       SettingsTile(
                         icon: Icons.event_available_rounded,
                         title: l.hijriAdjustment,
