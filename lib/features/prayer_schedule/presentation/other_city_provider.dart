@@ -1,4 +1,4 @@
-import 'package:adhan/adhan.dart' show HighLatitudeRule;
+import 'package:adhan/adhan.dart' show HighLatitudeRule, Madhab;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/services/today_provider.dart';
@@ -7,6 +7,7 @@ import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/asr_school_question.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/high_latitude_night.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
@@ -88,6 +89,7 @@ class OtherCityDay {
     required this.method,
     required this.isMethodOfCountry,
     required this.dependsOnRule,
+    this.hanafiAsr,
     this.nextKey,
   });
 
@@ -105,6 +107,10 @@ class OtherCityDay {
   /// Whether Fajr or Isha follow from a rule for short nights. Mosques there
   /// may use another one.
   final bool dependsOnRule;
+
+  /// The Asr of the Hanafi school where it is common and [times] has the other
+  /// one. Null elsewhere.
+  final DateTime? hanafiAsr;
 
   /// The prayer of [times] that comes next. Null when that is one of another
   /// day.
@@ -131,14 +137,25 @@ final otherCityDayProvider = Provider.autoDispose
           ? own
           : recommendedHighLatitudeRule(place.latitude) ?? own;
 
-      Map<String, DateTime> timesOn(DateTime day, [HighLatitudeRule? by]) {
+      final school = AsrMadhab.fromKey(settings.asrMadhab);
+      final isHanafiCommon =
+          asksWhenAsrBegins(place.country) ||
+          (suggestsOwnTimetable(place.country) &&
+              PrayerCalculationService.getParameters(method).madhab ==
+                  Madhab.hanafi);
+
+      Map<String, DateTime> timesOn(
+        DateTime day, {
+        HighLatitudeRule? by,
+        AsrMadhab? asr,
+      }) {
         try {
           return PrayerCalculationService.calculatePrayerTimes(
             latitude: place.latitude,
             longitude: place.longitude,
             date: PrayerCalculationService.noonOn(zone, day),
             method: method,
-            asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
+            asrMadhab: asr ?? school,
             highLatitudeRule: by ?? rule,
             timezoneName: zone,
           );
@@ -152,11 +169,11 @@ final otherCityDayProvider = Provider.autoDispose
       bool ruleDecides(DateTime day) {
         const loosest = HighLatitudeRule.middle_of_the_night;
         final used = timesOn(day);
-        final free = timesOn(day, loosest);
+        final free = timesOn(day, by: loosest);
         if (used['subuh'] != free['subuh'] || used['isya'] != free['isya']) {
           return true;
         }
-        final fajr = timesOn(addCalendarDays(day, 1), loosest)['subuh'];
+        final fajr = timesOn(addCalendarDays(day, 1), by: loosest)['subuh'];
         return switch (free['isya']) {
           final isha? when fajr != null => beginTogether((
             isha: isha,
@@ -186,6 +203,9 @@ final otherCityDayProvider = Provider.autoDispose
         method: method,
         isMethodOfCountry: ofCountry != null,
         dependsOnRule: ruleDecides(date),
+        hanafiAsr: isHanafiCommon && school == AsrMadhab.standard
+            ? timesOn(date, asr: AsrMadhab.hanafi)['ashar']
+            : null,
         nextKey: next,
       );
     });
