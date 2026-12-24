@@ -59,6 +59,7 @@
 * { box-sizing: border-box; }
 
 html {
+  /* Only here: on body as well it would make body scroll by itself, and the header would not stay. */
   overflow-x: hidden;
   scroll-behavior: smooth;
   text-size-adjust: 100%;
@@ -67,7 +68,6 @@ html {
 
 body {
   margin: 0;
-  overflow-x: hidden;
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
@@ -126,6 +126,9 @@ a,
 
 main { width: min(1180px, calc(100% - (var(--space-page) * 2))); margin: 0 auto; }
 
+/* A section opened by its link begins below the header that stays in sight. */
+section[id] { scroll-margin-top: 104px; }
+
 .site-header {
   position: sticky;
   top: 16px;
@@ -172,7 +175,7 @@ main { width: min(1180px, calc(100% - (var(--space-page) * 2))); margin: 0 auto;
 .nav-links { display: flex; gap: clamp(14px, 2vw, 24px); color: var(--muted); font-size: clamp(0.84rem, 1vw, 0.92rem); font-weight: 750; }
 .nav-links a:hover,
 .theme-toggle:hover,
-.language-toggle button:hover { color: var(--accent); transform: translateY(-1px); }
+.language-toggle a:hover { color: var(--accent); transform: translateY(-1px); }
 
 .theme-toggle {
   gap: 8px;
@@ -193,20 +196,18 @@ main { width: min(1180px, calc(100% - (var(--space-page) * 2))); margin: 0 auto;
   background: color-mix(in srgb, var(--surface-strong) 82%, transparent);
 }
 
-.language-toggle button {
+.language-toggle a {
   min-width: 42px;
-  border: 0;
   border-radius: 999px;
   padding: 8px 10px;
   color: var(--muted);
-  background: transparent;
-  cursor: pointer;
+  text-align: center;
   font-size: 0.78rem;
   font-weight: 900;
   letter-spacing: 0.04em;
 }
 
-.language-toggle button.active {
+.language-toggle a.active {
   color: #fff8ef;
   background: var(--accent);
   box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 24%, transparent);
@@ -738,6 +739,7 @@ details p { margin: 14px 0 0; }
 }
 
 @media (max-width: 980px) {
+  section[id] { scroll-margin-top: 152px; }
   main { width: min(100% - 28px, 820px); }
   .site-header { align-items: flex-start; border-radius: 28px; flex-wrap: wrap; }
   .header-actions { margin-left: auto; }
@@ -780,10 +782,11 @@ details p { margin: 14px 0 0; }
 }
 
 @media (max-width: 640px) {
+  section[id] { scroll-margin-top: 104px; }
   main { width: min(100% - 18px, 100%); }
   .site-header { top: 8px; margin-top: 8px; padding: 10px; }
   .header-actions { gap: 6px; }
-  .language-toggle button { min-width: 36px; padding: 8px; }
+  .language-toggle a { min-width: 36px; padding: 8px; }
   .theme-toggle { padding: 10px 12px; }
   .nav-links { display: none; }
   h1 { font-size: clamp(2.35rem, 13vw, 3.75rem); line-height: 1.02; letter-spacing: -0.04em; }
@@ -826,9 +829,11 @@ details p { margin: 14px 0 0; }
     border-radius: 999px;
     background: var(--surface);
     box-shadow: var(--neo-shadow-sm);
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), visibility 500ms;
   }
+  /* Out of the way, also for the keyboard and screen readers. */
+  .mobile-sticky-cta.away { transform: translateY(calc(100% + 24px)); visibility: hidden; }
   .mobile-sticky-cta a { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 13px 16px; color: #fff8ef; background: var(--accent); font-weight: 900; }
-  .mobile-sticky-cta a::before { content: "▶"; font-size: 0.92rem; }
   .mobile-sticky-cta a:active { transform: translateY(2px); }
   body:has(.mobile-sticky-cta) { padding-bottom: 84px; }
   .footer { flex-direction: column; align-items: flex-start; }
@@ -851,7 +856,7 @@ details p { margin: 14px 0 0; }
   .brand-mark { width: 38px; height: 38px; border-radius: 14px; }
   .theme-toggle { font-size: 0; gap: 0; }
   .theme-toggle span { font-size: 1rem; }
-  .language-toggle button { min-width: 34px; padding: 7px 8px; font-size: 0.72rem; }
+  .language-toggle a { min-width: 34px; padding: 7px 8px; font-size: 0.72rem; }
   .phone-top { margin-bottom: 10px; }
   .app-preview-card { padding: 17px; }
   .app-preview-card strong { font-size: 1.72rem; }
@@ -869,7 +874,7 @@ details p { margin: 14px 0 0; }
   main { width: min(100% - 12px, 100%); }
   .site-header { padding: 8px; }
   .brand-mark { width: 36px; height: 36px; }
-  .language-toggle button { min-width: 31px; padding-inline: 6px; }
+  .language-toggle a { min-width: 31px; padding-inline: 6px; }
   .theme-toggle { padding-inline: 10px; }
   .store-button { min-width: 0; padding: 11px 12px; }
   .feature-card,

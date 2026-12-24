@@ -175,6 +175,7 @@ void main() {
         calendar: MonthCalendar.hijri,
         language: 'en',
       );
+      expect(table.title, 'Ramadan 1448 AH');
       expect(table.subtitle, '8 February – 8 March 2027');
       expect(table.columns[3], 'Sunrise');
       expect(table.rows.first.label, contains('Fajr'));

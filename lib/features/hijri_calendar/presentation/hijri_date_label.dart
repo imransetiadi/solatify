@@ -36,9 +36,14 @@ String hijriDateLabel({
   required int year,
   required bool isEnglish,
 }) {
-  if (month < 1 || month > 12) return '$day/$month/$year H';
-  return '$day ${hijriMonthName(month, isEnglish: isEnglish)} $year H';
+  final yearLabel = hijriYearLabel(year, isEnglish: isEnglish);
+  if (month < 1 || month > 12) return '$day/$month/$yearLabel';
+  return '$day ${hijriMonthName(month, isEnglish: isEnglish)} $yearLabel';
 }
+
+/// "1448 H" in Indonesian, "1448 AH" in English.
+String hijriYearLabel(int year, {required bool isEnglish}) =>
+    '$year ${isEnglish ? 'AH' : 'H'}';
 
 /// [month] from 1 (Muharram) to 12.
 String hijriMonthName(int month, {required bool isEnglish}) =>

@@ -264,9 +264,10 @@ class PrayerCalculationService {
       case 'JAKIM':
         // Malaysia (JAKIM). Fajr at 18 degrees since the 116th National
         // Fatwa Committee (Nov 2019; was 20), Isha at 18. The +2 minutes
-        // match JAKIM's published e-Solat times (75 checks in 5 zones and 3
-        // seasons: none off by more than 2 minutes, 67 within 1).
-        // Kelantan's Isha is computed differently and runs ~3 minutes earlier.
+        // match JAKIM's published e-Solat times (11 zones, every day of 2026:
+        // nearly all within 2 minutes, 3 on a few days in Perlis and Pahang).
+        // Kelantan's Isha is computed differently and runs 4 to 6 minutes
+        // earlier.
         final params = CalculationParameters(fajrAngle: 18.0, ishaAngle: 18.0)
           ..madhab = Madhab.shafi;
         params.methodAdjustments

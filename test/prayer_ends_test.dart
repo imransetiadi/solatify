@@ -21,6 +21,7 @@ import 'package:solatify/features/settings/data/repositories/settings_repository
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
+import 'package:solatify/features/tracker/domain/services/day_key.dart';
 import 'package:solatify/features/tracker/domain/entities/excused_days.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
@@ -207,6 +208,11 @@ void main() {
   test('a tap leads to the tracker, on Android too', () {
     expect(notificationRoute(prayerEndsKey('dzuhur')), '/tracker');
     expect(prayerOfEndsKey('dzuhur'), isNull);
+
+    final payload = notificationPayload(prayerEndsKey('isya'), _at(4, 0));
+    expect(notificationRoute(payload), '/tracker?day=${dayKey(_at(4, 0))}');
+    expect(prayerOfEndsKey(payload), 'isya');
+    expect(notificationPayload('isya', _at(4, 0)), 'isya');
     final scheduler = File(
       'android/app/src/main/kotlin/com/solatify/app/solatify/notifications/'
       'PrayerAlarmScheduler.kt',

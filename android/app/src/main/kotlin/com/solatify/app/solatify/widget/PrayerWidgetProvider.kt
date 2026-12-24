@@ -15,7 +15,6 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
-import com.solatify.app.solatify.MainActivity
 import com.solatify.app.solatify.R
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 
@@ -311,11 +310,13 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         }
 
         private fun openAppIntent(context: Context, toSchedule: Boolean): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java).apply {
-                // Without times the app may not be set up yet: start normally.
-                if (toSchedule) putExtra("route", "/schedule")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
+            // The same intent as the icon's. With another one Android opens a
+            // second window of the app when it is left on a page of the phone,
+            // such as the file picker, and opened again with its icon.
+            val intent = PrayerAlarmScheduler.openAppIntent(context)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            // Without times the app may not be set up yet: start normally.
+            if (toSchedule) intent.putExtra("route", "/schedule")
             return PendingIntent.getActivity(context, 0, intent, immutableUpdateFlags())
         }
 

@@ -303,6 +303,15 @@ void main() {
         await check(tester, within: AlertDialog);
       });
 
+      testWidgets('the corrections of the times', (tester) async {
+        await Hive.box<dynamic>(
+          HiveService.settingsBoxName,
+        ).put('prayer_offsets', {'subuh': 3});
+        await show(tester, const SettingsScreen());
+        await tap(tester, find.text('Koreksi Waktu Salat'));
+        await check(tester, within: BottomSheet);
+      });
+
       testWidgets('all corrections to reset', (tester) async {
         await Hive.box<dynamic>(
           HiveService.settingsBoxName,

@@ -1,8 +1,8 @@
-"use client";
-
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { DownloadIcon } from "@/components/download-icon";
 import { LanguageToggle } from "@/components/language-toggle";
+import { RevealOnScroll } from "@/components/reveal-on-scroll";
+import { StickyDownload } from "@/components/sticky-download";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { links, localizedContent, release, type Locale } from "@/lib/content";
 
@@ -10,14 +10,6 @@ const screenshotSize = { width: 900, height: 2000 };
 
 function screenshotSrc(locale: Locale, name: string) {
   return `/screenshots/${locale}/${name}.jpg`;
-}
-
-function DownloadIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>
-      <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
-    </svg>
-  );
 }
 
 function DownloadButton({ store }: { store: { label: string; ready: string; soon: string } }) {
@@ -45,58 +37,20 @@ function DownloadButton({ store }: { store: { label: string; ready: string; soon
   );
 }
 
-export default function Home() {
-  const [locale, setLocale] = useState<Locale>("en");
+/** The whole page in one language. The server sends it ready to read. */
+export function LandingPage({ locale }: { locale: Locale }) {
   const content = localizedContent[locale];
-
-  useEffect(() => {
-    const storedLocale = window.localStorage.getItem("locale");
-    const firstLocale =
-      storedLocale === "en" || storedLocale === "id"
-        ? storedLocale
-        : window.navigator.language.toLowerCase().startsWith("id")
-          ? "id"
-          : "en";
-    setLocale(firstLocale);
-    document.documentElement.lang = firstLocale;
-
-    // Scroll reveal observer
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("active");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
-    );
-
-    const elements = document.querySelectorAll(".reveal");
-    elements.forEach((el) => observer.observe(el));
-
-    return () => {
-      elements.forEach((el) => observer.unobserve(el));
-    };
-  }, []);
-
-  function changeLocale(nextLocale: Locale) {
-    setLocale(nextLocale);
-    document.documentElement.lang = nextLocale;
-    window.localStorage.setItem("locale", nextLocale);
-  }
 
   return (
     <main>
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="Solatify home">
+        <a className="brand" href="#top" aria-label={content.labels.home}>
           <span className="brand-mark image-mark">
             <Image src="/brand/solatify-logo.png" alt="" width={30} height={30} priority />
           </span>
           <span>Solatify</span>
         </a>
-        <nav className="nav-links" aria-label="Primary navigation">
+        <nav className="nav-links" aria-label={content.labels.navigation}>
           <a href="#how-it-works">{content.nav.howItWorks}</a>
           <a href="#features">{content.nav.features}</a>
           <a href="#screenshots">{content.nav.preview}</a>
@@ -104,16 +58,17 @@ export default function Home() {
           <a href="#faq">{content.nav.faq}</a>
         </nav>
         <div className="header-actions">
-          <LanguageToggle locale={locale} onChange={changeLocale} />
-          <ThemeToggle />
+          <LanguageToggle locale={locale} label={content.labels.language} />
+          <ThemeToggle labels={content.labels.theme} />
         </div>
       </header>
 
-      <section className="hero reveal" id="top">
+      {/* Without the fade of the sections below: that one waits for JavaScript. */}
+      <section className="hero" id="top">
         <div className="hero-glow" />
         <div className="hero-content">
           <div className="app-badge">
-            <Image src="/brand/solatify-logo.png" alt="Solatify logo" width={42} height={42} priority />
+            <Image src="/brand/solatify-logo.png" alt="" width={42} height={42} priority />
             <span>{content.hero.badge}</span>
           </div>
           <h1>
@@ -401,11 +356,8 @@ export default function Home() {
         </nav>
       </footer>
 
-      {release.published && (
-        <div className="mobile-sticky-cta">
-          <a href={links.apk} rel="noreferrer">{content.store.ready}</a>
-        </div>
-      )}
+      {release.published && <StickyDownload text={content.store.ready} />}
+      <RevealOnScroll />
     </main>
   );
 }

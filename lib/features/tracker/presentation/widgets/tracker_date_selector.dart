@@ -23,10 +23,13 @@ class TrackerDateSelector extends StatelessWidget {
     final today = trackerDateOnly(DateTime.now());
     final isToday = trackerIsSameDay(selectedDate, today);
     final days = List.generate(7, (index) => addCalendarDays(today, -index));
+    final isThisYear = selectedDate.year == today.year;
+    // Short enough for the button to stand beside it on common phones.
     final selectedLabel = trackerLongDate(
       selectedDate,
       isEnglish: isEnglish,
-      withYear: true,
+      withYear: !isThisYear,
+      shortWeekday: isEnglish && !isToday,
     );
 
     return GlassContainer(
@@ -39,7 +42,15 @@ class TrackerDateSelector extends StatelessWidget {
             spacing: SolatifySpacing.xs,
             runSpacing: 2,
             children: [
-              _SelectedDateBadge(label: selectedLabel, isToday: isToday),
+              _SelectedDateBadge(
+                label: selectedLabel,
+                spokenLabel: trackerLongDate(
+                  selectedDate,
+                  isEnglish: isEnglish,
+                  withYear: !isThisYear,
+                ),
+                isToday: isToday,
+              ),
               if (!isToday)
                 TextButton.icon(
                   onPressed: () => onSelectDate(today),
@@ -91,9 +102,14 @@ class TrackerDateSelector extends StatelessWidget {
 }
 
 class _SelectedDateBadge extends StatelessWidget {
-  const _SelectedDateBadge({required this.label, required this.isToday});
+  const _SelectedDateBadge({
+    required this.label,
+    required this.spokenLabel,
+    required this.isToday,
+  });
 
   final String label;
+  final String spokenLabel;
   final bool isToday;
 
   @override
@@ -107,8 +123,8 @@ class _SelectedDateBadge extends StatelessWidget {
       header: true,
       liveRegion: true,
       label: isEnglish
-          ? 'Showing $label${isToday ? ', today' : ', past date'}'
-          : 'Menampilkan $label${isToday ? ', hari ini' : ', tanggal lampau'}',
+          ? 'Showing $spokenLabel${isToday ? ', today' : ', past date'}'
+          : 'Menampilkan $spokenLabel${isToday ? ', hari ini' : ', tanggal lampau'}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: SolatifySpacing.xs),

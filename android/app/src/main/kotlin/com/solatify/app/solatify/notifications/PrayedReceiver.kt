@@ -35,7 +35,7 @@ class PrayedReceiver : BroadcastReceiver() {
             PrayerAlarmScheduler(context).cancelPrayerEnds(prayerKey, logDate)
             dismissNotifications(context, exceptId = id) { it == prayerKey || it == question }
         }
-        showAnswer(context, id, prayerKey, isKept, isEnglish)
+        showAnswer(context, id, prayerKey, logDate, isKept, isEnglish)
         Log.d(TAG, "Prayed $prayerKey of $logDate, kept: $isKept")
     }
 
@@ -46,6 +46,7 @@ class PrayedReceiver : BroadcastReceiver() {
         context: Context,
         id: Int,
         prayerKey: String,
+        logDate: String,
         isKept: Boolean,
         isEnglish: Boolean,
     ) {
@@ -65,6 +66,7 @@ class PrayedReceiver : BroadcastReceiver() {
         }
         val openTracker = PrayerAlarmScheduler.openAppIntent(context)
             .putExtra("route", PrayerAlarmScheduler.TRACKER_ROUTE)
+            .putExtra(PrayerAlarmScheduler.EXTRA_LOG_DATE, logDate)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val notification = NotificationCompat.Builder(context, SILENT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_solatify)

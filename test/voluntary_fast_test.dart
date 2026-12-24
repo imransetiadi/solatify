@@ -99,7 +99,11 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [trackerSelectedDateProvider.overrideWith((ref) => day)],
+            overrides: [
+              trackerSelectedDateProvider.overrideWith(
+                (ref) => TrackerDayNotifier()..show(day),
+              ),
+            ],
             child: MaterialApp(
               theme: AppTheme.lightTheme,
               locale: const Locale('id'),
