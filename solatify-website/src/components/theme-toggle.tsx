@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-export function ThemeToggle() {
+type ThemeToggleProps = {
+  labels: { toggle: string; light: string; dark: string };
+};
+
+export function ThemeToggle({ labels }: ThemeToggleProps) {
   const [mounted, setMounted] = useState(false);
   const [isDark, setIsDark] = useState(false);
 
@@ -23,16 +27,16 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <button className="theme-toggle" type="button" aria-label="Toggle color theme" style={{ visibility: "hidden" }}>
-        <span>☀</span> Light
+      <button className="theme-toggle" type="button" aria-label={labels.toggle} style={{ visibility: "hidden" }}>
+        <span>☀</span> {labels.light}
       </button>
     );
   }
 
   return (
-    <button className="theme-toggle" onClick={toggleTheme} type="button" aria-label="Toggle color theme">
+    <button className="theme-toggle" onClick={toggleTheme} type="button" aria-label={labels.toggle}>
       <span>{isDark ? "☾" : "☀"}</span>
-      {isDark ? "Dark" : "Light"}
+      {isDark ? labels.dark : labels.light}
     </button>
   );
 }
