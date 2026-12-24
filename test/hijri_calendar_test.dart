@@ -1,11 +1,19 @@
-import 'package:flutter/widgets.dart';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar_local_data_source.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
+import 'package:solatify/features/hijri_calendar/presentation/screens/hijri_calendar_screen.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 void main() {
   hijriAdjustmentTests();
@@ -154,6 +162,46 @@ void hijriAdjustmentTests() {
     test('out-of-range adjustments are clamped', () {
       expect(ramadanStart(9), ramadanStart(2));
       expect(ramadanStart(-9), ramadanStart(-2));
+    });
+
+    testWidgets('the calendar says where to move its dates, and by how much', (
+      tester,
+    ) async {
+      await initializeDateFormatting();
+      await Hive.openBox<dynamic>(
+        HiveService.settingsBoxName,
+        bytes: Uint8List(0),
+      );
+      addTearDown(Hive.close);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: HijriCalendarScreen()),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.text(
+          'Tanggal mengikuti kalender Umm al-Qura dan bisa berbeda 1 hari dari '
+          'penetapan resmi pemerintah. Ubah di Pengaturan, Penyesuaian '
+          'Tanggal Hijriah.',
+        ),
+        findsOneWidget,
+      );
+
+      await container
+          .read(settingsProvider.notifier)
+          .updateHijriDayAdjustment(1);
+      await tester.pump();
+      expect(
+        find.text(
+          'Tanggal mengikuti kalender Umm al-Qura, digeser +1 hari sesuai '
+          'pilihanmu di Pengaturan, Penyesuaian Tanggal Hijriah.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }
