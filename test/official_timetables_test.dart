@@ -13,6 +13,9 @@ import 'package:timezone/timezone.dart' as tz;
 ///   zone, hence the tolerance of 2 minutes, and 3 in two wide zones.
 /// - Diyanet (namazvakitleri.diyanet.gov.tr): Istanbul, Ankara, Izmir and
 ///   Erzurum, every 7th day of 2026 (test/fixtures/diyanet_2026.txt).
+/// - London Unified Prayer Timetable, as published by East London Mosque
+///   (www.eastlondonmosque.org.uk/prayer-times), every 7th day of 2026
+///   (test/fixtures/london_2026.txt).
 /// - MUIS, Singapore: the whole 2026 timetable from data.gov.sg
 ///   (test/fixtures/muis_2026.txt).
 const _prayers = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
@@ -107,6 +110,42 @@ void main() {
       expect(suggestCalculationMethod('Malaysia'), 'JAKIM');
       expect(suggestCalculationMethod('Kuala Lumpur, Malaysia'), 'JAKIM');
     });
+  });
+
+  // The app says that the Moonsighting Committee is close to this timetable,
+  // which has its own way with the twilight of the summer: no other method of
+  // the app keeps Fajr and Isha this close.
+  test('Moonsighting Committee: London stays close to its timetable', () {
+    const tolerance = {
+      'subuh': 7,
+      'dzuhur': 1,
+      'ashar': 4,
+      'magrib': 1,
+      'isya': 11,
+    };
+    final london = tz.getLocation('Europe/London');
+    final days = File('test/fixtures/london_2026.txt')
+        .readAsLinesSync()
+        .where((line) => line.isNotEmpty && !line.startsWith('#'))
+        .map((line) => line.split(' '));
+    expect(days, hasLength(53));
+    for (final parts in days) {
+      final times = PrayerCalculationService.calculatePrayerTimes(
+        latitude: 51.5174,
+        longitude: -0.0655,
+        date: DateTime.parse('${parts.first}T12:00:00Z'),
+        method: 'MoonsightingCommittee',
+        timezoneName: 'Europe/London',
+      );
+      for (final (i, prayer) in _prayers.indexed) {
+        final local = tz.TZDateTime.from(times[prayer]!, london);
+        expect(
+          local.hour * 60 + local.minute,
+          closeTo(_minutes(parts[i + 1]), tolerance[prayer]!),
+          reason: '${parts.first} $prayer',
+        );
+      }
+    }
   });
 
   test('Diyanet: Istanbul is within 1 minute of the official times', () {

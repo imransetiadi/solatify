@@ -18,6 +18,7 @@ import 'package:solatify/features/prayer_schedule/domain/usecases/update_locatio
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/screens/prayer_schedule_screen.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/high_latitude_rule_card.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/method_choice_card.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -169,16 +170,16 @@ void main() {
       testWidgets('the method is asked first ($screen)', (tester) async {
         await tester.runAsync(() => box.put('calculation_method', 'Kemenag'));
         await open(tester, screen: screen);
-        expect(find.textContaining('Muslim World League'), findsOneWidget);
+        expect(find.byType(MethodChoiceCard), findsOneWidget);
         expect(card, findsNothing);
 
         await tester.runAsync(() async {
-          await tester.tap(find.text('Pakai'));
+          await tester.tap(find.text('Muslim World League'));
           await Future<void>.delayed(const Duration(milliseconds: 50));
         });
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
-        expect(find.text('Pakai'), findsNothing);
+        expect(find.byType(MethodChoiceCard), findsNothing);
         expect(source.getSettings().calculationMethod, 'MWL');
         expect(card, findsNWidgets(3));
       });

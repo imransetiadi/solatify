@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/method_choices_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/high_latitude_rule_card.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/method_choice_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
@@ -21,10 +23,17 @@ class ScheduleQuestionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The method goes first: it moves the times that the other one is about.
+    final choices = ref.watch(methodChoicesProvider(day));
+    if (choices != null) {
+      return Padding(
+        padding: margin,
+        child: MethodChoiceCard(choices: choices),
+      );
+    }
     final country = ref.watch(
       locationProvider.select((place) => place.country),
     );
-    // The method goes first: it moves the times that the other one is about.
     final method = MethodSuggestionCard.pendingFor(
       ref.watch(settingsProvider),
       country,
