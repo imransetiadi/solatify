@@ -53,6 +53,7 @@ class AppLocalizations {
   String highLatitudeRuleLabel(String key) => switch (key) {
     'seventh' => isEnglish ? 'One-seventh of the night' : 'Sepertujuh malam',
     'twilight' => isEnglish ? 'Twilight angle' : 'Sudut senja',
+    'diyanet' => isEnglish ? "Diyanet's own rule" : 'Aturan Diyanet sendiri',
     _ => isEnglish ? 'Middle of the night' : 'Tengah malam',
   };
   String highLatitudeRuleDescription(String key) => switch (key) {
@@ -75,6 +76,21 @@ class AppLocalizations {
           : 'Subuh tidak lebih awal, dan Isya tidak lebih lambat, dari '
                 'tengah malam.',
   };
+  String get diyanetRuleNote => isEnglish
+      ? 'You use the method of Diyanet, which has a rule of its own for the '
+            'short nights in the north. The times follow that rule here, so '
+            'there is nothing to pick.'
+      : 'Kamu memakai metode Diyanet, yang punya aturan sendiri untuk malam '
+            'pendek di utara. Waktu salat di sini mengikuti aturan itu, jadi '
+            'tidak ada yang perlu dipilih.';
+  String get diyanetRuleDescription => isEnglish
+      ? 'Where twilight lasts all night, Isha is a share of the night after '
+            'Maghrib and Fajr a share before sunrise. The weeks before and '
+            'after lead up to it evenly.'
+      : 'Saat senja berlangsung sepanjang malam, Isya masuk pada sebagian '
+            'malam setelah Magrib dan Subuh pada sebagian malam sebelum '
+            'matahari terbit. Pada minggu-minggu sebelum dan sesudahnya '
+            'waktunya bergeser sedikit demi sedikit.';
   String get highLatitudeRuleNote => isEnglish
       ? 'Only matters in far-north or far-south places, in seasons when '
             'twilight lasts all night. Ask your local mosque which rule it '
