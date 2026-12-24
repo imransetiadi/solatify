@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -334,6 +335,9 @@ class _TrackerContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // At midnight the page stays on the day that has ended, whose prayers may
+    // still be ticked, but no longer calls it today.
+    final today = ref.watch(todayProvider);
     final completedCount = trackerPrayerKeys
         .where((key) => log.prayers[key] ?? false)
         .length;
@@ -349,11 +353,13 @@ class _TrackerContent extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TrackerDateSelector(
+          today: today,
           selectedDate: selectedDate,
           onSelectDate: onSelectDate,
         ),
         SizedBox(height: gap),
         TrackerPrayerChecklist(
+          today: today,
           log: log,
           onTogglePrayer: onTogglePrayer,
           onUpdateStatus: onUpdateStatus,
@@ -371,7 +377,7 @@ class _TrackerContent extends ConsumerWidget {
         TrackerProgressCard(
           completedCount: completedCount,
           totalCount: trackerPrayerKeys.length,
-          isToday: trackerIsSameDay(selectedDate, DateTime.now()),
+          isToday: trackerIsSameDay(selectedDate, today),
           isExcused: isExcused,
         ),
         SizedBox(height: gap),

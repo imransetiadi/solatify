@@ -39,6 +39,7 @@ void main() {
   );
 
   Widget prayers() => TrackerPrayerChecklist(
+    today: DateTime(2026, 12, 24),
     log: PrayerLogEntity(date: DateTime(2026, 12, 22), prayers: const {}),
     onTogglePrayer: (_) {},
     onUpdateStatus: (_, _) {},
