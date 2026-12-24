@@ -211,8 +211,8 @@ String _hijriTitle(ScheduleMonth month, AppLocalizations l) {
   if (first == null || last == null) return '';
   String name(int hijriMonth) =>
       hijriMonthName(hijriMonth, isEnglish: l.isEnglish);
-  if (first.hMonth == last.hMonth)
-    return '${name(first.hMonth)} ${first.hYear} H';
+  final lastYear = hijriYearLabel(last.hYear, isEnglish: l.isEnglish);
+  if (first.hMonth == last.hMonth) return '${name(first.hMonth)} $lastYear';
   final year = first.hYear == last.hYear ? '' : ' ${first.hYear}';
-  return '${name(first.hMonth)}$year – ${name(last.hMonth)} ${last.hYear} H';
+  return '${name(first.hMonth)}$year – ${name(last.hMonth)} $lastYear';
 }
