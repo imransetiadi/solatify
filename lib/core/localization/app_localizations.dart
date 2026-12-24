@@ -114,6 +114,27 @@ class AppLocalizations {
       : 'Tanggal acara mengikuti kalender Umm al-Qura. Rukyat setempat atau '
             'pengumuman pemerintah negaramu bisa berbeda satu atau dua hari; '
             'geser tanggal di sini agar sesuai.';
+
+  /// [days] is the adjustment that the user has chosen.
+  String hijriCalendarNote(int days) {
+    if (days != 0) {
+      return isEnglish
+          ? 'Dates follow the Umm al-Qura calendar, moved by '
+                '${hijriAdjustmentLabel(days)} as chosen in Settings, '
+                '$hijriAdjustment.'
+          : 'Tanggal mengikuti kalender Umm al-Qura, digeser '
+                '${hijriAdjustmentLabel(days)} sesuai pilihanmu di '
+                'Pengaturan, $hijriAdjustment.';
+    }
+    return isEnglish
+        ? 'Dates follow the Umm al-Qura calendar and may differ by a day from '
+              'the official announcement. Change them in Settings, '
+              '$hijriAdjustment.'
+        : 'Tanggal mengikuti kalender Umm al-Qura dan bisa berbeda 1 hari '
+              'dari penetapan resmi pemerintah. Ubah di Pengaturan, '
+              '$hijriAdjustment.';
+  }
+
   String prayerCorrectionTitle(String prayerName) =>
       isEnglish ? '$prayerName correction' : 'Koreksi $prayerName';
   String get language => isEnglish ? 'Language' : 'Bahasa';

@@ -15,6 +15,7 @@ import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_event.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 String _hijriDateLabel(AppLocalizations l, HijriEvent event) => hijriDateLabel(
   day: event.hijriDay,
@@ -68,9 +69,9 @@ class HijriCalendarScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            l.isEnglish
-                ? 'Dates follow the Umm al-Qura calendar and may differ by a day from the official announcement.'
-                : 'Tanggal mengikuti kalender Umm al-Qura dan bisa berbeda 1 hari dari penetapan resmi pemerintah.',
+            l.hijriCalendarNote(
+              ref.watch(settingsProvider.select((s) => s.hijriDayAdjustment)),
+            ),
             style: TextStyle(
               fontSize: 12,
               color: SolatifyColors.muted(context),
