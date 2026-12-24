@@ -7,6 +7,8 @@ import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 import com.solatify.app.solatify.notifications.dismissNotifications
+import com.solatify.app.solatify.notifications.dismissOtherZone
+import com.solatify.app.solatify.notifications.notePlaceOfPrayers
 import com.solatify.app.solatify.qibla.CompassStreamHandler
 import com.solatify.app.solatify.service.AdhanPlaybackService
 import com.solatify.app.solatify.widget.PrayerWidgetStore
@@ -89,6 +91,8 @@ class MainActivity : AudioServiceActivity() {
                 ?.dispatchConfigurationChanged(resources.configuration)
         }
         uses24Hours = now
+        // Home says the same.
+        dismissOtherZone(this)
         super.onResume()
     }
 
@@ -211,7 +215,14 @@ class MainActivity : AudioServiceActivity() {
                         result.error("invalid_arguments", "Missing prayer alarm fields", null)
                         return@setMethodCallHandler
                     }
-                    answerLater(result) { scheduler.sync(cancelIds, alarms.filterNotNull()) }
+                    val city = call.argument<String>("city")
+                    val zone = call.argument<String>("timezone")
+                    answerLater(result) {
+                        if (city != null && zone != null) {
+                            notePlaceOfPrayers(applicationContext, city, zone)
+                        }
+                        scheduler.sync(cancelIds, alarms.filterNotNull())
+                    }
                 }
 
                 "cancelPrayerAlarm" -> {
