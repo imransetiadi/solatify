@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
+import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 
 /// Every notification text the app can send, in both languages. A change
 /// to any wording must update this table on purpose, which keeps prayer
@@ -131,6 +132,36 @@ void main() {
       expect(entry.value[1], isNot(contains('Telah masuk')));
       expect(entry.value[1], isNot(contains('It is now')));
     }
+  });
+
+  test('the title names only the town, because it gets one line', () {
+    const semarang = 'Semarang, Jawa Tengah, Indonesia';
+    String title(String key, String place, {int? minutes}) =>
+        NotificationService.getNotificationTitle(
+          key,
+          place,
+          reminderMinutes: minutes,
+        );
+
+    expect(title('dzuhur', semarang), 'Waktu Dzuhur - Semarang');
+    expect(
+      title('dzuhur', semarang, minutes: 10),
+      'Dzuhur 10 menit lagi - Semarang',
+    );
+    expect(
+      title(suhoorNotificationKey, semarang, minutes: 45),
+      'Sahur: Subuh 45 menit lagi - Semarang',
+    );
+    // The text below it keeps the whole name.
+    expect(
+      NotificationService.getNotificationMessage('dzuhur', semarang, time),
+      contains(semarang),
+    );
+    // Half of the coordinates would say nothing.
+    expect(
+      title('dzuhur', 'GPS -6.99, 110.42'),
+      'Waktu Dzuhur - GPS -6.99, 110.42',
+    );
   });
 
   test('on Friday only Dhuhr changes', () {
