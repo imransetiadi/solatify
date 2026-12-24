@@ -27,6 +27,7 @@ import 'package:solatify/features/settings/presentation/widgets/backup_section.d
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_choice_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
+import 'package:solatify/features/settings/presentation/widgets/update_tile.dart';
 import 'package:solatify/features/settings/presentation/widgets/version_tile.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 
@@ -843,6 +844,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         onTap: () => context.go(AppRoutes.adhanRecordings),
                       ),
                       const VersionTile(),
+                      if (ref.watch(looksForUpdatesProvider))
+                        const UpdateTile(),
                     ],
                   ),
                   const SizedBox(height: ResponsiveLayout.bottomSafeGap),

@@ -197,6 +197,11 @@ tautan di `README.md`, `RELEASE_TESTING.md`, `TESTER_MESSAGE.md`, dan
 `solatify-website/src/lib/content.ts` memakai nomor yang sama. Rilis yang belum
 dicoba di HP sungguhan ditandai *pre-release* di GitHub, bukan lewat nomornya.
 
+Baris "Cek versi terbaru" di Pengaturan membaca `solatify.my.id/version.json`,
+yang dibuat dari `release` di `content.ts`. Jadi `published: true` membuka tombol
+unduh dan sekaligus memberi tahu pengguna versi lama: isi hanya setelah APK
+terpasang di rilis GitHub dan checksum-nya cocok.
+
 ### Pre-Release Tasks
 - [ ] Update version number
 - [ ] Update CHANGELOG

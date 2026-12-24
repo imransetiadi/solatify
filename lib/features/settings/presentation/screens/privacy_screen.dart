@@ -185,6 +185,16 @@ class PrivacyScreen extends StatelessWidget {
                 to: 'Google Maps (www.google.com)',
               ),
               leaves(
+                Icons.system_update_rounded,
+                t('Cek versi terbaru', 'Check for a newer version'),
+                when: t(
+                  'baris itu diketuk di Pengaturan (hanya di Android)',
+                  'that row is tapped in Settings (only on Android)',
+                ),
+                what: t('tidak ada data lain', 'no other data'),
+                to: 'solatify.my.id',
+              ),
+              leaves(
                 Icons.ios_share_outlined,
                 t('Berbagi dan file cadangan', 'Sharing and backup file'),
                 when: t(
