@@ -13,6 +13,8 @@ import 'package:timezone/timezone.dart' as tz;
 ///   zone, hence the tolerance of 2 minutes, and 3 in two wide zones.
 /// - Diyanet (namazvakitleri.diyanet.gov.tr): Istanbul, Ankara, Izmir and
 ///   Erzurum, every 7th day of 2026 (test/fixtures/diyanet_2026.txt).
+/// - The bodies whose timetable an offer of a method names
+///   (test/fixtures/offered_2026.txt).
 /// - MUIS, Singapore: the whole 2026 timetable from data.gov.sg
 ///   (test/fixtures/muis_2026.txt).
 const _prayers = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
@@ -120,6 +122,56 @@ void main() {
       official: '06:45 13:06 15:25 17:45 19:12',
       toleranceMinutes: 1,
     );
+  });
+
+  group('a method offered by a timetable comes close to it', () {
+    // How much earlier and later than the timetable the app may be, for Fajr,
+    // Dhuhr, Asr, Maghrib and Isha.
+    const limits = {
+      'Muscat': ('Muscat, Oman', [(2, 0), (3, 0), (4, 0), (3, 0), (1, 2)]),
+      'Tokyo': ('Tokyo, Japan', [(1, 0), (1, 0), (1, 0), (1, 1), (1, 1)]),
+      'Sydney': (
+        'New South Wales, Australia',
+        [(0, 1), (7, 0), null, (1, 0), (1, 0)],
+      ),
+    };
+    final places = <String, List<List<String>>>{};
+    for (final line in File(
+      'test/fixtures/offered_2026.txt',
+    ).readAsLinesSync()) {
+      if (line.startsWith('#')) continue;
+      final parts = line.split(' ');
+      parts.first == '@'
+          ? places[parts[1]] = [parts.sublist(2)]
+          : places.values.last.add(parts);
+    }
+
+    for (final MapEntry(key: place, value: (country, allowed))
+        in limits.entries) {
+      test(place, () {
+        final [[latitude, longitude, zone], ...days] = places[place]!;
+        expect(days.length, greaterThan(25));
+        for (final [date, ...official] in days) {
+          final times = PrayerCalculationService.calculatePrayerTimes(
+            latitude: double.parse(latitude),
+            longitude: double.parse(longitude),
+            date: PrayerCalculationService.noonOn(zone, DateTime.parse(date)),
+            method: suggestCalculationMethod(country)!,
+            timezoneName: zone,
+          );
+          for (final (i, prayer) in _prayers.indexed) {
+            if (allowed[i] case (final earlier, final later)) {
+              final time = times[prayer]!;
+              expect(
+                time.hour * 60 + time.minute - _minutes(official[i]),
+                inInclusiveRange(-earlier, later),
+                reason: '$date $prayer',
+              );
+            }
+          }
+        }
+      });
+    }
   });
 
   test('MUIS: every day of 2026 in Singapore is within 2 minutes', () {
