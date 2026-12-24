@@ -20,6 +20,7 @@ class GetWeeklyStats {
     DateTime endDate, {
     bool isEnglish = false,
     bool Function(DateTime date) isExcused = _never,
+    bool Function(DateTime date) hasVoluntaryFast = _always,
     bool Function(String prayer) hasBegun = _always,
   }) async {
     final logs = await repository.getWeeklyLogs(endDate);
@@ -86,6 +87,7 @@ class GetWeeklyStats {
         date,
         logsByDate[_dateKey(date)],
         isExcused: isExcused(date),
+        hasVoluntaryFast: hasVoluntaryFast(date),
       );
     });
 
@@ -154,7 +156,7 @@ class GetWeeklyStats {
   }
 
   static bool _never(DateTime date) => false;
-  static bool _always(String prayer) => true;
+  static bool _always(Object _) => true;
 
   /// How many days are read at a time to count the streak. Most streaks end
   /// within the first ones, so the days of years are not read for nothing.

@@ -1,5 +1,6 @@
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
+import 'package:solatify/features/hijri_calendar/domain/services/voluntary_fast.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
@@ -126,7 +127,7 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
             DateTime.thursday => thursdayFastKey,
             _ => null,
           };
-          if (key == null || !_isForVoluntaryFast(fastDay, hijri)) {
+          if (key == null || !isForVoluntaryFast(fastDay, hijri: hijri)) {
             continue;
           }
           add(reminder, key, prayerTime: fajr, at: maghrib.add(_afterPrayer));
@@ -163,15 +164,4 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
     }
   }
   return requests;
-}
-
-/// Not in Ramadan, on the two Eids or on the three days of Tashriq.
-bool _isForVoluntaryFast(DateTime date, HijriCorrection hijri) {
-  final hijriDate = hijri.dateOf(date);
-  return switch (hijriDate.hMonth) {
-    9 => false,
-    10 => hijriDate.hDay != 1,
-    12 => hijriDate.hDay < 10 || hijriDate.hDay > 13,
-    _ => true,
-  };
 }

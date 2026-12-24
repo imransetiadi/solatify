@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
+import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sheets.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
@@ -18,6 +19,7 @@ class TrackerHabitSection extends StatelessWidget {
     required this.onRenameHabit,
     required this.onDeleteHabit,
     required this.onUpdateHabitProgress,
+    this.offersVoluntaryFast = true,
   });
 
   /// Built-in habits by the key stored in Hive: Indonesian, English.
@@ -26,7 +28,7 @@ class TrackerHabitSection extends StatelessWidget {
     'dhuha': ('Dhuha', 'Duha'),
     'shalawat': ('Shalawat', 'Salawat'),
     'sedekah': ('Sedekah', 'Charity'),
-    'puasa_sunnah': ('Puasa Sunnah', 'Sunnah fasting'),
+    PrayerLogEntity.voluntaryFastKey: ('Puasa Sunnah', 'Sunnah fasting'),
     'murojaah': ('Murojaah', 'Qur\'an revision'),
   };
 
@@ -40,13 +42,20 @@ class TrackerHabitSection extends StatelessWidget {
   final ValueChanged<String> onDeleteHabit;
   final void Function(String habitKey, int progress) onUpdateHabitProgress;
 
+  /// False on a day that is not for a voluntary fast. One that was ticked all
+  /// the same stays, so that it can be taken back.
+  final bool offersVoluntaryFast;
+
   @override
   Widget build(BuildContext context) {
     final isEnglish = trackerIsEnglish(context);
     final mutedColor = SolatifyColors.muted(context);
     final allHabits = <String, String>{
       for (final MapEntry(:key, value: (id, en)) in _habitLabels.entries)
-        key: isEnglish ? en : id,
+        if (key != PrayerLogEntity.voluntaryFastKey ||
+            offersVoluntaryFast ||
+            (habits[key] ?? false))
+          key: isEnglish ? en : id,
       for (final habit in customHabits) 'custom:$habit': habit,
     };
     final completedCount = allHabits.keys
