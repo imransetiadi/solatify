@@ -1031,6 +1031,27 @@ class LocationService {
     }
   }
 
+  /// The last position that any app on the phone asked for, or null without
+  /// access. Starts no measurement and never asks for the permission.
+  static Future<Position?> getLastKnownPosition() async {
+    try {
+      if (!isAllowed(await Geolocator.checkPermission())) return null;
+      return await Geolocator.getLastKnownPosition();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Whether the user allows only a position that is kilometres off.
+  static Future<bool> isApproximateOnly() async {
+    try {
+      return await Geolocator.getLocationAccuracy() ==
+          LocationAccuracyStatus.reduced;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// City and "Province, Country" of a coordinate from the phone's geocoder,
   /// or null when it has no answer (no internet, no geocoder on the phone).
   static Future<({String city, String country})?> geocode(

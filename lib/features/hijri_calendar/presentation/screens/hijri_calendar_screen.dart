@@ -71,6 +71,7 @@ class HijriCalendarScreen extends ConsumerWidget {
           Text(
             l.hijriCalendarNote(
               ref.watch(settingsProvider.select((s) => s.hijriDayAdjustment)),
+              ref.watch(settingsProvider.select((s) => s.hijriMonths)),
             ),
             style: TextStyle(
               fontSize: 12,

@@ -2,6 +2,7 @@ import 'package:adhan/adhan.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/diyanet_timetable.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// Simple in-memory cache for prayer calculations to avoid recalculating
@@ -97,6 +98,46 @@ class PrayerMethodStandard {
     // times match to the minute and all 28 are within one minute.
     sunriseMinutes: -3,
   );
+
+  /// Algeria's Ministry of Religious Affairs: Maghrib three minutes after
+  /// sunset, and every time rounded up.
+  ///
+  /// Compared with its calendar for 1448 AH (marw.gov.dz) for Algiers and
+  /// Adrar on the first of each month: all within a minute. The calendar may
+  /// not be reproduced, so the tests hold the rule and not its times.
+  static const algeria = PrayerMethodStandard(
+    ihtiyatMinutes: {'magrib': 3},
+    roundUp: true,
+  );
+
+  /// Tunisia's National Institute of Meteorology (meteo.tn). Most of the
+  /// margin is at Dhuhr, seven minutes after the sun is highest.
+  static const tunisia = PrayerMethodStandard(
+    ihtiyatMinutes: {'subuh': -1, 'dzuhur': 7, 'magrib': 3, 'isya': 1},
+  );
+
+  /// The Muftiyat of Kazakhstan (api.muftyat.kz): three minutes of margin
+  /// south of 48 degrees north, five from there on.
+  static const kazakhstanSouth = PrayerMethodStandard(
+    ihtiyatMinutes: {'dzuhur': 3, 'ashar': 3, 'magrib': 3},
+    sunriseMinutes: -3,
+  );
+  static const kazakhstanNorth = PrayerMethodStandard(
+    ihtiyatMinutes: {'dzuhur': 5, 'ashar': 5, 'magrib': 5},
+    sunriseMinutes: -5,
+  );
+
+  /// The Muftiyat of Kyrgyzstan (muftiyat.kg/kg/calendar/api): Maghrib seven
+  /// minutes after the sunset it gives.
+  static const kyrgyzstan = PrayerMethodStandard(
+    ihtiyatMinutes: {'ashar': 1, 'magrib': 7},
+  );
+
+  /// The Muslim Board of Uzbekistan (muslim.uz).
+  static const uzbekistan = PrayerMethodStandard(
+    ihtiyatMinutes: {'dzuhur': 5, 'magrib': 4},
+    sunriseMinutes: -5,
+  );
 }
 
 /// Juristic school used for the start of Asr. Shafi'i, Maliki and Hanbali
@@ -128,7 +169,8 @@ extension HighLatitudeRuleKey on HighLatitudeRule {
 
 /// Thrown for a day on which the sun does not rise or does not set at the
 /// place, as in the summer and winter near the poles. The five times are
-/// worked out from sunrise and sunset, so that day has none.
+/// worked out from sunrise and sunset, so that day has none. Only the method
+/// of Diyanet has a rule for it.
 class SunDoesNotRiseOrSet implements Exception {
   const SunDoesNotRiseOrSet();
 }
@@ -147,10 +189,26 @@ class PrayerCalculationService {
   /// before or after its mean, plus the shift above.
   static const int _solarNoonSway = 18;
 
-  static PrayerMethodStandard standardFor(String methodName) {
+  /// What [methodName] adds to the astronomical times at [latitude].
+  static PrayerMethodStandard standardFor(
+    String methodName, {
+    double latitude = 0,
+  }) {
     switch (methodName) {
       case 'Kemenag':
         return PrayerMethodStandard.kemenag;
+      case 'Algeria':
+        return PrayerMethodStandard.algeria;
+      case 'Tunisia':
+        return PrayerMethodStandard.tunisia;
+      case 'Kazakhstan':
+        return latitude < 48
+            ? PrayerMethodStandard.kazakhstanSouth
+            : PrayerMethodStandard.kazakhstanNorth;
+      case 'Kyrgyzstan':
+        return PrayerMethodStandard.kyrgyzstan;
+      case 'Uzbekistan':
+        return PrayerMethodStandard.uzbekistan;
       default:
         // Unknown or legacy values fall back to Kemenag parameters in
         // [getParameters], so they get the Kemenag standard too.
@@ -186,13 +244,17 @@ class PrayerCalculationService {
   /// a DST change (a 23- or 25-hour day), and using the device's calendar
   /// is off when the selected city is in another timezone.
   static DateTime cityNoon(String timezoneName, DateTime now, int daysAhead) {
-    _ensureTimezonesInitialized();
-    final location = tz.getLocation(timezoneName);
-    final cityNow = tz.TZDateTime.from(now, location);
+    final cityNow = cityTime(timezoneName, now);
     return noonOn(
       timezoneName,
       DateTime(cityNow.year, cityNow.month, cityNow.day + daysAhead),
     );
+  }
+
+  /// What the clocks in [timezoneName] show at the moment [now].
+  static DateTime cityTime(String timezoneName, DateTime now) {
+    _ensureTimezonesInitialized();
+    return tz.TZDateTime.from(now, tz.getLocation(timezoneName));
   }
 
   /// Noon in [timezoneName] on the calendar day of [day], as an instant to
@@ -285,6 +347,27 @@ class PrayerCalculationService {
         return CalculationMethod.moon_sighting_committee.getParameters();
       case 'Tehran':
         return CalculationMethod.tehran.getParameters();
+      // The next five follow their countries' published timetables, compared
+      // in test/country_timetables_test.dart. Their minutes are in
+      // [standardFor].
+      case 'Algeria':
+        return CalculationParameters(fajrAngle: 18.0, ishaAngle: 17.0)
+          ..madhab = Madhab.shafi;
+      case 'Tunisia':
+        return CalculationParameters(fajrAngle: 18.0, ishaAngle: 18.0)
+          ..madhab = Madhab.shafi;
+      case 'Kazakhstan':
+        // In the short nights of the north both prayers are a quarter of the
+        // night away from sunset and sunrise: 15 of 60 degrees.
+        return CalculationParameters(fajrAngle: 15.0, ishaAngle: 15.0)
+          ..madhab = Madhab.hanafi
+          ..highLatitudeRule = HighLatitudeRule.twilight_angle;
+      case 'Kyrgyzstan':
+        return CalculationParameters(fajrAngle: 18.0, ishaAngle: 16.0)
+          ..madhab = Madhab.hanafi;
+      case 'Uzbekistan':
+        return CalculationParameters(fajrAngle: 15.5, ishaAngle: 15.0)
+          ..madhab = Madhab.hanafi;
       case 'Kemenag':
       default:
         // Kemenag (Indonesian Ministry of Religious Affairs) standard
@@ -310,34 +393,98 @@ class PrayerCalculationService {
     Coordinates place,
     CalculationParameters params,
   ) {
-    final tz.TZDateTime(:year, :month, :day) = cityDate;
-    final solarNoon = Duration(
-      minutes: (Duration.minutesPerDay / 2 - place.longitude * 4).round(),
-    );
+    final solarNoon = _meanSolarNoon(place.longitude);
     final hours = switch (solarNoon.inMinutes) {
       < _solarNoonSway => -1,
       > Duration.minutesPerDay - _solarNoonSway => 1,
       _ => 0,
     };
+    final times = PrayerTimes(
+      Coordinates(place.latitude, place.longitude + hours * 15),
+      DateComponents.from(_solarDay(cityDate, place.longitude)),
+      params,
+    );
+    return (times, Duration(hours: hours));
+  }
+
+  /// After midnight UTC.
+  static Duration _meanSolarNoon(double longitude) =>
+      Duration(minutes: (Duration.minutesPerDay / 2 - longitude * 4).round());
+
+  /// The UTC day whose solar noon is closest to noon in the city.
+  static DateTime _solarDay(tz.TZDateTime cityDate, double longitude) {
+    final tz.TZDateTime(:year, :month, :day) = cityDate;
     final daysOff = tz.TZDateTime(
       cityDate.location,
       year,
       month,
       day,
       12,
-    ).difference(DateTime.utc(year, month, day).add(solarNoon));
-    final times = PrayerTimes(
-      Coordinates(place.latitude, place.longitude + hours * 15),
-      DateComponents.from(
-        DateTime.utc(
-          year,
-          month,
-          day + (daysOff.inMinutes / Duration.minutesPerDay).round(),
-        ),
-      ),
-      params,
+    ).difference(DateTime.utc(year, month, day).add(_meanSolarNoon(longitude)));
+    return DateTime.utc(
+      year,
+      month,
+      day + (daysOff.inMinutes / Duration.minutesPerDay).round(),
     );
-    return (times, Duration(hours: hours));
+  }
+
+  /// Whether [method] works out Fajr and Isha with a rule of its own at
+  /// [latitude], in place of the high-latitude rule from the settings.
+  static bool hasOwnHighLatitudeRule(String method, double latitude) =>
+      method == 'Turkey' && DiyanetTimetable.covers(latitude);
+
+  /// The key of the rule that counts at [latitude]: [chosen] from the settings,
+  /// or 'diyanet'.
+  static String highLatitudeRuleInUse({
+    required String method,
+    required double latitude,
+    required String chosen,
+  }) => hasOwnHighLatitudeRule(method, latitude) ? 'diyanet' : chosen;
+
+  static DiyanetTimetable? _lastDiyanet;
+
+  /// Diyanet's times on the calendar day of [cityDate], for a place where
+  /// [hasOwnHighLatitudeRule] holds.
+  static ({
+    DateTime fajr,
+    DateTime sunrise,
+    DateTime dhuhr,
+    DateTime asr,
+    DateTime maghrib,
+    DateTime isha,
+  })
+  _diyanetTimes(
+    tz.TZDateTime cityDate,
+    double latitude,
+    double longitude, {
+    bool hanafi = false,
+  }) {
+    final day = _solarDay(cityDate, longitude);
+    // The rule needs the whole summer, and most callers ask for many days.
+    var timetable = _lastDiyanet;
+    if (timetable == null ||
+        timetable.latitude != latitude ||
+        timetable.longitude != longitude ||
+        timetable.year != day.year) {
+      timetable = _lastDiyanet = DiyanetTimetable(
+        latitude: latitude,
+        longitude: longitude,
+        year: day.year,
+      );
+    }
+    final times = timetable.on(day, asrShadow: hanafi ? 2 : 1);
+    DateTime at(double minutes) => tz.TZDateTime.from(
+      day.add(Duration(minutes: minutes.round())),
+      cityDate.location,
+    );
+    return (
+      fajr: at(times.fajr),
+      sunrise: at(times.sunrise),
+      dhuhr: at(times.dhuhr),
+      asr: at(times.asr),
+      maghrib: at(times.maghrib),
+      isha: at(times.isha),
+    );
   }
 
   /// How long [isha] comes after the next Fajr because of rounding, or zero.
@@ -406,7 +553,10 @@ class PrayerCalculationService {
     _ensureTimezonesInitialized();
     final location = tz.getLocation(timezoneName);
     final targetDate = tz.TZDateTime.from(date, location);
-    final standard = standardFor(method);
+    if (hasOwnHighLatitudeRule(method, latitude)) {
+      return _diyanetTimes(targetDate, latitude, longitude).sunrise;
+    }
+    final standard = standardFor(method, latitude: latitude);
     final params = getParameters(method);
     params.methodAdjustments.sunrise += standard.sunriseMinutes;
     if (highLatitudeRule != null) params.highLatitudeRule = highLatitudeRule;
@@ -452,7 +602,36 @@ class PrayerCalculationService {
     if (cached != null) {
       return cached;
     }
-    final standard = standardFor(method);
+    if (hasOwnHighLatitudeRule(method, latitude)) {
+      final times = _diyanetTimes(
+        targetDate,
+        latitude,
+        longitude,
+        hanafi: asrMadhab == AsrMadhab.hanafi,
+      );
+      final corrections = sanitizePrayerOffsets(offsets ?? const {});
+      final result = {
+        for (final (key, time) in [
+          ('subuh', times.fajr),
+          ('dzuhur', times.dhuhr),
+          ('ashar', times.asr),
+          ('magrib', times.maghrib),
+          ('isya', times.isha),
+        ])
+          key: time.add(Duration(minutes: corrections[key]!)),
+      };
+      _PrayerCalcCache.set(
+        latitude,
+        longitude,
+        cityDay,
+        cacheMethod,
+        timezoneName,
+        offsets,
+        result,
+      );
+      return result;
+    }
+    final standard = standardFor(method, latitude: latitude);
     final coordinates = Coordinates(
       latitude,
       standard.roundUp ? longitude - _roundUpLongitudeShift : longitude,
@@ -460,6 +639,12 @@ class PrayerCalculationService {
     final params = getParameters(method);
     if (_isUmmAlQuraKey(method) && isRamadan(cityDay)) {
       params.ishaInterval += ummAlQuraRamadanIshaExtraMinutes;
+    }
+    if (method == 'Turkey') {
+      params.ishaAngle = diyanetIshaAngle(
+        latitude: latitude,
+        timezoneName: timezoneName,
+      );
     }
     if (asrMadhab != null) {
       params.madhab = asrMadhab == AsrMadhab.hanafi

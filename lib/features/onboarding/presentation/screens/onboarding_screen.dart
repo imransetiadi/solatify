@@ -18,8 +18,10 @@ import 'package:solatify/features/prayer_schedule/domain/entities/calculation_me
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/presentation/asr_question_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/method_choices_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/asr_question_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/method_choice_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
@@ -718,6 +720,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       settings,
       location.country,
     );
+    final choices = ref.watch(methodChoicesProvider(ref.watch(todayProvider)));
     final asr = ref.watch(asrQuestionProvider(ref.watch(todayProvider)));
     return OnboardingSlideFrame(
       padding: _slidePadding(),
@@ -734,6 +737,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           ),
           const SizedBox(height: SolatifySpacing.xl),
           // Before the list: below it nobody would see it on a small phone.
+          if (choices != null) ...[
+            MethodChoiceCard(choices: choices),
+            const SizedBox(height: SolatifySpacing.md),
+          ],
           if (suggested != null) ...[
             MethodSuggestionCard(country: location.country, method: suggested),
             const SizedBox(height: SolatifySpacing.md),
@@ -764,7 +771,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 ),
                 const Divider(height: SolatifySpacing.xl),
                 _buildSummaryRow(
-                  _t('Metode Kalkulasi', 'Calculation Method'),
+                  AppLocalizations.of(context).calculationMethod,
                   calculationMethodLabels[method] ?? method,
                   SolatifyColors.accent(context),
                 ),

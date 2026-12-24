@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/first_run_language.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
@@ -15,6 +16,7 @@ abstract class SettingsLocalDataSource {
   Future<void> updateCalculationMethod(String method);
   Future<void> updateAsrMadhab(String madhab);
   Future<void> updateHighLatitudeRule(String rule);
+  Future<void> updateHijriMonths(HijriMonths months);
   Future<void> updateHijriDayAdjustment(int days);
   Future<void> updateRamadanLengths(Map<int, int> lengths);
   Future<void> dismissMethodSuggestion();
@@ -109,6 +111,9 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
         asrMadhabChosen: storedMadhab != null,
         highLatitudeRule: highLatitudeRule,
         highLatitudeRuleChosen: storedRule != null,
+        hijriMonths: HijriMonths.fromKey(
+          HiveService.getSetting(_hijriMonthsKey),
+        ),
         hijriDayAdjustment: hijriDayAdjustment,
         ramadanLengths: _readRamadanLengths(),
         methodSuggestionDismissed: methodSuggestionDismissed,
@@ -249,6 +254,11 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   }
 
   @override
+  Future<void> updateHijriMonths(HijriMonths months) async {
+    await HiveService.saveSetting(_hijriMonthsKey, months.key);
+  }
+
+  @override
   Future<void> updateHijriDayAdjustment(int days) async {
     await HiveService.saveSetting('hijri_day_adjustment', days.clamp(-2, 2));
   }
@@ -286,6 +296,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
 
   static const _suhoorReminderKey = 'suhoor_reminder_minutes';
   static const _suhoorRingsKey = 'suhoor_rings';
+  static const _hijriMonthsKey = 'hijri_months';
   static const _ramadanLengthsKey = 'ramadan_lengths';
   static const _extraRemindersKey = 'extra_reminders';
   static const _khatamReminderKey = 'khatam_reminder_minutes';

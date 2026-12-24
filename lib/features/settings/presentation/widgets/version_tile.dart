@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
+import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
@@ -22,6 +23,7 @@ String bugReportDetails(
   AppLocalizations l, {
   required AppDetails app,
   required SettingsState settings,
+  required double latitude,
   required String placeTimezone,
   required String? phoneTimezone,
 }) {
@@ -31,6 +33,11 @@ String bugReportDetails(
         '${l.prayerName(key)} ${minutes > 0 ? '+' : ''}$minutes',
   ];
   final method = settings.calculationMethod;
+  final highLatitudeRule = PrayerCalculationService.highLatitudeRuleInUse(
+    method: method,
+    latitude: latitude,
+    chosen: settings.highLatitudeRule,
+  );
   return [
     'Solatify ${app.version}',
     if (app.device.isNotEmpty) app.device,
@@ -38,7 +45,7 @@ String bugReportDetails(
     '${l.calculationMethod}: ${calculationMethodLabels[method] ?? method}',
     '${l.asrMadhab}: ${l.asrMadhabLabel(settings.asrMadhab)}',
     '${l.highLatitudeRule}: '
-        '${l.highLatitudeRuleLabel(settings.highLatitudeRule)}',
+        '${l.highLatitudeRuleLabel(highLatitudeRule)}',
     '${l.correctionsInMinutes}: '
         '${corrections.isEmpty ? '0' : corrections.join(', ')}',
     '${l.scheduleTimezone}: $placeTimezone',
@@ -70,15 +77,15 @@ class VersionTile extends ConsumerWidget {
       onTap: () async {
         SolatifyHaptics.selection();
         final messenger = ScaffoldMessenger.of(context);
+        final location = ref.read(locationProvider);
         await Clipboard.setData(
           ClipboardData(
             text: bugReportDetails(
               l,
               app: app,
               settings: ref.read(settingsProvider),
-              placeTimezone: PrayerTimezoneService.forLocation(
-                ref.read(locationProvider),
-              ),
+              latitude: location.latitude,
+              placeTimezone: PrayerTimezoneService.forLocation(location),
               phoneTimezone: PrayerTimezoneService.deviceTimezone,
             ),
           ),

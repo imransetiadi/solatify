@@ -188,7 +188,7 @@ MonthScheduleTable buildMonthScheduleTable({
           l.hanafiAsr,
         ...scheduleFootnote(l, settings),
       ].join(' '),
-      l.hijriDatesNote,
+      l.hijriDatesNote(settings.hijriMonths),
     ].where((note) => note.isNotEmpty).toList(),
   );
 }

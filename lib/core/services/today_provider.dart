@@ -51,3 +51,53 @@ final todayProvider =
     StateNotifierProvider.autoDispose<TodayNotifier, DateTime>(
       (ref) => TodayNotifier(ref.watch(clockProvider)),
     );
+
+/// The clock of the phone, minute by minute, for a page that shows what time it
+/// is. It stands still in the background and is right again when the app comes
+/// back.
+class MinuteNotifier extends StateNotifier<DateTime>
+    with WidgetsBindingObserver {
+  MinuteNotifier(this._now) : super(_now()) {
+    WidgetsBinding.instance.addObserver(this);
+    _waitForNextMinute();
+  }
+
+  final DateTime Function() _now;
+  Timer? _timer;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed) {
+      _show();
+    } else if (lifecycle == AppLifecycleState.paused ||
+        lifecycle == AppLifecycleState.hidden) {
+      _timer?.cancel();
+    }
+  }
+
+  void _show() {
+    state = _now();
+    _waitForNextMinute();
+  }
+
+  void _waitForNextMinute() {
+    _timer?.cancel();
+    final past = _now().millisecondsSinceEpoch % Duration.millisecondsPerMinute;
+    _timer = Timer(
+      Duration(milliseconds: Duration.millisecondsPerMinute - past),
+      _show,
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+}
+
+final minuteProvider =
+    StateNotifierProvider.autoDispose<MinuteNotifier, DateTime>(
+      (ref) => MinuteNotifier(ref.watch(clockProvider)),
+    );

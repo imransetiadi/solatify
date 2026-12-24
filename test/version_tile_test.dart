@@ -45,6 +45,7 @@ void main() {
       const AppLocalizations(Locale('id')),
       app: const AppDetails(version: '1.0.0 (4)', device: 'Android 14, Oppo'),
       settings: _settings(offsets: {'subuh': 2, 'dzuhur': 0, 'magrib': -1}),
+      latitude: -5.1,
       placeTimezone: 'Asia/Makassar',
       phoneTimezone: 'Asia/Jakarta',
     );
@@ -61,6 +62,19 @@ void main() {
     ]);
   });
 
+  test('Diyanet in the north has a rule of its own', () {
+    String ruleAt(double latitude) => bugReportDetails(
+      const AppLocalizations(Locale('en')),
+      app: const AppDetails(version: '1.0.0 (4)', device: ''),
+      settings: _settings().copyWith(calculationMethod: 'Turkey'),
+      latitude: latitude,
+      placeTimezone: 'Europe/Berlin',
+      phoneTimezone: null,
+    ).split('\n').firstWhere((line) => line.startsWith('High-Latitude'));
+    expect(ruleAt(52.5), "High-Latitude Rule: Diyanet's own rule");
+    expect(ruleAt(41), 'High-Latitude Rule: Middle of the night');
+  });
+
   test('a phone that does not answer leaves its line out', () async {
     messenger.setMockMethodCallHandler(AppDetails.channel, null);
     final app = await AppDetails.load();
@@ -69,6 +83,7 @@ void main() {
       const AppLocalizations(Locale('en')),
       app: app,
       settings: _settings(),
+      latitude: 51.5,
       placeTimezone: 'Europe/London',
       phoneTimezone: null,
     );
