@@ -58,6 +58,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   /// so the location step can explain the manual fallback inline.
   bool _gpsFailed = false;
 
+  /// The place that the phone found by itself, named on the next step.
+  String? _detectedPlace;
+
   /// True while the OS notification permission prompt is in flight.
   bool _isRequestingNotifications = false;
 
@@ -146,7 +149,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   Future<void> _showManualCityDialog() async {
     final city = await showManualLocationDialog(context);
     if (city == null || !mounted) return;
-    setState(() => _gpsFailed = false);
+    setState(() {
+      _gpsFailed = false;
+      _detectedPlace = null;
+    });
     _nextPage();
   }
 
@@ -158,18 +164,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     // Someone who chose a city instead of waiting has moved on already.
     if (!mounted || _currentPage != page) return;
     if (success) {
-      final loc = ref.read(locationProvider);
-      setState(() => _gpsFailed = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _t(
-              'Lokasi terdeteksi: ${loc.label}',
-              'Location detected: ${loc.label}',
-            ),
-          ),
-        ),
-      );
+      setState(() {
+        _gpsFailed = false;
+        _detectedPlace = ref.read(locationProvider).label;
+      });
       _nextPage();
     } else {
       setState(() => _gpsFailed = true);
@@ -631,10 +629,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   }
 
   Widget _buildNotificationSlide(bool isShort, bool pinActions) {
+    final place = _detectedPlace;
     return OnboardingSlideFrame(
       padding: _slidePadding(),
       child: _slideCard(
         children: [
+          // In the page and not as a message, which would lie on the buttons.
+          if (place != null) ...[
+            Semantics(
+              liveRegion: true,
+              child: _InfoLine(
+                icon: Icons.place_outlined,
+                text: _t(
+                  'Lokasi terdeteksi: $place',
+                  'Location detected: $place',
+                ),
+              ),
+            ),
+            const SizedBox(height: SolatifySpacing.md),
+          ],
           _slideIcon(Icons.notifications_active_outlined, isShort),
           SizedBox(height: isShort ? SolatifySpacing.lg : SolatifySpacing.xl),
           _slideTitle(_t('Aktifkan Pengingat', 'Turn On Reminders')),
@@ -715,6 +728,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             _t('Solatify Siap Digunakan!', 'Solatify Is Ready to Use!'),
           ),
           const SizedBox(height: SolatifySpacing.xl),
+          // Before the list: below it nobody would see it on a small phone.
+          if (suggested != null) ...[
+            MethodSuggestionCard(country: location.country, method: suggested),
+            const SizedBox(height: SolatifySpacing.md),
+          ],
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(SolatifySpacing.lg),
@@ -755,10 +773,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
               ],
             ),
           ),
-          if (suggested != null) ...[
-            const SizedBox(height: SolatifySpacing.md),
-            MethodSuggestionCard(country: location.country, method: suggested),
-          ],
           const SizedBox(height: SolatifySpacing.lg),
           _slideBody(
             _t(
