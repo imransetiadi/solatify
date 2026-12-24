@@ -864,8 +864,6 @@ class AppLocalizations {
   }
 
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
-  String get methodSuggestionKeep =>
-      isEnglish ? 'Keep current' : 'Tetap yang sekarang';
   String methodChoiceTitle(String country) => isEnglish
       ? 'Mosques in ${_inEnglishSentence(country)} use different times'
       : 'Masjid di $country memakai jadwal yang berbeda-beda';
