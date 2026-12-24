@@ -1,4 +1,4 @@
-import 'package:hijri/hijri_calendar.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 
 const List<String> _hijriMonthsId = [
   'Muharram',
@@ -52,22 +52,19 @@ String hijriCountdownLabel(int days, {required bool isEnglish}) {
 }
 
 /// The Hijri date of a calendar day, as the Hijri calendar screen counts it:
-/// Umm al-Qura, moved by the user's own [dayAdjustment]. Null outside the
-/// years the Umm al-Qura table covers.
+/// Umm al-Qura with the user's own correction. Null outside the years the
+/// Umm al-Qura table covers.
 String? hijriLabelOfDay(
   DateTime day, {
-  required int dayAdjustment,
+  required HijriCorrection hijri,
   required bool isEnglish,
 }) {
-  final shift = dayAdjustment.clamp(-2, 2);
   try {
-    final hijri = HijriCalendar.fromDate(
-      DateTime(day.year, day.month, day.day - shift),
-    );
+    final date = hijri.dateOf(day);
     return hijriDateLabel(
-      day: hijri.hDay,
-      month: hijri.hMonth,
-      year: hijri.hYear,
+      day: date.hDay,
+      month: date.hMonth,
+      year: date.hYear,
       isEnglish: isEnglish,
     );
   } catch (_) {

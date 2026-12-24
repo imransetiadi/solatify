@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
@@ -54,7 +55,7 @@ List<PrayerNotificationRequest> _requests(
     },
     preNotificationMinutes: preNotificationMinutes,
     extraReminders: reminders,
-    hijriDayAdjustment: hijriDayAdjustment,
+    hijri: HijriCorrection(days: hijriDayAdjustment),
     khatamPlan: khatamPlan,
     khatamReminderMinutes: khatamReminderMinutes,
     maghribYesterday: day(-1)['magrib'],

@@ -71,9 +71,9 @@ final excusedDaysProvider =
         ExcusedDays.fromJson(box?.get(ExcusedDaysNotifier.storageKey)),
         // On a Ramadan day the fasting log follows along.
         onDaysChanged: (marked, unmarked) {
-          final adjustment = ref.read(settingsProvider).hijriDayAdjustment;
+          final hijri = ref.read(settingsProvider).hijri;
           bool inRamadan(DateTime date) =>
-              ramadanDay(date, hijriDayAdjustment: adjustment) != null;
+              ramadanDay(date, hijri: hijri) != null;
           return ref
               .read(fastingProvider.notifier)
               .followExcusedDays(

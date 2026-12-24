@@ -132,7 +132,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen>
     final month = ScheduleMonth.of(
       _around.value ?? today,
       _calendar.value,
-      hijriDayAdjustment: settings.hijriDayAdjustment,
+      hijri: settings.hijri,
     );
     final table = buildMonthScheduleTable(
       month: month,

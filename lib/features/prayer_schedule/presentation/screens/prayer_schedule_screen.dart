@@ -494,10 +494,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen>
                   ),
                 ),
 
-                if (ramadanDay(
-                      selectedDate,
-                      hijriDayAdjustment: settings.hijriDayAdjustment,
-                    )
+                if (ramadanDay(selectedDate, hijri: settings.hijri)
                     case final day? when computedTimes.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(

@@ -8,6 +8,7 @@ import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_
 import 'package:solatify/features/prayer_schedule/presentation/widgets/no_prayer_times_notice.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/other_zone_notice.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_end_card.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
@@ -21,10 +22,12 @@ import 'package:solatify/features/home/presentation/providers/ramadan_moment_pro
 import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_item_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/ramadan_end.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 /// Icon used for each prayer, shared by the Home list.
 IconData _prayerIcon(String key) {
@@ -75,6 +78,7 @@ class HomeScreen extends ConsumerWidget {
     final pagePadding = ResponsiveLayout.pagePadding(context);
 
     final ramadan = ref.watch(ramadanMomentProvider);
+    final ramadanEnd = ref.watch(ramadanEndProvider);
 
     return Scaffold(
       body: IslamicBackground(
@@ -147,6 +151,8 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                if (ramadanEnd != null && ramadanEnd.length == null)
+                  _RamadanEndSection(ramadanEnd),
                 if (ramadan != null)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -157,6 +163,9 @@ class HomeScreen extends ConsumerWidget {
                       child: RamadanCard.live(ramadan),
                     ),
                   ),
+                // Once answered, the countdown matters more.
+                if (ramadanEnd != null && ramadanEnd.length != null)
+                  _RamadanEndSection(ramadanEnd),
                 SliverToBoxAdapter(
                   child: UpcomingEventCard(
                     margin: pagePadding.copyWith(
@@ -240,6 +249,29 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RamadanEndSection extends ConsumerWidget {
+  const _RamadanEndSection(this.end);
+
+  final RamadanEnd end;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: ResponsiveLayout.pagePadding(
+          context,
+        ).copyWith(top: SolatifySpacing.md, bottom: 0),
+        child: RamadanEndCard(
+          end: end,
+          onAnswer: (days) => ref
+              .read(settingsProvider.notifier)
+              .setRamadanLength(end.hijriYear, days),
         ),
       ),
     );

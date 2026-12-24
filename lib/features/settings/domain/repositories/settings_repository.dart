@@ -10,6 +10,7 @@ abstract class SettingsRepository {
   Future<void> updateAsrMadhab(String madhab);
   Future<void> updateHighLatitudeRule(String rule);
   Future<void> updateHijriDayAdjustment(int days);
+  Future<void> updateRamadanLengths(Map<int, int> lengths);
   Future<void> dismissMethodSuggestion();
   Future<void> completeOnboarding();
   Future<void> updatePrayerOffsets(Map<String, int> offsets);

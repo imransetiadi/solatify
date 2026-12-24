@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
@@ -151,7 +152,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
   int preNotificationMinutes = SettingsState.defaultPreNotificationMinutes,
   int suhoorReminderMinutes = 0,
   Set<ExtraReminder> extraReminders = const {},
-  int hijriDayAdjustment = 0,
+  HijriCorrection hijri = const HijriCorrection(),
   KhatamPlan? khatamPlan,
   int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
   DateTime? maghribYesterday,
@@ -167,7 +168,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
     days: days,
     now: now,
     reminders: extraReminders,
-    hijriDayAdjustment: hijriDayAdjustment,
+    hijri: hijri,
     khatamPlan: khatamPlan,
     khatamReminderMinutes: khatamReminderMinutes,
     maghribYesterday: maghribYesterday,
@@ -209,8 +210,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
       final reminderTime = fajr.subtract(
         Duration(minutes: suhoorReminderMinutes),
       );
-      if (reminderTime.isAfter(now) &&
-          ramadanDay(date, hijriDayAdjustment: hijriDayAdjustment) != null) {
+      if (reminderTime.isAfter(now) && ramadanDay(date, hijri: hijri) != null) {
         requests.add(
           PrayerNotificationRequest(
             prayerKey: suhoorNotificationKey,

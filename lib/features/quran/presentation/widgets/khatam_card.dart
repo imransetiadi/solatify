@@ -29,7 +29,7 @@ Future<void> chooseKhatamTarget(BuildContext context, WidgetRef ref) async {
       : current.finished;
   final endOfRamadan = endOfRamadanNear(
     today,
-    hijriDayAdjustment: ref.read(settingsProvider).hijriDayAdjustment,
+    hijri: ref.read(settingsProvider).hijri,
   );
 
   SettingsChoice<DateTime?> choice(String label, DateTime lastDay) =>

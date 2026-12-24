@@ -35,10 +35,8 @@ final hijriEventsProvider = FutureProvider.autoDispose<List<HijriEvent>>((
 ) async {
   final today = ref.watch(todayProvider);
   final getHijriEvents = ref.watch(getHijriEventsUseCaseProvider);
-  final adjustment = ref.watch(
-    settingsProvider.select((s) => s.hijriDayAdjustment),
-  );
-  return getHijriEvents.execute(today: today, dayAdjustment: adjustment);
+  final hijri = ref.watch(settingsProvider.select((s) => s.hijri));
+  return getHijriEvents.execute(today: today, hijri: hijri);
 });
 
 // Derived Provider for upcoming events (today's events included).

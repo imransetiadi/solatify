@@ -11,6 +11,7 @@ import 'package:solatify/core/backup/backup_service.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
@@ -124,7 +125,7 @@ void main() {
     expect(endOfRamadanNear(DateTime(2026, 12, 22)), lastDay);
     expect(endOfRamadanNear(DateTime(2027, 2, 20)), lastDay);
     expect(
-      endOfRamadanNear(DateTime(2027, 2, 20), hijriDayAdjustment: 1),
+      endOfRamadanNear(DateTime(2027, 2, 20), hijri: HijriCorrection(days: 1)),
       DateTime(2027, 3, 9),
     );
     // Too late to start a target for this one.

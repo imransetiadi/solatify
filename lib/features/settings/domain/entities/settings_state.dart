@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 
 class SettingsState {
@@ -10,6 +11,7 @@ class SettingsState {
     this.highLatitudeRule = 'middle',
     this.highLatitudeRuleChosen = false,
     this.hijriDayAdjustment = 0,
+    this.ramadanLengths = const {},
     this.methodSuggestionDismissed = false,
     required this.onboardingCompleted,
     required this.prayerOffsets,
@@ -58,6 +60,13 @@ class SettingsState {
   /// Shift applied to Hijri event dates, -2 to 2 days.
   final int hijriDayAdjustment;
 
+  /// How many days Ramadan had where the user lives, by Hijri year.
+  final Map<int, int> ramadanLengths;
+
+  /// Both corrections of the Hijri calendar.
+  HijriCorrection get hijri =>
+      HijriCorrection(days: hijriDayAdjustment, ramadanLengths: ramadanLengths);
+
   /// The one-time "use the method common in your country" card was
   /// answered, or the user chose a method themselves.
   final bool methodSuggestionDismissed;
@@ -91,6 +100,7 @@ class SettingsState {
     String? highLatitudeRule,
     bool? highLatitudeRuleChosen,
     int? hijriDayAdjustment,
+    Map<int, int>? ramadanLengths,
     bool? methodSuggestionDismissed,
     bool? onboardingCompleted,
     Map<String, int>? prayerOffsets,
@@ -113,6 +123,7 @@ class SettingsState {
       highLatitudeRuleChosen:
           highLatitudeRuleChosen ?? this.highLatitudeRuleChosen,
       hijriDayAdjustment: hijriDayAdjustment ?? this.hijriDayAdjustment,
+      ramadanLengths: ramadanLengths ?? this.ramadanLengths,
       methodSuggestionDismissed:
           methodSuggestionDismissed ?? this.methodSuggestionDismissed,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,

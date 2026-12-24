@@ -820,6 +820,36 @@ class AppLocalizations {
       : 'Awal Ramadan bisa berbeda 1 hari dari penetapan resmi. Ubah di '
             'Pengaturan, Penyesuaian Tanggal Hijriah.';
 
+  String ramadanEndQuestion({required bool isTomorrow}) => isEnglish
+      ? (isTomorrow
+            ? 'Is tomorrow still a day of fasting?'
+            : 'Is today still a day of fasting?')
+      : (isTomorrow ? 'Besok masih puasa?' : 'Hari ini masih puasa?');
+  String get ramadanEndHint => isEnglish
+      ? 'Ramadan has 29 or 30 days. Go by the announcement where you live, so '
+            'that the suhoor reminder, iftar and Eid are on the right day.'
+      : 'Ramadan bisa 29 atau 30 hari. Ikuti penetapan di tempatmu, supaya '
+            'pengingat sahur, waktu berbuka, dan Idul Fitri tepat harinya.';
+  String get ramadanEndStillFasting =>
+      isEnglish ? 'Still fasting' : 'Masih puasa';
+  String ramadanEndIsEid({required bool isTomorrow}) => isEnglish
+      ? (isTomorrow ? 'Tomorrow is Eid' : 'Today is Eid')
+      : (isTomorrow ? 'Besok Idul Fitri' : 'Hari ini Idul Fitri');
+  String ramadanEndAnswer(int days, {required bool isTomorrow}) {
+    if (days == 30) {
+      return isEnglish
+          ? 'You chose: ${isTomorrow ? 'tomorrow' : 'today'} is still a day '
+                'of fasting.'
+          : 'Pilihanmu: ${isTomorrow ? 'besok' : 'hari ini'} masih puasa.';
+    }
+    return isEnglish
+        ? 'You chose: ${isTomorrow ? 'tomorrow' : 'today'} is Eid al-Fitr.'
+        : 'Pilihanmu: ${isTomorrow ? 'besok' : 'hari ini'} Idul Fitri.';
+  }
+
+  String get ramadanEndChange =>
+      isEnglish ? 'Change the answer' : 'Ubah jawaban';
+
   String _timeLeft(Duration left) {
     final hours = left.inHours;
     final minutes = left.inMinutes % 60;

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/hijri_calendar/data/datasources/hijri_calendar_local_data_source.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/ramadan_card.dart';
@@ -20,7 +21,7 @@ RamadanMoment? _at(DateTime now, {int adjustment = 0}) {
     now,
     today: _times(now.month, now.day),
     tomorrow: _times(next.month, next.day),
-    hijriDayAdjustment: adjustment,
+    hijri: HijriCorrection(days: adjustment),
   );
 }
 
@@ -74,20 +75,24 @@ void main() {
     for (var adjustment = -2; adjustment <= 2; adjustment++) {
       final start = buildHijriEvents(
         DateTime(2027, 1, 15),
-        dayAdjustment: adjustment,
+        hijri: HijriCorrection(days: adjustment),
       ).firstWhere((event) => event.hijriMonth == 9 && event.hijriDay == 1);
       final date = start.gregorianDate;
       expect(date, DateTime(2027, 2, 8 + adjustment));
-      expect(ramadanDay(date, hijriDayAdjustment: adjustment), 1);
+      expect(ramadanDay(date, hijri: HijriCorrection(days: adjustment)), 1);
       expect(
         ramadanDay(
           DateTime(date.year, date.month, date.day - 1),
-          hijriDayAdjustment: adjustment,
+          hijri: HijriCorrection(days: adjustment),
         ),
         isNull,
       );
       expect(
-        hijriLabelOfDay(date, dayAdjustment: adjustment, isEnglish: false),
+        hijriLabelOfDay(
+          date,
+          hijri: HijriCorrection(days: adjustment),
+          isEnglish: false,
+        ),
         '1 Ramadan 1448 H',
       );
     }

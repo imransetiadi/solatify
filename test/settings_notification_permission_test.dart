@@ -60,6 +60,11 @@ class _FakeSettingsRepository implements SettingsRepository {
   }
 
   @override
+  Future<void> updateRamadanLengths(Map<int, int> lengths) async {
+    _settings = _settings.copyWith(ramadanLengths: lengths);
+  }
+
+  @override
   Future<void> updateHijriDayAdjustment(int days) async {
     _settings = _settings.copyWith(hijriDayAdjustment: days);
   }
