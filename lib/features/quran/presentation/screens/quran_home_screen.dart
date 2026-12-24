@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/features/quran/presentation/quran_error_message.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -161,23 +162,13 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   void _showDownloadFailure() {
     final isFull =
         ref.read(recitationsProvider).failure == RecitationFailure.space;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            isFull ? _l.recitationHasNoRoom : _l.recitationBrokenOff,
-          ),
-          duration: const Duration(seconds: 6),
-          persist: false,
-          action: isFull
-              ? null
-              : SnackBarAction(
-                  label: _l.isEnglish ? 'Retry' : 'Coba lagi',
-                  onPressed: ref.read(recitationsProvider.notifier).goOn,
-                ),
-        ),
-      );
+    showActionMessage(
+      context,
+      message: isFull ? _l.recitationHasNoRoom : _l.recitationBrokenOff,
+      duration: const Duration(seconds: 6),
+      actionLabel: _l.retry,
+      onAction: isFull ? null : ref.read(recitationsProvider.notifier).goOn,
+    );
   }
 
   @override

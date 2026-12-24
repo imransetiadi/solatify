@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
@@ -83,21 +84,12 @@ void showPrayerTickMessage(
   final message = isDone
       ? (isEnglish ? '$label marked done' : '$label ditandai selesai')
       : (isEnglish ? '$label unchecked' : '$label batal ditandai');
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 4),
-        // A SnackBar with an action persists by default (Flutter 3.29+);
-        // the undo offer should go away on its own.
-        persist: false,
-        action: SnackBarAction(
-          label: isEnglish ? 'Undo' : 'Urungkan',
-          onPressed: onUndo,
-        ),
-      ),
-    );
+  showActionMessage(
+    context,
+    message: message,
+    actionLabel: AppLocalizations.of(context).undo,
+    onAction: onUndo,
+  );
 }
 
 String trackerStatusTitle(PrayerStatus status, {bool isEnglish = false}) {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -156,11 +157,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         .updateLocationWithGPS();
     // Someone who chose a city instead of waiting has moved on already.
     if (!mounted || _currentPage != page) return;
-    final messenger = ScaffoldMessenger.of(context);
     if (success) {
       final loc = ref.read(locationProvider);
       setState(() => _gpsFailed = false);
-      messenger.showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             _t(
@@ -173,26 +173,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       _nextPage();
     } else {
       setState(() => _gpsFailed = true);
-      messenger.showSnackBar(
-        SnackBar(
-          // The provider's errorMessage is a raw, Indonesian-only exception
-          // string; show a localised message instead.
-          content: Text(
-            _t(
-              'Lokasi tidak dapat dideteksi. Pastikan GPS aktif, atau pilih kota secara manual.',
-              'Your location could not be detected. Turn on GPS or choose a city manually.',
-            ),
-          ),
-          duration: const Duration(seconds: 6),
-          // A SnackBar with an action persists by default; let it time out.
-          persist: false,
-          action: SnackBarAction(
-            label: _t('Pilih Manual', 'Choose Manually'),
-            onPressed: () {
-              if (mounted) _showManualCityDialog();
-            },
-          ),
+      // The provider's errorMessage is a raw, Indonesian-only exception
+      // string; show a localised message instead.
+      showActionMessage(
+        context,
+        message: _t(
+          'Lokasi tidak dapat dideteksi. Pastikan GPS aktif, atau pilih kota secara manual.',
+          'Your location could not be detected. Turn on GPS or choose a city manually.',
         ),
+        duration: const Duration(seconds: 6),
+        actionLabel: _t('Pilih Manual', 'Choose Manually'),
+        onAction: () {
+          if (mounted) _showManualCityDialog();
+        },
       );
     }
   }

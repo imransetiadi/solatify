@@ -8,6 +8,7 @@ import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -21,6 +22,7 @@ import 'package:solatify/features/settings/presentation/widgets/settings_choice_
 /// stay, unless all 30 were done.
 Future<void> chooseKhatamTarget(BuildContext context, WidgetRef ref) async {
   SolatifyHaptics.selection();
+  hideActionMessage(context);
   final l = AppLocalizations.of(context);
   final today = DateUtils.dateOnly(DateTime.now());
   final current = ref.read(khatamPlanProvider);
@@ -71,21 +73,14 @@ class KhatamCard extends ConsumerWidget {
   ) async {
     SolatifyHaptics.selection();
     final l = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final notifier = ref.read(khatamPlanProvider.notifier);
     unawaited(notifier.set(null));
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l.khatamRemoved),
-          persist: false,
-          action: SnackBarAction(
-            label: l.undo,
-            onPressed: () => notifier.set(plan),
-          ),
-        ),
-      );
+    showActionMessage(
+      context,
+      message: l.khatamRemoved,
+      actionLabel: l.undo,
+      onAction: () => notifier.set(plan),
+    );
   }
 
   @override

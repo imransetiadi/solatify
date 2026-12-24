@@ -266,6 +266,16 @@ void main() {
       await tester.tap(find.text('Urungkan'));
       await tester.pumpAndSettle();
       expect(find.textContaining('1 dari 30 juz'), findsOneWidget);
+
+      // A new target ends the offer to bring the old one back.
+      await tester.tap(find.byTooltip('Opsi target'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus target'));
+      await tester.pumpAndSettle();
+      expect(find.text('Urungkan'), findsOneWidget);
+      await tester.tap(find.text('Buat target khatam'));
+      await tester.pumpAndSettle();
+      expect(find.text('Urungkan'), findsNothing);
     });
 
     testWidgets('the card opens the juz to read', (tester) async {

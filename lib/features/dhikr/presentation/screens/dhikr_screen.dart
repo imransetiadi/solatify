@@ -5,6 +5,7 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/services/today_provider.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/arabic_text_block.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -252,27 +253,15 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen>
     );
   }
 
-  void _showUndo({required String message, required VoidCallback onUndo}) {
-    final l = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 4),
-          // A SnackBar with an action persists by default; let it time out.
-          persist: false,
-          action: SnackBarAction(
-            label: l.isEnglish ? 'Undo' : 'Urungkan',
-            onPressed: () {
-              if (mounted) onUndo();
-            },
-          ),
-        ),
+  void _showUndo({required String message, required VoidCallback onUndo}) =>
+      showActionMessage(
+        context,
+        message: message,
+        actionLabel: AppLocalizations.of(context).undo,
+        onAction: () {
+          if (mounted) onUndo();
+        },
       );
-  }
 
   Widget _list(
     DhikrTab tab,
