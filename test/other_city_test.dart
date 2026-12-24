@@ -179,7 +179,9 @@ void main() {
     final june = DateTime(2026, 6, 21);
 
     test('without a rule of their own, the recommended one', () async {
-      final day = await dayIn(appAt(fridayMorning), _london, day: june);
+      final app = appAt(fridayMorning);
+      await app.read(settingsProvider.notifier).updateCalculationMethod('MWL');
+      final day = await dayIn(app, _london, day: june);
       // One-seventh of a night from 21:21 to 04:43.
       expect(clock(day.times['isya']), '22:25');
       expect(clock(day.times['subuh']), '03:40');
