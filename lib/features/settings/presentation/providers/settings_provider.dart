@@ -1,6 +1,7 @@
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/data/repositories/settings_repository_impl.dart';
@@ -53,6 +54,15 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     state = state.copyWith(methodSuggestionDismissed: true);
   }
 
+  /// The adjustment made up for a difference to the calendar before, so it
+  /// starts again from nothing.
+  Future<void> updateHijriMonths(HijriMonths months) async {
+    await _repository.updateHijriDayAdjustment(0);
+    await _repository.updateHijriMonths(months);
+    if (!mounted) return;
+    state = state.copyWith(hijriMonths: months, hijriDayAdjustment: 0);
+  }
+
   Future<void> updateHijriDayAdjustment(int days) async {
     final clamped = days.clamp(-2, 2);
     await _repository.updateHijriDayAdjustment(clamped);
@@ -81,7 +91,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> updateAsrMadhab(String madhab) async {
     final normalized = madhab == 'hanafi' ? 'hanafi' : 'standard';
     await _repository.updateAsrMadhab(normalized);
-    state = state.copyWith(asrMadhab: normalized);
+    state = state.copyWith(asrMadhab: normalized, asrMadhabChosen: true);
   }
 
   Future<void> completeOnboarding() async {

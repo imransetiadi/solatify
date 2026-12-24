@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
@@ -27,6 +28,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<void> dismissMethodSuggestion() {
     return localDataSource.dismissMethodSuggestion();
+  }
+
+  @override
+  Future<void> updateHijriMonths(HijriMonths months) {
+    return localDataSource.updateHijriMonths(months);
   }
 
   @override
