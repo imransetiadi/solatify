@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -182,7 +183,14 @@ class _OwedFastsDialog extends StatefulWidget {
   State<_OwedFastsDialog> createState() => _OwedFastsDialogState();
 }
 
-class _OwedFastsDialogState extends State<_OwedFastsDialog> {
+class _OwedFastsDialogState extends State<_OwedFastsDialog>
+    with KeepsTexts<_OwedFastsDialog> {
+  @override
+  String get keptName => 'owed fasts';
+
+  @override
+  List<TextEditingController> get keptFields => [_controller];
+
   late final _controller = TextEditingController(text: '${widget.owed}')
     ..selection = TextSelection(
       baseOffset: 0,

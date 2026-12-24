@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -165,7 +166,14 @@ class _OwedPrayersSheet extends StatefulWidget {
   State<_OwedPrayersSheet> createState() => _OwedPrayersSheetState();
 }
 
-class _OwedPrayersSheetState extends State<_OwedPrayersSheet> {
+class _OwedPrayersSheetState extends State<_OwedPrayersSheet>
+    with KeepsTexts<_OwedPrayersSheet> {
+  @override
+  String get keptName => 'owed prayers';
+
+  @override
+  List<TextEditingController> get keptFields => [..._controllers.values];
+
   late final Map<String, TextEditingController> _controllers = {
     for (final prayer in trackerPrayerKeys)
       prayer: TextEditingController(

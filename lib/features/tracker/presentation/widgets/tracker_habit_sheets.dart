@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
 
@@ -178,7 +179,18 @@ class _AddHabitSheet extends StatefulWidget {
   State<_AddHabitSheet> createState() => _AddHabitSheetState();
 }
 
-class _AddHabitSheetState extends State<_AddHabitSheet> {
+class _AddHabitSheetState extends State<_AddHabitSheet>
+    with KeepsTexts<_AddHabitSheet> {
+  @override
+  String get keptName => 'new habit';
+
+  @override
+  List<TextEditingController> get keptFields => [
+    _nameController,
+    _targetController,
+    _unitController,
+  ];
+
   final _nameController = TextEditingController();
   final _targetController = TextEditingController();
   final _unitController = TextEditingController();
@@ -317,7 +329,14 @@ class _RenameHabitSheet extends StatefulWidget {
   State<_RenameHabitSheet> createState() => _RenameHabitSheetState();
 }
 
-class _RenameHabitSheetState extends State<_RenameHabitSheet> {
+class _RenameHabitSheetState extends State<_RenameHabitSheet>
+    with KeepsTexts<_RenameHabitSheet> {
+  @override
+  String get keptName => 'habit ${widget.oldName}';
+
+  @override
+  List<TextEditingController> get keptFields => [_controller];
+
   late final TextEditingController _controller = TextEditingController(
     text: widget.oldName,
   );

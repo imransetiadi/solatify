@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -79,7 +80,18 @@ class PrayerOffsetDialog extends StatefulWidget {
   State<PrayerOffsetDialog> createState() => _PrayerOffsetDialogState();
 }
 
-class _PrayerOffsetDialogState extends State<PrayerOffsetDialog> {
+class _PrayerOffsetDialogState extends State<PrayerOffsetDialog>
+    with KeepsTexts<PrayerOffsetDialog> {
+  @override
+  String get keptName => 'correction ${widget.prayerKey}';
+
+  @override
+  List<TextEditingController> get keptFields => [_controller];
+
+  @override
+  void onTextsFilledIn() =>
+      _validate(_controller.text, AppLocalizations.of(context));
+
   late final TextEditingController _controller;
 
   /// Parsed, in-range value; `null` when the field is invalid.

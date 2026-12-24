@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/theme/arabic_font.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1698,7 +1699,14 @@ class _GoToVerseDialog extends StatefulWidget {
   State<_GoToVerseDialog> createState() => _GoToVerseDialogState();
 }
 
-class _GoToVerseDialogState extends State<_GoToVerseDialog> {
+class _GoToVerseDialogState extends State<_GoToVerseDialog>
+    with KeepsTexts<_GoToVerseDialog> {
+  @override
+  String get keptName => 'verse';
+
+  @override
+  List<TextEditingController> get keptFields => [_controller];
+
   final _controller = TextEditingController();
 
   @override

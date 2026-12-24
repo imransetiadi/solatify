@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 
@@ -19,7 +20,14 @@ class RepeatVersesDialog extends StatefulWidget {
   State<RepeatVersesDialog> createState() => _RepeatVersesDialogState();
 }
 
-class _RepeatVersesDialogState extends State<RepeatVersesDialog> {
+class _RepeatVersesDialogState extends State<RepeatVersesDialog>
+    with KeepsTexts<RepeatVersesDialog> {
+  @override
+  String get keptName => 'repeat verses';
+
+  @override
+  List<TextEditingController> get keptFields => [_first, _last];
+
   late final _first = TextEditingController(text: '${widget.initial.first}');
   late final _last = TextEditingController(text: '${widget.initial.last}');
 
