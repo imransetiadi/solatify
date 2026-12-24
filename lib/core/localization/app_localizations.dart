@@ -4,6 +4,7 @@ import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.da
 import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/core/backup/backup_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
 
 class AppLocalizations {
   const AppLocalizations(this.locale);
@@ -805,6 +806,25 @@ class AppLocalizations {
       ? 'Many people in ${_inEnglishSentence(country)} use $method. '
             'Use it for your times?'
       : 'Banyak orang di $country memakai $method. Pakai untuk jadwalmu?';
+  String closestMethodTitle(
+    String country,
+    String method,
+    Timetable timetable,
+  ) {
+    final whose = switch (timetable) {
+      Timetable.oman =>
+        isEnglish ? 'the Ministry of Endowments' : 'Kementerian Wakaf',
+      Timetable.tokyoCamii => 'Tokyo Camii',
+      Timetable.lakemba =>
+        isEnglish ? 'Lakemba Mosque in Sydney' : 'Masjid Lakemba di Sydney',
+    };
+    return isEnglish
+        ? 'In ${_inEnglishSentence(country)}, the $method method comes closest '
+              'to the timetable of $whose. Use it for your times?'
+        : 'Di $country, metode $method paling dekat dengan jadwal $whose. '
+              'Pakai untuk jadwalmu?';
+  }
+
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>
       isEnglish ? 'Keep current' : 'Tetap yang sekarang';

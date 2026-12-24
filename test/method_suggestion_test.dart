@@ -23,6 +23,10 @@ void main() {
       'Toronto, Canada': 'ISNA',
       'Paris, France': 'MWL',
       'Berlin, Jerman': 'MWL',
+      'Muscat, Oman': 'Dubai',
+      'Tokyo, Japan': 'Turkey',
+      'Tokyo, Jepang': 'Turkey',
+      'New South Wales, Australia': 'Qatar',
     };
     expected.forEach((country, method) {
       expect(suggestCalculationMethod(country), method, reason: country);
@@ -55,8 +59,39 @@ void main() {
     expect(title('Belanda', 'id'), contains('di Belanda memakai'));
   });
 
+  test('an offer by a timetable says whose it is', () {
+    expect(timetableBehindSuggestion('Paris, France'), isNull);
+    expect(timetableBehindSuggestion('Istanbul, Turkey'), isNull);
+    expect(timetableBehindSuggestion('Tokyo, Jepang'), Timetable.tokyoCamii);
+    final shown = <String>{};
+    for (final timetable in Timetable.values) {
+      for (final language in ['id', 'en']) {
+        shown.add(
+          AppLocalizations(
+            Locale(language),
+          ).closestMethodTitle('Oman', 'Qatar', timetable),
+        );
+      }
+    }
+    expect(shown, hasLength(2 * Timetable.values.length));
+    expect(
+      shown,
+      contains(
+        'Di Oman, metode Qatar paling dekat dengan jadwal Tokyo Camii. Pakai '
+        'untuk jadwalmu?',
+      ),
+    );
+    expect(
+      shown,
+      contains(
+        'In Oman, the Qatar method comes closest to the timetable of Lakemba '
+        'Mosque in Sydney. Use it for your times?',
+      ),
+    );
+  });
+
   test('names that merely contain a listed word do not match', () {
-    // "Oman" is not listed, but check word boundaries on the ones that are.
+    expect(suggestCalculationMethod('Bucharest, Romania'), isNull);
     expect(suggestCalculationMethod('Dindia, Nowhere'), isNull);
     expect(suggestCalculationMethod('Kuwaitian Hills'), isNull);
   });
