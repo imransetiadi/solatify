@@ -144,6 +144,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         // These decide which reminders come on which days.
         if (previous != null &&
             (previous.suhoorReminderMinutes != next.suhoorReminderMinutes ||
+                previous.suhoorRings != next.suhoorRings ||
                 !setEquals(previous.extraReminders, next.extraReminders) ||
                 previous.khatamReminderMinutes != next.khatamReminderMinutes ||
                 previous.lastThirdReminderMinutes !=
@@ -260,6 +261,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         enabledPrayerNotifications: settings.enabledPrayerNotifications,
         preNotificationMinutes: settings.preNotificationMinutes,
         suhoorReminderMinutes: settings.suhoorReminderMinutes,
+        suhoorRings: settings.suhoorRings && NotificationService.canRing,
         extraReminders: settings.extraReminders,
         khatamPlan: _ref.read(khatamPlanProvider),
         khatamReminderMinutes: settings.khatamReminderMinutes,
@@ -334,7 +336,10 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
           notificationId: request.notificationId,
           isReminder: request.isReminder,
           detail: _detailOf(request, isEnglish: isEnglish),
-          soundMode: settings.notificationSoundMode,
+          soundMode: NotificationService.soundModeOf(
+            request,
+            settings.notificationSoundMode,
+          ),
           isEnglish: isEnglish,
           uses24Hours: uses24Hours,
         );

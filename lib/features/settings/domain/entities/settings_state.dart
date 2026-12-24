@@ -19,6 +19,7 @@ class SettingsState {
     this.enabledPrayerNotifications = defaultEnabledPrayerNotifications,
     this.preNotificationMinutes = defaultPreNotificationMinutes,
     this.suhoorReminderMinutes = 0,
+    this.suhoorRings = false,
     this.extraReminders = const {},
     this.khatamReminderMinutes = defaultKhatamReminderMinutes,
     this.lastThirdReminderMinutes = 0,
@@ -78,6 +79,9 @@ class SettingsState {
 
   /// Minutes before Fajr for the suhoor reminder on Ramadan days, or 0.
   final int suhoorReminderMinutes;
+
+  /// Whether that reminder rings like an alarm clock, on Android.
+  final bool suhoorRings;
   final Set<ExtraReminder> extraReminders;
 
   /// When [ExtraReminder.khatam] comes, in minutes after midnight.
@@ -108,6 +112,7 @@ class SettingsState {
     Map<String, bool>? enabledPrayerNotifications,
     int? preNotificationMinutes,
     int? suhoorReminderMinutes,
+    bool? suhoorRings,
     Set<ExtraReminder>? extraReminders,
     int? khatamReminderMinutes,
     int? lastThirdReminderMinutes,
@@ -136,6 +141,7 @@ class SettingsState {
           preNotificationMinutes ?? this.preNotificationMinutes,
       suhoorReminderMinutes:
           suhoorReminderMinutes ?? this.suhoorReminderMinutes,
+      suhoorRings: suhoorRings ?? this.suhoorRings,
       extraReminders: extraReminders ?? this.extraReminders,
       khatamReminderMinutes:
           khatamReminderMinutes ?? this.khatamReminderMinutes,

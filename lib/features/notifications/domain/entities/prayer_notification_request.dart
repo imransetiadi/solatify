@@ -7,6 +7,7 @@ class PrayerNotificationRequest {
     required this.notificationTime,
     required this.notificationId,
     this.isReminder = false,
+    this.rings = false,
     this.logDate,
     this.khatamPart,
     this.timesAgainOn,
@@ -17,6 +18,9 @@ class PrayerNotificationRequest {
   final DateTime notificationTime;
   final int notificationId;
   final bool isReminder;
+
+  /// Whether it rings like an alarm clock, whatever the sound of the others.
+  final bool rings;
 
   /// The day of the tracker that a prayer belongs to, null for reminders. An
   /// Isha that begins after midnight belongs to the day before.

@@ -332,6 +332,20 @@ class AppLocalizations {
   String get suhoorReminder => isEnglish
       ? 'Suhoor reminder before Fajr, in Ramadan'
       : 'Pengingat sahur sebelum Subuh, selama Ramadan';
+  String get suhoorRings =>
+      isEnglish ? 'Ring like an alarm' : 'Berdering seperti alarm';
+  String get suhoorRingsDescription => isEnglish
+      ? 'With the alarm sound and volume of the phone, until stopped or for '
+            '1 minute at most.'
+      : 'Memakai bunyi dan volume alarm HP, sampai dihentikan atau paling '
+            'lama 1 menit.';
+  String get tryRinging => isEnglish ? 'Try the sound' : 'Coba bunyinya';
+  String get stopRinging => isEnglish ? 'Stop' : 'Hentikan';
+  String get ringTrialTitle =>
+      isEnglish ? 'Trying the suhoor reminder' : 'Mencoba pengingat sahur';
+  String get ringTrialBody => isEnglish
+      ? 'This is how it rings before Fajr in Ramadan.'
+      : 'Seperti ini bunyinya sebelum Subuh selama Ramadan.';
   String get extraRemindersTitle =>
       isEnglish ? 'OTHER REMINDERS' : 'PENGINGAT LAIN';
   String get extraRemindersNeedNotifications => isEnglish

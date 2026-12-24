@@ -27,6 +27,7 @@ import 'package:solatify/features/settings/presentation/widgets/backup_section.d
 import 'package:solatify/features/settings/presentation/widgets/prayer_offset_dialog.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_choice_sheet.dart';
 import 'package:solatify/features/settings/presentation/widgets/settings_tiles.dart';
+import 'package:solatify/features/settings/presentation/widgets/suhoor_ringing.dart';
 import 'package:solatify/features/settings/presentation/widgets/update_tile.dart';
 import 'package:solatify/features/settings/presentation/widgets/version_tile.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
@@ -42,6 +43,7 @@ class _NotificationV2Controls extends StatelessWidget {
     required this.onPrayerChanged,
     required this.onReminderChanged,
     required this.onSuhoorReminderChanged,
+    required this.onSuhoorRingsChanged,
     required this.onSoundModeChanged,
   });
 
@@ -49,6 +51,7 @@ class _NotificationV2Controls extends StatelessWidget {
   final Future<void> Function(String prayerKey, bool enabled) onPrayerChanged;
   final Future<void> Function(int minutes) onReminderChanged;
   final Future<void> Function(int minutes) onSuhoorReminderChanged;
+  final Future<void> Function(bool rings) onSuhoorRingsChanged;
   final Future<void> Function(String mode) onSoundModeChanged;
 
   @override
@@ -105,6 +108,11 @@ class _NotificationV2Controls extends StatelessWidget {
             selected: settings.suhoorReminderMinutes,
             onChanged: onSuhoorReminderChanged,
           ),
+          if (settings.suhoorReminderMinutes > 0 && NotificationService.canRing)
+            SuhoorRinging(
+              rings: settings.suhoorRings,
+              onChanged: onSuhoorRingsChanged,
+            ),
           const SizedBox(height: SolatifySpacing.md),
           SettingsSubheading(title: l.notificationSoundMode),
           const SizedBox(height: SolatifySpacing.xs),
@@ -647,10 +655,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               .read(notificationSchedulerProvider.notifier)
                               .refreshSchedules(force: true);
                         },
-                        // The scheduler follows this setting on its own.
+                        // The scheduler follows these two on its own.
                         onSuhoorReminderChanged: ref
                             .read(settingsProvider.notifier)
                             .updateSuhoorReminderMinutes,
+                        onSuhoorRingsChanged: ref
+                            .read(settingsProvider.notifier)
+                            .updateSuhoorRings,
                         onSoundModeChanged: (mode) async {
                           await ref
                               .read(settingsProvider.notifier)

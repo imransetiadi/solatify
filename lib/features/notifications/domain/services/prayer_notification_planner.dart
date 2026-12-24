@@ -128,10 +128,15 @@ String buildPrayerNotificationKey({
   required DateTime prayerTime,
   DateTime? notificationTime,
   bool isReminder = false,
+  bool rings = false,
   KhatamPart? khatamPart,
 }) {
   final targetTime = notificationTime ?? prayerTime;
-  final kind = isReminder ? 'reminder' : 'adhan';
+  final kind = switch (isReminder) {
+    true when rings => 'ring',
+    true => 'reminder',
+    false => 'adhan',
+  };
   // The text of the notification names the part, so a new part is a new
   // notification.
   final part = khatamPart == null
@@ -144,7 +149,8 @@ String buildPrayerNotificationKey({
 /// [tomorrow] and any [laterDays], capped at [prayerNotificationHorizonDays].
 /// With [suhoorReminderMinutes], Ramadan days also get a reminder that long
 /// before Fajr, whether or not Fajr itself has a notification, and the evening
-/// of the 29th day one that asks if there is a 30th. [lateTimes] are
+/// of the 29th day one that asks if there is a 30th; with [suhoorRings] the
+/// one before Fajr rings like an alarm clock. [lateTimes] are
 /// the prayers of yesterday that begin after midnight. For
 /// [extraReminders] see [buildExtraReminderRequests]. The day before the last
 /// adhan comes a notification to open the app, which plans the next ones.
@@ -160,6 +166,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
       SettingsState.defaultEnabledPrayerNotifications,
   int preNotificationMinutes = SettingsState.defaultPreNotificationMinutes,
   int suhoorReminderMinutes = 0,
+  bool suhoorRings = false,
   Set<ExtraReminder> extraReminders = const {},
   HijriCorrection hijri = const HijriCorrection(),
   KhatamPlan? khatamPlan,
@@ -227,6 +234,7 @@ List<PrayerNotificationRequest> buildPrayerNotificationRequests({
             notificationTime: reminderTime,
             notificationId: suhoorNotificationId(day),
             isReminder: true,
+            rings: suhoorRings,
           ),
         );
       }
@@ -428,6 +436,7 @@ PrayerNotificationSyncPlan buildPrayerNotificationSyncPlan({
             prayerTime: request.prayerTime,
             notificationTime: request.notificationTime,
             isReminder: request.isReminder,
+            rings: request.rings,
             khatamPart: request.khatamPart,
           ),
   };
