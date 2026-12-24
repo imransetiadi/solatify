@@ -771,7 +771,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 ),
                 const Divider(height: SolatifySpacing.xl),
                 _buildSummaryRow(
-                  _t('Metode Kalkulasi', 'Calculation Method'),
+                  AppLocalizations.of(context).calculationMethod,
                   calculationMethodLabels[method] ?? method,
                   SolatifyColors.accent(context),
                 ),
