@@ -27,6 +27,14 @@ void main() {
       'Tokyo, Japan': 'Turkey',
       'Tokyo, Jepang': 'Turkey',
       'New South Wales, Australia': 'Qatar',
+      'Algiers, Algeria': 'Algeria',
+      'Oran, Aljazair': 'Algeria',
+      'Sfax, Tunisia': 'Tunisia',
+      'Almaty, Kazakhstan': 'Kazakhstan',
+      'Almaty, Kazakstan': 'Kazakhstan',
+      'Bishkek, Kyrgyzstan': 'Kyrgyzstan',
+      'Osh, Kirgizstan': 'Kyrgyzstan',
+      'Tashkent, Uzbekistan': 'Uzbekistan',
     };
     expected.forEach((country, method) {
       expect(suggestCalculationMethod(country), method, reason: country);
@@ -90,6 +98,37 @@ void main() {
     );
   });
 
+  test('only a method after the own timetable is called official', () {
+    expect(suggestsOwnTimetable('Algiers, Algeria'), isTrue);
+    expect(suggestsOwnTimetable('Tashkent, Uzbekistan'), isTrue);
+    expect(suggestsOwnTimetable('Paris, France'), isFalse);
+    expect(suggestsOwnTimetable('Lagos, Nigeria'), isFalse);
+  });
+
+  test('the offer names what "Use it" sets besides the method', () {
+    const id = AppLocalizations(Locale('id'));
+    const en = AppLocalizations(Locale('en'));
+    expect(
+      id.ownTimetableTitle('Institute of Meteorology (Tunisia)'),
+      'Metode Institute of Meteorology (Tunisia) mengikuti jadwal resmi '
+      'setempat. Pakai untuk jadwalmu?',
+    );
+    expect(
+      id.ownTimetableTitle(
+        'Muftiyat (Kazakhstan)',
+        hanafiAsr: true,
+        shortNights: true,
+      ),
+      'Metode Muftiyat (Kazakhstan) mengikuti jadwal resmi setempat, dengan '
+      'Ashar mazhab Hanafi dan aturan malam pendeknya. Pakai untuk jadwalmu?',
+    );
+    expect(
+      en.ownTimetableTitle('Muslim Board (Uzbekistan)', hanafiAsr: true),
+      'The Muslim Board (Uzbekistan) method follows the official local '
+      'timetable, with Hanafi Asr. Use it for your times?',
+    );
+  });
+
   test('names that merely contain a listed word do not match', () {
     expect(suggestCalculationMethod('Bucharest, Romania'), isNull);
     expect(suggestCalculationMethod('Dindia, Nowhere'), isNull);
@@ -125,6 +164,11 @@ void main() {
       'Iran',
       'Pakistan',
       'United States',
+      'Algeria',
+      'Tunisia',
+      'Kazakhstan',
+      'Kyrgyzstan',
+      'Uzbekistan',
     ]) {
       final method = suggestCalculationMethod(country)!;
       expect(
