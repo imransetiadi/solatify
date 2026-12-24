@@ -13,6 +13,7 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/notifications/presentation/widgets/adhan_problem_notice.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
@@ -224,13 +225,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.read(settingsProvider.notifier).updateHighLatitudeRule(rule);
   }
 
+  Future<void> _showHijriMonthsSheet(SettingsState settings) async {
+    final l = AppLocalizations.of(context);
+    SolatifyHaptics.selection();
+    final months = await showSettingsChoiceSheet<HijriMonths>(
+      context: context,
+      title: l.hijriMonths,
+      description: l.hijriMonthsNote(settings.hijriDayAdjustment),
+      selected: settings.hijriMonths,
+      choices: [
+        for (final months in HijriMonths.values)
+          SettingsChoice(
+            value: months,
+            label: l.hijriMonthsLabel(months),
+            description: l.hijriMonthsDescription(months),
+          ),
+      ],
+    );
+    if (months == null || months == settings.hijriMonths || !mounted) return;
+    ref.read(settingsProvider.notifier).updateHijriMonths(months);
+  }
+
   Future<void> _showHijriAdjustmentSheet(int current) async {
     final l = AppLocalizations.of(context);
     SolatifyHaptics.selection();
     final days = await showSettingsChoiceSheet<int>(
       context: context,
       title: l.hijriAdjustment,
-      description: l.hijriAdjustmentNote,
+      description: l.hijriAdjustmentNote(
+        ref.read(settingsProvider).hijriMonths,
+      ),
       selected: current,
       choices: [
         for (final d in const [-2, -1, 0, 1, 2])
@@ -691,6 +715,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: ResponsiveLayout.itemGap),
                   SettingsGroup(
                     children: [
+                      SettingsTile(
+                        icon: Icons.calendar_month_outlined,
+                        title: l.hijriMonths,
+                        value: l.hijriMonthsLabel(settings.hijriMonths),
+                        onTap: () => _showHijriMonthsSheet(settings),
+                      ),
                       SettingsTile(
                         icon: Icons.event_available_rounded,
                         title: l.hijriAdjustment,

@@ -165,6 +165,18 @@ void main() {
     expect(find.text('Koreksi Subuh'), findsNothing);
   });
 
+  testWidgets('the calendar stands with its adjustment', (tester) async {
+    await open(tester);
+    final group = find.ancestor(
+      of: find.text('Penyesuaian Tanggal Hijriah'),
+      matching: find.byType(SettingsGroup),
+    );
+    expect(
+      find.descendant(of: group, matching: find.text('Kalender Hijriah')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the row tells the corrections, and the sheet resets them', (
     tester,
   ) async {
