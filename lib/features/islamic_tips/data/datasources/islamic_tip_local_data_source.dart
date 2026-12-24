@@ -1,3 +1,4 @@
+import '../../domain/entities/islamic_tip.dart';
 import '../models/islamic_tip_dto.dart';
 
 abstract class IslamicTipLocalDataSource {
@@ -203,6 +204,7 @@ const List<IslamicTipDto> _tipsData = [
         'Bacalah Al-Kahf pada hari Jumat sebagai pengingat dan cahaya kebaikan.',
     reference: 'HR. Al-Hakim',
     category: 'Al-Qur\'an',
+    season: TipSeason.friday,
   ),
   IslamicTipDto(
     id: 26,
@@ -218,6 +220,7 @@ const List<IslamicTipDto> _tipsData = [
     content: 'Puasa Arafah adalah kesempatan besar untuk meraih ampunan Allah.',
     reference: 'HR. Muslim',
     category: 'Ibadah',
+    season: TipSeason.arafah,
   ),
   IslamicTipDto(
     id: 28,
