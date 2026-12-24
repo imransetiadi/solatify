@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:solatify/core/database/hive_constants.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
@@ -92,7 +93,6 @@ class NotificationService {
   static const String _prayerBeepChannelId = 'prayer_times_beep_channel';
   static const String _prayerSilentChannelId = 'prayer_times_silent_channel';
   static const String _diagnosticChannelId = 'solatify_diagnostic_channel_v2';
-  static const String _notificationHistoryKey = 'notification_history';
 
   /// Marks iOS adhan notifications (adhan sound mode, not reminders) so the
   /// app can play the full adhan when one arrives in the foreground or is
@@ -1406,7 +1406,7 @@ class NotificationService {
   }
 
   NotificationHistoryEntry getNotificationHistory() {
-    final raw = HiveService.getSetting(_notificationHistoryKey);
+    final raw = HiveService.getSetting(HiveConstants.notificationHistoryKey);
     if (raw is Map) return NotificationHistoryEntry.fromJson(raw);
     return const NotificationHistoryEntry();
   }
@@ -1421,7 +1421,10 @@ class NotificationService {
       lastScheduledCount: scheduledCount,
       lastPermissionStatus: permissionStatus,
     );
-    await HiveService.noteSetting(_notificationHistoryKey, next.toJson());
+    await HiveService.noteSetting(
+      HiveConstants.notificationHistoryKey,
+      next.toJson(),
+    );
   }
 
   Future<void> recordScheduleFailure({
@@ -1434,7 +1437,10 @@ class NotificationService {
       lastFailedReason: reason,
       lastPermissionStatus: permissionStatus,
     );
-    await HiveService.noteSetting(_notificationHistoryKey, next.toJson());
+    await HiveService.noteSetting(
+      HiveConstants.notificationHistoryKey,
+      next.toJson(),
+    );
   }
 
   Future<void> showTestNotification() async {

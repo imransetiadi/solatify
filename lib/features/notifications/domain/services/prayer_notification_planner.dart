@@ -368,20 +368,26 @@ DateTime? prayerNotificationTargetTime(String key) {
 /// [PrayerNotificationSyncPlan.notificationIdsToCancel]: cancelling them
 /// would also remove them from the notification tray (on Android taking the
 /// "stop adhan" action with it while the adhan is still playing).
+///
+/// [contents] is what all of them carry besides their time (sound, language,
+/// place): when it changes, all are scheduled again.
 PrayerNotificationSyncPlan buildPrayerNotificationSyncPlan({
   required Map<int, String> activeKeysById,
   required List<PrayerNotificationRequest> requests,
   DateTime? now,
+  String contents = '',
 }) {
   final desiredKeysById = <int, String>{
     for (final request in requests)
-      request.notificationId: buildPrayerNotificationKey(
-        prayerKey: request.prayerKey,
-        prayerTime: request.prayerTime,
-        notificationTime: request.notificationTime,
-        isReminder: request.isReminder,
-        khatamPart: request.khatamPart,
-      ),
+      request.notificationId:
+          contents +
+          buildPrayerNotificationKey(
+            prayerKey: request.prayerKey,
+            prayerTime: request.prayerTime,
+            notificationTime: request.notificationTime,
+            isReminder: request.isReminder,
+            khatamPart: request.khatamPart,
+          ),
   };
 
   bool alreadyFired(String key) {

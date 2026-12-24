@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:solatify/core/database/hive_constants.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/utils/approximate_position.dart';
 
@@ -979,16 +980,17 @@ class LocationService {
     return await Geolocator.checkPermission();
   }
 
-  static const _permissionAskedKey = 'location_permission_asked';
-
   /// Whether the phone's question for the location was ever shown. Android
   /// shows it no more after a second refusal, so it must not come by itself
   /// again.
   static bool get permissionAsked =>
-      HiveService.getSetting(_permissionAskedKey) == true;
+      HiveService.getSetting(HiveConstants.locationPermissionAskedKey) == true;
 
   static Future<LocationPermission> requestPermission() async {
-    await HiveService.noteSetting(_permissionAskedKey, true);
+    await HiveService.noteSetting(
+      HiveConstants.locationPermissionAskedKey,
+      true,
+    );
     return await Geolocator.requestPermission();
   }
 

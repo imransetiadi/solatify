@@ -1,4 +1,3 @@
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -30,6 +29,8 @@ void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
     arabicTextSizeProvider,
     locationProvider,
     trackerProvider,
+    // It loads the log of today, so the page must not stay on another day.
+    trackerSelectedDateProvider,
     excusedDaysProvider,
     trackerWeeklyStatsProvider,
     customHabitProvider,
@@ -107,27 +108,14 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
 
     setState(() => _busy = true);
     try {
-      // Choosing a file ends without an answer when the copy of it does not fit.
+      // No use in choosing a file that has no room.
       if (!await hasRoomFor(BackupService.roomNeeded)) {
         _snack(l.phoneIsFull);
         return;
       }
-      final picked = await openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(
-            label: 'JSON',
-            extensions: ['json'],
-            // Before Android 10 phones do not know the ending ".json" and
-            // take the file for "octet-stream".
-            mimeTypes: ['application/json', 'application/octet-stream'],
-            uniformTypeIdentifiers: ['public.json'],
-          ),
-        ],
-      );
-      if (picked == null) return;
-      await ref
-          .read(backupServiceProvider)
-          .restore(await picked.readAsString());
+      final contents = await ref.read(backupOpenerProvider)();
+      if (contents == null) return;
+      await ref.read(backupServiceProvider).restore(contents);
       refreshRestoredData(ref.invalidate);
       _snack(l.restoreDone);
     } on BackupException catch (error) {

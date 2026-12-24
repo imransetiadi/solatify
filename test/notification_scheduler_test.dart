@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
+import 'package:solatify/features/notifications/domain/entities/prayer_notification_sync_plan.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
@@ -430,6 +431,35 @@ void main() {
         expect(plan.desiredKeysById, {1004: existingKey});
       },
     );
+
+    test('another sound or place means scheduling again at the same time', () {
+      final now = DateTime(2026, 6, 16, 12, 1);
+      PrayerNotificationRequest at(String prayer, int id, int hour) =>
+          PrayerNotificationRequest(
+            prayerKey: prayer,
+            prayerTime: DateTime(2026, 6, 16, hour),
+            notificationTime: DateTime(2026, 6, 16, hour),
+            notificationId: id,
+          );
+      final before = buildPrayerNotificationSyncPlan(
+        activeKeysById: const {},
+        requests: [at('dzuhur', 1002, 12), at('ashar', 1003, 15)],
+        contents: 'adhan:id:Gambir',
+      );
+
+      PrayerNotificationSyncPlan next(String contents) =>
+          buildPrayerNotificationSyncPlan(
+            activeKeysById: before.desiredKeysById,
+            requests: [at('ashar', 1003, 15)],
+            now: now,
+            contents: contents,
+          );
+      expect(next('adhan:id:Gambir').requestsToSchedule, isEmpty);
+      final plan = next('silent:id:Menteng');
+      expect(plan.requestsToSchedule.single.notificationId, 1003);
+      // The adhan of Dhuhr is sounding.
+      expect(plan.notificationIdsToCancel, [1003]);
+    });
 
     test('cancels stale reused ids before scheduling updated prayer times', () {
       final oldTime = DateTime(2026, 6, 16, 18);
