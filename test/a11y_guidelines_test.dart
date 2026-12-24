@@ -194,6 +194,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(find.text('Catat salat harian & streak'), findsOneWidget);
+      expect(spokenFaults(tester), isEmpty);
       expect(
         await faintTexts(tester, within: find.byType(BottomSheet)),
         isEmpty,

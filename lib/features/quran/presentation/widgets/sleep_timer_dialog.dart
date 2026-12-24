@@ -45,6 +45,7 @@ class _SleepTimerDialogState extends State<SleepTimerDialog> {
     return AlertDialog(
       // Next to a keyboard there may be less room than the field needs.
       scrollable: true,
+      semanticLabel: l.sleepTimer,
       title: Text(l.sleepTimer),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

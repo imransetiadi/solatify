@@ -6,6 +6,7 @@ import 'package:solatify/core/navigation/not_found_screen.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
+import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/presentation/widgets/adhan_now_playing_bar.dart';
 import 'package:solatify/features/asmaul_husna/presentation/screens/asmaul_husna_screen.dart';
@@ -427,80 +428,88 @@ class MainLayoutScreen extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-                    child: Text(
-                      l.navMore,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: SolatifyType.sectionTitle,
-                        fontWeight: FontWeight.w800,
+        return SheetName(
+          name: l.navMore,
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          l.navMore,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurface,
+                            fontSize: SolatifyType.sectionTitle,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                ..._moreDestinations.map((destination) {
-                  final isCurrent = currentLocation.startsWith(
-                    destination.path,
-                  );
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Material(
-                      color: isCurrent
-                          ? SolatifyColors.accentSoft(context)
-                          : SolatifyColors.raisedSurface(context),
-                      borderRadius: SolatifyRadius.compactCard,
-                      child: ListTile(
-                        selected: isCurrent,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 2,
-                        ),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: SolatifyRadius.compactCard,
-                        ),
-                        leading: Icon(
-                          isCurrent ? destination.activeIcon : destination.icon,
-                          color: theme.colorScheme.tertiary,
-                        ),
-                        title: Text(
-                          _labelForDestination(l, destination),
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurface,
-                            fontSize: SolatifyType.body,
-                            fontWeight: isCurrent
-                                ? FontWeight.w800
-                                : FontWeight.w600,
+                  ..._moreDestinations.map((destination) {
+                    final isCurrent = currentLocation.startsWith(
+                      destination.path,
+                    );
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Material(
+                        color: isCurrent
+                            ? SolatifyColors.accentSoft(context)
+                            : SolatifyColors.raisedSurface(context),
+                        borderRadius: SolatifyRadius.compactCard,
+                        child: ListTile(
+                          selected: isCurrent,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 2,
                           ),
-                        ),
-                        subtitle: Text(
-                          _descriptionForDestination(l, destination),
-                          style: TextStyle(
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: SolatifyRadius.compactCard,
+                          ),
+                          leading: Icon(
+                            isCurrent
+                                ? destination.activeIcon
+                                : destination.icon,
+                            color: theme.colorScheme.tertiary,
+                          ),
+                          title: Text(
+                            _labelForDestination(l, destination),
+                            style: TextStyle(
+                              color: theme.colorScheme.onSurface,
+                              fontSize: SolatifyType.body,
+                              fontWeight: isCurrent
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            _descriptionForDestination(l, destination),
+                            style: TextStyle(
+                              color: SolatifyColors.muted(context),
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
                             color: SolatifyColors.muted(context),
                           ),
+                          onTap: () {
+                            SolatifyHaptics.selection();
+                            Navigator.pop(context);
+                            GoRouter.of(context).go(destination.path);
+                          },
                         ),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: SolatifyColors.muted(context),
-                        ),
-                        onTap: () {
-                          SolatifyHaptics.selection();
-                          Navigator.pop(context);
-                          GoRouter.of(context).go(destination.path);
-                        },
                       ),
-                    ),
-                  );
-                }),
-              ],
+                    );
+                  }),
+                ],
+              ),
             ),
           ),
         );

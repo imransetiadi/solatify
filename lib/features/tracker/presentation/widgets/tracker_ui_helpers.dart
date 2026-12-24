@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
+import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 
@@ -211,51 +212,54 @@ class TrackerSheetFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          SolatifySpacing.xl - 2,
-          4,
-          SolatifySpacing.xl - 2,
-          MediaQuery.viewInsetsOf(context).bottom + SolatifySpacing.xl - 2,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
+    return SheetName(
+      name: title,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            SolatifySpacing.xl - 2,
+            4,
+            SolatifySpacing.xl - 2,
+            MediaQuery.viewInsetsOf(context).bottom + SolatifySpacing.xl - 2,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (showCloseButton)
-                  IconButton(
-                    tooltip: AppLocalizations.of(context).close,
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                  ),
-              ],
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: SolatifySpacing.xs + 2),
-              Text(
-                subtitle!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: SolatifyColors.muted(context),
-                ),
+                  if (showCloseButton)
+                    IconButton(
+                      tooltip: AppLocalizations.of(context).close,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close),
+                    ),
+                ],
               ),
+              if (subtitle != null) ...[
+                const SizedBox(height: SolatifySpacing.xs + 2),
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: SolatifyColors.muted(context),
+                  ),
+                ),
+              ],
+              const SizedBox(height: SolatifySpacing.sm + 2),
+              ...children,
             ],
-            const SizedBox(height: SolatifySpacing.sm + 2),
-            ...children,
-          ],
+          ),
         ),
       ),
     );

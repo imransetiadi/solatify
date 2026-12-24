@@ -88,6 +88,7 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        semanticLabel: l.restoreData,
         title: Text(l.restoreData),
         content: Text(l.restoreConfirm),
         actions: [

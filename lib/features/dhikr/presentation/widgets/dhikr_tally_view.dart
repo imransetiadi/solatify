@@ -287,6 +287,7 @@ class _GoalDialogState extends State<_GoalDialog> {
     return AlertDialog(
       // Next to a keyboard there may be less room than the field needs.
       scrollable: true,
+      semanticLabel: l.tallyGoal,
       title: Text(l.tallyGoal),
       content: TextField(
         controller: _controller,

@@ -41,6 +41,7 @@ class _KeptRecitationsCardState extends ConsumerState<KeptRecitationsCard> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
+        semanticLabel: _l.deleteRecitationQuestion(surah.name),
         title: Text(_l.deleteRecitationQuestion(surah.name)),
         content: Text(_l.deleteRecitationNote),
         actions: [

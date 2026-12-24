@@ -232,6 +232,7 @@ class _PrayerOffsetDialogState extends State<PrayerOffsetDialog> {
         horizontal: SolatifySpacing.lg,
         vertical: SolatifySpacing.xl,
       ),
+      semanticLabel: widget.title,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,

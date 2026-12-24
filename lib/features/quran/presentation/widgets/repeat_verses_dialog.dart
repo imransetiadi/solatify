@@ -60,6 +60,7 @@ class _RepeatVersesDialogState extends State<RepeatVersesDialog> {
     return AlertDialog(
       // Next to a keyboard there may be less room than the fields need.
       scrollable: true,
+      semanticLabel: l.repeatVerses,
       title: Text(l.repeatVerses),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
