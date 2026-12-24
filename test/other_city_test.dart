@@ -47,6 +47,27 @@ const _tromso = OfflineCity(
   longitude: 18.9551,
   timezoneName: 'Europe/Oslo',
 );
+const _karachi = OfflineCity(
+  name: 'Karachi',
+  country: 'Pakistan',
+  latitude: 24.8607,
+  longitude: 67.0011,
+  timezoneName: 'Asia/Karachi',
+);
+const _astana = OfflineCity(
+  name: 'Astana',
+  country: 'Kazakstan',
+  latitude: 51.1801,
+  longitude: 71.446,
+  timezoneName: 'Asia/Almaty',
+);
+const _tokyo = OfflineCity(
+  name: 'Tokyo',
+  country: 'Jepang',
+  latitude: 35.6895,
+  longitude: 139.6917,
+  timezoneName: 'Asia/Tokyo',
+);
 const _nairobi = OfflineCity(
   name: 'Nairobi',
   country: 'Kenya',
@@ -163,6 +184,22 @@ void main() {
     expect((kenya.method, kenya.isMethodOfCountry), ('Egypt', false));
   });
 
+  test('names the Hanafi Asr where it is common and not the own one', () async {
+    final app = appAt(fridayMorning);
+    final karachi = await dayIn(app, _karachi);
+    expect(clock(karachi.times['ashar']), '15:30');
+    expect(clock(karachi.hanafiAsr), '16:14');
+    final astana = await dayIn(app, _astana);
+    expect(astana.hanafiAsr!.isAfter(astana.times['ashar']!), isTrue);
+    expect((await dayIn(app, _istanbul)).hanafiAsr, isNull);
+    expect((await dayIn(app, _nairobi)).hanafiAsr, isNull);
+
+    await app.read(settingsProvider.notifier).updateAsrMadhab('hanafi');
+    final own = await dayIn(app, _karachi);
+    expect(clock(own.times['ashar']), '16:14');
+    expect(own.hanafiAsr, isNull);
+  });
+
   test('minutes of correction are for the own mosque only', () async {
     final app = appAt(fridayMorning);
     final before = (await dayIn(app, _istanbul)).times;
@@ -179,7 +216,9 @@ void main() {
     final june = DateTime(2026, 6, 21);
 
     test('without a rule of their own, the recommended one', () async {
-      final day = await dayIn(appAt(fridayMorning), _london, day: june);
+      final app = appAt(fridayMorning);
+      await app.read(settingsProvider.notifier).updateCalculationMethod('MWL');
+      final day = await dayIn(app, _london, day: june);
       // One-seventh of a night from 21:21 to 04:43.
       expect(clock(day.times['isya']), '22:25');
       expect(clock(day.times['subuh']), '03:40');
@@ -305,6 +344,30 @@ void main() {
       expect(inCard('tetap mengikuti Jakarta'), findsOneWidget);
       expect(app.read(locationProvider).city, 'Jakarta');
       expect(find.textContaining('Lokasi diubah'), findsNothing);
+    });
+
+    testWidgets('says why the times follow that method', (tester) async {
+      final app = await open(tester, other: _karachi);
+      Future<void> show(OfflineCity city) async {
+        await tester.runAsync(
+          () => app.read(otherCityProvider.notifier).choose(city),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      expect(inCard('Karachi, yang banyak dipakai di Pakistan.'), findsOne);
+      expect(
+        inCard('Menurut mazhab Hanafi, yang umum di sana, Ashar dimulai pukul'),
+        findsOne,
+      );
+
+      await show(_astana);
+      expect(inCard('yang mengikuti jadwal resmi di Kazakstan.'), findsOne);
+      expect(inCard('banyak dipakai'), findsNothing);
+
+      await show(_tokyo);
+      expect(inCard('yang paling dekat dengan jadwal Tokyo Camii.'), findsOne);
+      expect(inCard('Hanafi'), findsNothing);
     });
 
     testWidgets('names the day there while it is another one', (tester) async {

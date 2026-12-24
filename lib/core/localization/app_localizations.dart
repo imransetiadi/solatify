@@ -340,6 +340,19 @@ class AppLocalizations {
         null when isEnglish => 'By the same method as your city: $method.',
         null => 'Dihitung dengan metode yang sama seperti kotamu: $method.',
       };
+  String otherCityOfficialMethod(String method, String country) => isEnglish
+      ? 'By the method $method, which follows the official timetable of '
+            '${_inEnglishSentence(country)}.'
+      : 'Dihitung dengan metode $method, yang mengikuti jadwal resmi di '
+            '$country.';
+  String otherCityClosestMethod(String method, Timetable timetable) => isEnglish
+      ? 'By the method $method, the closest to the timetable of '
+            '${_publisher(timetable)}.'
+      : 'Dihitung dengan metode $method, yang paling dekat dengan jadwal '
+            '${_publisher(timetable)}.';
+  String hanafiAsrThere(String time) => isEnglish
+      ? 'By the Hanafi school, common there, Asr begins at $time.'
+      : 'Menurut mazhab Hanafi, yang umum di sana, Ashar dimulai pukul $time.';
   String get otherCityWithoutCorrections => isEnglish
       ? 'Your corrections in minutes are not included.'
       : 'Koreksi menit yang kamu atur tidak ikut dihitung.';
@@ -809,18 +822,19 @@ class AppLocalizations {
       ? 'Many people in ${_inEnglishSentence(country)} use $method. '
             'Use it for your times?'
       : 'Banyak orang di $country memakai $method. Pakai untuk jadwalmu?';
+  String _publisher(Timetable timetable) => switch (timetable) {
+    Timetable.oman =>
+      isEnglish ? 'the Ministry of Endowments' : 'Kementerian Wakaf',
+    Timetable.tokyoCamii => 'Tokyo Camii',
+    Timetable.lakemba =>
+      isEnglish ? 'Lakemba Mosque in Sydney' : 'Masjid Lakemba di Sydney',
+  };
   String closestMethodTitle(
     String country,
     String method,
     Timetable timetable,
   ) {
-    final whose = switch (timetable) {
-      Timetable.oman =>
-        isEnglish ? 'the Ministry of Endowments' : 'Kementerian Wakaf',
-      Timetable.tokyoCamii => 'Tokyo Camii',
-      Timetable.lakemba =>
-        isEnglish ? 'Lakemba Mosque in Sydney' : 'Masjid Lakemba di Sydney',
-    };
+    final whose = _publisher(timetable);
     return isEnglish
         ? 'In ${_inEnglishSentence(country)}, the $method method comes closest '
               'to the timetable of $whose. Use it for your times?'
