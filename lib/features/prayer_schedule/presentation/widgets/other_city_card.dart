@@ -194,7 +194,6 @@ class _Offer extends ConsumerWidget {
     return GlassContainer(
       borderRadius: SolatifyRadius.lg,
       padding: ResponsiveLayout.cardPadding,
-      semanticLabel: '${l.seeOtherCity}. ${l.seeOtherCityNote(city)}',
       onTap: () {
         SolatifyHaptics.selection();
         showOtherCityDialog(context);

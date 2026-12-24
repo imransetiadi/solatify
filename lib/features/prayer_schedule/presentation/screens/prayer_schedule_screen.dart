@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:solatify/core/navigation/kept_day.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/utils/clock_time.dart';
+import 'package:solatify/core/widgets/page_title.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -222,8 +223,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Semantics(
-                                  header: true,
+                                PageTitle(
                                   child: Text(
                                     l.prayerSchedule,
                                     style: TextStyle(
