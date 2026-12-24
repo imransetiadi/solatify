@@ -987,6 +987,12 @@ class NotificationService {
     }
   }
 
+  /// The town of [location] without province and country: a title gets one
+  /// line, and Android cuts off the rest. A place that nobody could name is
+  /// "GPS -6.99, 110.42", where the comma stands between the coordinates.
+  static String _town(String location) =>
+      location.startsWith('GPS ') ? location : location.split(',').first.trim();
+
   /// Title of a prayer notification. [reminderMinutes] marks the reminder
   /// sent that many minutes before the prayer time.
   static String getNotificationTitle(
@@ -1031,8 +1037,8 @@ class NotificationService {
     }
     if (prayerKey == suhoorNotificationKey) {
       return isEnglish
-          ? 'Suhoor: Fajr in $reminderMinutes min - $location'
-          : 'Sahur: Subuh $reminderMinutes menit lagi - $location';
+          ? 'Suhoor: Fajr in $reminderMinutes min - ${_town(location)}'
+          : 'Sahur: Subuh $reminderMinutes menit lagi - ${_town(location)}';
     }
     switch (prayerKey) {
       case morningDhikrKey:
@@ -1067,12 +1073,12 @@ class NotificationService {
     );
     if (reminderMinutes != null) {
       return isEnglish
-          ? '$prayerName in $reminderMinutes min - $location'
-          : '$prayerName $reminderMinutes menit lagi - $location';
+          ? '$prayerName in $reminderMinutes min - ${_town(location)}'
+          : '$prayerName $reminderMinutes menit lagi - ${_town(location)}';
     }
     return isEnglish
-        ? '$prayerName time - $location'
-        : 'Waktu $prayerName - $location';
+        ? '$prayerName time - ${_town(location)}'
+        : 'Waktu $prayerName - ${_town(location)}';
   }
 
   /// [detail] is what only the app can word: what to read that day for
