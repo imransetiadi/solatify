@@ -126,7 +126,7 @@ void main() {
     now = DateTime(2027, 5, 15, 9);
     await openHome(tester, language: 'en');
     expect(cardTexts(tester), [
-      'Day of Arafah (9 Dhul Hijjah)',
+      'Day of Arafah (9 Dhu al-Hijjah)',
       'Today, Saturday, 15 May',
     ]);
     now = DateTime(2027, 5, 16, 9);

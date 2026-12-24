@@ -101,6 +101,38 @@ void main() {
     }
   }
 
+  // Everybody, wherever they were, read "Current location: Jakarta" there.
+  testWidgets('no place is called theirs before one was chosen', (
+    tester,
+  ) async {
+    await open(tester, const Size(360, 780), 1);
+    await tester.tap(find.text('LANJUT'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Selama belum dipilih, jadwalnya untuk Jakarta, Indonesia.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a place chosen before is named', (tester) async {
+    await tester.runAsync(
+      () => Hive.box<dynamic>('location_cache').put('current', {
+        'latitude': 51.5074,
+        'longitude': -0.1278,
+        'city': 'London',
+        'country': 'United Kingdom',
+        'timezone': 'Europe/London',
+      }),
+    );
+    await open(tester, const Size(360, 780), 1);
+    await tester.tap(find.text('LANJUT'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Lokasi saat ini: London, United Kingdom'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('in a very low window the actions scroll with the card', (
     tester,
   ) async {
