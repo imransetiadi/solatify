@@ -21,7 +21,6 @@ void main() {
       'Dhaka, Bangladesh': 'Karachi',
       'Houston, United States': 'ISNA',
       'Toronto, Canada': 'ISNA',
-      'London, United Kingdom': 'MWL',
       'Paris, France': 'MWL',
       'Berlin, Jerman': 'MWL',
       'Muscat, Oman': 'Dubai',
@@ -97,6 +96,22 @@ void main() {
     expect(suggestCalculationMethod('Kuwaitian Hills'), isNull);
   });
 
+  test('nothing is suggested where the mosques differ, but asked', () {
+    const methods = ['MoonsightingCommittee', 'MWL'];
+    for (final country in [
+      'United Kingdom',
+      'London, United Kingdom',
+      'Britania Raya',
+      'Inggris',
+    ]) {
+      expect(suggestCalculationMethod(country), isNull, reason: country);
+      expect(calculationMethodsToChooseFrom(country), methods, reason: country);
+    }
+    for (final country in ['Ireland', 'France', 'Indonesia', 'Brazil', '']) {
+      expect(calculationMethodsToChooseFrom(country), isEmpty, reason: country);
+    }
+  });
+
   test('every suggested method exists in the picker and the engine', () {
     for (final country in [
       'Indonesia',
@@ -110,7 +125,6 @@ void main() {
       'Iran',
       'Pakistan',
       'United States',
-      'United Kingdom',
     ]) {
       final method = suggestCalculationMethod(country)!;
       expect(
@@ -122,6 +136,9 @@ void main() {
         () => PrayerCalculationService.getParameters(method),
         returnsNormally,
       );
+    }
+    for (final method in calculationMethodsToChooseFrom('United Kingdom')) {
+      expect(calculationMethodLabels.containsKey(method), isTrue);
     }
   });
 }
