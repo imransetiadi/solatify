@@ -290,6 +290,7 @@ class AppLocalizations {
   String trackerPrayerNotYet(String key, String from) => isEnglish
       ? 'It is not time for ${prayerName(key)} yet. You can check it from $from.'
       : '${prayerName(key)} belum masuk waktu. Bisa ditandai mulai $from.';
+  String get ishaLastNight => isEnglish ? 'Last night\'s Isha' : 'Isya semalam';
   String get trackerIshaLastNight => isEnglish
       ? 'For last night\'s Isha, choose Yesterday above.'
       : 'Untuk Isya semalam, pilih Kemarin di atas.';

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/services/today_provider.dart';
+import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/features/home/presentation/providers/countdown_provider.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
@@ -30,4 +31,35 @@ final homeTicksProvider = Provider.autoDispose<Map<String, bool>>((ref) {
       if (log.isPrayerDone(prayer) || (!isExcused && !now.isBefore(time)))
         prayer: log.isPrayerDone(prayer),
   };
+});
+
+/// The day of last night's Isha while it can be ticked on Home: between
+/// midnight and Fajr, when the list there is already that of the new day. Null
+/// once it is ticked, for somebody who does not use the tracker and after a
+/// day without prayers.
+final lastNightIshaProvider = FutureProvider.autoDispose<DateTime?>((
+  ref,
+) async {
+  final repository = ref.watch(trackerRepositoryProvider);
+  final excusedDays = ref.watch(excusedDaysProvider);
+  final (times, lateIsha) = ref.watch(
+    prayerTimesProvider.select((s) => (s.todayTimes, s.lateTimes['isya'])),
+  );
+  // Again as soon as Fajr begins, or an Isha that begins after midnight.
+  ref.watch(countdownProvider.select((state) => state.nextPrayerKey));
+  final now = ref.read(clockProvider)();
+
+  // Also again after each change of the tracker.
+  final today = (await ref.watch(todayLogProvider.future))?.date;
+  final fajr = times['subuh'];
+  if (today == null ||
+      fajr == null ||
+      !DateUtils.isSameDay(scheduleDate(times), today) ||
+      !now.isBefore(fajr) ||
+      (lateIsha != null && now.isBefore(lateIsha))) {
+    return null;
+  }
+  final day = addCalendarDays(today, -1);
+  if (excusedDays.contains(day)) return null;
+  return (await repository.getLogByDate(day)).isPrayerDone('isya') ? null : day;
 });
