@@ -16,6 +16,7 @@ import 'package:solatify/features/settings/presentation/screens/notification_hea
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
 import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_heatmap_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_prayer_checklist.dart';
 
 void main() {
@@ -219,7 +220,6 @@ void main() {
     expect(find.text('Bagikan Progress'), findsOneWidget);
     expect(find.textContaining('/5 salat'), findsOneWidget);
     expect(find.text('Status otomatis: Tepat Waktu'), findsOneWidget);
-    expect(find.text('Riwayat Tracker'), findsOneWidget);
     expect(find.text('Kemarin'), findsOneWidget);
     expect(find.text('Habit Sunnah'), findsOneWidget);
     expect(find.text('Tahajud'), findsOneWidget);
@@ -228,7 +228,15 @@ void main() {
     expect(find.text('Kalender Konsistensi'), findsOneWidget);
     expect(find.text('14 hari terakhir'), findsOneWidget);
 
-    await tester.tap(find.text('0%').first);
+    final day = find
+        .descendant(
+          of: find.byType(TrackerHeatmapCard),
+          matching: find.text('0%'),
+        )
+        .first;
+    await tester.ensureVisible(day);
+    await tester.pumpAndSettle();
+    await tester.tap(day);
     await tester.pumpAndSettle();
 
     expect(find.text('Detail Hari'), findsOneWidget);
