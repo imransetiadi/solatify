@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:solatify/core/widgets/action_message.dart';
+import 'package:solatify/core/widgets/page_title.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
@@ -282,10 +283,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   };
 
   Widget _buildHeader(bool isShort) {
-    return Semantics(
-      header: true,
-      label: 'Solatify',
-      child: ExcludeSemantics(
+    return PageTitle(
+      child: Semantics(
+        label: 'Solatify',
+        excludeSemantics: true,
         child: Padding(
           padding: EdgeInsets.symmetric(
             vertical: isShort ? SolatifySpacing.sm : SolatifySpacing.xl,

@@ -9,6 +9,7 @@ import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 
+import 'support/painted.dart';
 import 'support/spoken.dart';
 
 class _FakeAudio extends QuranAudioNotifier {
@@ -25,6 +26,11 @@ class _FakeAudio extends QuranAudioNotifier {
     playingVerse: verse,
     isPlaying: isPlaying,
     isLoading: isLoading,
+  );
+
+  void moveTo(Duration progress) => state = state.copyWith(
+    progress: progress,
+    totalDuration: const Duration(seconds: 10),
   );
 
   void fail() => state = QuranAudioState(failureCount: 1);
@@ -110,6 +116,22 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('five times a second only the thin bar is painted', (
+    tester,
+  ) async {
+    final audio = await open(tester);
+    audio.recite(2, 3);
+    audio.moveTo(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    final painted = await paintedDuring(() async {
+      audio.moveTo(const Duration(seconds: 4));
+      await tester.pump();
+    });
+    expect(painted, isNotEmpty);
+    expect(painted, hasLength(lessThan(8)), reason: '$painted');
   });
 
   testWidgets('it stays still while the next verse can be seen whole', (

@@ -141,6 +141,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(spokenFaults(tester), isEmpty);
+      expect(announcedName(tester), isNotEmpty);
       semantics.dispose();
     });
 

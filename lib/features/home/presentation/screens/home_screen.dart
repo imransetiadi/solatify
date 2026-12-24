@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:solatify/core/utils/clock_time.dart';
+import 'package:solatify/core/widgets/page_title.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_question_card.dart';
@@ -392,8 +393,7 @@ class _HomeHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Semantics(
-                    header: true,
+                  PageTitle(
                     child: Text(
                       'Solatify',
                       maxLines: 1,
@@ -416,8 +416,9 @@ class _HomeHeader extends StatelessWidget {
         GlassContainer(
           onTap: onChangeLocation,
           semanticLabel: l.isEnglish
-              ? 'Location: $locationLabel. Tap to change location'
-              : 'Lokasi: $locationLabel. Ketuk untuk ubah lokasi',
+              ? 'Location: $locationLabel'
+              : 'Lokasi: $locationLabel',
+          semanticHint: l.changeLocation,
           borderRadius: 999,
           borderColor: SolatifyColors.borderStrong(context),
           padding: const EdgeInsets.symmetric(
@@ -949,6 +950,49 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
+/// The seconds of the countdown. They change on their own, so that not all of
+/// Home is laid out and painted again each second.
+class _TickingTime extends StatelessWidget {
+  const _TickingTime(this.time);
+
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        // Takes the room, which is the same for every time.
+        const Opacity(opacity: 0, child: _TimeDigits('00:00:00')),
+        Positioned.fill(child: RepaintBoundary(child: _TimeDigits(time))),
+      ],
+    );
+  }
+}
+
+class _TimeDigits extends StatelessWidget {
+  const _TimeDigits(this.time);
+
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        time,
+        style: TextStyle(
+          color: SolatifyColors.accent(context),
+          fontSize: 38,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.2,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+}
+
 class _PrayerCountdownCard extends StatelessWidget {
   const _PrayerCountdownCard({required this.countdown});
 
@@ -1115,22 +1159,7 @@ class _PrayerCountdownCard extends StatelessWidget {
                           key: const ValueKey('countdown-ready'),
                           label: _spokenRemaining(l),
                           excludeSemantics: true,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              countdown.formattedTime,
-                              style: TextStyle(
-                                color: accent,
-                                fontSize: 38,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.2,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
+                          child: _TickingTime(countdown.formattedTime),
                         ),
                 ),
               ],

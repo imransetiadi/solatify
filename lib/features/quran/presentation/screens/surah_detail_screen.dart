@@ -435,33 +435,30 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
             } else {
               status = _l.isEnglish ? 'Paused' : 'Dijeda';
             }
-            return Semantics(
-              header: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  surah.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: SolatifyType.pageTitle - 1,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (!readerPreferences.focusMode && isPlayingThisSurah)
                   Text(
-                    surah.name,
+                    status,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: SolatifyType.pageTitle - 1,
-                      fontWeight: FontWeight.bold,
+                    style: TextStyle(
+                      fontSize: SolatifyType.eyebrow,
+                      color: _textSecondary,
                     ),
                   ),
-                  if (!readerPreferences.focusMode && isPlayingThisSurah)
-                    Text(
-                      status,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: SolatifyType.eyebrow,
-                        color: _textSecondary,
-                      ),
-                    ),
-                ],
-              ),
+              ],
             );
           },
         ),
@@ -1663,7 +1660,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
 }
 
 /// Progress through the playing verse. Kept separate so position updates
-/// rebuild only this bar, not the whole reader.
+/// rebuild and paint only this bar, not the whole reader.
 class _AudioProgressBar extends ConsumerWidget {
   const _AudioProgressBar({required this.isLoading, required this.color});
 
@@ -1680,11 +1677,13 @@ class _AudioProgressBar extends ConsumerWidget {
       }),
     );
     return ExcludeSemantics(
-      child: LinearProgressIndicator(
-        value: isLoading ? null : fraction,
-        minHeight: 3,
-        backgroundColor: SolatifyColors.raisedSurface(context),
-        valueColor: AlwaysStoppedAnimation<Color>(color),
+      child: RepaintBoundary(
+        child: LinearProgressIndicator(
+          value: isLoading ? null : fraction,
+          minHeight: 3,
+          backgroundColor: SolatifyColors.raisedSurface(context),
+          valueColor: AlwaysStoppedAnimation<Color>(color),
+        ),
       ),
     );
   }

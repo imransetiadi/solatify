@@ -244,7 +244,7 @@ class _MiniPlayerCard extends ConsumerWidget {
 }
 
 /// Progress through the current verse. Kept in its own widget so the
-/// ~5 position updates per second only rebuild this thin bar.
+/// ~5 position updates per second only rebuild and paint this thin bar.
 class _VerseProgressBar extends ConsumerWidget {
   const _VerseProgressBar();
 
@@ -262,11 +262,13 @@ class _VerseProgressBar extends ConsumerWidget {
         top: Radius.circular(SolatifyRadius.md),
       ),
       child: ExcludeSemantics(
-        child: LinearProgressIndicator(
-          value: fraction,
-          minHeight: 3,
-          backgroundColor: SolatifyColors.accentSoft(context),
-          color: Theme.of(context).colorScheme.tertiary,
+        child: RepaintBoundary(
+          child: LinearProgressIndicator(
+            value: fraction,
+            minHeight: 3,
+            backgroundColor: SolatifyColors.accentSoft(context),
+            color: Theme.of(context).colorScheme.tertiary,
+          ),
         ),
       ),
     );

@@ -98,14 +98,11 @@ class _IslamicContentScreenState extends ConsumerState<IslamicContentScreen>
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shadowColor: Colors.transparent,
-        title: Semantics(
-          header: true,
-          child: Text(
-            l.islamicContent,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
+        title: Text(
+          l.islamicContent,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
