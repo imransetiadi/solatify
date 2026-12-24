@@ -10,8 +10,10 @@ import 'package:solatify/core/database/hive_constants.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
+import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/domain/services/day_key.dart';
 import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_date_selector.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_heatmap_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_prayer_checklist.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
@@ -142,6 +144,72 @@ void main() {
         'Tap the prayers that you prayed on '
         '${trackerLongDate(yesterday, isEnglish: true)}.',
       ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the button "Back to today" stands beside the date', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+
+    Future<void> show(DateTime day, String language) => tester.pumpWidget(
+      MaterialApp(
+        theme: phoneTheme(AppTheme.lightTheme),
+        locale: Locale(language),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: SolatifySpacing.md),
+            child: TrackerDateSelector(selectedDate: day, onSelectDate: (_) {}),
+          ),
+        ),
+      ),
+    );
+
+    for (final (language, label) in [
+      ('id', 'Ke hari ini'),
+      ('en', 'Back to today'),
+    ]) {
+      // The longest names of days and months.
+      for (var day = 20; day < 28; day++) {
+        final date = DateTime(now.year, now.month == 9 ? 11 : 9, day);
+        await show(date, language);
+        await tester.pumpAndSettle();
+        final isEnglish = language == 'en';
+        final name = trackerLongDate(
+          date,
+          isEnglish: isEnglish,
+          shortWeekday: isEnglish,
+        );
+        expect(
+          tester.getCenter(find.text(label)).dy,
+          moreOrLessEquals(tester.getCenter(find.text(name)).dy, epsilon: 1),
+          reason: name,
+        );
+      }
+    }
+
+    expect(
+      find.bySemanticsLabel(RegExp('Showing [A-Z][a-z]+day, ')),
+      findsOneWidget,
+      reason: 'the weekday is not shortened for screen readers',
+    );
+
+    final lastYear = DateTime(now.year - 1, 12, 24);
+    await show(lastYear, 'id');
+    await tester.pumpAndSettle();
+    expect(
+      find.text(trackerLongDate(lastYear, withYear: true)),
       findsOneWidget,
     );
   });
