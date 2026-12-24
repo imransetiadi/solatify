@@ -7,7 +7,7 @@ export type Locale = "en" | "id";
  * checks for a newer version about it (src/app/version.json).
  */
 export const release: { version: string; published: boolean } = {
-  version: "1.7.0",
+  version: "1.8.0",
   published: true
 };
 
@@ -162,7 +162,7 @@ export const localizedContent = {
     },
     screenshotsSection: {
       eyebrow: "Preview",
-      title: `Real screens from version ${release.version}.`
+      title: "Real screens from the app."
     },
     screenshots: [
       { name: "home-light", title: "Home", alt: "Home with the time left until Dhuhr and the prayer times of the day" },
@@ -282,7 +282,7 @@ export const localizedContent = {
       {
         question: "Can I move my data to a new phone?",
         answer:
-          "Yes. Save a backup file in Settings and open it on the new phone. It holds your settings, bookmarks, and worship records."
+          "Yes. Save a backup file in Settings, then tap “Restore from a backup” on the first page of Solatify on the new phone. It holds your settings, bookmarks, and worship records."
       },
       {
         question: "Is there an iPhone version?",
@@ -438,7 +438,7 @@ export const localizedContent = {
     },
     screenshotsSection: {
       eyebrow: "Tampilan",
-      title: `Layar asli dari versi ${release.version}.`
+      title: "Layar asli dari aplikasinya."
     },
     screenshots: [
       { name: "home-light", title: "Beranda", alt: "Beranda dengan sisa waktu menuju Dzuhur dan jadwal salat hari itu" },
@@ -558,7 +558,7 @@ export const localizedContent = {
       {
         question: "Bisakah data saya dipindahkan ke HP baru?",
         answer:
-          "Bisa. Simpan file cadangan dari Pengaturan, lalu buka di HP baru. Isinya pengaturan, penanda ayat, dan catatan ibadahmu."
+          "Bisa. Simpan file cadangan dari Pengaturan, lalu ketuk “Pulihkan dari cadangan” di halaman pertama Solatify di HP baru. Isinya pengaturan, penanda ayat, dan catatan ibadahmu."
       },
       {
         question: "Apakah ada versi iPhone?",
