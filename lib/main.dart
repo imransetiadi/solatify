@@ -13,6 +13,7 @@ import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/navigation/start_page.dart';
 import 'package:solatify/core/network/old_android_certificates.dart';
+import 'package:solatify/core/services/time_to_act.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/keyboard_pan.dart';
@@ -184,6 +185,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
     ref.read(adhanPlaybackProvider);
     // Fetches the prayers that were ticked on their notification.
     ref.read(prayedTicksProvider);
+    unawaited(TimeToAct.read());
   }
 
   @override
@@ -198,6 +200,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
       // Re-ensure Hive boxes are open and stable when app resumes
       _reopenHiveBoxes();
       _refreshAfterResume();
+      unawaited(TimeToAct.read());
     }
   }
 

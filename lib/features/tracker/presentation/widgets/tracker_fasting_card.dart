@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -150,22 +151,17 @@ class TrackerFastingCard extends ConsumerWidget {
     final notifier = ref.read(fastingProvider.notifier);
     SolatifyHaptics.success();
     notifier.setOwed(owed - 1);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l.madeUpOneFastDone(owed - 1)),
-          persist: false,
-          action: SnackBarAction(
-            label: l.undo,
-            onPressed: () => notifier.setOwed(owed),
-          ),
-        ),
-      );
+    showActionMessage(
+      context,
+      message: l.madeUpOneFastDone(owed - 1),
+      actionLabel: l.undo,
+      onAction: () => notifier.setOwed(owed),
+    );
   }
 
   Future<void> _editOwed(BuildContext context, WidgetRef ref, int owed) async {
     SolatifyHaptics.selection();
+    hideActionMessage(context);
     final value = await showDialog<int>(
       context: context,
       builder: (_) => _OwedFastsDialog(owed: owed),

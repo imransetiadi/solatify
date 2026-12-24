@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/kept_texts.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -73,20 +74,12 @@ class TrackerOwedPrayersCard extends ConsumerWidget {
 
     SolatifyHaptics.success();
     setCount(before - 1);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            l.madeUpOnePrayerDone(l.prayerName(prayer), before - 1),
-          ),
-          persist: false,
-          action: SnackBarAction(
-            label: l.undo,
-            onPressed: () => setCount(before),
-          ),
-        ),
-      );
+    showActionMessage(
+      context,
+      message: l.madeUpOnePrayerDone(l.prayerName(prayer), before - 1),
+      actionLabel: l.undo,
+      onAction: () => setCount(before),
+    );
   }
 
   Future<void> _edit(
@@ -95,6 +88,7 @@ class TrackerOwedPrayersCard extends ConsumerWidget {
     OwedPrayers owed,
   ) async {
     SolatifyHaptics.selection();
+    hideActionMessage(context);
     final notifier = ref.read(owedPrayersProvider.notifier);
     final updated = await showModalBottomSheet<OwedPrayers>(
       context: context,

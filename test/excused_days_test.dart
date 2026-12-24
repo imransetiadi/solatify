@@ -310,6 +310,10 @@ void main() {
       await tap(tester, 'Hapus tanda');
       expect(find.text('Tidak dihitung'), findsNothing);
       expect(find.text('Haid atau nifas'), findsOneWidget);
+      expect(find.text('Urungkan'), findsOneWidget);
+      // A new mark ends the offer to bring the old one back.
+      await tap(tester, 'Haid atau nifas');
+      expect(find.text('Urungkan'), findsNothing);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));

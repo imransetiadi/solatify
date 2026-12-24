@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/presentation/providers/excused_days_provider.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
@@ -26,6 +27,7 @@ class TrackerExcusedButton extends ConsumerWidget {
 
   void _choose(BuildContext context, WidgetRef ref) {
     SolatifyHaptics.selection();
+    hideActionMessage(context);
     final notifier = ref.read(excusedDaysProvider.notifier);
     final label = trackerIsSameDay(date, DateTime.now())
         ? null
@@ -81,18 +83,12 @@ class TrackerExcusedNotice extends ConsumerWidget {
     void change(Future<void> action, String message) {
       SolatifyHaptics.selection();
       unawaited(action);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(message),
-            persist: false,
-            action: SnackBarAction(
-              label: l.undo,
-              onPressed: () => notifier.save(days),
-            ),
-          ),
-        );
+      showActionMessage(
+        context,
+        message: message,
+        actionLabel: l.undo,
+        onAction: () => notifier.save(days),
+      );
     }
 
     return Container(

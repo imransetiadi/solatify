@@ -24,6 +24,7 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.Surface
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import com.ryanheise.audioservice.AudioServiceActivity
 import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngine
@@ -79,6 +80,18 @@ class MainActivity : AudioServiceActivity() {
     /** An app that still runs knows its page better than Android does. */
     override fun shouldRestoreAndSaveState(): Boolean =
         !isStillRunning && super.shouldRestoreAndSaveState()
+
+    /**
+     * Android's setting "Time to take action" in milliseconds, 0 when it is
+     * left to the app.
+     */
+    private fun timeToAct(): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+        return getSystemService(AccessibilityManager::class.java)?.getRecommendedTimeoutMillis(
+            0,
+            AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
+        ) ?: 0
+    }
 
     private fun screenRotation(): Int {
         val screen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -254,6 +267,8 @@ class MainActivity : AudioServiceActivity() {
                     result.success("Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}")
 
                 "sdk" -> result.success(Build.VERSION.SDK_INT)
+
+                "timeToAct" -> result.success(timeToAct())
 
                 else -> result.notImplemented()
             }

@@ -636,6 +636,7 @@ class AppLocalizations {
       : 'Jadwal salat dan adzan masih mengikuti $city.';
   String keepPlace(String city) => isEnglish ? 'Keep $city' : 'Tetap $city';
   String get undo => isEnglish ? 'Undo' : 'Urungkan';
+  String get retry => isEnglish ? 'Retry' : 'Coba lagi';
   String get ramadanFastTitle => isEnglish ? 'Ramadan Fast' : 'Puasa Ramadan';
   String get fasted => isEnglish ? 'Fasted' : 'Puasa';
   String get notFasted => isEnglish ? 'Did not fast' : 'Tidak puasa';
