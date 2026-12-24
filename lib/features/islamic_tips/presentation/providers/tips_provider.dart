@@ -6,6 +6,7 @@ import 'package:solatify/features/islamic_tips/data/repositories/islamic_tip_rep
 import 'package:solatify/features/islamic_tips/domain/entities/islamic_tip.dart';
 import 'package:solatify/features/islamic_tips/domain/repositories/islamic_tip_repository.dart';
 import 'package:solatify/features/islamic_tips/domain/usecases/get_islamic_tips.dart';
+import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 // Data Source Provider
 final islamicTipLocalDataSourceProvider = Provider<IslamicTipLocalDataSource>((
@@ -37,7 +38,18 @@ final tipsProvider = FutureProvider<List<IslamicTip>>((ref) async {
 // same tip every month.
 final randomTipProvider = FutureProvider.autoDispose<IslamicTip>((ref) async {
   final today = ref.watch(todayProvider);
-  final tips = await ref.watch(tipsProvider.future);
+  final hijri = ref
+      .watch(settingsProvider.select((settings) => settings.hijri))
+      .dateOf(today);
+  final tips = [
+    for (final tip in await ref.watch(tipsProvider.future))
+      if (tip.season.includes(
+        today,
+        hijriMonth: hijri.hMonth,
+        hijriDay: hijri.hDay,
+      ))
+        tip,
+  ];
   final random = Random(today.year * 10000 + today.month * 100 + today.day);
   return tips[random.nextInt(tips.length)];
 });
