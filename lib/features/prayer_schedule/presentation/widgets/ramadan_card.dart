@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -40,7 +40,6 @@ class RamadanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final fmt = DateFormat('HH:mm');
     final style = TextStyle(
       color: SolatifyColors.text(context),
       fontSize: SolatifyType.body,
@@ -75,8 +74,8 @@ class RamadanCard extends StatelessWidget {
                   ),
                 ),
               ),
-            Text(l.ramadanSuhoorEnds(fmt.format(subuh)), style: style),
-            Text(l.ramadanIftar(fmt.format(magrib)), style: style),
+            Text(l.ramadanSuhoorEnds(context.clockTime(subuh)), style: style),
+            Text(l.ramadanIftar(context.clockTime(magrib)), style: style),
             if (day == 1)
               Padding(
                 padding: const EdgeInsets.only(top: SolatifySpacing.xs),

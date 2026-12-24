@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/database/hive_constants.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/navigation/router.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
 import 'package:solatify/features/notifications/domain/entities/adhan_problem.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
@@ -161,13 +161,13 @@ class NotificationService {
     required String timezoneName,
     required String soundMode,
     required bool isEnglish,
+    required bool uses24Hours,
     required String? Function(PrayerNotificationRequest request) detailOf,
   }) async {
     if (defaultTargetPlatform != TargetPlatform.android) return null;
 
     try {
       await _ensureInitialized();
-      final timeFormat = DateFormat('HH:mm');
       final alarms = [
         for (final request in requests)
           _androidPrayerAlarm(
@@ -175,7 +175,10 @@ class NotificationService {
             text: _prayerNotificationText(
               prayerKey: request.prayerKey,
               location: location,
-              prayerTime: timeFormat.format(request.prayerTime),
+              prayerTime: formatClockTime(
+                request.prayerTime,
+                uses24Hours: uses24Hours,
+              ),
               notificationTime: request.notificationTime,
               timezoneName: timezoneName,
               isEnglish: isEnglish,

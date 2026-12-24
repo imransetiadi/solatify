@@ -1,9 +1,9 @@
 import 'package:adhan/adhan.dart' show HighLatitudeRule;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -109,7 +109,6 @@ class _RuleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final time = DateFormat('HH:mm');
     final muted = TextStyle(
       color: SolatifyColors.muted(context),
       fontSize: SolatifyType.caption,
@@ -145,8 +144,8 @@ class _RuleButton extends StatelessWidget {
             ),
           ),
           Text(
-            '${l.prayerName('isya')} ${time.format(night.isha)}, '
-            '${l.prayerName('subuh')} ${time.format(night.fajr)}',
+            '${l.prayerName('isya')} ${context.clockTime(night.isha)}, '
+            '${l.prayerName('subuh')} ${context.clockTime(night.fajr)}',
             style: TextStyle(
               color: SolatifyColors.text(context),
               fontSize: SolatifyType.body,

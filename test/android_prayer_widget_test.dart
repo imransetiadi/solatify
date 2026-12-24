@@ -64,6 +64,17 @@ void main() {
     expect(provider, contains('data.expiredLabel.isNotEmpty()'));
   });
 
+  test('Android widget leaves out AM and PM where they do not fit', () {
+    const dir = 'android/app/src/main/kotlin/com/solatify/app/solatify/widget';
+    final store = File('$dir/PrayerWidgetStore.kt').readAsStringSync();
+    final provider = File('$dir/PrayerWidgetProvider.kt').readAsStringSync();
+
+    // The space that the app writes in front of them (see clock_time.dart).
+    expect(store, contains(r"timeLabel.substringBefore('\u00A0')"));
+    expect(provider, contains('SLOT_TIME_IDS[index], slot.shortTimeLabel'));
+    expect(provider, contains('else next.shortTimeLabel'));
+  });
+
   test('Android widget is redrawn after the clock or timezone changes', () {
     final manifest = File(
       'android/app/src/main/AndroidManifest.xml',

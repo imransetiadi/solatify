@@ -374,6 +374,7 @@ void main() {
           });
       await service.init();
       return service.syncAndroidPrayerAlarms(
+        uses24Hours: true,
         cancelIds: [1, 1003],
         requests: [request(1002), request(5002, minutesBefore: 10)],
         location: 'Jakarta',

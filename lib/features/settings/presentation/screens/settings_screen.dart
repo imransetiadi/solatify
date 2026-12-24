@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -395,11 +395,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context: context,
       initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
       helpText: AppLocalizations.of(context).khatamReminderTime,
-      // Every time in the app is written this way.
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
     );
     if (chosen == null) return;
     // The scheduler follows this on its own.
@@ -427,8 +422,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .updateLastThirdReminderMinutes(minutes);
   }
 
-  static String _clockTime(int minutes) =>
-      DateFormat('HH:mm').format(DateTime(2000, 1, 1, 0, minutes));
+  String _clockTime(int minutes) =>
+      context.clockTime(DateTime(2000, 1, 1, 0, minutes));
 
   Future<void> _showThemeSheet(ThemeMode currentMode) async {
     final l = AppLocalizations.of(context);

@@ -130,7 +130,11 @@ void main() {
       ],
     );
     expect(
-      buildPrayerWidgetSlots(todayTimes: today, tomorrowTimes: tomorrow),
+      buildPrayerWidgetSlots(
+        uses24Hours: true,
+        todayTimes: today,
+        tomorrowTimes: tomorrow,
+      ),
       hasLength(8),
     );
   });

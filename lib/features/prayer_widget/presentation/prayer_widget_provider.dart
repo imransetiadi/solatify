@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/today_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
@@ -123,6 +123,7 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
     lateTimes: timesState.lateTimes,
     laterDays: laterDays,
     isEnglish: settings.language == 'en',
+    uses24Hours: ref.watch(uses24HoursProvider),
   );
   final next = nextPrayerWidgetSlot(slots, now);
   return PrayerWidgetPayload(
@@ -156,7 +157,8 @@ class PrayerWidgetSlot {
   final String name;
   final DateTime time;
 
-  /// Clock time in the prayer location's timezone (not the device's).
+  /// Clock time in the prayer location's timezone (not the device's), with AM
+  /// or PM where the phone is set to 12 hours.
   final String timeLabel;
 }
 
@@ -180,8 +182,8 @@ List<PrayerWidgetSlot> buildPrayerWidgetSlots({
   Map<String, DateTime> lateTimes = const {},
   List<Map<String, DateTime?>> laterDays = const [],
   bool isEnglish = false,
+  required bool uses24Hours,
 }) {
-  final timeFormat = DateFormat.Hm();
   final l = AppLocalizations(Locale(isEnglish ? 'en' : 'id'));
   final slots = <PrayerWidgetSlot>[
     for (final day in <Map<String, DateTime?>>[
@@ -196,7 +198,7 @@ List<PrayerWidgetSlot> buildPrayerWidgetSlots({
             // Same names as the app, so Friday's Dhuhr reads Jumu'ah too.
             name: l.prayerNameOn(key, time),
             time: time,
-            timeLabel: timeFormat.format(time),
+            timeLabel: formatClockTime(time, uses24Hours: uses24Hours),
           ),
   ];
   slots.sort((a, b) => a.time.compareTo(b.time));

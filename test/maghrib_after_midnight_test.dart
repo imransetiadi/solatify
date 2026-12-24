@@ -95,6 +95,7 @@ void main() {
 
   test('the widget counts down to it', () {
     final slots = buildPrayerWidgetSlots(
+      uses24Hours: true,
       todayTimes: night.todayTimes,
       tomorrowTimes: night.tomorrowTimes,
       lateTimes: night.lateTimes,

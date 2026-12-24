@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
@@ -81,12 +82,12 @@ MonthScheduleTable buildMonthScheduleTable({
   required LocationEntity location,
   required SettingsState settings,
   required AppLocalizations l,
+  required bool uses24Hours,
 }) {
   final locale = l.isEnglish ? 'en_US' : 'id_ID';
   final timezoneName = PrayerTimezoneService.forLocation(location);
   final rule = HighLatitudeRuleKey.fromKey(settings.highLatitudeRule);
   final isHijri = month.calendar == MonthCalendar.hijri;
-  final time = DateFormat('HH:mm');
   final fullDate = DateFormat('EEEE, d MMMM', locale);
   // In a Hijri month the days fall in two calendar months.
   final shortDate = DateFormat(isHijri ? 'EEE d/M' : 'EEE d', locale);
@@ -135,7 +136,7 @@ MonthScheduleTable buildMonthScheduleTable({
         if (isHijri) ...[hijriDay, civilDay] else ...[civilDay, hijriDay],
         for (final key in _timeKeys)
           if (times[key] case final at?)
-            time.format(at)
+            formatShortClockTime(at, uses24Hours: uses24Hours)
           else
             MonthScheduleTable.noTime,
       ],
@@ -149,7 +150,8 @@ MonthScheduleTable buildMonthScheduleTable({
             isEnglish: l.isEnglish,
           ),
         for (final key in _timeKeys)
-          if (times[key] case final at?) '${nameOf(key)} ${time.format(at)}',
+          if (times[key] case final at?)
+            '${nameOf(key)} ${formatClockTime(at, uses24Hours: uses24Hours)}',
       ].join(', '),
     );
   }

@@ -117,6 +117,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen> {
       location: location,
       settings: settings,
       l: l,
+      uses24Hours: MediaQuery.alwaysUse24HourFormatOf(context),
     );
     final muted = SolatifyColors.muted(context);
 

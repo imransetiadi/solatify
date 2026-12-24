@@ -90,6 +90,7 @@ void main() {
     SettingsState settings = _settings,
     String language = 'id',
   }) => buildMonthScheduleTable(
+    uses24Hours: true,
     month: ScheduleMonth.of(day, calendar),
     location: place,
     settings: settings,

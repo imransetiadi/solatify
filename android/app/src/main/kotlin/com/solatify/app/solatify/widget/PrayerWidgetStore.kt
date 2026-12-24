@@ -90,7 +90,11 @@ data class PrayerWidgetData(
     }
 }
 
-/** One prayer synced by the app: `name|epochMillis|HH:mm`, entries joined by `;`. */
+/**
+ * One prayer synced by the app: `name|epochMillis|time`, entries joined by `;`.
+ * The time is written as the phone is set: "18:28", or "6:28 PM" with a space
+ * that does not break.
+ */
 data class PrayerSlot(
     val name: String,
     val epochMillis: Long,
@@ -98,6 +102,9 @@ data class PrayerSlot(
 ) {
     /** "Dzuhur (Jumat)" is too long for a column of the five times. */
     val shortName: String get() = name.substringBefore(" (")
+
+    /** Without AM or PM, where there is no room for it. */
+    val shortTimeLabel: String get() = timeLabel.substringBefore('\u00A0')
 
     companion object {
         fun parse(raw: String?): List<PrayerSlot> {

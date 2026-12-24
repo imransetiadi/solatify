@@ -131,6 +131,7 @@ void main() {
 
   test('the widget shows it, and five times on each day', () {
     final slots = buildPrayerWidgetSlots(
+      uses24Hours: true,
       todayTimes: night.todayTimes,
       tomorrowTimes: night.tomorrowTimes,
       lateTimes: night.lateTimes,
