@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/core/utils/decimal_text.dart';
 import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
@@ -510,7 +511,7 @@ class _LocationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = AppTheme.readableAccent(context);
-    final bearing = '${qiblaAngle.toStringAsFixed(1)}°';
+    final bearing = '${oneDecimal(qiblaAngle, isEnglish: isEnglish)}°';
 
     return GlassContainer(
       borderRadius: SolatifyRadius.md,

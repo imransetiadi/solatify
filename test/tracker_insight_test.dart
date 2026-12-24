@@ -81,7 +81,7 @@ void main() {
     await show(tester);
 
     expect(find.text('100%'), findsNWidgets(5));
-    expect(find.text('5.0/hari'), findsOneWidget);
+    expect(find.text('5,0/hari'), findsOneWidget);
     expect(find.text('Semua salat'), findsOneWidget);
     expect(find.text('Perlu fokus'), findsNothing);
     expect(find.textContaining('kuatkan'), findsNothing);
@@ -92,7 +92,7 @@ void main() {
 
     expect(find.text('83%'), findsOneWidget);
     expect(find.text('100%'), findsNWidgets(4));
-    expect(find.text('4.8/hari'), findsOneWidget);
+    expect(find.text('4,8/hari'), findsOneWidget);
     expect(find.text('Perlu fokus'), findsOneWidget);
     expect(find.textContaining('kuatkan Ashar'), findsOneWidget);
   });
