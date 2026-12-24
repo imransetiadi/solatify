@@ -49,7 +49,7 @@ class UpcomingEventCard extends ConsumerWidget {
       padding: ResponsiveLayout.cardPadding,
       onTap: () {
         SolatifyHaptics.selection();
-        context.go(AppRoutes.hijriCalendar);
+        context.push(AppRoutes.hijriCalendar);
       },
       child: Row(
         children: [

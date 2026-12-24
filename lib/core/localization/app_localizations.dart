@@ -357,6 +357,12 @@ class AppLocalizations {
     ExtraReminder.kahf => 'Surah Al-Kahf',
     ExtraReminder.voluntaryFast =>
       isEnglish ? 'Monday and Thursday fast' : 'Puasa Senin dan Kamis',
+    ExtraReminder.yearlyFasts =>
+      isEnglish
+          ? 'Fasts of Arafah, Tasu\'a and Ashura'
+          : 'Puasa Arafah, Tasua, dan Asyura',
+    ExtraReminder.whiteDaysFast =>
+      isEnglish ? 'Fast of the white days' : 'Puasa Ayyamul Bidh',
     ExtraReminder.khatam => khatamTitle,
     ExtraReminder.lastThird => lastThirdOfNight,
   };
@@ -373,6 +379,14 @@ class AppLocalizations {
       isEnglish
           ? 'The evening before, 30 minutes after Maghrib. Not in Ramadan, on Eid or on the days of Tashriq.'
           : 'Malam sebelumnya, 30 menit setelah Magrib. Tidak saat Ramadan, hari raya, dan hari Tasyrik.',
+    ExtraReminder.yearlyFasts =>
+      isEnglish
+          ? 'The evening before 9 Dhu al-Hijjah, 9 Muharram and 10 Muharram, 30 minutes after Maghrib'
+          : 'Malam sebelum 9 Dzulhijjah, 9 Muharram, dan 10 Muharram, 30 menit setelah Magrib',
+    ExtraReminder.whiteDaysFast =>
+      isEnglish
+          ? 'The evening before the 13th, 14th and 15th of a Hijri month, 30 minutes after Maghrib. Not in Ramadan or on the days of Tashriq.'
+          : 'Malam sebelum tanggal 13, 14, dan 15 bulan Hijriah, 30 menit setelah Magrib. Tidak saat Ramadan dan hari Tasyrik.',
     ExtraReminder.khatam =>
       isEnglish
           ? 'On days when that day\'s part is not ticked yet'

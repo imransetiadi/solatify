@@ -296,6 +296,129 @@ void main() {
     });
   });
 
+  group('fasts by the Hijri calendar', () {
+    ({int day, int month}) hijriDayOf(PrayerNotificationRequest request) =>
+        request.hijriDay!;
+
+    test('Arafah, Tasua and Ashura are announced the evening before', () {
+      // 9 Dhu al-Hijjah 1448 is Saturday, 15 May 2027.
+      final arafah = _requests(DateTime(2027, 5, 12, 9), {
+        ExtraReminder.yearlyFasts,
+      }).single;
+      expect(arafah.prayerKey, arafahFastKey);
+      expect(arafah.notificationTime, DateTime(2027, 5, 14, 18, 37));
+      expect(arafah.prayerTime, DateTime(2027, 5, 15, 4, 12));
+      expect(hijriDayOf(arafah), (day: 9, month: 12));
+
+      // 9 and 10 Muharram 1449 are 14 and 15 June 2027.
+      final muharram = _requests(DateTime(2027, 6, 12, 9), {
+        ExtraReminder.yearlyFasts,
+      });
+      expect(
+        muharram.map((r) => (r.prayerKey, r.notificationTime, hijriDayOf(r))),
+        [
+          (tasuaFastKey, DateTime(2027, 6, 13, 18, 37), (day: 9, month: 1)),
+          (ashuraFastKey, DateTime(2027, 6, 14, 18, 37), (day: 10, month: 1)),
+        ],
+      );
+    });
+
+    test('they move with the date where the user lives', () {
+      final arafah = _requests(DateTime(2027, 5, 12, 9), {
+        ExtraReminder.yearlyFasts,
+      }, hijriDayAdjustment: 1).single;
+      expect(arafah.notificationTime, DateTime(2027, 5, 15, 18, 37));
+    });
+
+    test('the white days are announced on three evenings', () {
+      // 13 Muharram 1449 is 18 June 2027.
+      final white = _requests(DateTime(2027, 6, 16, 9), {
+        ExtraReminder.whiteDaysFast,
+      });
+      expect(white.map((r) => (r.prayerKey, r.notificationTime.day)), [
+        for (final day in [17, 18, 19]) (whiteDaysFastKey, day),
+      ]);
+      expect(white.map(hijriDayOf), [
+        for (final day in [13, 14, 15]) (day: day, month: 1),
+      ]);
+    });
+
+    test('but not in Ramadan or on a day of Tashriq', () {
+      // 13 Ramadan 1448 is 20 February 2027, 13 Dhu al-Hijjah 19 May.
+      expect(
+        _requests(DateTime(2027, 2, 18, 9), {ExtraReminder.whiteDaysFast}),
+        isEmpty,
+      );
+      expect(
+        _requests(DateTime(2027, 5, 17, 9), {
+          ExtraReminder.whiteDaysFast,
+        }).map(hijriDayOf),
+        [(day: 14, month: 12), (day: 15, month: 12)],
+      );
+    });
+
+    test('a Monday that is one of them has both, with ids of their own', () {
+      final both = _requests(DateTime(2027, 6, 13, 9), {
+        ExtraReminder.voluntaryFast,
+        ExtraReminder.yearlyFasts,
+      }).where((r) => r.notificationTime.day == 13);
+      expect(both.map((r) => r.prayerKey), {mondayFastKey, tasuaFastKey});
+      expect({for (final r in both) r.notificationId}, hasLength(2));
+      expect(
+        managedPrayerNotificationIds,
+        containsAll([for (final r in both) r.notificationId]),
+      );
+    });
+
+    test('another date is another notification', () {
+      String keyOf(({int day, int month}) hijriDay) =>
+          buildPrayerNotificationKey(
+            prayerKey: whiteDaysFastKey,
+            prayerTime: DateTime(2027, 6, 18, 4, 12),
+            hijriDay: hijriDay,
+          );
+      expect(keyOf((day: 13, month: 1)), isNot(keyOf((day: 14, month: 1))));
+      expect(
+        prayerNotificationTargetTime(keyOf((day: 13, month: 1))),
+        DateTime(2027, 6, 18, 4, 12),
+      );
+    });
+
+    test('the text names the date and whose calendar it is', () {
+      String text(String key, String date, {bool isEnglish = false}) => [
+        NotificationService.getNotificationTitle(
+          key,
+          'Jakarta',
+          isEnglish: isEnglish,
+        ),
+        NotificationService.getNotificationMessage(
+          key,
+          'Jakarta',
+          '04:12',
+          isEnglish: isEnglish,
+          detail: date,
+        ),
+      ].join(' | ');
+      expect(
+        text(arafahFastKey, '9 Dzulhijjah'),
+        'Puasa Arafah | Besok 9 Dzulhijjah. Bagi yang ingin berpuasa dan '
+        'tidak sedang berhaji, Subuh pukul 04:12. Tanggal ini menurut '
+        'kalender di aplikasi, bisa beda 1 hari dari penetapan di tempatmu.',
+      );
+      expect(
+        text(ashuraFastKey, '10 Muharram', isEnglish: true),
+        'Fast of Ashura | Tomorrow is 10 Muharram. For those who wish to '
+        'fast, Fajr is at 04:12. This is the date in the app\'s calendar and '
+        'may differ by a day from the one announced where you live.',
+      );
+      expect(
+        text(whiteDaysFastKey, '13 Muharram'),
+        startsWith('Puasa Ayyamul Bidh | Besok 13 Muharram. Bagi yang ingin '),
+      );
+      expect(text(tasuaFastKey, '9 Muharram'), startsWith('Puasa Tasua | '));
+    });
+  });
+
   test('ids are unique and can always be cancelled', () {
     final requests = _requests(
       tuesday,
@@ -407,10 +530,15 @@ void main() {
         kahfKey,
         khatamKey,
         ramadanEndKey,
+        arafahFastKey,
+        tasuaFastKey,
+        ashuraFastKey,
+        whiteDaysFastKey,
       ])
         key: notificationRoute(key),
     });
     expect(notificationRoute(ramadanEndKey), '/home');
+    expect(notificationRoute(arafahFastKey), '/islamic-content/hijri-calendar');
     expect(notificationRoute(mondayFastKey), '/schedule');
     expect(notificationRoute(lastThirdKey), '/schedule');
     expect(notificationRoute('subuh'), '/schedule');

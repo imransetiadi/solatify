@@ -710,6 +710,10 @@ class NotificationService {
       kahfKey,
       mondayFastKey,
       thursdayFastKey,
+      arafahFastKey,
+      tasuaFastKey,
+      ashuraFastKey,
+      whiteDaysFastKey,
       khatamKey,
       lastThirdKey,
     }.contains(payload.toLowerCase());
@@ -1041,6 +1045,14 @@ class NotificationService {
         return isEnglish ? 'Monday fast' : 'Puasa sunnah Senin';
       case thursdayFastKey:
         return isEnglish ? 'Thursday fast' : 'Puasa sunnah Kamis';
+      case arafahFastKey:
+        return isEnglish ? 'Fast of Arafah' : 'Puasa Arafah';
+      case tasuaFastKey:
+        return isEnglish ? 'Fast of Tasu\'a' : 'Puasa Tasua';
+      case ashuraFastKey:
+        return isEnglish ? 'Fast of Ashura' : 'Puasa Asyura';
+      case whiteDaysFastKey:
+        return isEnglish ? 'Fast of the white days' : 'Puasa Ayyamul Bidh';
       case khatamKey:
         return isEnglish ? 'Finish the Qur\'an' : 'Target khatam';
       case lastThirdKey:
@@ -1064,7 +1076,7 @@ class NotificationService {
   }
 
   /// [detail] is what only the app can word: what to read that day for
-  /// [khatamKey], and from when there are prayer times again for
+  /// [khatamKey], the Hijri date of a fast that follows it, and from when there are prayer times again for
   /// [adhanPausesNotificationKey].
   static String getNotificationMessage(
     String prayerKey,
@@ -1126,6 +1138,17 @@ class NotificationService {
         return isEnglish
             ? 'Tomorrow is Thursday. For those who wish to fast, Fajr is at $prayerTime.'
             : 'Besok Kamis. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
+      case arafahFastKey || tasuaFastKey || ashuraFastKey || whiteDaysFastKey:
+        final isArafah = prayerKey == arafahFastKey;
+        return isEnglish
+            ? 'Tomorrow is $detail. For those who wish to fast'
+                  '${isArafah ? ' and are not on Hajj' : ''}, Fajr is at '
+                  '$prayerTime. This is the date in the app\'s calendar and may '
+                  'differ by a day from the one announced where you live.'
+            : 'Besok $detail. Bagi yang ingin berpuasa'
+                  '${isArafah ? ' dan tidak sedang berhaji' : ''}, Subuh pukul '
+                  '$prayerTime. Tanggal ini menurut kalender di aplikasi, bisa '
+                  'beda 1 hari dari penetapan di tempatmu.';
       case khatamKey:
         return isEnglish
             ? '$detail. Tap to open the Qur\'an.'

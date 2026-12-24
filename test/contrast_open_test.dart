@@ -96,7 +96,7 @@ void main() {
 
     Future<void> show(WidgetTester tester, Widget home) async {
       // Tall, so that nothing has to be scrolled to.
-      tester.view.physicalSize = const Size(400, 4000);
+      tester.view.physicalSize = const Size(400, 4600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(

@@ -8,6 +8,7 @@ import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
+import 'package:solatify/features/hijri_calendar/domain/services/voluntary_fast.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/backup_reminder_card.dart';
@@ -40,10 +41,10 @@ class TrackerScreen extends ConsumerWidget {
     final selectedDate = ref.watch(trackerSelectedDateProvider);
     // Kept while another day is loading and the calendar is not there.
     final calendarMonth = ref.watch(trackerCalendarMonthProvider);
-    final fastingDay = ramadanDay(
-      selectedDate,
-      hijri: ref.watch(settingsProvider.select((settings) => settings.hijri)),
+    final hijri = ref.watch(
+      settingsProvider.select((settings) => settings.hijri),
     );
+    final fastingDay = ramadanDay(selectedDate, hijri: hijri);
     final customHabits = ref.watch(customHabitProvider);
     final customHabitTargets = ref.watch(customHabitTargetProvider);
     final colorScheme = Theme.of(context).colorScheme;
@@ -78,6 +79,10 @@ class TrackerScreen extends ConsumerWidget {
                   log: log,
                   selectedDate: selectedDate,
                   fastingDay: fastingDay,
+                  offersVoluntaryFast: isForVoluntaryFast(
+                    selectedDate,
+                    hijri: hijri,
+                  ),
                   customHabits: customHabits,
                   customHabitTargets: customHabitTargets,
                   weeklyStatsAsync: weeklyStatsAsync,
@@ -294,6 +299,7 @@ class _TrackerContent extends ConsumerWidget {
     required this.log,
     required this.selectedDate,
     required this.fastingDay,
+    required this.offersVoluntaryFast,
     required this.customHabits,
     required this.customHabitTargets,
     required this.weeklyStatsAsync,
@@ -313,6 +319,9 @@ class _TrackerContent extends ConsumerWidget {
 
   /// Day of Ramadan of [selectedDate], or null outside Ramadan.
   final int? fastingDay;
+
+  /// False when [selectedDate] is not a day for a voluntary fast.
+  final bool offersVoluntaryFast;
   final List<String> customHabits;
   final Map<String, CustomHabitTarget> customHabitTargets;
   final AsyncValue<WeeklyStatsEntity> weeklyStatsAsync;
@@ -401,6 +410,7 @@ class _TrackerContent extends ConsumerWidget {
           onRenameHabit: onRenameHabit,
           onDeleteHabit: onDeleteHabit,
           onUpdateHabitProgress: onUpdateHabitProgress,
+          offersVoluntaryFast: offersVoluntaryFast,
         ),
         SizedBox(height: gap),
         if (fastingDay == null) ...[fastingCard, SizedBox(height: gap)],

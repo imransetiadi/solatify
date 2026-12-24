@@ -1,5 +1,6 @@
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
+import 'package:solatify/features/hijri_calendar/domain/services/voluntary_fast.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/night_times.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/schedule_date.dart';
@@ -13,6 +14,10 @@ const String eveningDhikrKey = 'zikir_petang';
 const String kahfKey = 'al_kahf';
 const String mondayFastKey = 'puasa_senin';
 const String thursdayFastKey = 'puasa_kamis';
+const String arafahFastKey = 'puasa_arafah';
+const String tasuaFastKey = 'puasa_tasua';
+const String ashuraFastKey = 'puasa_asyura';
+const String whiteDaysFastKey = 'puasa_ayyamul_bidh';
 const String khatamKey = 'khatam';
 const String lastThirdKey = 'sepertiga_malam';
 
@@ -34,6 +39,10 @@ String notificationRoute(String key) => switch (key) {
   kahfKey => AppRoutes.quranSurah(18),
   khatamKey => AppRoutes.quran,
   ramadanEndKey => AppRoutes.home,
+  arafahFastKey ||
+  tasuaFastKey ||
+  ashuraFastKey ||
+  whiteDaysFastKey => AppRoutes.hijriCalendar,
   _ => AppRoutes.schedule,
 };
 
@@ -42,8 +51,9 @@ String notificationRoute(String key) => switch (key) {
 ///
 /// - Dhikr: 30 minutes after Fajr and after Asr.
 /// - Al-Kahf: on Friday, three hours before Dhuhr.
-/// - Monday and Thursday fast: 30 minutes after Maghrib the evening before,
-///   except when that day is in Ramadan or a day on which one does not fast.
+/// - Voluntary fasts (Monday and Thursday; Arafah, Tasua and Ashura; the
+///   white days): 30 minutes after Maghrib the evening before, except when
+///   that day is in Ramadan or a day on which one does not fast.
 /// - Target to finish the Qur'an: at [khatamReminderMinutes] after midnight
 ///   on the clock of the phone, on days when [khatamPlan] has something left
 ///   to read. Later days are worked out as if nothing is ticked until then;
@@ -69,6 +79,7 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
       required DateTime prayerTime,
       required DateTime at,
       KhatamPart? khatamPart,
+      ({int day, int month})? hijriDay,
     }) {
       if (!at.isAfter(now)) return;
       requests.add(
@@ -79,6 +90,7 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
           notificationId: extraReminderNotificationId(day, reminder),
           isReminder: true,
           khatamPart: khatamPart,
+          hijriDay: hijriDay,
         ),
       );
     }
@@ -113,7 +125,9 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
             prayerTime: dhuhr,
             at: dhuhr.subtract(_kahfBeforeDhuhr),
           );
-        case ExtraReminder.voluntaryFast:
+        case ExtraReminder.voluntaryFast ||
+            ExtraReminder.yearlyFasts ||
+            ExtraReminder.whiteDaysFast:
           // The text names the Fajr of the fasting day, so the last day
           // that is planned gets no reminder yet.
           if (day + 1 >= days.length) continue;
@@ -121,15 +135,26 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
           final fajr = days[day + 1]['subuh'];
           final fastDay = scheduleDate(days[day + 1]);
           if (maghrib == null || fajr == null || fastDay == null) continue;
-          final key = switch (fastDay.weekday) {
-            DateTime.monday => mondayFastKey,
-            DateTime.thursday => thursdayFastKey,
-            _ => null,
+          if (!isForVoluntaryFast(fastDay, hijri: hijri)) continue;
+          final date = hijri.dateOf(fastDay);
+          final hijriDay = (day: date.hDay, month: date.hMonth);
+          final isWeekly = reminder == ExtraReminder.voluntaryFast;
+          final key = switch (reminder) {
+            ExtraReminder.yearlyFasts => _yearlyFastKey(hijriDay),
+            ExtraReminder.whiteDaysFast =>
+              hijriDay.day >= 13 && hijriDay.day <= 15
+                  ? whiteDaysFastKey
+                  : null,
+            _ => _weeklyFastKey(fastDay),
           };
-          if (key == null || !_isForVoluntaryFast(fastDay, hijri)) {
-            continue;
-          }
-          add(reminder, key, prayerTime: fajr, at: maghrib.add(_afterPrayer));
+          if (key == null) continue;
+          add(
+            reminder,
+            key,
+            prayerTime: fajr,
+            at: maghrib.add(_afterPrayer),
+            hijriDay: isWeekly ? null : hijriDay,
+          );
         case ExtraReminder.khatam:
           final at = DateTime(
             now.year,
@@ -165,13 +190,15 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
   return requests;
 }
 
-/// Not in Ramadan, on the two Eids or on the three days of Tashriq.
-bool _isForVoluntaryFast(DateTime date, HijriCorrection hijri) {
-  final hijriDate = hijri.dateOf(date);
-  return switch (hijriDate.hMonth) {
-    9 => false,
-    10 => hijriDate.hDay != 1,
-    12 => hijriDate.hDay < 10 || hijriDate.hDay > 13,
-    _ => true,
-  };
-}
+String? _weeklyFastKey(DateTime day) => switch (day.weekday) {
+  DateTime.monday => mondayFastKey,
+  DateTime.thursday => thursdayFastKey,
+  _ => null,
+};
+
+String? _yearlyFastKey(({int day, int month}) hijriDay) => switch (hijriDay) {
+  (day: 9, month: 12) => arafahFastKey,
+  (day: 9, month: 1) => tasuaFastKey,
+  (day: 10, month: 1) => ashuraFastKey,
+  _ => null,
+};
