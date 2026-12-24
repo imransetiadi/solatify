@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:solatify/core/navigation/kept_day.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
@@ -38,9 +39,26 @@ class PrayerScheduleScreen extends ConsumerStatefulWidget {
       _PrayerScheduleScreenState();
 }
 
-class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
+class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen>
+    with RestorationMixin {
   /// The day the user picked; null follows today, also overnight.
-  late DateTime? _pickedDate = widget.initialDate;
+  late final RestorableChosenDay _pickedDate = RestorableChosenDay(
+    now: ref.read(clockProvider),
+    initial: widget.initialDate,
+  );
+
+  @override
+  String get restorationId => 'schedule';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) =>
+      registerForRestoration(_pickedDate, 'day');
+
+  @override
+  void dispose() {
+    _pickedDate.dispose();
+    super.dispose();
+  }
 
   static const _prayerKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
@@ -57,10 +75,13 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
   }
 
   void _selectDate(DateTime date, {required DateTime today}) {
-    if (_getFormatDate(date) == _getFormatDate(_pickedDate ?? today)) return;
+    if (_getFormatDate(date) == _getFormatDate(_pickedDate.value ?? today))
+      return;
     SolatifyHaptics.selection();
     setState(() {
-      _pickedDate = _getFormatDate(date) == _getFormatDate(today) ? null : date;
+      _pickedDate.value = _getFormatDate(date) == _getFormatDate(today)
+          ? null
+          : date;
     });
   }
 
@@ -79,7 +100,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
     final today = DateUtils.dateOnly(
       PrayerCalculationService.cityNoon(timezoneName, now, 0),
     );
-    final selectedDate = _pickedDate ?? today;
+    final selectedDate = _pickedDate.value ?? today;
     final nextPrayerAt = ref.watch(
       countdownProvider.select((state) => state.nextPrayerAt),
     );
@@ -167,6 +188,7 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
         child: SafeArea(
           child: ResponsiveCenter(
             child: CustomScrollView(
+              restorationId: 'list',
               physics: const BouncingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(
@@ -277,6 +299,8 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen> {
                       vertical: ResponsiveLayout.itemGap,
                     ),
                     child: ListView.builder(
+                      // Tomorrow the strip begins with another day.
+                      restorationId: 'days from ${_getFormatDate(today)}',
                       scrollDirection: Axis.horizontal,
                       padding: pagePadding.copyWith(top: 0, bottom: 0),
                       itemCount: dateStrip.length,

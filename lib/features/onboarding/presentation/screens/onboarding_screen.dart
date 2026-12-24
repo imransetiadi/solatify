@@ -27,15 +27,31 @@ class OnboardingScreen extends ConsumerStatefulWidget {
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
+    with RestorationMixin {
   static const int _stepCount = 4;
   static const int _welcomeStep = 0;
   static const int _locationStep = 1;
   static const int _notificationStep = 2;
   static const int _summaryStep = 3;
 
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+  late final PageController _pageController;
+
+  /// Kept when Android ends the app in the background: somebody who looked up
+  /// their city elsewhere goes on where they were.
+  final RestorableInt _step = RestorableInt(_welcomeStep);
+  int get _currentPage => _step.value;
+
+  @override
+  String get restorationId => 'setup';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_step, 'step');
+    if (initialRestore) {
+      _pageController = PageController(initialPage: _currentPage);
+    }
+  }
 
   /// Set when GPS detection fails (permission denied, service off, timeout)
   /// so the location step can explain the manual fallback inline.
@@ -50,6 +66,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void dispose() {
     _pageController.dispose();
+    _step.dispose();
     super.dispose();
   }
 
@@ -232,7 +249,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           controller: _pageController,
                           onPageChanged: (page) {
                             setState(() {
-                              _currentPage = page;
+                              _step.value = page;
                             });
                           },
                           children: [

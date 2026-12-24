@@ -279,6 +279,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen>
     ProviderListenable<List<Dhikr>> provider, {
     String? note,
   }) => _DhikrListView(
+    restorationId: _keptNameOf(tab),
     dhikrList: ref.watch(provider),
     counts: _counts[tab]!,
     note: note,
@@ -392,6 +393,7 @@ int _targetOf(Dhikr dhikr) => dhikr.count < 1 ? 1 : dhikr.count;
 
 class _DhikrListView extends StatelessWidget {
   const _DhikrListView({
+    required this.restorationId,
     required this.dhikrList,
     required this.counts,
     required this.onIncrement,
@@ -400,6 +402,8 @@ class _DhikrListView extends StatelessWidget {
     this.note,
   });
 
+  /// Of this list on this day; the next one begins at its top.
+  final String restorationId;
   final List<Dhikr> dhikrList;
   final Map<int, int> counts;
 
@@ -430,6 +434,7 @@ class _DhikrListView extends StatelessWidget {
 
     return ResponsiveCenter(
       child: ListView.builder(
+        restorationId: restorationId,
         padding: ResponsiveLayout.pagePadding(
           context,
         ).copyWith(top: 16, bottom: ResponsiveLayout.bottomSafeGap),

@@ -220,6 +220,7 @@ class _NotificationHealthScreenState
       child: RefreshIndicator(
         onRefresh: _refreshHealth,
         child: ListView(
+          restorationId: 'list',
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),

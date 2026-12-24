@@ -41,6 +41,7 @@ class PrivacyScreen extends StatelessWidget {
       backRoute: AppRoutes.settings,
       padding: EdgeInsets.zero,
       child: ListView(
+        restorationId: 'list',
         padding: ResponsiveLayout.pagePadding(context).copyWith(
           top: ResponsiveLayout.itemGap,
           bottom: ResponsiveLayout.bottomSafeGap,

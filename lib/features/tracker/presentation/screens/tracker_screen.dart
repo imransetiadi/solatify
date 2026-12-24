@@ -22,6 +22,7 @@ import 'package:solatify/features/tracker/presentation/widgets/tracker_fasting_c
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_section.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sheets.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_heatmap_card.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_day_keeper.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_insight_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_owed_prayers_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_prayer_checklist.dart';
@@ -49,128 +50,135 @@ class TrackerScreen extends ConsumerWidget {
     final customHabitTargets = ref.watch(customHabitTargetProvider);
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        foregroundColor: colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        title: Text(
-          isEnglish ? 'Worship Tracker' : 'Tracker Ibadah',
-          style: const TextStyle(fontWeight: FontWeight.bold),
+    return TrackerDayKeeper(
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          foregroundColor: colorScheme.onSurface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          title: Text(
+            isEnglish ? 'Worship Tracker' : 'Tracker Ibadah',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          centerTitle: true,
         ),
-        centerTitle: true,
-      ),
-      body: IslamicBackground(
-        child: ResponsiveCenter(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: ResponsiveLayout.pagePadding(context).copyWith(
-              top: SolatifySpacing.lg,
-              bottom: SolatifySpacing.bottomNav,
-            ),
-            child: trackerAsync.when(
-              data: (log) => _TrackerContent(
-                log: log,
-                selectedDate: selectedDate,
-                fastingDay: fastingDay,
-                customHabits: customHabits,
-                customHabitTargets: customHabitTargets,
-                weeklyStatsAsync: weeklyStatsAsync,
-                calendarMonth: calendarMonth,
-                onTogglePrayer: (prayer) =>
-                    _togglePrayer(context, ref, log, prayer),
-                onUpdateStatus: (prayer, status) {
-                  SolatifyHaptics.selection();
-                  ref
-                      .read(trackerProvider.notifier)
-                      .updatePrayerStatusDetail(prayer, status);
-                  ref.invalidate(trackerWeeklyStatsProvider);
-                },
-                onSelectDate: (date) {
-                  SolatifyHaptics.selection();
-                  ref.read(trackerSelectedDateProvider.notifier).state = date;
-                  if (trackerIsSameDay(date, DateTime.now())) {
-                    ref.invalidate(trackerCalendarMonthProvider);
-                  }
-                  ref.read(trackerProvider.notifier).loadLogForDate(date);
-                },
-                onToggleHabit: (habit) async {
-                  SolatifyHaptics.light();
-                  await ref.read(trackerProvider.notifier).toggleHabit(habit);
-                  // Habits count towards the heatmap and the streak.
-                  ref.invalidate(trackerWeeklyStatsProvider);
-                },
-                onAddHabit: (habitName, target, unit) {
-                  SolatifyHaptics.selection();
-                  ref.read(customHabitProvider.notifier).addHabit(habitName);
-                  if (target != null) {
-                    ref
-                        .read(customHabitTargetProvider.notifier)
-                        .setTarget(habitName, target: target, unit: unit);
-                  }
-                },
-                onRenameHabit: (oldName, newName) {
-                  SolatifyHaptics.selection();
-                  ref
-                      .read(customHabitProvider.notifier)
-                      .renameHabit(oldName, newName);
-                  ref
-                      .read(customHabitTargetProvider.notifier)
-                      .renameHabit(oldName, newName);
-                  // Logs are keyed by name: move the history along with it,
-                  // but only if the rename was accepted (not empty or taken).
-                  final newKey = newName.trim();
-                  final habits = ref.read(customHabitProvider);
-                  if (newKey != oldName &&
-                      habits.contains(newKey) &&
-                      !habits.contains(oldName)) {
+        body: IslamicBackground(
+          child: ResponsiveCenter(
+            child: SingleChildScrollView(
+              // There is no place to go back to before the day has been read.
+              key: ValueKey(trackerAsync.hasValue),
+              restorationId: trackerAsync.hasValue ? 'list' : null,
+              physics: const BouncingScrollPhysics(),
+              padding: ResponsiveLayout.pagePadding(context).copyWith(
+                top: SolatifySpacing.lg,
+                bottom: SolatifySpacing.bottomNav,
+              ),
+              child: trackerAsync.when(
+                data: (log) => _TrackerContent(
+                  log: log,
+                  selectedDate: selectedDate,
+                  fastingDay: fastingDay,
+                  customHabits: customHabits,
+                  customHabitTargets: customHabitTargets,
+                  weeklyStatsAsync: weeklyStatsAsync,
+                  calendarMonth: calendarMonth,
+                  onTogglePrayer: (prayer) =>
+                      _togglePrayer(context, ref, log, prayer),
+                  onUpdateStatus: (prayer, status) {
+                    SolatifyHaptics.selection();
                     ref
                         .read(trackerProvider.notifier)
-                        .renameHabitKey('custom:$oldName', 'custom:$newKey');
-                  }
-                },
-                onDeleteHabit: (habitName) {
-                  SolatifyHaptics.selection();
-                  ref.read(customHabitProvider.notifier).deleteHabit(habitName);
-                  ref
-                      .read(customHabitTargetProvider.notifier)
-                      .deleteHabit(habitName);
-                },
-                onUpdateHabitProgress: (habit, progress) async {
-                  SolatifyHaptics.selection();
-                  final target = habit.startsWith('custom:')
-                      ? customHabitTargets[habit.substring('custom:'.length)]
-                            ?.target
-                      : null;
-                  await ref
+                        .updatePrayerStatusDetail(prayer, status);
+                    ref.invalidate(trackerWeeklyStatsProvider);
+                  },
+                  onSelectDate: (date) {
+                    SolatifyHaptics.selection();
+                    ref.read(trackerSelectedDateProvider.notifier).state = date;
+                    if (trackerIsSameDay(date, DateTime.now())) {
+                      ref.invalidate(trackerCalendarMonthProvider);
+                    }
+                    ref.read(trackerProvider.notifier).loadLogForDate(date);
+                  },
+                  onToggleHabit: (habit) async {
+                    SolatifyHaptics.light();
+                    await ref.read(trackerProvider.notifier).toggleHabit(habit);
+                    // Habits count towards the heatmap and the streak.
+                    ref.invalidate(trackerWeeklyStatsProvider);
+                  },
+                  onAddHabit: (habitName, target, unit) {
+                    SolatifyHaptics.selection();
+                    ref.read(customHabitProvider.notifier).addHabit(habitName);
+                    if (target != null) {
+                      ref
+                          .read(customHabitTargetProvider.notifier)
+                          .setTarget(habitName, target: target, unit: unit);
+                    }
+                  },
+                  onRenameHabit: (oldName, newName) {
+                    SolatifyHaptics.selection();
+                    ref
+                        .read(customHabitProvider.notifier)
+                        .renameHabit(oldName, newName);
+                    ref
+                        .read(customHabitTargetProvider.notifier)
+                        .renameHabit(oldName, newName);
+                    // Logs are keyed by name: move the history along with it,
+                    // but only if the rename was accepted (not empty or taken).
+                    final newKey = newName.trim();
+                    final habits = ref.read(customHabitProvider);
+                    if (newKey != oldName &&
+                        habits.contains(newKey) &&
+                        !habits.contains(oldName)) {
+                      ref
+                          .read(trackerProvider.notifier)
+                          .renameHabitKey('custom:$oldName', 'custom:$newKey');
+                    }
+                  },
+                  onDeleteHabit: (habitName) {
+                    SolatifyHaptics.selection();
+                    ref
+                        .read(customHabitProvider.notifier)
+                        .deleteHabit(habitName);
+                    ref
+                        .read(customHabitTargetProvider.notifier)
+                        .deleteHabit(habitName);
+                  },
+                  onUpdateHabitProgress: (habit, progress) async {
+                    SolatifyHaptics.selection();
+                    final target = habit.startsWith('custom:')
+                        ? customHabitTargets[habit.substring('custom:'.length)]
+                              ?.target
+                        : null;
+                    await ref
+                        .read(trackerProvider.notifier)
+                        .updateHabitProgress(habit, progress, target: target);
+                    ref.invalidate(trackerWeeklyStatsProvider);
+                  },
+                ),
+                loading: () => SolatifyStateView.loading(
+                  title: isEnglish
+                      ? 'Loading worship tracker'
+                      : 'Memuat tracker ibadah',
+                  description: isEnglish
+                      ? 'Preparing today\'s worship checklist.'
+                      : 'Menyiapkan checklist ibadah hari ini.',
+                  compact: true,
+                ),
+                error: (_, _) => SolatifyStateView.error(
+                  title: isEnglish
+                      ? 'Tracker could not be loaded'
+                      : 'Tracker belum dapat dimuat',
+                  description: isEnglish
+                      ? 'Tap retry to load this date again.'
+                      : 'Ketuk coba lagi untuk memuat ulang tanggal ini.',
+                  actionLabel: isEnglish ? 'Retry' : 'Coba lagi',
+                  onAction: () => ref
                       .read(trackerProvider.notifier)
-                      .updateHabitProgress(habit, progress, target: target);
-                  ref.invalidate(trackerWeeklyStatsProvider);
-                },
-              ),
-              loading: () => SolatifyStateView.loading(
-                title: isEnglish
-                    ? 'Loading worship tracker'
-                    : 'Memuat tracker ibadah',
-                description: isEnglish
-                    ? 'Preparing today\'s worship checklist.'
-                    : 'Menyiapkan checklist ibadah hari ini.',
-                compact: true,
-              ),
-              error: (_, _) => SolatifyStateView.error(
-                title: isEnglish
-                    ? 'Tracker could not be loaded'
-                    : 'Tracker belum dapat dimuat',
-                description: isEnglish
-                    ? 'Tap retry to load this date again.'
-                    : 'Ketuk coba lagi untuk memuat ulang tanggal ini.',
-                actionLabel: isEnglish ? 'Retry' : 'Coba lagi',
-                onAction: () => ref
-                    .read(trackerProvider.notifier)
-                    .loadLogForDate(selectedDate),
-                compact: true,
+                      .loadLogForDate(selectedDate),
+                  compact: true,
+                ),
               ),
             ),
           ),

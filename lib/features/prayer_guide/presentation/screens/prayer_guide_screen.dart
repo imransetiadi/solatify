@@ -32,6 +32,7 @@ class PrayerGuideScreen extends ConsumerWidget {
       backRoute: AppRoutes.islamicContent,
       padding: EdgeInsets.zero,
       child: ListView(
+        restorationId: 'list',
         padding: ResponsiveLayout.pagePadding(
           context,
         ).copyWith(top: 16, bottom: ResponsiveLayout.bottomSafeGap),
