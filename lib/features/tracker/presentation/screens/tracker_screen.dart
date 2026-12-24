@@ -103,6 +103,15 @@ class TrackerScreen extends ConsumerWidget {
                       ref.invalidate(trackerCalendarMonthProvider);
                     }
                     ref.read(trackerProvider.notifier).loadLogForDate(date);
+                    // The calendar stands far below what it changes.
+                    final page = PrimaryScrollController.maybeOf(context);
+                    if (page != null && page.hasClients) {
+                      page.animateTo(
+                        0,
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOut,
+                      );
+                    }
                   },
                   onToggleHabit: (habit) async {
                     SolatifyHaptics.light();
@@ -361,28 +370,6 @@ class _TrackerContent extends ConsumerWidget {
           onSelectDate: onSelectDate,
         ),
         SizedBox(height: gap),
-        TrackerHeatmapCard(
-          weeklyStatsAsync: weeklyStatsAsync,
-          selectedDate: selectedDate,
-          onSelectDate: onSelectDate,
-          firstDate: ref.watch(trackerFirstDateProvider).value,
-          month: calendarMonth,
-          monthAsync: calendarMonth == null
-              ? null
-              : ref.watch(trackerMonthProvider(calendarMonth!)),
-          onChangeMonth: (month) {
-            SolatifyHaptics.selection();
-            ref.read(trackerCalendarMonthProvider.notifier).state = month;
-          },
-        ),
-        SizedBox(height: gap),
-        TrackerProgressCard(
-          completedCount: completedCount,
-          totalCount: trackerPrayerKeys.length,
-          isToday: trackerIsSameDay(selectedDate, DateTime.now()),
-          isExcused: isExcused,
-        ),
-        SizedBox(height: gap),
         TrackerPrayerChecklist(
           log: log,
           onTogglePrayer: onTogglePrayer,
@@ -396,6 +383,13 @@ class _TrackerContent extends ConsumerWidget {
           footer: excusedDays.enabled && !isExcused
               ? TrackerExcusedButton(date: selectedDate)
               : null,
+        ),
+        SizedBox(height: gap),
+        TrackerProgressCard(
+          completedCount: completedCount,
+          totalCount: trackerPrayerKeys.length,
+          isToday: trackerIsSameDay(selectedDate, DateTime.now()),
+          isExcused: isExcused,
         ),
         SizedBox(height: gap),
         // Part of the day's worship in Ramadan, a side note otherwise.
@@ -415,6 +409,22 @@ class _TrackerContent extends ConsumerWidget {
         SizedBox(height: gap),
         if (fastingDay == null) ...[fastingCard, SizedBox(height: gap)],
         const TrackerOwedPrayersCard(),
+        SizedBox(height: gap),
+        // To look at, not to fill in: below everything that is ticked daily.
+        TrackerHeatmapCard(
+          weeklyStatsAsync: weeklyStatsAsync,
+          selectedDate: selectedDate,
+          onSelectDate: onSelectDate,
+          firstDate: ref.watch(trackerFirstDateProvider).value,
+          month: calendarMonth,
+          monthAsync: calendarMonth == null
+              ? null
+              : ref.watch(trackerMonthProvider(calendarMonth!)),
+          onChangeMonth: (month) {
+            SolatifyHaptics.selection();
+            ref.read(trackerCalendarMonthProvider.notifier).state = month;
+          },
+        ),
         SizedBox(height: gap),
         TrackerInsightCard(weeklyStatsAsync: weeklyStatsAsync),
         if (completedCount > 0 || _hasOtherLogs)

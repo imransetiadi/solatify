@@ -41,9 +41,13 @@ class TrackerProgressCard extends StatelessWidget {
         ? (isEnglish
               ? 'MasyaAllah, may Allah keep you steadfast.'
               : 'MasyaAllah, semoga Allah mudahkan untuk terus istiqamah.')
-        : (isEnglish
+        : isToday && completedCount == 0
+        ? (isEnglish
               ? 'Start with one check today. May Allah ease your steps.'
-              : 'Mulai dari satu tanda hari ini. Semoga Allah mudahkan langkahmu.');
+              : 'Mulai dari satu tanda hari ini. Semoga Allah mudahkan langkahmu.')
+        : (isEnglish
+              ? 'May Allah ease your steps.'
+              : 'Semoga Allah mudahkan langkahmu.');
 
     return Semantics(
       container: true,

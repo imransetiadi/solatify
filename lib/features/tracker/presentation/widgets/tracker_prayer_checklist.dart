@@ -29,6 +29,8 @@ class TrackerPrayerChecklist extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEnglish = trackerIsEnglish(context);
+    final isToday = trackerIsSameDay(log.date, DateTime.now());
+    final day = trackerLongDate(log.date, isEnglish: isEnglish);
 
     return GlassContainer(
       padding: ResponsiveLayout.cardPadding,
@@ -37,14 +39,23 @@ class TrackerPrayerChecklist extends StatelessWidget {
         children: [
           TrackerCardHeader(
             icon: Icons.checklist_rounded,
-            title: isEnglish
-                ? 'Today\'s Worship Checklist'
-                : 'Ceklis Ibadah Hari Ini',
+            title: switch ((isEnglish, isToday)) {
+              (true, true) => 'Today\'s Worship Checklist',
+              (true, false) => 'Worship Checklist',
+              (false, true) => 'Ceklis Ibadah Hari Ini',
+              (false, false) => 'Ceklis Ibadah',
+            },
             subtitle: !showPrayers
                 ? null
-                : isEnglish
-                ? 'Tap a prayer once it is done. Slowly, consistency is what matters.'
-                : 'Tandai salat yang sudah ditunaikan hari ini. Pelan-pelan, yang penting istiqamah.',
+                : switch ((isEnglish, isToday)) {
+                    (true, true) =>
+                      'Tap a prayer once it is done. Slowly, consistency is what matters.',
+                    (true, false) => 'Tap the prayers that you prayed on $day.',
+                    (false, true) =>
+                      'Tandai salat yang sudah ditunaikan hari ini. Pelan-pelan, yang penting istiqamah.',
+                    (false, false) =>
+                      'Tandai salat yang sudah ditunaikan pada $day.',
+                  },
           ),
           if (notice case final notice?) ...[
             const SizedBox(height: SolatifySpacing.md),

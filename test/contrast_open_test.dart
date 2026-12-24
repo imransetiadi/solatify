@@ -35,6 +35,7 @@ import 'package:solatify/features/tracker/presentation/screens/tracker_screen.da
 import 'package:solatify/features/tracker/presentation/widgets/tracker_excused_day.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_fasting_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sheets.dart';
+import 'package:solatify/features/tracker/presentation/widgets/tracker_heatmap_card.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_owed_prayers_card.dart';
 
 import 'support/contrast.dart';
@@ -342,7 +343,13 @@ void main() {
           (find.byType(TrackerExcusedButton), BottomSheet),
           (change(TrackerFastingCard), AlertDialog),
           (change(TrackerOwedPrayersCard), BottomSheet),
-          (find.text('0%'), BottomSheet),
+          (
+            find.descendant(
+              of: find.byType(TrackerHeatmapCard),
+              matching: find.text('0%'),
+            ),
+            BottomSheet,
+          ),
         ]) {
           await tap(tester, finder);
           await check(tester, within: opens);
