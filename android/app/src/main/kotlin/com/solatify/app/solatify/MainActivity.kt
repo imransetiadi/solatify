@@ -1,5 +1,6 @@
 package com.solatify.app.solatify
 
+import com.solatify.app.solatify.backup.FileOpener
 import com.solatify.app.solatify.backup.FileSaver
 import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
@@ -216,7 +217,7 @@ class MainActivity : AudioServiceActivity() {
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "solatify/android_save_file",
+            "solatify/android_files",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "save" -> {
@@ -229,6 +230,9 @@ class MainActivity : AudioServiceActivity() {
                     }
                     FileSaver.save(this, name, type, contents, result)
                 }
+
+                "open" ->
+                    FileOpener.open(this, call.argument<List<String>>("types").orEmpty(), result)
 
                 else -> result.notImplemented()
             }
@@ -259,6 +263,7 @@ class MainActivity : AudioServiceActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (FileSaver.onActivityResult(this, requestCode, resultCode, data)) return
+        if (FileOpener.onActivityResult(this, requestCode, resultCode, data)) return
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
     }

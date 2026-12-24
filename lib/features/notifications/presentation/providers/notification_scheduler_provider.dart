@@ -258,6 +258,11 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         activeKeysById: _scheduledNotificationKeysById,
         requests: requests,
         now: clock(),
+        // The times may all stay the same: after a restored backup, or in the
+        // town next door.
+        contents:
+            '${settings.notificationSoundMode}:${settings.language}:'
+            '$locationStr',
       );
 
       if (plan.requestsToSchedule.isEmpty &&

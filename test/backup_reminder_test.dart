@@ -187,7 +187,7 @@ void main() {
       calls = [];
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(saveFileChannel, (call) {
+          .setMockMethodCallHandler(filesChannel, (call) {
             calls.add(call);
             return chosen();
           });
@@ -195,7 +195,7 @@ void main() {
     tearDown(() {
       debugDefaultTargetPlatformOverride = null;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(saveFileChannel, null);
+          .setMockMethodCallHandler(filesChannel, null);
     });
     Future<bool> save() =>
         saveBackupFile(name: 'a.json', contents: '{}', title: 'Cadangkan');
@@ -211,6 +211,23 @@ void main() {
       });
       chosen = () async => false;
       expect(await save(), isFalse);
+    });
+
+    test('the chosen file is read as it is, whatever its size', () async {
+      const text = '{"tracker_custom_habits": ["Şükür", "ذِكْر"]}';
+      chosen = () async => utf8.encode(text);
+      expect(await openBackupFile(), text);
+      expect(calls.single.method, 'open');
+      expect(calls.single.arguments, {
+        'types': ['application/json', 'application/octet-stream'],
+      });
+
+      chosen = () async => null;
+      expect(await openBackupFile(), isNull);
+      chosen = () async => Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
+      await expectLater(openBackupFile(), throwsFormatException);
+      chosen = () async => throw PlatformException(code: 'not_read');
+      await expectLater(openBackupFile(), throwsA(isA<PlatformException>()));
     });
 
     test('a file that was not written is not a backup', () async {

@@ -80,6 +80,7 @@ class BackupService {
       final box = await _open(name);
       final entries = <String, dynamic>{};
       for (final key in box.keys) {
+        if (HiveConstants.phoneKeys.contains(key)) continue;
         final value = _toJson(box.get(key));
         if (value != _skip) entries[key.toString()] = value;
       }
@@ -117,7 +118,14 @@ class BackupService {
     final contents = [
       for (final name in boxNames)
         if (boxes[name] case final Map<dynamic, dynamic> entries)
-          (name: name, entries: entries),
+          (
+            name: name,
+            entries: {
+              for (final MapEntry(:key, :value) in entries.entries)
+                // Older versions put them in the file.
+                if (!HiveConstants.phoneKeys.contains(key)) key: value,
+            },
+          ),
     ];
     // The largest first: on a phone that is full it is the one that fails, and
     // nothing has been changed by then.
@@ -130,7 +138,9 @@ class BackupService {
       await box.putAll(entries);
       await box.deleteAll([
         for (final key in box.keys)
-          if (!entries.containsKey(key)) key,
+          if (!entries.containsKey(key) &&
+              !HiveConstants.phoneKeys.contains(key))
+            key,
       ]);
       restored += entries.length;
     }

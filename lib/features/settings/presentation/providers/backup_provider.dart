@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,7 +48,7 @@ typedef FileSaver =
 final backupSaverProvider = Provider<FileSaver>((ref) => saveBackupFile);
 
 @visibleForTesting
-const saveFileChannel = MethodChannel('solatify/android_save_file');
+const filesChannel = MethodChannel('solatify/android_files');
 
 /// On Android with the "save as" screen: the share sheet there only has other
 /// apps, not the phone itself. On iPhone the share sheet has "Save to Files".
@@ -60,7 +62,7 @@ Future<bool> saveBackupFile({
   const type = 'application/json';
   if (defaultTargetPlatform == TargetPlatform.android) {
     try {
-      return await saveFileChannel.invokeMethod<bool>('save', {
+      return await filesChannel.invokeMethod<bool>('save', {
             'name': name,
             'type': type,
             'contents': contents,
@@ -83,6 +85,38 @@ Future<bool> saveBackupFile({
   );
   // Dismissing the share sheet saves nothing; anything else may have.
   return result.status != ShareResultStatus.dismissed;
+}
+
+/// Lets the user choose a file, and returns what is in it or null when they
+/// went back.
+typedef FileOpener = Future<String?> Function();
+
+/// Its own provider so that tests need no phone.
+final backupOpenerProvider = Provider<FileOpener>((ref) => openBackupFile);
+
+/// Before Android 10 phones do not know the ending ".json" and take the file
+/// for "octet-stream".
+const _backupTypes = ['application/json', 'application/octet-stream'];
+
+@visibleForTesting
+Future<String?> openBackupFile() async {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    final contents = await filesChannel.invokeMethod<Uint8List>('open', {
+      'types': _backupTypes,
+    });
+    return contents == null ? null : utf8.decode(contents);
+  }
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'JSON',
+        extensions: ['json'],
+        mimeTypes: _backupTypes,
+        uniformTypeIdentifiers: ['public.json'],
+      ),
+    ],
+  );
+  return file?.readAsString();
 }
 
 /// What to say when a backup could not be made. Android does not tell why.
