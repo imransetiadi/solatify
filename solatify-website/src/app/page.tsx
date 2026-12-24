@@ -47,6 +47,8 @@ function DownloadButton({ store }: { store: { label: string; ready: string; soon
 
 export default function Home() {
   const [locale, setLocale] = useState<Locale>("en");
+  // True at first: the page opens with the button of the hero in sight.
+  const [downloadInSight, setDownloadInSight] = useState(true);
   const content = localizedContent[locale];
 
   useEffect(() => {
@@ -79,6 +81,20 @@ export default function Home() {
     return () => {
       elements.forEach((el) => observer.unobserve(el));
     };
+  }, []);
+
+  // On a phone a button waits at the bottom edge while no other one is in sight.
+  useEffect(() => {
+    const inSight = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) inSight.add(entry.target);
+        else inSight.delete(entry.target);
+      });
+      setDownloadInSight(inSight.size > 0);
+    });
+    document.querySelectorAll("a.store-button").forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
   }, []);
 
   function changeLocale(nextLocale: Locale) {
@@ -402,8 +418,11 @@ export default function Home() {
       </footer>
 
       {release.published && (
-        <div className="mobile-sticky-cta">
-          <a href={links.apk} rel="noreferrer">{content.store.ready}</a>
+        <div className={downloadInSight ? "mobile-sticky-cta away" : "mobile-sticky-cta"}>
+          <a href={links.apk} rel="noreferrer">
+            <DownloadIcon />
+            {content.store.ready}
+          </a>
         </div>
       )}
     </main>
