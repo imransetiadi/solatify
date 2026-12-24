@@ -10,37 +10,83 @@ import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/town.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/town_search.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/other_city_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/town_search_provider.dart';
 
 /// Lets the user choose a city, sets it as the location and returns it, or
 /// null when they did not choose one.
-Future<OfflineCity?> showManualLocationDialog(BuildContext context) {
+Future<OfflineCity?> showManualLocationDialog(BuildContext context) async {
   // Resolve the messenger up-front so the confirmation can still be shown
   // after the dialog route has been popped.
   final messenger = ScaffoldMessenger.maybeOf(context);
-  return showDialog<OfflineCity>(
+  final l = AppLocalizations.of(context);
+  final city = await showDialog<OfflineCity>(
     context: context,
-    builder: (_) => _ManualLocationDialog(messenger: messenger),
+    builder: (_) => _CityDialog(
+      title: l.chooseCity,
+      keptName: 'city',
+      current: (ref) => ref.read(locationProvider),
+      save: (ref, city) =>
+          ref.read(locationProvider.notifier).setManualCity(city),
+    ),
   );
+  if (city != null) {
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          l.isEnglish
+              ? 'Location changed to ${city.name}, ${city.country}'
+              : 'Lokasi diubah ke ${city.name}, ${city.country}',
+        ),
+      ),
+    );
+  }
+  return city;
 }
 
-class _ManualLocationDialog extends ConsumerStatefulWidget {
-  const _ManualLocationDialog({required this.messenger});
+/// Lets the user choose the city whose times are shown beside those of their
+/// own, see [otherCityProvider].
+Future<void> showOtherCityDialog(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => _CityDialog(
+    title: AppLocalizations.of(context).chooseOtherCity,
+    keptName: 'other city',
+    current: (ref) => ref.read(otherCityProvider),
+    save: (ref, city) => ref.read(otherCityProvider.notifier).choose(city),
+  ),
+);
 
-  final ScaffoldMessengerState? messenger;
+class _CityDialog extends ConsumerStatefulWidget {
+  const _CityDialog({
+    required this.title,
+    required this.keptName,
+    required this.current,
+    required this.save,
+  });
+
+  final String title;
+
+  /// See [KeepsTexts.keptName].
+  final String keptName;
+
+  /// The city that is chosen now, marked in the list.
+  final LocationEntity? Function(WidgetRef ref) current;
+
+  /// Returns whether the city is the chosen one from now on.
+  final Future<bool> Function(WidgetRef ref, OfflineCity city) save;
 
   @override
-  ConsumerState<_ManualLocationDialog> createState() =>
-      _ManualLocationDialogState();
+  ConsumerState<_CityDialog> createState() => _CityDialogState();
 }
 
-class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog>
-    with KeepsTexts<_ManualLocationDialog> {
+class _CityDialogState extends ConsumerState<_CityDialog>
+    with KeepsTexts<_CityDialog> {
   @override
-  String get keptName => 'city';
+  String get keptName => widget.keptName;
 
   @override
   List<TextEditingController> get keptFields => [_controller];
@@ -98,22 +144,9 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog>
       longitude: town.longitude,
       timezoneName: town.timezoneName,
     );
-    final isChanged = await ref
-        .read(locationProvider.notifier)
-        .setManualCity(city);
+    final isChanged = await widget.save(ref, city);
     if (!mounted) return;
-    final l = AppLocalizations.of(context);
     Navigator.pop(context, isChanged ? city : null);
-    if (!isChanged) return;
-    widget.messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          l.isEnglish
-              ? 'Location changed to ${city.name}, ${city.country}'
-              : 'Lokasi diubah ke ${city.name}, ${city.country}',
-        ),
-      ),
-    );
   }
 
   @override
@@ -121,7 +154,7 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog>
     final l = AppLocalizations.of(context);
     final accent = SolatifyColors.accent(context);
     final muted = SolatifyColors.muted(context);
-    final current = ref.read(locationProvider);
+    final current = widget.current(ref);
     final search = ref.watch(townSearchProvider).valueOrNull;
     final towns = search == null ? null : _find(search);
     final size = MediaQuery.sizeOf(context);
@@ -138,14 +171,14 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog>
         horizontal: 20,
         vertical: tight ? SolatifySpacing.xs : SolatifySpacing.xl,
       ),
-      semanticLabel: l.chooseCity,
+      semanticLabel: widget.title,
       contentPadding: tight
           ? const EdgeInsets.symmetric(
               horizontal: SolatifySpacing.md,
               vertical: SolatifySpacing.sm,
             )
           : null,
-      title: tight ? null : Semantics(header: true, child: Text(l.chooseCity)),
+      title: tight ? null : Semantics(header: true, child: Text(widget.title)),
       content: SizedBox(
         key: _bodyKey,
         // Never more than fits: the dialog makes it narrower and lower.
@@ -235,10 +268,11 @@ class _ManualLocationDialogState extends ConsumerState<_ManualLocationDialog>
                           final name = town.label(isEnglish: l.isEnglish);
                           // By name for a place chosen from an older list.
                           final isCurrent =
-                              (name == current.city &&
-                                  area == current.country) ||
-                              (town.latitude == current.latitude &&
-                                  town.longitude == current.longitude);
+                              current != null &&
+                              ((name == current.city &&
+                                      area == current.country) ||
+                                  (town.latitude == current.latitude &&
+                                      town.longitude == current.longitude));
                           final isSaving = identical(_saving, town);
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(
