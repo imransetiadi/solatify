@@ -47,6 +47,43 @@ void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
   }
 }
 
+/// Lets the user choose a backup file and puts what is in it in the place of
+/// what the app has. Tells them how it went, and returns whether the data is
+/// there.
+Future<bool> restoreChosenBackup(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  void say(String text) =>
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+
+  final l = AppLocalizations.of(context);
+  try {
+    // No use in choosing a file that has no room.
+    if (!await hasRoomFor(BackupService.roomNeeded)) {
+      say(l.phoneIsFull);
+      return false;
+    }
+    final contents = await ref.read(backupOpenerProvider)();
+    if (contents == null) return false;
+    await ref.read(backupServiceProvider).restore(contents);
+    refreshRestoredData(ref.invalidate);
+    // In the language that came with it.
+    say(
+      AppLocalizations(Locale(ref.read(settingsProvider).language)).restoreDone,
+    );
+    return true;
+  } on BackupException catch (error) {
+    say(l.restoreError(error.error));
+  } catch (error) {
+    debugPrint('Restore failed: $error');
+    say(
+      isStorageFull(error)
+          ? l.phoneIsFull
+          : l.restoreError(BackupError.notJson),
+    );
+  }
+  return false;
+}
+
 /// Settings section to back up the user's data to a file and restore it,
 /// e.g. when moving to a new phone.
 class BackupSection extends ConsumerStatefulWidget {
@@ -107,29 +144,8 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _busy = true);
-    try {
-      // No use in choosing a file that has no room.
-      if (!await hasRoomFor(BackupService.roomNeeded)) {
-        _snack(l.phoneIsFull);
-        return;
-      }
-      final contents = await ref.read(backupOpenerProvider)();
-      if (contents == null) return;
-      await ref.read(backupServiceProvider).restore(contents);
-      refreshRestoredData(ref.invalidate);
-      _snack(l.restoreDone);
-    } on BackupException catch (error) {
-      _snack(l.restoreError(error.error));
-    } catch (error) {
-      debugPrint('Restore failed: $error');
-      _snack(
-        isStorageFull(error)
-            ? l.phoneIsFull
-            : l.restoreError(BackupError.notJson),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await restoreChosenBackup(context, ref);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
