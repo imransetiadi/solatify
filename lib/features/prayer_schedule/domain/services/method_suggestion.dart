@@ -1,13 +1,34 @@
 /// A commonly used calculation method for a country, to suggest (never to
 /// apply silently) to someone who has not chosen one.
 ///
-/// Only countries where one method is well established are listed; for any
+/// Only countries where one method is well established are listed, or where one
+/// comes close to a published timetable ([timetableBehindSuggestion]); for any
 /// other the answer is null and nothing is suggested. The country is the
 /// location label stored with the city (English or Indonesian names, as the
 /// device geocoder localises them).
-String? suggestCalculationMethod(String country) {
+String? suggestCalculationMethod(String country) => _find(country)?.method;
+
+/// Whose timetable the suggestion for [country] was compared with, or null
+/// where the method is simply what many people there use.
+Timetable? timetableBehindSuggestion(String country) =>
+    _find(country)?.timetable;
+
+/// Published timetables that a method of the app comes close to all year.
+enum Timetable {
+  /// mara.gov.om, Muscat, every day of 2026: within 4 minutes.
+  oman,
+
+  /// tokyocamii.org, June to November 2026: within 1 minute.
+  tokyoCamii,
+
+  /// lma.org.au, 2026 and 2027: Fajr, Maghrib and Isha within 1 minute, Dhuhr
+  /// up to 7 minutes earlier in the app. Its Asr follows no method.
+  lakemba,
+}
+
+_Suggestion? _find(String country) {
   for (final entry in _suggestions) {
-    if (_isIn(country, entry.names)) return entry.method;
+    if (_isIn(country, entry.names)) return entry;
   }
   return null;
 }
@@ -36,9 +57,10 @@ bool _isIn(String country, List<String> names) {
 }
 
 class _Suggestion {
-  const _Suggestion(this.method, this.names);
+  const _Suggestion(this.method, this.names, {this.timetable});
   final String method;
   final List<String> names;
+  final Timetable? timetable;
 }
 
 const List<_Suggestion> _suggestions = [
@@ -90,4 +112,7 @@ const List<_Suggestion> _suggestions = [
     'swiss',
     'austria',
   ]),
+  _Suggestion('Dubai', ['oman'], timetable: Timetable.oman),
+  _Suggestion('Turkey', ['japan', 'jepang'], timetable: Timetable.tokyoCamii),
+  _Suggestion('Qatar', ['australia'], timetable: Timetable.lakemba),
 ];

@@ -101,6 +101,14 @@ void main() {
     expect(find.text('Pakai').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('the offer names the timetable it is chosen by', (tester) async {
+    await tester.runAsync(() => seedCity('Muscat', 'Oman', 23.588, 58.383));
+    await openSummary(tester, size: const Size(360, 592));
+
+    expect(find.textContaining('jadwal Kementerian Wakaf'), findsOneWidget);
+    expect(find.text('Pakai').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('the place that was found covers no button', (tester) async {
     tester.view.physicalSize = const Size(360, 592);
     tester.view.devicePixelRatio = 1;
