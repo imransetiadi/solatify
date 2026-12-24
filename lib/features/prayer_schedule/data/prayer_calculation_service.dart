@@ -97,6 +97,46 @@ class PrayerMethodStandard {
     // times match to the minute and all 28 are within one minute.
     sunriseMinutes: -3,
   );
+
+  /// Algeria's Ministry of Religious Affairs: Maghrib three minutes after
+  /// sunset, and every time rounded up.
+  ///
+  /// Compared with its calendar for 1448 AH (marw.gov.dz) for Algiers and
+  /// Adrar on the first of each month: all within a minute. The calendar may
+  /// not be reproduced, so the tests hold the rule and not its times.
+  static const algeria = PrayerMethodStandard(
+    ihtiyatMinutes: {'magrib': 3},
+    roundUp: true,
+  );
+
+  /// Tunisia's National Institute of Meteorology (meteo.tn). Most of the
+  /// margin is at Dhuhr, seven minutes after the sun is highest.
+  static const tunisia = PrayerMethodStandard(
+    ihtiyatMinutes: {'subuh': -1, 'dzuhur': 7, 'magrib': 3, 'isya': 1},
+  );
+
+  /// The Muftiyat of Kazakhstan (api.muftyat.kz): three minutes of margin
+  /// south of 48 degrees north, five from there on.
+  static const kazakhstanSouth = PrayerMethodStandard(
+    ihtiyatMinutes: {'dzuhur': 3, 'ashar': 3, 'magrib': 3},
+    sunriseMinutes: -3,
+  );
+  static const kazakhstanNorth = PrayerMethodStandard(
+    ihtiyatMinutes: {'dzuhur': 5, 'ashar': 5, 'magrib': 5},
+    sunriseMinutes: -5,
+  );
+
+  /// The Muftiyat of Kyrgyzstan (muftiyat.kg/kg/calendar/api): Maghrib seven
+  /// minutes after the sunset it gives.
+  static const kyrgyzstan = PrayerMethodStandard(
+    ihtiyatMinutes: {'ashar': 1, 'magrib': 7},
+  );
+
+  /// The Muslim Board of Uzbekistan (muslim.uz).
+  static const uzbekistan = PrayerMethodStandard(
+    ihtiyatMinutes: {'dzuhur': 5, 'magrib': 4},
+    sunriseMinutes: -5,
+  );
 }
 
 /// Juristic school used for the start of Asr. Shafi'i, Maliki and Hanbali
@@ -147,10 +187,26 @@ class PrayerCalculationService {
   /// before or after its mean, plus the shift above.
   static const int _solarNoonSway = 18;
 
-  static PrayerMethodStandard standardFor(String methodName) {
+  /// What [methodName] adds to the astronomical times at [latitude].
+  static PrayerMethodStandard standardFor(
+    String methodName, {
+    double latitude = 0,
+  }) {
     switch (methodName) {
       case 'Kemenag':
         return PrayerMethodStandard.kemenag;
+      case 'Algeria':
+        return PrayerMethodStandard.algeria;
+      case 'Tunisia':
+        return PrayerMethodStandard.tunisia;
+      case 'Kazakhstan':
+        return latitude < 48
+            ? PrayerMethodStandard.kazakhstanSouth
+            : PrayerMethodStandard.kazakhstanNorth;
+      case 'Kyrgyzstan':
+        return PrayerMethodStandard.kyrgyzstan;
+      case 'Uzbekistan':
+        return PrayerMethodStandard.uzbekistan;
       default:
         // Unknown or legacy values fall back to Kemenag parameters in
         // [getParameters], so they get the Kemenag standard too.
@@ -285,6 +341,27 @@ class PrayerCalculationService {
         return CalculationMethod.moon_sighting_committee.getParameters();
       case 'Tehran':
         return CalculationMethod.tehran.getParameters();
+      // The next five follow their countries' published timetables, compared
+      // in test/country_timetables_test.dart. Their minutes are in
+      // [standardFor].
+      case 'Algeria':
+        return CalculationParameters(fajrAngle: 18.0, ishaAngle: 17.0)
+          ..madhab = Madhab.shafi;
+      case 'Tunisia':
+        return CalculationParameters(fajrAngle: 18.0, ishaAngle: 18.0)
+          ..madhab = Madhab.shafi;
+      case 'Kazakhstan':
+        // In the short nights of the north both prayers are a quarter of the
+        // night away from sunset and sunrise: 15 of 60 degrees.
+        return CalculationParameters(fajrAngle: 15.0, ishaAngle: 15.0)
+          ..madhab = Madhab.hanafi
+          ..highLatitudeRule = HighLatitudeRule.twilight_angle;
+      case 'Kyrgyzstan':
+        return CalculationParameters(fajrAngle: 18.0, ishaAngle: 16.0)
+          ..madhab = Madhab.hanafi;
+      case 'Uzbekistan':
+        return CalculationParameters(fajrAngle: 15.5, ishaAngle: 15.0)
+          ..madhab = Madhab.hanafi;
       case 'Kemenag':
       default:
         // Kemenag (Indonesian Ministry of Religious Affairs) standard
@@ -406,7 +483,7 @@ class PrayerCalculationService {
     _ensureTimezonesInitialized();
     final location = tz.getLocation(timezoneName);
     final targetDate = tz.TZDateTime.from(date, location);
-    final standard = standardFor(method);
+    final standard = standardFor(method, latitude: latitude);
     final params = getParameters(method);
     params.methodAdjustments.sunrise += standard.sunriseMinutes;
     if (highLatitudeRule != null) params.highLatitudeRule = highLatitudeRule;
@@ -452,7 +529,7 @@ class PrayerCalculationService {
     if (cached != null) {
       return cached;
     }
-    final standard = standardFor(method);
+    final standard = standardFor(method, latitude: latitude);
     final coordinates = Coordinates(
       latitude,
       standard.roundUp ? longitude - _roundUpLongitudeShift : longitude,
