@@ -540,7 +540,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                             : 'Ayat belum tersedia',
                         description: _l.isEnglish
                             ? 'Check your connection and try again.'
-                            : 'Periksa koneksi Anda lalu coba lagi.',
+                            : 'Periksa koneksimu lalu coba lagi.',
                         actionLabel: _l.isEnglish ? 'Try again' : 'Coba Lagi',
                         onAction: () {
                           SolatifyHaptics.light();

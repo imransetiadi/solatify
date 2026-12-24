@@ -767,7 +767,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
             title: _l.isEnglish ? 'No saved verses yet' : 'Belum Ada Penanda',
             description: _l.isEnglish
                 ? 'Tap the star on any verse to save it here.'
-                : 'Ayat yang Anda tandai atau simpan akan muncul di tab ini.',
+                : 'Ayat yang kamu tandai atau simpan akan muncul di tab ini.',
           ),
         );
       }

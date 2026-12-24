@@ -32,7 +32,7 @@ const Map<String, String> _translations = {
   'Gagal Memuat Al-Qur\'an': 'Failed to Load the Qur\'an',
   'Coba Lagi': 'Try Again',
   'Belum Ada Penanda': 'No Bookmarks Yet',
-  'Ayat yang Anda tandai atau simpan akan muncul di tab ini.':
+  'Ayat yang kamu tandai atau simpan akan muncul di tab ini.':
       'Verses you bookmark or save will appear in this tab.',
 
   // Menu/content

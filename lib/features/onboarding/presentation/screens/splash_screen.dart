@@ -75,7 +75,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final l = AppLocalizations.of(context);
     final tagline = l.isEnglish
         ? 'Your Worship Companion'
-        : 'Pendamping Ibadah Anda';
+        : 'Pendamping Ibadahmu';
     final loadingLabel = l.isEnglish ? 'Loading' : 'Memuat';
 
     return Scaffold(
