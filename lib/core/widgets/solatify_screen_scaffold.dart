@@ -44,16 +44,13 @@ class SolatifyScreenScaffold extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => context.go(backRoute!),
               ),
-        title: Semantics(
-          header: true,
-          // A long title gets smaller on a narrow phone instead of being cut.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              title,
-              maxLines: 1,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+        // A long title gets smaller on a narrow phone instead of being cut.
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            title,
+            maxLines: 1,
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
         centerTitle: centerTitle,

@@ -8,6 +8,7 @@ import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
+import 'package:solatify/core/widgets/page_title.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
@@ -451,8 +452,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Semantics(
-                    header: true,
+                  PageTitle(
                     child: Text(
                       l.navSettings,
                       style: TextStyle(

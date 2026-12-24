@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:solatify/core/utils/clock_time.dart';
+import 'package:solatify/core/widgets/page_title.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/schedule_question_card.dart';
@@ -392,8 +393,7 @@ class _HomeHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Semantics(
-                    header: true,
+                  PageTitle(
                     child: Text(
                       'Solatify',
                       maxLines: 1,
@@ -416,8 +416,9 @@ class _HomeHeader extends StatelessWidget {
         GlassContainer(
           onTap: onChangeLocation,
           semanticLabel: l.isEnglish
-              ? 'Location: $locationLabel. Tap to change location'
-              : 'Lokasi: $locationLabel. Ketuk untuk ubah lokasi',
+              ? 'Location: $locationLabel'
+              : 'Lokasi: $locationLabel',
+          semanticHint: l.changeLocation,
           borderRadius: 999,
           borderColor: SolatifyColors.borderStrong(context),
           padding: const EdgeInsets.symmetric(

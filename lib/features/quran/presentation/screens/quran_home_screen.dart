@@ -187,12 +187,9 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shadowColor: Colors.transparent,
-        title: Semantics(
-          header: true,
-          child: const Text(
-            'Al-Qur\'an',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
+        title: const Text(
+          'Al-Qur\'an',
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),

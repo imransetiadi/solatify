@@ -435,33 +435,30 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
             } else {
               status = _l.isEnglish ? 'Paused' : 'Dijeda';
             }
-            return Semantics(
-              header: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  surah.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: SolatifyType.pageTitle - 1,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (!readerPreferences.focusMode && isPlayingThisSurah)
                   Text(
-                    surah.name,
+                    status,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: SolatifyType.pageTitle - 1,
-                      fontWeight: FontWeight.bold,
+                    style: TextStyle(
+                      fontSize: SolatifyType.eyebrow,
+                      color: _textSecondary,
                     ),
                   ),
-                  if (!readerPreferences.focusMode && isPlayingThisSurah)
-                    Text(
-                      status,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: SolatifyType.eyebrow,
-                        color: _textSecondary,
-                      ),
-                    ),
-                ],
-              ),
+              ],
             );
           },
         ),

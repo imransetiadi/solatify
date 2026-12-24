@@ -13,6 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// * a button in one piece with the text above it, so that all of it is read
 ///   for the button, and again at every change when it is a live region;
 /// * a number without a name, such as "45" for a progress bar;
+/// * a name that says the same words twice, once of its own and once from the
+///   texts inside;
+/// * a heading without a name;
 /// * a dialog or a bottom sheet that is not announced by a name of its own.
 List<String> spokenFaults(WidgetTester tester) {
   final found = <String>[];
@@ -36,6 +39,12 @@ List<String> spokenFaults(WidgetTester tester) {
       }
       if (data.value.isNotEmpty && name.isEmpty && !flags.isTextField) {
         found.add('"${data.value}" has no name');
+      }
+      if (flags.isHeader && name.isEmpty) {
+        found.add('a heading has no name');
+      }
+      if (_saidTwice(data.label) case final words?) {
+        found.add('"$name" says "$words" twice');
       }
       if (data.hint.isNotEmpty && data.label.contains(data.hint)) {
         found.add('"$name" repeats its hint');
@@ -77,6 +86,24 @@ List<String> spokenFaults(WidgetTester tester) {
   }
   return found;
 }
+
+/// A text inside that the name in front of it holds already. One word may well
+/// come back, as "Niat" does in the first step of the prayer, but not when
+/// nothing else is inside.
+String? _saidTwice(String label) {
+  final [name, ...inside] = label.split('\n');
+  final nothingNew = inside.every(name.contains);
+  for (final text in inside) {
+    if (name.contains(text) && (nothingNew || text.contains(' '))) return text;
+  }
+  return null;
+}
+
+/// What Android says when the page on the screen opens. Empty when it goes to
+/// the first button in silence.
+String announcedName(WidgetTester tester) => _announced(
+  tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+);
 
 /// What Android and the iPhone say when a window opens: the first name in the
 /// innermost one.
