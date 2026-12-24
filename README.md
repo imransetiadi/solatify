@@ -8,7 +8,7 @@
 </p>
 <p align="center">
   <a href="https://solatify.my.id">solatify.my.id</a> ·
-  <a href="docs/releases/v1.7.0.md">Yang baru di 1.7.0</a> ·
+  <a href="docs/releases/v1.8.0.md">Yang baru di 1.8.0</a> ·
   <a href="https://github.com/imransetiadi/solatify/releases">Semua rilis</a>
 </p>
 <p align="center">
@@ -28,12 +28,12 @@
 
 | Platform | Status |
 |---|---|
-| Android 7 ke atas | [Unduh APK 1.7.0](https://github.com/imransetiadi/solatify/releases/download/v1.7.0/solatify-1.7.0.apk) · [catatan rilis dan checksum](docs/releases/v1.7.0.md) |
+| Android 7 ke atas | [Unduh APK 1.8.0](https://github.com/imransetiadi/solatify/releases/download/v1.8.0/solatify-1.8.0.apk) · [catatan rilis dan checksum](docs/releases/v1.8.0.md) |
 | iOS | Menyusul |
 
-> **Sebelum memasang:** masih punya versi uji `1.0.0` (rc5 atau sebelumnya)? Hapus dulu, karena versi itu ditandatangani dengan kunci lain. Datanya ikut terhapus. Di atas 1.4.0 atau yang lebih baru, 1.7.0 bisa langsung dipasang dan data tetap ada. Cara memasang ada di [RELEASE_TESTING.md](RELEASE_TESTING.md).
+> **Sebelum memasang:** masih punya versi uji `1.0.0` (rc5 atau sebelumnya)? Hapus dulu, karena versi itu ditandatangani dengan kunci lain. Datanya ikut terhapus. Di atas 1.4.0 atau yang lebih baru, 1.8.0 bisa langsung dipasang dan data tetap ada. Cara memasang ada di [RELEASE_TESTING.md](RELEASE_TESTING.md).
 
-Catatan tiap versi: [1.7.0](docs/releases/v1.7.0.md) · [1.6.0](docs/releases/v1.6.0.md) · [1.5.0](docs/releases/v1.5.0.md) · [1.4.0](docs/releases/v1.4.0.md)
+Catatan tiap versi: [1.8.0](docs/releases/v1.8.0.md) · [1.7.0](docs/releases/v1.7.0.md) · [1.6.0](docs/releases/v1.6.0.md) · [1.5.0](docs/releases/v1.5.0.md) · [1.4.0](docs/releases/v1.4.0.md)
 
 ## ✨ Fitur Utama
 
@@ -49,7 +49,7 @@ Catatan tiap versi: [1.7.0](docs/releases/v1.7.0.md) · [1.6.0](docs/releases/v1
 - 🧭 **Kiblat**: kompas yang mengacu ke utara sejati di Android, dengan petunjuk kalibrasi. Di HP tanpa kompas, kiblat bisa dicari dengan bantuan matahari.
 - 🕌 **Masjid terdekat**: dalam 5 km dari data OpenStreetMap lewat [Photon](https://photon.komoot.io), dengan Overpass sebagai cadangan, lengkap dengan alamat dan rute di aplikasi peta. Hasil terakhir tetap ada saat offline.
 - 📱 **Widget layar utama** dengan salat berikutnya dan hitung mundurnya. Widget Android juga memuat semua waktu salat.
-- 🔒 **Data tetap di HP**: Pengaturan menjelaskan data apa yang keluar dari HP, kapan, dan ke mana. Cadangan disimpan dalam satu file yang bisa dipulihkan di HP lain.
+- 🔒 **Data tetap di HP**: Pengaturan menjelaskan data apa yang keluar dari HP, kapan, dan ke mana. Cadangan disimpan dalam satu file, dan HP baru bisa memulihkannya di langkah pertama.
 - 🎨 **Mudah dibaca**: tema terang dan gelap, tulisan Arab yang bisa diperbesar, dukungan teks besar dan pembaca layar, serta tata letak untuk HP dan tablet.
 
 ## 🛠 Arsitektur & Teknologi
@@ -100,10 +100,10 @@ Untuk Android, notifikasi salat memakai channel "Waktu salat dengan adzan" (`pra
 
 ## ✅ QA & Kesiapan Build
 
-Status versi `1.7.0`:
+Status versi `1.8.0`:
 
-- `flutter analyze` tanpa error dan peringatan, dan 1.854 tes otomatis lulus.
-- APK dan AAB ditandatangani dengan kunci rilis. APK-nya dicoba di emulator Android 14 dan 9 (pemasangan baru) dan Android 11 (pembaruan dari 1.6.0), termasuk adzan pada menitnya dengan layar mati. Sebelumnya, perubahannya dicoba satu per satu di emulator Android 7.0 sampai 16.
+- `flutter analyze` tanpa error dan peringatan, dan 1.921 tes otomatis lulus.
+- APK dan AAB ditandatangani dengan kunci rilis. APK-nya dicoba di emulator Android 14 (pemasangan baru) dan Android 11 (pembaruan dari 1.7.0), termasuk adzan pada menitnya dengan layar mati. Sebelumnya, perubahannya dicoba satu per satu di emulator Android 7.0 sampai 16.
 - Jadwal salat dibandingkan dengan jadwal resmi: Kemenag, 121 dari 140 waktu sama persis dan sisanya selisih 1 menit ([detail](docs/prayer-time-corrections.md)); MUIS, setiap hari di tahun 2026 dengan selisih paling banyak 2 menit; JAKIM dan Diyanet, paling banyak 2 menit di kota yang diuji ([tesnya](test/official_timetables_test.dart)).
 
 Belum dicoba di HP sungguhan: mendengar adzannya lewat speaker, penghemat baterai bawaan merek HP, telepon dan Bluetooth sungguhan, serta GPS dan kompas. Versi ini juga belum dibangun untuk iPhone. Dokumen QA lain ada di `docs/qa/`, dan catatan pengembangan di `docs/DEVELOPMENT_NOTES.md`.
