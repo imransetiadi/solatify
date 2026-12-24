@@ -42,7 +42,7 @@ void main() {
   test('Android notifications use the monochrome status-bar icon', () {
     final sources = [
       'lib/features/notifications/data/services/notification_service.dart',
-      'lib/main.dart',
+      'lib/features/quran/data/background_recitation.dart',
       'android/app/src/main/kotlin/com/solatify/app/solatify/notifications/PrayerAlarmReceiver.kt',
       'android/app/src/main/kotlin/com/solatify/app/solatify/service/AdhanPlaybackService.kt',
     ].map((path) => File(path).readAsStringSync());

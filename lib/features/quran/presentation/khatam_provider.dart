@@ -34,6 +34,7 @@ class KhatamPlanNotifier extends StateNotifier<KhatamPlan?> {
       await (plan == null ? box.delete(_key) : box.put(_key, plan.toMap()));
     } catch (error) {
       debugPrint('Saving the khatam target failed: $error');
+      HiveService.reportSaveFailure(error);
       if (mounted) state = previous;
     }
   }

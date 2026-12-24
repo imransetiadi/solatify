@@ -313,6 +313,7 @@ class AppLocalizations {
     ExtraReminder.voluntaryFast =>
       isEnglish ? 'Monday and Thursday fast' : 'Puasa Senin dan Kamis',
     ExtraReminder.khatam => khatamTitle,
+    ExtraReminder.lastThird => lastThirdOfNight,
   };
   String extraReminderTime(ExtraReminder reminder) => switch (reminder) {
     ExtraReminder.morningDhikr =>
@@ -331,7 +332,23 @@ class AppLocalizations {
       isEnglish
           ? 'On days when that day\'s part is not ticked yet'
           : 'Di hari yang bagiannya belum dicentang',
+    ExtraReminder.lastThird =>
+      isEnglish
+          ? 'Every night, at its beginning or before Fajr'
+          : 'Setiap malam, saat dimulai atau sebelum Subuh',
   };
+  String get lastThirdReminderTime => isEnglish
+      ? 'Reminder for the last third'
+      : 'Waktu pengingat sepertiga malam';
+  String lastThirdReminderAt(int minutesBeforeFajr) {
+    if (minutesBeforeFajr == 0) {
+      return isEnglish ? 'At its beginning' : 'Saat dimulai';
+    }
+    return isEnglish
+        ? '$minutesBeforeFajr minutes before Fajr'
+        : '$minutesBeforeFajr menit sebelum Subuh';
+  }
+
   String get khatamReminderNeedsTarget => isEnglish
       ? 'Set a target to finish on the Qur\'an page first.'
       : 'Buat target khatam dulu di halaman Qur\'an.';
@@ -364,6 +381,16 @@ class AppLocalizations {
                 ? 'Prayer reminders can come late'
                 : 'Pengingat salat bisa terlambat');
     }
+    if (problem == AdhanProblem.softer) {
+      return isEnglish
+          ? 'The adhan can be softer than usual'
+          : 'Adzan bisa lebih pelan dari biasanya';
+    }
+    if (problem == AdhanProblem.cutShort) {
+      return isEnglish
+          ? 'The adhan can stop before its end'
+          : 'Adzan bisa berhenti sebelum selesai';
+    }
     return withAdhan
         ? (isEnglish ? 'The adhan will not sound' : 'Adzan tidak akan berbunyi')
         : (isEnglish
@@ -384,12 +411,33 @@ class AppLocalizations {
       isEnglish
           ? 'Solatify is not allowed to use exact alarms on this phone.'
           : 'Solatify tidak diizinkan memakai alarm tepat waktu di HP ini.',
+    AdhanProblem.totalSilence =>
+      isEnglish
+          ? 'This phone is in "total silence", which also mutes alarms. The adhan uses the volume of alarms.'
+          : 'HP ini sedang dalam mode "senyap total", yang juga membisukan alarm. Adzan memakai volume alarm.',
+    AdhanProblem.alarmVolumeZero =>
+      isEnglish
+          ? 'The adhan uses the volume of alarms, and on this phone that is at zero.'
+          : 'Adzan memakai volume alarm, dan di HP ini volume alarmnya nol.',
+    AdhanProblem.cutShort =>
+      isEnglish
+          ? 'This phone restricts Solatify in the background and stops the adhan after about a minute. Lift the restriction under "Battery" on the settings page.'
+          : 'HP ini membatasi Solatify di latar belakang dan menghentikan adzan setelah sekitar satu menit. Cabut pembatasannya di bagian "Baterai" pada halaman pengaturan.',
+    AdhanProblem.softer =>
+      isEnglish
+          ? 'This phone restricts Solatify in the background. The adhan then uses the volume of notifications, and Fajr uses the recording of the other prayers. Lift the restriction under "Battery" on the settings page.'
+          : 'HP ini membatasi Solatify di latar belakang. Adzan lalu memakai volume notifikasi, dan adzan Subuh memakai rekaman salat lain. Cabut pembatasannya di bagian "Baterai" pada halaman pengaturan.',
   };
   String adhanProblemFix(AdhanProblem problem) => switch (problem) {
     AdhanProblem.notificationsOff =>
       isEnglish ? 'Allow notifications' : 'Izinkan notifikasi',
+    AdhanProblem.alarmVolumeZero =>
+      isEnglish ? 'Set the volume' : 'Atur volume',
     AdhanProblem.categoryOff ||
-    AdhanProblem.notOnTime => isEnglish ? 'Open settings' : 'Buka pengaturan',
+    AdhanProblem.notOnTime ||
+    AdhanProblem.totalSilence ||
+    AdhanProblem.softer ||
+    AdhanProblem.cutShort => isEnglish ? 'Open settings' : 'Buka pengaturan',
   };
   String adhanTurnOff({required bool withAdhan}) => withAdhan
       ? (isEnglish ? 'Turn the adhan off' : 'Matikan adzan')
@@ -488,6 +536,13 @@ class AppLocalizations {
   String get methodSuggestionUse => isEnglish ? 'Use it' : 'Pakai';
   String get methodSuggestionKeep =>
       isEnglish ? 'Keep current' : 'Tetap yang sekarang';
+  String get otherZoneTitle => isEnglish
+      ? 'Your phone is in another time zone'
+      : 'HP-mu ada di zona waktu lain';
+  String otherZoneNote(String city) => isEnglish
+      ? 'The prayer times and the adhan still follow $city.'
+      : 'Jadwal salat dan adzan masih mengikuti $city.';
+  String keepPlace(String city) => isEnglish ? 'Keep $city' : 'Tetap $city';
   String get undo => isEnglish ? 'Undo' : 'Urungkan';
   String get ramadanFastTitle => isEnglish ? 'Ramadan Fast' : 'Puasa Ramadan';
   String get fasted => isEnglish ? 'Fasted' : 'Puasa';
@@ -637,6 +692,41 @@ class AppLocalizations {
     return isEnglish ? 'repeating $first–$last' : 'ulang $first–$last';
   }
 
+  String get nextSurah =>
+      isEnglish ? 'Go on with the next surah' : 'Lanjut ke surah berikutnya';
+  String get nextSurahNote => isEnglish
+      ? 'When a surah ends, the recitation goes on, up to An-Nas.'
+      : 'Setelah satu surah selesai, murotal berlanjut, sampai An-Nas.';
+
+  String get sleepTimer => isEnglish ? 'Sleep timer' : 'Timer tidur';
+  String get sleepTimerNote => isEnglish
+      ? 'The recitation ends by itself after this time, when the verse is '
+            'finished.'
+      : 'Murotal berhenti sendiri setelah waktu ini, saat ayatnya selesai.';
+  String sleepTimerNow(int minutesLeft) {
+    if (minutesLeft == 0) {
+      return isEnglish
+          ? 'It ends after this verse.'
+          : 'Sekarang: berhenti setelah ayat ini.';
+    }
+    final unit = isEnglish && minutesLeft == 1 ? 'minute' : minutes;
+    return isEnglish
+        ? 'Now: $minutesLeft $unit left.'
+        : 'Sekarang: $minutesLeft $unit lagi.';
+  }
+
+  String get sleepTimerMinutes => isEnglish ? 'Minutes' : 'Menit';
+  String get sleepTimerStart => isEnglish ? 'Start' : 'Mulai';
+  String get sleepTimerOff => isEnglish ? 'Turn off' : 'Matikan';
+  String stopsIn(int minutesLeft) {
+    if (minutesLeft == 0) {
+      return isEnglish ? 'stops after this verse' : 'berhenti setelah ayat ini';
+    }
+    return isEnglish
+        ? 'stops in $minutesLeft min'
+        : 'berhenti $minutesLeft menit lagi';
+  }
+
   String get excusedDaysSetting =>
       isEnglish ? 'Menstruation and postnatal days' : 'Hari haid dan nifas';
   String get excusedDaysSettingNote => isEnglish
@@ -748,6 +838,15 @@ class AppLocalizations {
   String get backupReminderLater => isEnglish ? 'Later' : 'Nanti saja';
   String get backupDone =>
       isEnglish ? 'The backup is saved.' : 'Cadangan sudah tersimpan.';
+  String get changeNotSaved => isEnglish
+      ? 'Could not save the change. Please try again.'
+      : 'Perubahan gagal disimpan. Silakan coba lagi.';
+  String get changeHasNoRoom => isEnglish
+      ? 'Your phone is out of storage, so this was not saved. Free up some space, then try again.'
+      : 'Ruang di HP sudah penuh, jadi ini tidak tersimpan. Kosongkan sedikit, lalu coba lagi.';
+  String get phoneIsFull => isEnglish
+      ? 'Your phone is out of storage. Free up some space, then try again.'
+      : 'Ruang di HP sudah penuh. Kosongkan sedikit, lalu coba lagi.';
   String get backupFailed => isEnglish
       ? 'Could not create the backup.'
       : 'Cadangan belum bisa dibuat.';

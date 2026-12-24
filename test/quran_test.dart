@@ -24,7 +24,6 @@ void main() {
     await initializeDateFormatting('id_ID', null);
     await Hive.openBox<dynamic>('settings');
     await Hive.openBox<dynamic>('quran_bookmarks');
-    await Hive.openBox<dynamic>('quran_index');
     await Hive.openBox<dynamic>('quran_surah_details');
   });
 
@@ -340,35 +339,6 @@ void main() {
       }
     });
 
-    test('a partial surah index is refreshed, not trusted forever', () async {
-      final index = Hive.box<dynamic>('quran_index');
-      // An interrupted first fetch left only 3 of 114 surahs.
-      for (var n = 1; n <= 3; n++) {
-        await index.put('$n', jsonEncode(Surah.fromJson(apiSurah(n)).toJson()));
-      }
-      var requests = 0;
-      final repository = QuranRepository(
-        client: MockClient((request) async {
-          requests++;
-          return http.Response(
-            jsonEncode({
-              'data': [for (var n = 1; n <= 114; n++) apiSurah(n, verses: 0)],
-            }),
-            200,
-          );
-        }),
-      );
-
-      final list = await repository.getSurahList();
-
-      expect(requests, 1);
-      expect(list, hasLength(114));
-      expect(index.length, 114);
-      // Now complete and current: served from the cache.
-      await repository.getSurahList();
-      expect(requests, 1);
-    });
-
     test('offline: falls back to an older cache instead of failing', () async {
       final details = Hive.box<dynamic>('quran_surah_details');
       final legacy = Surah.fromJson(apiSurah(112)).toJson();
@@ -383,7 +353,7 @@ void main() {
         ),
       );
 
-      final surah = await repository.getSurahDetail(112);
+      final surah = await repository.readSurah(112).last;
 
       expect(surah.verses, hasLength(2));
     });
@@ -397,7 +367,8 @@ void main() {
       );
 
       final error = await repository
-          .getSurahDetail(1)
+          .readSurah(1)
+          .last
           .then<Object?>((_) => null, onError: (Object e) => e);
 
       expect(error, isA<QuranLoadException>());
@@ -422,7 +393,7 @@ void main() {
       );
 
       await expectLater(
-        repository.getSurahDetail(5),
+        repository.readSurah(5).last,
         throwsA(isA<QuranLoadException>()),
       );
       expect(details.containsKey('5'), isFalse);

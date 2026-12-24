@@ -261,7 +261,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           .updatePrayerOffsets(prayer.key, offset);
     } catch (e) {
       debugPrint('Error saving prayer offset: $e');
-      _showOffsetSaveError();
     }
   }
 
@@ -298,24 +297,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ref.read(settingsProvider.notifier).resetPrayerOffsets();
     } catch (e) {
       debugPrint('Error resetting prayer offsets: $e');
-      _showOffsetSaveError();
     }
-  }
-
-  void _showOffsetSaveError() {
-    if (!mounted) return;
-    final l = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          l.isEnglish
-              ? 'The correction could not be saved. Your schedule is '
-                    'unchanged; please try again.'
-              : 'Koreksi gagal disimpan. Jadwalmu tidak berubah; silakan coba '
-                    'lagi.',
-        ),
-      ),
-    );
   }
 
   Future<void> _showCalculationMethodSheet(String currentMethod) async {
@@ -421,6 +403,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref
         .read(settingsProvider.notifier)
         .updateKhatamReminderMinutes(chosen.hour * 60 + chosen.minute);
+  }
+
+  Future<void> _showLastThirdReminderSheet(int current) async {
+    final l = AppLocalizations.of(context);
+    SolatifyHaptics.selection();
+    final minutes = await showSettingsChoiceSheet<int>(
+      context: context,
+      title: l.lastThirdReminderTime,
+      selected: current,
+      choices: [
+        for (final minutes in SettingsState.lastThirdReminderOptions)
+          SettingsChoice(value: minutes, label: l.lastThirdReminderAt(minutes)),
+      ],
+    );
+    if (minutes == null) return;
+    // The scheduler follows this on its own.
+    await ref
+        .read(settingsProvider.notifier)
+        .updateLastThirdReminderMinutes(minutes);
   }
 
   static String _clockTime(int minutes) =>
@@ -695,6 +696,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ExtraReminder.voluntaryFast =>
                               Icons.nightlight_outlined,
                             ExtraReminder.khatam => Icons.flag_outlined,
+                            ExtraReminder.lastThird => Icons.dark_mode_outlined,
                           },
                           title: l.extraReminderName(reminder),
                           description:
@@ -727,6 +729,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           highlightValue: true,
                           onTap: () => _chooseKhatamReminderTime(
                             settings.khatamReminderMinutes,
+                          ),
+                        ),
+                      if (settings.adhanNotificationsEnabled &&
+                          settings.extraReminders.contains(
+                            ExtraReminder.lastThird,
+                          ))
+                        SettingsTile(
+                          icon: Icons.schedule_rounded,
+                          title: l.lastThirdReminderTime,
+                          value: l.lastThirdReminderAt(
+                            settings.lastThirdReminderMinutes,
+                          ),
+                          highlightValue: true,
+                          onTap: () => _showLastThirdReminderSheet(
+                            settings.lastThirdReminderMinutes,
                           ),
                         ),
                     ],

@@ -61,7 +61,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          surahDetailProvider.overrideWith((ref, number) => surahs[number]!),
+          surahDetailProvider.overrideWith(
+            (ref, number) => Stream.value(surahs[number]!),
+          ),
           quranAudioProvider.overrideWith((ref) => audio),
         ],
         child: MaterialApp(

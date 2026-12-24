@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Solatify",
     short_name: "Solatify",
     description:
-      "Prayer times, adhan notifications, Qur’an reading, Qibla direction, dhikr, duas, Hijri calendar, and worship tracking.",
+      "Prayer times, the adhan, the whole Qur’an offline, the qibla, and a prayer tracker for Android.",
     start_url: "/",
     display: "standalone",
     background_color: "#fff7ed",

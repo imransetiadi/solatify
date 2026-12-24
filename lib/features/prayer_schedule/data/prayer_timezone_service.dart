@@ -12,16 +12,16 @@ import 'package:timezone/timezone.dart' as tz;
 /// `"Jawa Timur, Indonesia"` for built-in cities or `"East Java, Indonesia"`
 /// from the device geocoder (whose names follow the device language).
 class PrayerTimezoneService {
-  /// The device's IANA timezone, loaded once at startup by
-  /// [loadDeviceTimezone]. Null when unavailable (tests, desktop).
+  /// The device's IANA timezone, as [loadDeviceTimezone] last found it: at
+  /// startup, when the app comes back and before a search by GPS. Null when
+  /// unavailable (tests, desktop).
   static String? deviceTimezone;
 
+  /// Takes a second or more on a slow phone. Whoever cannot wait that long
+  /// goes on without it; the answer is still kept when it comes.
   static Future<void> loadDeviceTimezone() async {
     try {
-      // Bounded so a slow platform answer can never delay app start.
-      deviceTimezone = (await FlutterTimezone.getLocalTimezone().timeout(
-        const Duration(milliseconds: 300),
-      )).identifier;
+      deviceTimezone = (await FlutterTimezone.getLocalTimezone()).identifier;
     } catch (e) {
       debugPrint('Device timezone unavailable: $e');
     }
@@ -71,6 +71,19 @@ class PrayerTimezoneService {
             tz.TZDateTime.from(time, a).timeZoneOffset ==
             tz.TZDateTime.from(time, b).timeZoneOffset,
       );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Whether clocks in two zones show different times at this moment. False
+  /// when one of them is not known.
+  static bool differNow(String zone, String other) {
+    try {
+      TimezoneDatabase.ensureInitialized();
+      final now = DateTime.now();
+      return tz.TZDateTime.from(now, tz.getLocation(zone)).timeZoneOffset !=
+          tz.TZDateTime.from(now, tz.getLocation(other)).timeZoneOffset;
     } catch (_) {
       return false;
     }

@@ -8,46 +8,63 @@
 </p>
 <p align="center">
   <a href="https://solatify.my.id">solatify.my.id</a> ·
-  <a href="https://github.com/imransetiadi/solatify/releases/tag/v1.4.0">Unduh APK Android (1.4.0)</a>
+  <a href="docs/releases/v1.7.0.md">Yang baru di 1.7.0</a> ·
+  <a href="https://github.com/imransetiadi/solatify/releases">Semua rilis</a>
+</p>
+<p align="center">
+  <img src="solatify-website/public/screenshots/id/home-light.jpg" width="190" alt="Beranda dengan sisa waktu menuju Dzuhur dan jadwal salat hari itu">
+  <img src="solatify-website/public/screenshots/id/reader.jpg" width="190" alt="Surah Al-Ikhlas dengan teks Arab, terjemahan, dan murotal">
+  <img src="solatify-website/public/screenshots/id/qibla.jpg" width="190" alt="Kompas kiblat yang menghadap Ka'bah">
+  <img src="solatify-website/public/screenshots/id/tracker.jpg" width="190" alt="Tracker salat dengan kalender 14 hari terakhir, tema gelap">
 </p>
 
 ---
 
-**Solatify** adalah aplikasi Flutter untuk membantu aktivitas ibadah harian: jadwal salat, alarm adzan, Al-Qur'an dengan murotal, tuntunan salat, kiblat, masjid terdekat, konten islami, tracker ibadah, widget layar utama, dan pengaturan personal. Aplikasi dibangun dengan pola **Clean Architecture feature-first**, state management Riverpod, penyimpanan lokal Hive, dan fokus pada pengalaman yang stabil di Android maupun iOS.
+**Solatify** adalah aplikasi Flutter untuk ibadah harian: jadwal salat, adzan otomatis, Al-Qur'an dengan murotal, kiblat, masjid terdekat, doa dan dzikir, kalender Hijriah, tracker ibadah, dan widget layar utama. Berbahasa Indonesia dan Inggris, tanpa akun, iklan, atau pelacak. Hampir semuanya berjalan tanpa internet.
+
+*Solatify is a free, open source prayer app for Android in Indonesian and English: prayer times with 14 calculation methods, automatic adhan, the whole Qur'an offline with recitation, qibla, duas and dhikr, a prayer tracker, and a home screen widget. No accounts, ads, or trackers. More in English at [solatify.my.id](https://solatify.my.id).*
 
 ## 📥 Unduh
 
 | Platform | Status |
 |---|---|
-| Android | APK versi `1.4.0` tersedia di [GitHub Releases](https://github.com/imransetiadi/solatify/releases/tag/v1.4.0) |
-| iOS | Segera hadir |
+| Android 7 ke atas | [Unduh APK 1.7.0](https://github.com/imransetiadi/solatify/releases/download/v1.7.0/solatify-1.7.0.apk) · [catatan rilis dan checksum](docs/releases/v1.7.0.md) |
+| iOS | Menyusul |
 
-> **Catatan 1.4.0:** mulai versi ini, APK ditandatangani dengan kunci rilis tetap, bukan lagi debug key. Karena itu 1.4.0 **tidak bisa dipasang di atas v1.0.0-rc5 atau versi sebelumnya**: hapus dulu versi lama, dan data di dalamnya ikut terhapus. Versi setelah 1.4.0 bisa dipasang langsung di atasnya. Lihat [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) untuk signing rilis.
+> **Sebelum memasang:** masih punya versi uji `1.0.0` (rc5 atau sebelumnya)? Hapus dulu, karena versi itu ditandatangani dengan kunci lain. Datanya ikut terhapus. Di atas 1.4.0 atau yang lebih baru, 1.7.0 bisa langsung dipasang dan data tetap ada. Cara memasang ada di [RELEASE_TESTING.md](RELEASE_TESTING.md).
+
+Catatan tiap versi: [1.7.0](docs/releases/v1.7.0.md) · [1.6.0](docs/releases/v1.6.0.md) · [1.5.0](docs/releases/v1.5.0.md) · [1.4.0](docs/releases/v1.4.0.md)
 
 ## ✨ Fitur Utama
 
-- 🕋 **Jadwal Salat Akurat**: Kalkulasi waktu salat berbasis `adhan` dan `timezone` dengan zona WIB/WITA/WIT mengikuti provinsi (Surabaya dan seluruh Jawa Timur tetap WIB), zona yang benar untuk kota di luar negeri, enam metode kalkulasi (Kemenag, Muslim World League, ISNA, Mesir, Umm al-Qura, MUIS Singapura). Metode Kemenag sudah termasuk ihtiyat resmi dan pembulatan ke atas, sehingga cocok dengan jadwal Kemenag hingga ke menitnya (86% persis, sisanya selisih 1 menit). Koreksi manual per waktu salat tersedia untuk menyamakan dengan masjid setempat, dengan pratinjau jam dan pengaman urutan waktu salat; lihat [docs/prayer-time-corrections.md](docs/prayer-time-corrections.md). Jadwal dihitung ulang otomatis saat hari berganti di lokasi salat dan saat aplikasi dibuka kembali.
-- 🔔 **Alarm Adzan Otomatis**: Notifikasi lokal waktu salat yang berjalan offline dan dijadwalkan **30 hari ke depan di Android** (enam hari di iPhone, karena iOS membatasi 64 notifikasi per aplikasi), sehingga tetap berbunyi walau aplikasi lama tidak dibuka. Sehari sebelum jadwalnya habis muncul notifikasi untuk membuka aplikasi, dan membukanya langsung menjadwalkan adzan berikutnya. Tersedia toggle per waktu salat, pengingat sebelum salat, mode suara adzan/beep/silent, dan riwayat status penjadwalan. Di Android, adzan diputar sekali dengan tombol **Hentikan adzan** di notifikasi; selama telepon berlangsung hanya notifikasinya yang muncul.
-- 📖 **Al-Qur'an & Murotal**: Daftar surah, reading mode dengan kontrol ukuran font Arab, toggle transliterasi/terjemahan, progres surah, bookmark, dan terakhir dibaca. Murotal Mishary Rashid Alafasy bisa diputar per ayat atau satu surah penuh, **tetap berjalan di latar belakang** dengan mini-player di atas navigasi bawah serta kontrol di layar kunci dan notifikasi. Murotal satu surah bisa disimpan di HP supaya bisa didengar tanpa internet.
-- 🤲 **Dzikir, Doa & Tuntunan Salat**: Dzikir pagi dan petang dengan teks lengkap (Ayat Kursi dan tiga surah Qul diambil dari sumber yang sama dengan pembaca Qur'an), doa harian, Asmaul Husna, tips islami, dan urutan salat dengan bacaan Arab, latin, dan arti.
-- 🧭 **Arah Kiblat**: Kompas berbasis sensor perangkat lewat kanal native Solatify sendiri, mengacu ke utara sejati (deklinasi magnet dikoreksi di Android), dengan petunjuk kalibrasi dan tampilan simulasi saat sensor tidak tersedia. Sensor hanya aktif selama layar kiblat dibuka.
-- 🕌 **Masjid Terdekat**: Masjid dalam radius 5 km dari data OpenStreetMap lewat layanan pencarian [Photon](https://photon.komoot.io), biasanya tampil dalam sekitar 1 detik, lengkap dengan alamat, tombol lihat peta, dan rute lewat aplikasi peta. Server Overpass dipakai sebagai cadangan bila Photon tidak merespons, dan hasil pencarian terakhir disimpan sehingga tetap tampil saat server peta sedang sibuk.
-- 🌙 **Kalender Hijriah**: Hari besar Islam dihitung dari kalender Umm al-Qura untuk tahun Hijriah berjalan dan berikutnya (tanggal resmi pemerintah bisa berbeda 1 hari).
-- 📈 **Tracker Ibadah**: Checklist ibadah harian, heatmap 14 hari, streak, dan statistik mingguan. Di Android, salat bisa langsung ditandai dengan tombol "Sudah salat" di notifikasi adzan.
-- 📱 **Widget Layar Utama**: Widget iOS dan Android yang menampilkan salat berikutnya dengan hitung mundur live dan berpindah sendiri ke salat selanjutnya.
-- 🎨 **Tema Responsif**: Light/dark mode, layout adaptif phone/tablet, dan komponen visual yang ringan saat scroll dan navigasi.
+- 🕋 **Jadwal salat**: 14 metode, antara lain Kemenag, JAKIM, MUIS, Diyanet, Umm al-Qura, Muslim World League, dan ISNA, dengan saran metode menurut negara, Ashar mazhab Hanafi, dan aturan untuk lintang tinggi. Metode Kemenag sudah termasuk ihtiyat resmi. Setiap waktu bisa digeser beberapa menit untuk menyamakan dengan masjid setempat ([aturannya](docs/prayer-time-corrections.md)). Tersedia waktu terbit, sepertiga malam terakhir, dan jadwal sebulan yang bisa dibagikan.
+- 🌍 **Tempat di seluruh dunia**: 66.709 kota dan kecamatan bisa dicari tanpa internet, atau pakai GPS. Saat HP berpindah zona waktu, misalnya ketika umrah, Beranda menawarkan untuk mengganti lokasi, dan jadwal tidak pernah berubah sendiri.
+- 🔔 **Adzan otomatis**: dijadwalkan di HP **30 hari ke depan** di Android, dan berbunyi dengan layar mati, tanpa internet, dan setelah HP dinyalakan ulang. Subuh punya rekaman sendiri. Adzan bergantian dengan alarm jam, diam selama telepon, dan Beranda memberi tahu bila ada pengaturan HP yang menahannya. Tiap waktu salat bisa dimatikan sendiri, dengan pilihan adzan, bunyi pendek, atau senyap.
+- ⏰ **Pengingat lain**: 5, 10, atau 15 menit sebelum salat, sahur selama Ramadan, sepertiga malam terakhir, puasa Senin dan Kamis, Surah Al-Kahf, target khatam, serta dzikir pagi dan petang.
+- 📖 **Al-Qur'an tanpa internet**: teks Arab Tanzil dan terjemahan Kemenag ada di dalam aplikasi. Cari surah, isi ayat, atau nomor seperti "2:255", buka per juz, tandai ayat, lihat tanda sajdah, dan buat target khatam.
+- 🎧 **Murotal** Mishary Rashid Alafasy per ayat atau satu surah, juga di latar belakang dan saat layar mati. Bisa mengulang beberapa ayat untuk hafalan, berhenti dengan timer tidur, lanjut ke surah berikutnya, dan disimpan di HP. Murotal berhenti sejenak saat adzan, lalu lanjut di ayat yang sama.
+- 🌙 **Ramadan dan kalender Hijriah**: hitung mundur sahur dan berbuka di Beranda, catatan puasa dan qada, serta hari besar Islam menurut Umm al-Qura (tanggal resmi pemerintah bisa berbeda 1 hari, dan bisa disesuaikan).
+- 📈 **Tracker ibadah**: salat bisa dicentang langsung dari tombol "Sudah salat" di notifikasi adzan. Ada kalender ke bulan mana pun, streak, utang salat, hari haid dan nifas yang tidak dihitung terlewat, dan kebiasaan buatan sendiri.
+- 🤲 **Doa, dzikir, dan tuntunan salat**: dzikir pagi, petang, dan usai salat, penghitung dengan sasaran sendiri, doa harian dengan sumbernya, Asmaul Husna, tips islami, dan urutan salat dengan bacaan Arab, latin, dan arti.
+- 🧭 **Kiblat**: kompas yang mengacu ke utara sejati di Android, dengan petunjuk kalibrasi. Di HP tanpa kompas, kiblat bisa dicari dengan bantuan matahari.
+- 🕌 **Masjid terdekat**: dalam 5 km dari data OpenStreetMap lewat [Photon](https://photon.komoot.io), dengan Overpass sebagai cadangan, lengkap dengan alamat dan rute di aplikasi peta. Hasil terakhir tetap ada saat offline.
+- 📱 **Widget layar utama** dengan salat berikutnya dan hitung mundurnya. Widget Android juga memuat semua waktu salat.
+- 🔒 **Data tetap di HP**: Pengaturan menjelaskan data apa yang keluar dari HP, kapan, dan ke mana. Cadangan disimpan dalam satu file yang bisa dipulihkan di HP lain.
+- 🎨 **Mudah dibaca**: tema terang dan gelap, tulisan Arab yang bisa diperbesar, dukungan teks besar dan pembaca layar, serta tata letak untuk HP dan tablet.
 
 ## 🛠 Arsitektur & Teknologi
 
 - **Flutter + Dart** untuk aplikasi lintas platform Android dan iOS.
 - **Riverpod** untuk state management yang eksplisit dan testable.
 - **Photon** (OpenStreetMap) untuk pencarian masjid terdekat, dengan Overpass sebagai cadangan.
+- **Teks Al-Qur'an** dari [Tanzil](https://tanzil.net) dan **daftar kota** dari [GeoNames](https://www.geonames.org) (CC BY 4.0), keduanya disertakan di dalam aplikasi. Sumber rekaman adzan ada di [docs/adhan-recordings.md](docs/adhan-recordings.md).
 - **Hive** untuk cache lokal jadwal, pengaturan, tracker, data Al-Qur'an, dan hasil pencarian masjid. Box data pengguna dicadangkan, bukan dihapus, bila gagal dibuka.
 - **GoRouter** untuk navigasi deklaratif, dengan konstanta rute di `AppRoutes`.
 - **Clean Architecture** per fitur: `data`, `domain`, dan `presentation`.
 - **Notification domain planner** memisahkan perencanaan jadwal adzan/reminder dari provider UI agar flow notifikasi lebih testable.
 - **flutter_local_notifications** dan alarm native Android untuk notifikasi salat dan adzan.
 - **just_audio + just_audio_background** untuk murotal di latar belakang dengan kontrol media sistem.
+- **`packages/adhan` dan `packages/audio_service`** adalah salinan paket aslinya dengan perbaikan yang dijelaskan di `README_SOLATIFY.md` masing-masing.
 - **hijri** untuk konversi tanggal Hijriah (Umm al-Qura).
 - **Kanal native** (`solatify/compass`, widget, pengaturan) di `AppDelegate` dan `MainActivity` untuk kompas, widget layar utama, dan izin.
 
@@ -68,10 +85,10 @@
 Notifikasi salat mendukung kontrol granular di Settings:
 
 - Toggle per waktu salat untuk mengaktifkan hanya Subuh, Magrib, atau kombinasi lain. Waktu salat yang dimatikan langsung dibatalkan dari jadwal sistem.
-- Pengingat sebelum salat, termasuk opsi 10 menit sebelum waktu salat.
-- Mode suara `adhan`, `beep`, atau `silent notification`.
+- Pengingat 5, 10, atau 15 menit sebelum waktu salat, dan pengingat lain seperti sahur dan sepertiga malam terakhir.
+- Suara adzan, beep pendek, atau senyap.
 - Verifikasi izin setelah kembali dari Settings dan reschedule otomatis saat izin berubah.
-- Notification Health Center di Settings untuk cek izin, pending schedule, riwayat terakhir, kirim test notifikasi, dan reschedule manual.
+- Pusat Kesehatan Notifikasi di Settings untuk cek izin, pending schedule, riwayat terakhir, kirim test notifikasi, dan reschedule manual.
 
 Untuk Android, notifikasi salat memakai channel "Waktu salat dengan adzan" (`prayer_times_adhan_channel`), "Waktu salat dan pengingat dengan bunyi singkat" (`prayer_times_beep_channel`), dan "Waktu salat tanpa suara" (`prayer_times_silent_channel`) dengan alarm native. Nama channel mengikuti bahasa aplikasi. Untuk mencobanya:
 
@@ -83,17 +100,13 @@ Untuk Android, notifikasi salat memakai channel "Waktu salat dengan adzan" (`pra
 
 ## ✅ QA & Kesiapan Build
 
-Status `main` untuk rilis `v1.4.0`:
+Status versi `1.7.0`:
 
-- `flutter analyze`: no issues.
-- `flutter test`: 1.472 tests passed.
-- `flutter build apk --release` dan `flutter build appbundle --release` berhasil, ditandatangani dengan kunci rilis, dan APK-nya dicoba di emulator Android 11 dan 14, termasuk adzan pada menitnya.
-- Belum dibangun ulang untuk iOS, dan belum dicoba di HP sungguhan.
-- Jadwal metode Kemenag dibandingkan dengan jadwal resmi Kemenag di 7 kota pada 4 tanggal: 121 dari 140 waktu sama persis, sisanya selisih 1 menit, dan Magrib tidak pernah lebih awal ([detail](docs/prayer-time-corrections.md)).
-- Pencarian masjid diuji langsung ke server: Jakarta 90 masjid dalam 0,88 detik, Denpasar 18 dalam 0,96 detik, Kuala Lumpur 31 dalam 1,05 detik.
-- Audit lengkap Android dan iOS (8 November 2026) ada di [`docs/qa/full-app-audit-2026-11-08.md`](docs/qa/full-app-audit-2026-11-08.md).
+- `flutter analyze` tanpa error dan peringatan, dan 1.854 tes otomatis lulus.
+- APK dan AAB ditandatangani dengan kunci rilis. APK-nya dicoba di emulator Android 14 dan 9 (pemasangan baru) dan Android 11 (pembaruan dari 1.6.0), termasuk adzan pada menitnya dengan layar mati. Sebelumnya, perubahannya dicoba satu per satu di emulator Android 7.0 sampai 16.
+- Jadwal salat dibandingkan dengan jadwal resmi: Kemenag, 121 dari 140 waktu sama persis dan sisanya selisih 1 menit ([detail](docs/prayer-time-corrections.md)); MUIS, setiap hari di tahun 2026 dengan selisih paling banyak 2 menit; JAKIM dan Diyanet, paling banyak 2 menit di kota yang diuji ([tesnya](test/official_timetables_test.dart)).
 
-Belum diverifikasi di HP sungguhan: mendengar suara adzannya, penghemat baterai bawaan merek HP, kompas, dan GPS. Dokumen QA tambahan tersedia di `docs/qa/`, dan catatan pengembangan di `docs/DEVELOPMENT_NOTES.md`.
+Belum dicoba di HP sungguhan: mendengar adzannya lewat speaker, penghemat baterai bawaan merek HP, telepon dan Bluetooth sungguhan, serta GPS dan kompas. Versi ini juga belum dibangun untuk iPhone. Dokumen QA lain ada di `docs/qa/`, dan catatan pengembangan di `docs/DEVELOPMENT_NOTES.md`.
 
 ## 💻 Memulai
 
@@ -127,7 +140,7 @@ Build release Android memakai `android/key.properties` bila tersedia; tanpa file
 
 ## 🌐 Website
 
-Landing page ada di folder [`solatify-website/`](solatify-website/) (Next.js) dan tayang di [solatify.my.id](https://solatify.my.id). Setiap push ke `main` otomatis di-deploy oleh Vercel.
+Landing page ada di folder [`solatify-website/`](solatify-website/) (Next.js) dan tayang di [solatify.my.id](https://solatify.my.id). Setiap push ke `main` otomatis di-deploy oleh Vercel. Versi yang dijelaskan dan tombol unduhnya diatur lewat `release` di [`src/lib/content.ts`](solatify-website/src/lib/content.ts).
 
 ## 📜 Lisensi
 

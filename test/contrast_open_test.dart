@@ -100,7 +100,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            surahDetailProvider.overrideWith((ref, number) => surah),
+            surahDetailProvider.overrideWith(
+              (ref, number) => Stream.value(surah),
+            ),
             townSearchProvider.overrideWith((ref) => towns),
           ],
           child: MaterialApp(
@@ -166,6 +168,12 @@ void main() {
         await tap(tester, find.text('Aa'));
         await check(tester, within: BottomSheet);
         await tap(tester, find.text('Ulangi ayat'));
+        await check(tester, within: AlertDialog);
+        await tap(tester, find.text('Batal'));
+        await tap(tester, find.text('Aa'));
+        final timer = find.text('Timer tidur');
+        await tester.ensureVisible(timer);
+        await tap(tester, timer);
         await check(tester, within: AlertDialog);
       });
 

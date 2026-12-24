@@ -3,22 +3,25 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://solatify.my.id"),
-  title: "Solatify — Jadwal Salat, Qur’an, Adzan & Islamic Companion",
+  title: "Solatify: prayer times, adhan, and Qur’an | Jadwal salat, adzan, dan Al Qur’an",
   description:
-    "Solatify helps Muslims with accurate prayer times, notifikasi adzan, Qur’an reading, Qibla direction, nearby mosques, dzikir, doa, Hijri calendar, Islamic tips, and worship tracking.",
+    "Prayer times, the adhan, the whole Qur’an offline, the qibla, and a prayer tracker for Android. In Indonesian and English, free, with no account and no ads. Jadwal salat, adzan, Al Qur’an tanpa internet, arah kiblat, dan tracker salat.",
   keywords: [
     "Solatify",
     "prayer times",
-    "adhan",
-    "quran app",
+    "adhan app",
+    "offline quran",
+    "quran recitation",
     "qibla",
     "dhikr",
-    "islamic app",
-    "prayer notification",
-    "waktu salat",
+    "hijri calendar",
     "jadwal salat",
+    "jadwal sholat Kemenag",
+    "aplikasi adzan",
+    "Al Quran offline",
+    "arah kiblat",
     "masjid terdekat",
-    "aplikasi muslim indonesia"
+    "tracker salat"
   ],
   applicationName: "Solatify",
   manifest: "/manifest.webmanifest",
@@ -27,9 +30,9 @@ export const metadata: Metadata = {
     apple: "/apple-icon.png"
   },
   openGraph: {
-    title: "Solatify — Your Daily Islamic Companion",
+    title: "Solatify: your daily prayer companion",
     description:
-      "Accurate prayer times, notifikasi adzan, Qur’an, Qibla, nearby mosques, dzikir, doa, Hijri calendar, and worship tracking in one calm Islamic app.",
+      "Prayer times, the adhan, the whole Qur’an offline, the qibla, and a prayer tracker for Android. Free, with no account and no ads.",
     type: "website",
     url: "https://solatify.my.id",
     siteName: "Solatify",
@@ -44,9 +47,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "Solatify — Your Daily Islamic Companion",
+    title: "Solatify: your daily prayer companion",
     description:
-      "Prayer times, notifikasi adzan, Qur’an, Qibla, nearby mosques, dzikir, doa, and worship tracking.",
+      "Prayer times, the adhan, the whole Qur’an offline, the qibla, and a prayer tracker for Android. Free, with no account and no ads.",
     images: ["/icon.png"]
   }
 };

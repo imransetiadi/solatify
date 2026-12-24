@@ -106,7 +106,9 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
-                surahDetailProvider.overrideWith((ref, number) => surah),
+                surahDetailProvider.overrideWith(
+                  (ref, number) => Stream.value(surah),
+                ),
                 townSearchProvider.overrideWith((ref) => towns),
               ],
               child: MaterialApp(
@@ -336,6 +338,18 @@ void main() {
           await settle(tester);
           await type(tester, '3');
           expectInView(tester, find.text('Putar'));
+        });
+
+        testWidgets('the sleep timer', (tester) async {
+          await show(tester, const SurahDetailScreen(surahId: 1));
+          await tester.tap(find.text('Aa'));
+          await settle(tester);
+          final timer = find.text('Timer tidur');
+          await tester.ensureVisible(timer);
+          await tester.tap(timer);
+          await settle(tester);
+          await type(tester, '20');
+          expectInView(tester, find.text('Mulai'));
         });
 
         Future<void> openNumbers(WidgetTester tester, Type card) async {

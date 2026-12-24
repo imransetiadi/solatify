@@ -6,9 +6,13 @@ import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 import com.solatify.app.solatify.qibla.CompassStreamHandler
 import com.solatify.app.solatify.widget.PrayerWidgetStore
+import android.app.ActivityManager
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,7 +20,9 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.Surface
 import com.ryanheise.audioservice.AudioServiceActivity
+import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
@@ -24,8 +30,20 @@ import java.util.concurrent.Executors
 // AudioServiceActivity (a FlutterActivity) lets just_audio_background keep
 // Quran recitation playing in the background with media controls.
 class MainActivity : AudioServiceActivity() {
+    /** While this activity starts and the app itself was not ended. */
+    private var isStillRunning = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (savedInstanceState != null) {
+            // Android had ended the app in the background. It opens on the page
+            // where it was (see start_page.dart), not on the one that its first
+            // intent asked for back then. New intents come through onNewIntent.
+            intent = Intent(Intent.ACTION_MAIN)
+        }
+        isStillRunning = AudioServicePlugin.getFlutterEngineId()
+            .let(FlutterEngineCache.getInstance()::contains)
         super.onCreate(savedInstanceState)
+        isStillRunning = false
         // From Android 15 on this colour is not drawn. But while an app names
         // none, Android goes by the phone's theme: on a light phone it forces
         // dark navigation buttons, unreadable when the app itself is dark.
@@ -35,6 +53,10 @@ class MainActivity : AudioServiceActivity() {
             window.navigationBarColor = Color.TRANSPARENT
         }
     }
+
+    /** An app that still runs knows its page better than Android does. */
+    override fun shouldRestoreAndSaveState(): Boolean =
+        !isStillRunning && super.shouldRestoreAndSaveState()
 
     private fun screenRotation(): Int {
         val screen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -158,6 +180,10 @@ class MainActivity : AudioServiceActivity() {
                     }
                 }
 
+                "adhanProblem" -> result.success(adhanProblem())
+
+                "openSoundSettings" -> result.success(openSoundSettings())
+
                 "isIgnoringBatteryOptimizations" -> {
                     result.success(isIgnoringBatteryOptimizations())
                 }
@@ -181,6 +207,8 @@ class MainActivity : AudioServiceActivity() {
             when (call.method) {
                 "describe" ->
                     result.success("Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}")
+
+                "sdk" -> result.success(Build.VERSION.SDK_INT)
 
                 else -> result.notImplemented()
             }
@@ -268,6 +296,48 @@ class MainActivity : AudioServiceActivity() {
         )
     }
 
+    /** What keeps the user from hearing the whole adhan although its alarm and
+     *  its notification are allowed; null when nothing does. */
+    private fun adhanProblem(): String? {
+        // Android 9 to 11 do not start the service of the adhan at all while
+        // the app is restricted in the background; its notification sounds.
+        // Android 12 and 13 start it after an exact alarm, but not as a
+        // foreground service, and stop it after about a minute. From Android
+        // 14 on the alarm of a clock is an exception to that.
+        val isRestricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            getSystemService(ActivityManager::class.java).isBackgroundRestricted
+        return when {
+            isTotalSilence() -> "totalSilence"
+            isRestricted && Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> "byNotification"
+            getSystemService(AudioManager::class.java)
+                .getStreamVolume(AudioManager.STREAM_ALARM) == 0 -> "alarmVolumeZero"
+            isRestricted && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> "cutShort"
+            else -> null
+        }
+    }
+
+    /** The strictest kind of "Do not disturb". It mutes alarms as well. */
+    private fun isTotalSilence(): Boolean =
+        getSystemService(NotificationManager::class.java).currentInterruptionFilter ==
+            NotificationManager.INTERRUPTION_FILTER_NONE
+
+    /** Opens what makes the alarms audible again. */
+    private fun openSoundSettings(): Boolean {
+        val page = when {
+            isTotalSilence() -> ZEN_MODE_SETTINGS
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> Settings.Panel.ACTION_VOLUME
+            else -> Settings.ACTION_SOUND_SETTINGS
+        }
+        return listOf(page, Settings.ACTION_SOUND_SETTINGS).any {
+            try {
+                startActivity(Intent(it))
+                true
+            } catch (exception: ActivityNotFoundException) {
+                false
+            }
+        }
+    }
+
     private fun isIgnoringBatteryOptimizations(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -321,5 +391,9 @@ class MainActivity : AudioServiceActivity() {
         /** Lives as long as the process: the alarms still have to be written
          *  when the activity is closed right after a change. */
         val alarmExecutor = Executors.newSingleThreadExecutor()
+
+        /** The page of "Do not disturb". Android has it since 6.0 but gives
+         *  it no public name; [openSoundSettings] has another one ready. */
+        const val ZEN_MODE_SETTINGS = "android.settings.ZEN_MODE_SETTINGS"
     }
 }

@@ -6,7 +6,10 @@ enum ExtraReminder {
   voluntaryFast('puasa_senin_kamis'),
 
   /// Only while there is a target to finish the Qur'an.
-  khatam('khatam');
+  khatam('khatam'),
+
+  /// At the time chosen in `SettingsState.lastThirdReminderMinutes`.
+  lastThird('sepertiga_malam');
 
   const ExtraReminder(this.key);
 

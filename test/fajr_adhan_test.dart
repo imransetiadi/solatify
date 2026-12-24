@@ -49,7 +49,7 @@ void main() {
       '$kotlin/service/AdhanPlaybackService.kt',
     ).readAsStringSync();
     final check = service.indexOf(
-      'mediaPlayer != null && prayerKey == FAJR_KEY && nextPrayer != FAJR_KEY',
+      'playingPrayer == FAJR_KEY && nextPrayer != FAJR_KEY',
     );
     expect(check, greaterThan(0));
     // Android stops the app when a service that it started for the foreground

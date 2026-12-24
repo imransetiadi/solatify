@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/core/utils/full_storage.dart';
 import 'package:solatify/core/utils/location_service.dart';
 import 'package:solatify/features/prayer_schedule/data/bundled_towns.dart';
 import 'package:solatify/features/prayer_schedule/data/datasources/location_local_data_source.dart';
@@ -74,12 +77,14 @@ class LocationNotifier extends StateNotifier<LocationEntity> {
       return true;
     } catch (e) {
       if (change != _latestChange) return false;
+      if (isStorageFull(e)) HiveService.reportSaveFailure(e);
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
 
-  Future<void> setManualCity(OfflineCity city) async {
+  /// Returns whether [city] is the place from now on.
+  Future<bool> setManualCity(OfflineCity city) async {
     _latestChange++;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
@@ -91,11 +96,12 @@ class LocationNotifier extends StateNotifier<LocationEntity> {
         timezoneName: city.timezoneName,
       );
       state = newLocation.copyWith(isLoading: false);
+      return true;
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'Gagal menyimpan lokasi manual.',
-      );
+      debugPrint('Saving the chosen city failed: $e');
+      state = state.copyWith(isLoading: false);
+      HiveService.reportSaveFailure(e);
+      return false;
     }
   }
 }

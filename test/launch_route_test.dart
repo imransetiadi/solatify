@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -12,11 +13,18 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/navigation/start_page.dart';
+import 'package:solatify/features/dhikr/presentation/screens/dhikr_screen.dart';
+import 'package:solatify/features/dhikr/presentation/widgets/dhikr_tally_view.dart';
 import 'package:solatify/features/home/presentation/screens/home_screen.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:solatify/features/quran/data/bundled_quran.dart';
+import 'package:solatify/features/quran/domain/models/quran_models.dart';
+import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
+import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
@@ -114,6 +122,8 @@ void main() {
 
   group('the app', () {
     late Directory tempDir;
+    late Surah kahf;
+    setUpAll(() async => kahf = await BundledQuran().surah(18));
 
     setUp(() async {
       tempDir = Directory.systemTemp.createTempSync('launch_route_test');
@@ -123,7 +133,6 @@ void main() {
         'settings',
         'prayer_tracker',
         'location_cache',
-        'quran_index',
         'quran_bookmarks',
       ]) {
         await Hive.openBox<dynamic>(name);
@@ -136,9 +145,16 @@ void main() {
       if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
     });
 
+    late ProviderContainer container;
+
     /// As main() does it, up to the first frame.
     Future<void> start(WidgetTester tester) async {
-      final container = ProviderContainer();
+      container = ProviderContainer(
+        overrides: [
+          surahDetailProvider.overrideWith((ref, number) => Stream.value(kahf)),
+          quranAudioProvider.overrideWith((ref) => _SilentAudio()),
+        ],
+      );
       addTearDown(container.dispose);
       await prepareStartPage(goRouter, container);
       await tester.pumpWidget(
@@ -183,6 +199,104 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
+    });
+
+    group('ended by Android in the background', () {
+      Future<void> settle(WidgetTester tester) async {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+      }
+
+      Future<void> end(WidgetTester tester) async {
+        await tester.pumpWidget(const SizedBox());
+        container.dispose();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      /// Leaves the app after [use], and starts it again as Android does.
+      Future<void> comeBack(
+        WidgetTester tester, {
+        required Future<void> Function() use,
+        String? tapped,
+      }) async {
+        _phoneAnswers();
+        await tester.runAsync(
+          () => Hive.box<dynamic>('settings').put('onboarding_completed', true),
+        );
+        await start(tester);
+        await settle(tester);
+        await use();
+        await settle(tester);
+
+        final kept = await tester.getRestorationData();
+        await end(tester);
+        goRouter.go(AppRoutes.splash);
+        await tester.restoreFrom(kept);
+        _phoneAnswers(openedRoute: tapped);
+        await start(tester);
+        await settle(tester);
+      }
+
+      Future<void> read() async {
+        goRouter.go(AppRoutes.quran);
+        unawaited(goRouter.push(AppRoutes.quranSurah(18, scrollTo: 48)));
+      }
+
+      testWidgets('it is at the same verse of the same surah', (tester) async {
+        await comeBack(
+          tester,
+          use: () async {
+            await read();
+            await settle(tester);
+            await tester.drag(
+              find.byType(CustomScrollView),
+              const Offset(0, -900),
+            );
+            await settle(tester);
+            expect(find.text('Ayat 48 / 110'), findsNothing);
+          },
+        );
+        expect(find.byType(SurahDetailScreen), findsOneWidget);
+        final verse = tester
+            .widget<Text>(find.textContaining(' / 110'))
+            .data!
+            .split(' ')[1];
+        expect(int.parse(verse), greaterThan(48));
+        expect(find.text(verse), findsOneWidget, reason: 'its number is seen');
+
+        goRouter.pop();
+        await settle(tester);
+        expect(find.byType(QuranHomeScreen), findsOneWidget);
+        await end(tester);
+      });
+
+      testWidgets('the dhikr counter is still open', (tester) async {
+        await comeBack(
+          tester,
+          use: () async {
+            goRouter.go(AppRoutes.dhikr);
+            await settle(tester);
+            await tester.tap(find.byIcon(Icons.touch_app_outlined));
+            // Here the router is the same as before, on the phone it is not.
+            final shell = ModalRoute.settingsOf(
+              tester.element(find.byType(MainLayoutScreen)),
+            );
+            expect((shell! as Page).restorationId, 'shell');
+          },
+        );
+        expect(find.byType(DhikrTallyView), findsOneWidget);
+        await end(tester);
+      });
+
+      testWidgets('the page of a tapped notification counts more', (
+        tester,
+      ) async {
+        await comeBack(tester, use: read, tapped: AppRoutes.dhikr);
+        expect(find.byType(SurahDetailScreen), findsNothing);
+        expect(find.byType(DhikrScreen), findsOneWidget);
+        await end(tester);
+      });
     });
 
     testWidgets('leads new users from the splash page to the introduction', (
@@ -238,6 +352,10 @@ void main() {
     expect(activity, contains('openedRoute = it'));
     expect(activity, contains('"takeOpenedRoute"'));
   });
+}
+
+class _SilentAudio extends QuranAudioNotifier {
+  _SilentAudio() : super.withoutPlayer(QuranAudioState());
 }
 
 class _Settings extends SettingsNotifier {

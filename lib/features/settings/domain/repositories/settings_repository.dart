@@ -19,6 +19,7 @@ abstract class SettingsRepository {
   Future<void> updateSuhoorReminderMinutes(int minutes);
   Future<void> updateExtraReminders(Set<ExtraReminder> reminders);
   Future<void> updateKhatamReminderMinutes(int minutes);
+  Future<void> updateLastThirdReminderMinutes(int minutes);
   Future<void> updateNotificationSoundMode(String mode);
   Future<void> dismissIhtiyatNotice();
 }

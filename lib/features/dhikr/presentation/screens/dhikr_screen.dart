@@ -13,6 +13,7 @@ import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
 import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/dhikr/domain/models/dhikr_model.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_provider.dart';
+import 'package:solatify/features/dhikr/presentation/providers/dhikr_tally_provider.dart';
 import 'package:solatify/features/dhikr/presentation/widgets/dhikr_tally_view.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 
@@ -45,7 +46,8 @@ class DhikrScreen extends ConsumerStatefulWidget {
   ConsumerState<DhikrScreen> createState() => _DhikrScreenState();
 }
 
-class _DhikrScreenState extends ConsumerState<DhikrScreen> {
+class _DhikrScreenState extends ConsumerState<DhikrScreen>
+    with RestorationMixin {
   final Map<DhikrTab, Map<int, int>> _counts = {
     DhikrTab.morning: {},
     DhikrTab.evening: {},
@@ -63,6 +65,9 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   /// zero. Like [_day] it only changes when the page or the app is opened.
   late DateTime _afterPrayerUntil;
   late DhikrTab _startTab;
+
+  /// The open tab with its day, for when Android ends the app meanwhile.
+  final RestorableStringN _keptTab = RestorableStringN(null);
   late final AppLifecycleListener _lifecycle;
 
   /// Counts are kept per day, so leaving the screen (switching tabs, a call,
@@ -86,8 +91,22 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _keptTab.dispose();
     super.dispose();
   }
+
+  @override
+  String get restorationId => 'dhikr';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_keptTab, 'tab');
+    for (final tab in DhikrTab.values) {
+      if (_keptTab.value == _keptNameOf(tab)) _startTab = tab;
+    }
+  }
+
+  String _keptNameOf(DhikrTab tab) => '${_keyOf(_day)} ${tab.name}';
 
   void _onResume() {
     final newDay = !DateUtils.isSameDay(_now(), _day);
@@ -184,6 +203,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
       if (stale.isNotEmpty) await box.deleteAll(stale);
     } catch (e) {
       debugPrint('Saving dhikr counts failed: $e');
+      reportCountNotSaved(e);
     }
   }
 
@@ -311,21 +331,61 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
             ),
           ],
         ),
-        child: TabBarView(
-          children: <Widget>[
-            _list(DhikrTab.morning, morningDhikrProvider),
-            _list(DhikrTab.evening, eveningDhikrProvider),
-            _list(
-              DhikrTab.afterPrayer,
-              afterPrayerDhikrProvider,
-              note: l.dhikrAfterPrayerNote,
-            ),
-            DhikrTallyView(showUndo: _showUndo),
-          ],
+        child: _TabWatcher(
+          onChanged: (index) =>
+              _keptTab.value = _keptNameOf(DhikrTab.values[index]),
+          child: TabBarView(
+            children: <Widget>[
+              _list(DhikrTab.morning, morningDhikrProvider),
+              _list(DhikrTab.evening, eveningDhikrProvider),
+              _list(
+                DhikrTab.afterPrayer,
+                afterPrayerDhikrProvider,
+                note: l.dhikrAfterPrayerNote,
+              ),
+              DhikrTallyView(showUndo: _showUndo),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Tells which tab of the [DefaultTabController] above was opened, by a tap or
+/// by a swipe.
+class _TabWatcher extends StatefulWidget {
+  const _TabWatcher({required this.onChanged, required this.child});
+
+  final ValueChanged<int> onChanged;
+  final Widget child;
+
+  @override
+  State<_TabWatcher> createState() => _TabWatcherState();
+}
+
+class _TabWatcherState extends State<_TabWatcher> {
+  TabController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = DefaultTabController.of(context);
+    if (controller == _controller) return;
+    _controller?.removeListener(_tell);
+    _controller = controller..addListener(_tell);
+  }
+
+  void _tell() => widget.onChanged(_controller!.index);
+
+  @override
+  void dispose() {
+    _controller?.removeListener(_tell);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 int _targetOf(Dhikr dhikr) => dhikr.count < 1 ? 1 : dhikr.count;

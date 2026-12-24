@@ -27,7 +27,6 @@ void main() {
       HiveService.settingsBoxName,
       HiveService.trackerBoxName,
       HiveService.locationBoxName,
-      HiveService.quranIndexBoxName,
       HiveService.quranBookmarksBoxName,
     ]) {
       await Hive.openBox<dynamic>(name);

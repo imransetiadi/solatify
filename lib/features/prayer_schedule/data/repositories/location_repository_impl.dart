@@ -59,7 +59,7 @@ class LocationRepositoryImpl implements LocationRepository {
             location.longitude,
             phoneZone: PrayerTimezoneService.deviceTimezone,
           );
-          await cacheLocation(repaired);
+          await _noteLocation(repaired);
           return repaired;
         }
         return location;
@@ -87,6 +87,15 @@ class LocationRepositoryImpl implements LocationRepository {
     });
   }
 
+  /// Saves the better name of a place, which can be found again when that fails.
+  Future<void> _noteLocation(LocationEntity location) async {
+    try {
+      await cacheLocation(location);
+    } catch (e) {
+      debugPrint('Could not save the name of the place: $e');
+    }
+  }
+
   @override
   Future<LocationEntity?> getCurrentLocation() async {
     if (!await LocationService.ensureAccess()) return null;
@@ -98,7 +107,10 @@ class LocationRepositoryImpl implements LocationRepository {
 
     if (pos == null) return null;
     // The phone may have crossed a border since the app was started.
-    await PrayerTimezoneService.loadDeviceTimezone();
+    await PrayerTimezoneService.loadDeviceTimezone().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {},
+    );
     return locate(pos.latitude, pos.longitude);
   }
 
@@ -155,7 +167,7 @@ class LocationRepositoryImpl implements LocationRepository {
         timezoneName: countrySettlesZone ? null : location.timezoneName,
       );
     }
-    await cacheLocation(named);
+    await _noteLocation(named);
     return named;
   }
 

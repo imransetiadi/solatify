@@ -1,13 +1,17 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:solatify/core/database/hive_service.dart';
+import 'package:solatify/features/quran/data/background_recitation.dart';
+import 'package:solatify/features/quran/data/bundled_quran.dart';
+import 'package:solatify/features/quran/data/recitation_interruptions.dart';
 import 'package:solatify/features/quran/data/recitation_store.dart';
 import 'package:solatify/features/quran/data/quran_repository.dart';
+import 'package:solatify/features/quran/domain/basmalah.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/domain/surah_search.dart';
 import 'package:solatify/features/quran/domain/verse_place.dart';
@@ -21,11 +25,11 @@ final quranRepositoryProvider = Provider<QuranRepository>((ref) {
   return QuranRepository();
 });
 
-/// Fetches the index of all 114 Surahs.
-final surahListProvider = FutureProvider<List<Surah>>((ref) async {
-  final repo = ref.watch(quranRepositoryProvider);
-  return await repo.getSurahList();
-});
+/// The 114 surahs, from the list inside the app: it is the same as the one of
+/// the server.
+final surahListProvider = FutureProvider<List<Surah>>(
+  (ref) => BundledQuran().surahList(),
+);
 
 /// Holds the current search query text.
 final surahSearchQueryProvider = StateProvider<String>((ref) => '');
@@ -48,21 +52,22 @@ final filteredSurahListProvider = Provider<AsyncValue<List<Surah>>>((ref) {
   return listAsync.whenData((list) => searchSurahs(list, query));
 });
 
-/// Fetches the details (verses) of a specific Surah.
+/// A surah with its verses, see [QuranRepository.readSurah].
 ///
 /// Kept while the app runs, but not the bundled copy, which stands in when
 /// there is no internet: the next opening asks for the full one again.
-final surahDetailProvider = FutureProvider.autoDispose.family<Surah, int>((
+final surahDetailProvider = StreamProvider.autoDispose.family<Surah, int>((
   ref,
   number,
-) async {
+) async* {
   final repo = ref.watch(quranRepositoryProvider);
   final kept = ref.keepAlive();
   var complete = false;
   try {
-    final surah = await repo.getSurahDetail(number);
-    complete = !surah.bundled;
-    return surah;
+    await for (final surah in repo.readSurah(number)) {
+      complete = !surah.bundled;
+      yield surah;
+    }
   } finally {
     if (!complete) kept.close();
   }
@@ -74,6 +79,7 @@ class QuranReaderPreferences {
     this.showTransliteration = true,
     this.showTranslation = true,
     this.focusMode = false,
+    this.goesOnWithNextSurah = false,
   });
 
   factory QuranReaderPreferences.fromJson(Map<dynamic, dynamic>? json) {
@@ -86,6 +92,7 @@ class QuranReaderPreferences {
       showTransliteration: json['showTransliteration'] != false,
       showTranslation: json['showTranslation'] != false,
       focusMode: json['focusMode'] == true,
+      goesOnWithNextSurah: json['goesOnWithNextSurah'] == true,
     );
   }
 
@@ -94,17 +101,22 @@ class QuranReaderPreferences {
   final bool showTranslation;
   final bool focusMode;
 
+  /// The recitation of a whole surah is followed by that of the next one.
+  final bool goesOnWithNextSurah;
+
   QuranReaderPreferences copyWith({
     double? arabicFontSize,
     bool? showTransliteration,
     bool? showTranslation,
     bool? focusMode,
+    bool? goesOnWithNextSurah,
   }) {
     return QuranReaderPreferences(
       arabicFontSize: arabicFontSize ?? this.arabicFontSize,
       showTransliteration: showTransliteration ?? this.showTransliteration,
       showTranslation: showTranslation ?? this.showTranslation,
       focusMode: focusMode ?? this.focusMode,
+      goesOnWithNextSurah: goesOnWithNextSurah ?? this.goesOnWithNextSurah,
     );
   }
 
@@ -114,6 +126,7 @@ class QuranReaderPreferences {
       'showTransliteration': showTransliteration,
       'showTranslation': showTranslation,
       'focusMode': focusMode,
+      'goesOnWithNextSurah': goesOnWithNextSurah,
     };
   }
 }
@@ -154,6 +167,10 @@ class QuranReaderPreferencesNotifier
 
   Future<void> updateFocusMode(bool value) async {
     await _save(state.copyWith(focusMode: value));
+  }
+
+  Future<void> updateGoesOnWithNextSurah(bool value) async {
+    await _save(state.copyWith(goesOnWithNextSurah: value));
   }
 
   Future<void> _save(QuranReaderPreferences next) async {
@@ -256,7 +273,13 @@ class QuranBookmarksNotifier extends StateNotifier<QuranBookmarksState> {
       'surahName': surahName,
       'timestamp': DateTime.now().toIso8601String(),
     };
-    await box.put('last_read', data);
+    try {
+      await box.put('last_read', data);
+    } catch (e) {
+      debugPrint('Saving the last read verse failed: $e');
+      HiveService.reportSaveFailure(e);
+      return;
+    }
     state = state.copyWith(
       lastReadSurah: surahNumber,
       lastReadVerse: verseNumber,
@@ -285,6 +308,7 @@ class QuranBookmarksNotifier extends StateNotifier<QuranBookmarksState> {
       await box.put('list', updatedKeys.toList());
     } catch (e) {
       debugPrint('Saving bookmarks failed: $e');
+      HiveService.reportSaveFailure(e);
       if (mounted) state = previous;
     }
   }
@@ -318,6 +342,18 @@ final quranBookmarksProvider =
     });
 
 // AUDIO STATES
+/// What somebody wants to hear of one surah.
+typedef _Request = ({
+  int surahNumber,
+  String surahName,
+  List<Verse> verses,
+  bool repeat,
+  bool isSurah,
+});
+
+/// One sound in the player. The basmalah has the number of its verse.
+typedef _Part = ({_Request request, int verse});
+
 /// Verses of one surah, both ends included.
 typedef VerseRange = ({int first, int last});
 
@@ -332,6 +368,7 @@ class QuranAudioState {
     this.totalDuration = Duration.zero,
     this.failureCount = 0,
     this.repeating,
+    this.stopsIn,
   });
   final int? playingSurah;
 
@@ -351,6 +388,10 @@ class QuranAudioState {
   /// Null while the recitation goes through once.
   final VerseRange? repeating;
 
+  /// Minutes until the sleep timer ends the recitation, rounded up; 0 while
+  /// the last verse is recited. Null without a timer.
+  final int? stopsIn;
+
   /// True while something is loaded (playing or paused).
   bool get isActive => playingSurah != null;
 
@@ -363,6 +404,7 @@ class QuranAudioState {
     Duration? progress,
     Duration? totalDuration,
     int? failureCount,
+    int? Function()? stopsIn,
   }) {
     // [repeating] belongs to the playback that was started with it.
     return QuranAudioState(
@@ -375,6 +417,7 @@ class QuranAudioState {
       totalDuration: totalDuration ?? this.totalDuration,
       failureCount: failureCount ?? this.failureCount,
       repeating: repeating,
+      stopsIn: stopsIn == null ? this.stopsIn : stopsIn(),
     );
   }
 }
@@ -388,16 +431,41 @@ class QuranAudioState {
 /// that was superseded (e.g. tapping another verse while one is loading) is
 /// ignored instead of stopping the new request.
 class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
-  QuranAudioNotifier(RecitationStore this._store) : super(QuranAudioState()) {
+  QuranAudioNotifier(
+    RecitationStore this._store,
+    bool Function() this._goesOnWithNextSurah, {
+    this.longestPause = const Duration(minutes: 10),
+  }) : super(QuranAudioState()) {
     _listenToPlayer();
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _watchPause());
   }
 
   /// For widget tests: holds [initial] without creating a platform player or
   /// listening to it.
   @visibleForTesting
-  QuranAudioNotifier.withoutPlayer(super.initial) : _store = null;
+  QuranAudioNotifier.withoutPlayer(super.initial)
+    : _store = null,
+      _goesOnWithNextSurah = null,
+      longestPause = Duration.zero;
 
   final RecitationStore? _store;
+  final bool Function()? _goesOnWithNextSurah;
+
+  /// How long a recitation may stay paused behind other apps, see
+  /// [BackgroundRecitation.staysWhilePaused].
+  final Duration longestPause;
+  AppLifecycleListener? _lifecycle;
+  Timer? _pauseTimer;
+
+  void _watchPause() {
+    _pauseTimer?.cancel();
+    if (!BackgroundRecitation.staysWhilePaused || !mounted) return;
+    if (!state.isActive || state.isPlaying || state.isLoading) return;
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      return;
+    }
+    _pauseTimer = Timer(longestPause, stop);
+  }
 
   void _listenToPlayer() {
     _playerStateSub = _audioPlayer.playerStateStream.listen((playerState) {
@@ -405,9 +473,14 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
       final processingState = playerState.processingState;
 
       if (processingState == ProcessingState.completed) {
-        // The whole playlist (or the single verse) has finished.
-        stop();
+        // The whole playlist (or the single verse) has finished. Not the one
+        // before, while the next is being loaded.
+        if (_loadedGeneration == _generation) _goOnOrStop();
         return;
+      }
+      if (playerState.playing && !state.isPlaying) {
+        _forgetPastSleepTime();
+        unawaited(interruptions.onStarted());
       }
       state = state.copyWith(
         isPlaying: playerState.playing,
@@ -415,15 +488,31 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
             processingState == ProcessingState.loading ||
             processingState == ProcessingState.buffering,
       );
+      _watchPause();
     });
 
     _indexSub = _audioPlayer.currentIndexStream.listen((index) {
-      if (!mounted || !state.isActive || _isFetching) return;
-      if (index == null || index >= _verseNumbers.length) return;
+      // Until the player has the new sounds, the index is that of the old ones.
+      if (!mounted || !state.isActive || _loadedGeneration != _generation) {
+        return;
+      }
+      if (index == null || index >= _parts.length) return;
+      final (:request, :verse) = _parts[index];
+      final isNextSurah =
+          request.surahNumber > (_lastRequest?.surahNumber ?? 114);
+      if (isNextSurah && !_wantsNextSurah) {
+        // The switch was turned off a moment ago.
+        stop();
+        return;
+      }
+      _lastRequest = request;
       state = state.copyWith(
-        playingVerse: _verseNumbers[index],
+        playingSurah: request.surahNumber,
+        playingSurahName: request.surahName,
+        playingVerse: verse,
         progress: Duration.zero,
       );
+      _prepareNextSurah(index);
     });
 
     // Five times a second. The usual positionStream ticks 60 times a second in
@@ -454,8 +543,19 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   static const int _aborted = 10000000;
 
   AudioPlayer? _player;
-  AudioPlayer get _audioPlayer => _player ??= AudioPlayer();
-  List<int> _verseNumbers = const [];
+  AudioPlayer get _audioPlayer =>
+      _player ??= AudioPlayer(handleInterruptions: false);
+
+  /// Pauses for the adhan or a call and goes on afterwards.
+  @visibleForTesting
+  late final interruptions = RecitationInterruptions(
+    isPlaying: () => _player?.playing ?? false,
+    pause: () => _player?.pause(),
+    goOn: () {
+      if (state.isActive) unawaited(resume());
+    },
+  );
+  List<_Part> _parts = const [];
   int _generation = 0;
 
   /// The generation whose verses the player has.
@@ -478,6 +578,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
       final session = await AudioSession.instance;
       await session.configure(const AudioSessionConfiguration.music());
       _sessionConfigured = true;
+      interruptions.listenTo(session);
     } catch (error) {
       // Playback can still work with the default session; retry next time.
       debugPrint('Failed to configure Quran audio session: $error');
@@ -486,8 +587,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
 
   /// The last playback request and where it failed, so [retryAfterFailure]
   /// can continue from the verse that could not be loaded.
-  ({int surahNumber, String surahName, List<Verse> verses, bool repeat})?
-  _lastRequest;
+  _Request? _lastRequest;
   int? _failedVerse;
 
   /// Whether [retryAfterFailure] has something to retry.
@@ -500,13 +600,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     final failedVerse = _failedVerse;
     if (request == null || failedVerse == null) return;
     _failedVerse = null;
-    await _play(
-      surahNumber: request.surahNumber,
-      surahName: request.surahName,
-      verses: request.verses,
-      startAtVerse: failedVerse,
-      repeat: request.repeat,
-    );
+    await _play(request, startAtVerse: failedVerse);
   }
 
   void _reportFailure(Object error) {
@@ -514,26 +608,90 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     _failedVerse = state.playingVerse;
     _failureCount++;
     _generation++;
-    _verseNumbers = const [];
+    _parts = const [];
     _audioPlayer.stop().catchError((Object _) {});
-    state = QuranAudioState(failureCount: _failureCount);
+    // The timer goes on for whoever tries again.
+    state = QuranAudioState(failureCount: _failureCount, stopsIn: _takeTimer());
   }
 
-  static AudioSource _sourceFor({
-    required int surahNumber,
-    required String surahName,
-    required Verse verse,
-    required Uri? file,
-  }) {
-    return AudioSource.uri(
-      file ?? Uri.parse(verse.audioUrl),
-      tag: MediaItem(
-        id: '$surahNumber:${verse.number}',
-        title: 'QS. $surahName · Ayat ${verse.number}',
-        album: 'Murotal Al-Qur\'an',
-        artist: 'Mishary Rashid Alafasy',
-      ),
-    );
+  DateTime? _sleepAt;
+  Timer? _sleepTimer;
+
+  /// True while the last verse before the end of the sleep timer is recited.
+  /// The player no longer has the verses after it.
+  bool _isLastVerse = false;
+
+  /// Ends the recitation after [time], when the verse of that moment is
+  /// finished. Null takes the timer away.
+  Future<void> setSleepTimer(Duration? time) async {
+    if (!mounted) return;
+    _sleepAt = time == null ? null : DateTime.now().add(time);
+    final verse = state.playingVerse;
+    final request = _isLastVerse ? _lastRequest : null;
+    _isLastVerse = false;
+    _countDown();
+    if (request == null) return;
+    // Brings back the verses that were taken from the player.
+    await _play(request, startAtVerse: verse);
+  }
+
+  /// Keeps [QuranAudioState.stopsIn] right: wakes up once a minute.
+  void _countDown() {
+    _sleepTimer?.cancel();
+    if (!mounted) return;
+    final left = _sleepAt?.difference(DateTime.now());
+    if (left != null && left <= Duration.zero) {
+      unawaited(_stopAfterThisVerse());
+      return;
+    }
+    final minutes = left == null
+        ? null
+        : (left.inMicroseconds / Duration.microsecondsPerMinute).ceil();
+    state = state.copyWith(stopsIn: () => minutes);
+    if (left == null || minutes == null) return;
+    _sleepTimer = Timer(left - Duration(minutes: minutes - 1), _countDown);
+  }
+
+  Future<void> _stopAfterThisVerse() async {
+    _sleepAt = null;
+    if (state.isLoading) return stop();
+    if (!state.isPlaying) {
+      state = state.copyWith(stopsIn: () => null);
+      return;
+    }
+    final generation = _generation;
+    // The last one with this number: the basmalah is followed by its verse.
+    final next =
+        _parts.lastIndexWhere(
+          (part) =>
+              part.request.surahNumber == state.playingSurah &&
+              part.verse == state.playingVerse,
+        ) +
+        1;
+    _isLastVerse = true;
+    state = state.copyWith(stopsIn: () => 0);
+    try {
+      await _audioPlayer.setLoopMode(LoopMode.off);
+      if (!mounted || generation != _generation) return;
+      final count = _audioPlayer.audioSources.length;
+      if (next < count) await _audioPlayer.removeAudioSourceRange(next, count);
+    } catch (error) {
+      debugPrint('Ending the recitation after this verse failed: $error');
+      if (mounted && generation == _generation) await stop();
+    }
+  }
+
+  /// While the recitation is paused the phone may sleep, and the timer with
+  /// it. Whoever goes on after its time is awake.
+  void _forgetPastSleepTime() {
+    if (_sleepAt?.isBefore(DateTime.now()) ?? false) setSleepTimer(null);
+  }
+
+  /// The minutes left for the recitation that follows the present one.
+  int? _takeTimer() {
+    final stopsIn = _isLastVerse ? null : state.stopsIn;
+    _isLastVerse = false;
+    return stopsIn;
   }
 
   /// The verses that are kept on the phone; the others are streamed.
@@ -578,6 +736,8 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
       await _audioPlayer.pause();
       await Future.any([
         store.fetchForRepeating(surah, {
+          if (_startsWithBasmalah(surah, verses))
+            RecitationStore.basmalah: Verse.recitationUrl(1),
           for (final verse in verses) verse.number: verse.audioUrl,
         }, stopped: fetching.future),
         fetching.future,
@@ -590,67 +750,166 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     }
   }
 
-  Future<void> _play({
-    required int surahNumber,
-    required String surahName,
-    required List<Verse> verses,
-    int? startAtVerse,
+  /// The files of verse 1 do not contain the basmalah.
+  static bool _startsWithBasmalah(int surah, List<Verse> verses) =>
+      verses.first.number == 1 && opensWithBasmalah(surah);
+
+  /// What the player gets: the verses of [request], with the basmalah before
+  /// verse 1.
+  List<(_Part, AudioSource)> _soundsOf(
+    _Request request,
+    Uri? Function(int verse) fileOf,
+  ) {
+    final (:surahNumber, :surahName, :verses, repeat: _, isSurah: _) = request;
+    (_Part, AudioSource) sound(int number, int verse, Uri file) => (
+      (request: request, verse: verse),
+      AudioSource.uri(
+        file,
+        tag: MediaItem(
+          id: '$surahNumber:$number',
+          title: 'QS. $surahName · Ayat $verse',
+          album: 'Murotal Al-Qur\'an',
+          artist: 'Mishary Rashid Alafasy',
+        ),
+      ),
+    );
+
+    const basmalah = RecitationStore.basmalah;
+    final kept = fileOf(basmalah);
+    final needsBasmalah = _startsWithBasmalah(surahNumber, verses);
+    // Kept by an older version, without the basmalah. It has to work without
+    // internet.
+    final lacksBasmalah = needsBasmalah && kept == null && fileOf(1) != null;
+    if (lacksBasmalah) unawaited(_keepBasmalah());
+    return [
+      if (needsBasmalah && !lacksBasmalah)
+        sound(basmalah, 1, kept ?? Uri.parse(Verse.recitationUrl(1))),
+      for (final Verse(:number, :audioUrl) in verses)
+        sound(number, number, fileOf(number) ?? Uri.parse(audioUrl)),
+    ];
+  }
+
+  /// Gets the basmalah for the next time.
+  Future<void> _keepBasmalah() async {
+    try {
+      await _store?.keepBasmalah(stopped: Completer<void>().future);
+    } catch (error) {
+      debugPrint('Fetching the basmalah failed: $error');
+    }
+  }
+
+  /// [_Request.verses] are those that have a recitation.
+  static _Request _requestFor(
+    int surahNumber,
+    String surahName,
+    List<Verse> verses, {
     bool repeat = false,
-  }) async {
-    final playable = verses.where((v) => v.audioUrl.isNotEmpty).toList();
-    if (playable.isEmpty || !mounted) return;
+    bool isSurah = false,
+  }) => (
+    surahNumber: surahNumber,
+    surahName: surahName,
+    verses: [
+      for (final verse in verses)
+        if (verse.audioUrl.isNotEmpty) verse,
+    ],
+    repeat: repeat,
+    isSurah: isSurah,
+  );
+
+  Future<void> _play(_Request request, {int? startAtVerse}) async {
+    final (:surahNumber, :surahName, :verses, :repeat, isSurah: _) = request;
+    if (verses.isEmpty || !mounted) return;
 
     final generation = ++_generation;
     _endFetching();
-    _lastRequest = (
-      surahNumber: surahNumber,
-      surahName: surahName,
-      verses: verses,
-      repeat: repeat,
-    );
+    interruptions.forget();
+    _lastRequest = request;
     _failedVerse = null;
-    _verseNumbers = [for (final verse in playable) verse.number];
-    final startIndex = startAtVerse == null
-        ? 0
-        : _verseNumbers.indexOf(startAtVerse).clamp(0, playable.length - 1);
+    _parts = [
+      for (final verse in verses) (request: request, verse: verse.number),
+    ];
+    final startVerse = verses.any((verse) => verse.number == startAtVerse)
+        ? startAtVerse!
+        : verses.first.number;
     state = QuranAudioState(
       playingSurah: surahNumber,
       playingSurahName: surahName,
-      playingVerse: playable[startIndex].number,
+      playingVerse: startVerse,
       isLoading: true,
       failureCount: _failureCount,
       repeating: repeat
-          ? (first: _verseNumbers.first, last: _verseNumbers.last)
+          ? (first: verses.first.number, last: verses.last.number)
           : null,
+      stopsIn: _takeTimer(),
     );
 
     try {
       await _ensureAudioSession();
       if (!mounted || generation != _generation) return;
-      if (repeat) await _fetchForRepeating(surahNumber, playable);
+      if (repeat) await _fetchForRepeating(surahNumber, verses);
       if (!mounted || generation != _generation) return;
       final fileOf = await _filesOf(surahNumber);
       if (!mounted || generation != _generation) return;
+      final sounds = _soundsOf(request, fileOf);
+      _parts = [for (final (part, _) in sounds) part];
+      final start = _parts.indexWhere((part) => part.verse == startVerse);
       await _audioPlayer.setLoopMode(repeat ? LoopMode.all : LoopMode.off);
       if (!mounted || generation != _generation) return;
       await _audioPlayer.setAudioSources([
-        for (final verse in playable)
-          _sourceFor(
-            surahNumber: surahNumber,
-            surahName: surahName,
-            verse: verse,
-            file: fileOf(verse.number),
-          ),
-      ], initialIndex: startIndex);
+        for (final (_, source) in sounds) source,
+      ], initialIndex: start);
       if (!mounted || generation != _generation) return;
       _loadedGeneration = generation;
       // play() completes only when playback pauses or stops, so it is not
       // awaited; its errors still surface through errorStream.
       unawaited(_audioPlayer.play().catchError((Object _) {}));
+      _prepareNextSurah(start);
     } catch (error) {
       // A newer request superseded this one: its error is expected.
       if (!mounted || generation != _generation) return;
       _reportFailure(error);
+    }
+  }
+
+  bool get _wantsNextSurah => _goesOnWithNextSurah?.call() ?? false;
+
+  bool _goesOnAfter(_Request request) =>
+      request.isSurah &&
+      request.surahNumber < 114 &&
+      !_isLastVerse &&
+      _wantsNextSurah;
+
+  /// So many sounds before the end the next surah is given to the player.
+  static const int _soundsAhead = 3;
+
+  /// The playback and the surah whose successor the player gets.
+  (int, int)? _prepared;
+
+  /// Puts the next surah behind this one in time, so that the player does not
+  /// come to an end: in the background Android 12 and later would not let it go
+  /// on after that.
+  Future<void> _prepareNextSurah(int index) async {
+    final last = _parts.last.request;
+    if (index < _parts.length - _soundsAhead || !_goesOnAfter(last)) return;
+    final generation = _generation;
+    final preparing = (generation, last.surahNumber);
+    if (_prepared == preparing) return;
+    _prepared = preparing;
+    try {
+      final surah = await BundledQuran().surah(last.surahNumber + 1);
+      final fileOf = await _filesOf(surah.number);
+      if (!mounted || generation != _generation || !_goesOnAfter(last)) return;
+      final sounds = _soundsOf(
+        _requestFor(surah.number, surah.name, surah.verses!, isSurah: true),
+        fileOf,
+      );
+      _parts = [..._parts, for (final (part, _) in sounds) part];
+      await _audioPlayer.addAudioSources([
+        for (final (_, source) in sounds) source,
+      ]);
+    } catch (error) {
+      // [_goOnOrStop] tries once more.
+      debugPrint('Preparing the next surah failed: $error');
     }
   }
 
@@ -660,11 +919,8 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     required String audioUrl,
     String? surahName,
   }) async {
-    if (audioUrl.isEmpty) return;
     await _play(
-      surahNumber: surahNumber,
-      surahName: surahName ?? 'Surah $surahNumber',
-      verses: [
+      _requestFor(surahNumber, surahName ?? 'Surah $surahNumber', [
         Verse(
           number: verseNumber,
           arabic: '',
@@ -672,32 +928,45 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
           translation: '',
           audioUrl: audioUrl,
         ),
-      ],
+      ]),
     );
   }
 
   /// Recites [surah] to its end, beginning with verse [from].
-  Future<void> playSurahSequentially(Surah surah, {int from = 1}) async {
-    final verses = surah.verses;
-    if (verses == null || verses.isEmpty) return;
-    await _play(
-      surahNumber: surah.number,
-      surahName: surah.name,
-      verses: verses,
-      startAtVerse: from,
-    );
+  Future<void> playSurahSequentially(Surah surah, {int from = 1}) => _play(
+    _requestFor(
+      surah.number,
+      surah.name,
+      surah.verses ?? const [],
+      isSurah: true,
+    ),
+    startAtVerse: from,
+  );
+
+  /// The player came to the end. That is before the next surah when the switch
+  /// was turned on during the last verse, or when it could not be prepared.
+  Future<void> _goOnOrStop() async {
+    final request = _lastRequest;
+    if (request == null || !_goesOnAfter(request)) return stop();
+    final generation = ++_generation;
+    state = state.copyWith(isPlaying: false, isLoading: true);
+    try {
+      final next = await BundledQuran().surah(request.surahNumber + 1);
+      if (!mounted || generation != _generation) return;
+      await playSurahSequentially(next);
+    } catch (error) {
+      debugPrint('Going on with the next surah failed: $error');
+      if (mounted && generation == _generation) await stop();
+    }
   }
 
   /// Recites the verses of [range] in turn, and starts again after the last
   /// one until [stop].
   Future<void> repeatVerses(Surah surah, VerseRange range) => _play(
-    surahNumber: surah.number,
-    surahName: surah.name,
-    verses: [
+    _requestFor(surah.number, surah.name, [
       for (final verse in surah.verses ?? const <Verse>[])
         if (verse.number >= range.first && verse.number <= range.last) verse,
-    ],
-    repeat: true,
+    ], repeat: true),
   );
 
   /// Jumps to [verseNumber] inside the surah playlist that is already
@@ -706,8 +975,11 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   /// then start a new playback.
   Future<bool> seekToVerse(int surahNumber, int verseNumber) async {
     if (!mounted || state.playingSurah != surahNumber) return false;
-    if (_verseNumbers.length < 2) return false;
-    final index = _verseNumbers.indexOf(verseNumber);
+    if (_parts.length < 2 || _isLastVerse) return false;
+    final index = _parts.indexWhere(
+      (part) =>
+          part.request.surahNumber == surahNumber && part.verse == verseNumber,
+    );
     if (index < 0) return false;
     // The part is about to start.
     if (_isFetching) return true;
@@ -726,6 +998,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
 
   Future<void> pause() async {
     if (!mounted) return;
+    interruptions.forget();
     await _audioPlayer.pause();
   }
 
@@ -741,7 +1014,12 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   Future<void> stop() async {
     _generation++;
     _endFetching();
-    _verseNumbers = const [];
+    interruptions.forget();
+    _parts = const [];
+    _sleepTimer?.cancel();
+    _pauseTimer?.cancel();
+    _sleepAt = null;
+    _isLastVerse = false;
     if (mounted) state = QuranAudioState(failureCount: _failureCount);
     try {
       await _audioPlayer.stop();
@@ -753,6 +1031,10 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   @override
   void dispose() {
     _endFetching();
+    interruptions.dispose();
+    _sleepTimer?.cancel();
+    _pauseTimer?.cancel();
+    _lifecycle?.dispose();
     _playerStateSub?.cancel();
     _indexSub?.cancel();
     _positionSub?.cancel();
@@ -769,5 +1051,8 @@ final recitationStoreProvider = Provider<RecitationStore>(
 
 final quranAudioProvider =
     StateNotifierProvider<QuranAudioNotifier, QuranAudioState>((ref) {
-      return QuranAudioNotifier(ref.watch(recitationStoreProvider));
+      return QuranAudioNotifier(
+        ref.watch(recitationStoreProvider),
+        () => ref.read(quranReaderPreferencesProvider).goesOnWithNextSurah,
+      );
     });

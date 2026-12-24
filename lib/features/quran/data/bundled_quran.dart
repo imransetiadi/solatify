@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
+import 'package:solatify/features/quran/domain/basmalah.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/domain/verse_search.dart';
 
@@ -116,8 +117,7 @@ class BundledQuran {
     int surah,
     String firstVerse,
   ) {
-    const whole = {1, 9};
-    if (whole.contains(surah)) return (basmalah: null, verse: firstVerse);
+    if (!opensWithBasmalah(surah)) return (basmalah: null, verse: firstVerse);
     final words = firstVerse.split(' ');
     if (words.length <= 4) return (basmalah: null, verse: firstVerse);
     return (basmalah: words.take(4).join(' '), verse: words.skip(4).join(' '));

@@ -2,17 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/core/database/hive_constants.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/tracker/domain/entities/fasting_log.dart';
-import 'package:solatify/features/tracker/presentation/providers/tracker_write_failure_provider.dart';
 
 class FastingNotifier extends StateNotifier<FastingLog> {
-  FastingNotifier(super.initial, {void Function()? onWriteFailed})
-    : _onWriteFailed = onWriteFailed;
+  FastingNotifier(super.initial);
 
   /// In the settings box, so it is part of the backup.
   static const storageKey = 'ramadan_fasting';
-
-  final void Function()? _onWriteFailed;
 
   Future<void> setDay(DateTime date, FastDay? day) =>
       _save(state.withDay(date, day));
@@ -51,7 +48,7 @@ class FastingNotifier extends StateNotifier<FastingLog> {
       debugPrint('Saving the fasting log failed: $e');
       if (!mounted) return;
       state = previous;
-      _onWriteFailed?.call();
+      HiveService.reportSaveFailure(e);
     }
   }
 }
@@ -64,6 +61,5 @@ final fastingProvider = StateNotifierProvider<FastingNotifier, FastingLog>((
       : null;
   return FastingNotifier(
     FastingLog.fromJson(box?.get(FastingNotifier.storageKey)),
-    onWriteFailed: () => ref.read(trackerWriteFailureProvider.notifier).state++,
   );
 });

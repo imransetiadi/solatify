@@ -2,17 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/core/database/hive_constants.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/ramadan_moment.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/tracker/domain/entities/excused_days.dart';
 import 'package:solatify/features/tracker/presentation/providers/fasting_provider.dart';
-import 'package:solatify/features/tracker/presentation/providers/tracker_write_failure_provider.dart';
 
 class ExcusedDaysNotifier extends StateNotifier<ExcusedDays> {
   ExcusedDaysNotifier(
     super.initial, {
     required this.onDaysChanged,
-    this.onWriteFailed,
     this.clock = DateTime.now,
   });
 
@@ -22,7 +21,6 @@ class ExcusedDaysNotifier extends StateNotifier<ExcusedDays> {
   /// Days that got the mark and days that lost it.
   final Future<void> Function(List<DateTime> marked, List<DateTime> unmarked)
   onDaysChanged;
-  final void Function()? onWriteFailed;
   final DateTime Function() clock;
 
   /// Marks the days since the last visit while a period is going on.
@@ -49,7 +47,7 @@ class ExcusedDaysNotifier extends StateNotifier<ExcusedDays> {
       debugPrint('Saving the excused days failed: $e');
       if (!mounted) return;
       state = previous;
-      onWriteFailed?.call();
+      HiveService.reportSaveFailure(e);
       return;
     }
     if (!mounted) return;
@@ -83,8 +81,6 @@ final excusedDaysProvider =
                 unmarked: unmarked,
               );
         },
-        onWriteFailed: () =>
-            ref.read(trackerWriteFailureProvider.notifier).state++,
       );
       // Not while this provider is being built: it may change another one.
       Future.microtask(() {

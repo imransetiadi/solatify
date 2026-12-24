@@ -12,32 +12,37 @@ import 'package:solatify/features/quran/presentation/screens/surah_detail_screen
 const _latin = 'latin of the full copy';
 const _english = 'English of the full copy';
 
-/// Without internet it has only the copy inside the app.
+/// Without internet it has only the copy inside the app. The full surah comes
+/// after [delay].
 class _Repository extends QuranRepository {
   _Repository(this.bundled);
   final Surah bundled;
   bool internet = false;
+  Duration delay = Duration.zero;
   int asked = 0;
 
   @override
-  Future<Surah> getSurahDetail(int number) async {
+  Stream<Surah> readSurah(int number) async* {
     asked++;
-    if (!internet) return bundled;
-    return Surah(
+    yield bundled;
+    if (!internet) return;
+    await Future<void>.delayed(delay);
+    yield Surah(
       number: number,
       name: bundled.name,
       translation: bundled.translation,
-      numberOfVerses: 1,
+      numberOfVerses: bundled.numberOfVerses,
       revelation: bundled.revelation,
       verses: [
-        Verse(
-          number: 1,
-          arabic: bundled.verses!.last.arabic,
-          latin: _latin,
-          translation: 'terjemahan',
-          translationEn: _english,
-          audioUrl: '',
-        ),
+        for (final verse in bundled.verses!)
+          Verse(
+            number: verse.number,
+            arabic: verse.arabic,
+            latin: '$_latin ${verse.number}',
+            translation: verse.translation,
+            translationEn: '$_english ${verse.number}',
+            audioUrl: '',
+          ),
       ],
     );
   }
@@ -50,14 +55,22 @@ class _SilentAudio extends QuranAudioNotifier {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Surah ikhlas;
-  setUpAll(() async => ikhlas = await BundledQuran().surah(112));
+  late Surah ikhlas, kahf;
+  setUpAll(() async {
+    ikhlas = await BundledQuran().surah(112);
+    kahf = await BundledQuran().surah(18);
+  });
 
-  Future<_Repository> start(WidgetTester tester, String language) async {
+  Future<_Repository> start(
+    WidgetTester tester,
+    String language, {
+    Surah? surah,
+    int? verse,
+  }) async {
     tester.view.physicalSize = const Size(390, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final repository = _Repository(ikhlas);
+    final repository = _Repository(surah ?? ikhlas);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -77,7 +90,10 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const SurahDetailScreen(surahId: 112),
+                  builder: (_) => SurahDetailScreen(
+                    surahId: repository.bundled.number,
+                    initialScrollVerse: verse,
+                  ),
                 ),
               ),
               child: const Text('open'),
@@ -114,12 +130,12 @@ void main() {
     await closeSurah(tester);
     repository.internet = true;
     await openSurah(tester);
-    expect(find.text(_latin), findsOneWidget);
-    expect(find.text(_english), findsOneWidget);
+    expect(find.text('$_latin 1'), findsOneWidget);
+    expect(find.text('$_english 1'), findsOneWidget);
 
     await closeSurah(tester);
     await openSurah(tester);
-    expect(find.text(_english), findsOneWidget);
+    expect(find.text('$_english 1'), findsOneWidget);
     expect(repository.asked, 3, reason: 'the full surah is kept');
   });
 
@@ -150,6 +166,70 @@ void main() {
       expect(find.text(l.repeatVerses), findsOneWidget);
       expect(find.text(l.noTransliterationOffline), findsNothing);
       expect(find.text(l.noEnglishOffline), findsNothing);
+    });
+  }
+
+  /// How far verse [number] is from the top of the screen.
+  double topOf(WidgetTester tester, int number) =>
+      tester.getTopLeft(find.text('$number')).dy;
+
+  testWidgets('the full surah takes the place of the copy', (tester) async {
+    final repository = await start(tester, 'en')
+      ..internet = true
+      ..delay = const Duration(seconds: 3);
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(ikhlas.verses!.first.translation), findsOneWidget);
+
+    // The sheet tells what is there now.
+    final l = AppLocalizations(const Locale('en'));
+    await tester.tap(find.text('Aa'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(l.noEnglishOffline), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text(l.noEnglishOffline), findsNothing);
+    expect(find.text('$_english 1'), findsOneWidget);
+    expect(repository.asked, 1);
+  });
+
+  for (final (verse, scrolled) in [
+    (null, 0.0),
+    (null, 900.0),
+    (50, 0.0),
+    (50, 700.0),
+    (50, -500.0),
+  ]) {
+    testWidgets('from ${verse ?? 'the title'}, scrolled by $scrolled: what is '
+        'read stays where it is', (tester) async {
+      await start(tester, 'en', surah: kahf, verse: verse)
+        ..internet = true
+        ..delay = const Duration(seconds: 20);
+      await tester.tap(find.text('open'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      if (scrolled != 0) {
+        await tester.timedDrag(
+          find.byType(CustomScrollView),
+          Offset(0, -scrolled),
+          const Duration(seconds: 1),
+        );
+        await tester.pumpAndSettle();
+      }
+      final listTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+      int? read;
+      for (var n = 1; n <= 110 && read == null; n++) {
+        if (find.text('$n').evaluate().isEmpty) continue;
+        if (topOf(tester, n) >= listTop) read = n;
+      }
+      final before = topOf(tester, read!);
+      expect(find.textContaining(_latin), findsNothing);
+
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+      expect(find.text('$_latin $read'), findsOneWidget);
+      expect(topOf(tester, read), moreOrLessEquals(before, epsilon: 1));
     });
   }
 }

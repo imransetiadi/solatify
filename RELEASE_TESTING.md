@@ -6,17 +6,17 @@ Panduan ini dipakai untuk internal testing Solatify tanpa Google Play Store. Tes
 
 Versi terbaru:
 
-- GitHub Release: https://github.com/imransetiadi/solatify/releases/tag/v1.4.0
-- File yang dipakai tester Android: `solatify-1.4.0.apk`
+- GitHub Release: https://github.com/imransetiadi/solatify/releases/tag/v1.7.0
+- File yang dipakai tester Android: `solatify-1.7.0.apk`
 
-Checksum SHA-256 APK tercantum di halaman GitHub Release di atas.
+Checksum SHA-256 APK tercantum di [catatan rilis 1.7.0](docs/releases/v1.7.0.md#checksum).
 
-Sudah memasang rc5 atau versi sebelumnya? Hapus dulu, baru pasang 1.4.0. Kunci tanda tangannya berganti ke kunci rilis tetap, jadi Android menolak 1.4.0 di atas versi lama. Data di aplikasi lama ikut terhapus. Ini hanya sekali: versi setelah 1.4.0 bisa dipasang langsung di atasnya.
+Sudah memasang 1.0.0-rc5 atau versi sebelumnya? Hapus dulu, baru pasang 1.7.0. Kunci tanda tangannya sudah berganti ke kunci rilis tetap, jadi Android menolak 1.7.0 di atas versi lama. Data di aplikasi lama ikut terhapus. Ini hanya sekali: di atas 1.4.0 atau yang lebih baru, 1.7.0 bisa langsung dipasang dan data tetap ada.
 
 ## Cara Install Android
 
 1. Buka link GitHub Release dari HP Android.
-2. Download `solatify-1.4.0.apk`.
+2. Download `solatify-1.7.0.apk`.
 3. Jika Android menampilkan peringatan, izinkan install dari browser/file manager yang dipakai.
 4. Install APK.
 5. Buka Solatify dari launcher.
@@ -91,7 +91,7 @@ Buka Pengaturan, gulir ke paling bawah, lalu ketuk **Versi** untuk menyalin vers
 ```text
 Device:
 Android version:
-Solatify version: 1.4.0 (9)
+Solatify version: 1.7.0 (12)
 Fitur yang dites:
 Langkah reproduksi:
 Hasil yang terjadi:
@@ -105,7 +105,7 @@ Contoh:
 ```text
 Device: Redmi Note 13
 Android version: Android 14
-Solatify version: 1.4.0 (9)
+Solatify version: 1.7.0 (12)
 Fitur yang dites: Settings > Test notification
 Langkah reproduksi:
 1. Buka Settings

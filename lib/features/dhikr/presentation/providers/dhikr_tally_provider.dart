@@ -66,9 +66,12 @@ class DhikrTallyNotifier extends StateNotifier<DhikrTally> {
 
   Future<void> _save(DhikrTally tally) async {
     try {
-      await HiveService.saveSetting(storageKey, tally.toStored());
+      await HiveService.tryGetBox(
+        HiveService.settingsBoxName,
+      )?.put(storageKey, tally.toStored());
     } catch (e) {
       debugPrint('Saving the dhikr tally failed: $e');
+      reportCountNotSaved(e);
     }
   }
 }
@@ -77,3 +80,13 @@ final dhikrTallyProvider =
     StateNotifierProvider<DhikrTallyNotifier, DhikrTally>(
       (ref) => DhikrTallyNotifier(),
     );
+
+bool _isCountFailureTold = false;
+
+/// Counting goes on when the counts cannot be saved. So the user is told once,
+/// not again at every tap.
+void reportCountNotSaved(Object error) {
+  if (_isCountFailureTold) return;
+  _isCountFailureTold = true;
+  HiveService.reportSaveFailure(error);
+}

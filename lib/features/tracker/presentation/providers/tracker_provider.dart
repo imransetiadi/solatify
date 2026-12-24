@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:solatify/core/database/hive_constants.dart';
+import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import '../../data/datasources/tracker_local_data_source.dart';
@@ -14,9 +15,6 @@ import '../../domain/entities/weekly_stats_entity.dart';
 import '../../domain/repositories/tracker_repository.dart';
 import '../../domain/usecases/get_weekly_stats.dart';
 import 'excused_days_provider.dart';
-import 'tracker_write_failure_provider.dart';
-
-export 'tracker_write_failure_provider.dart';
 
 final trackerLocalDataSourceProvider = Provider<TrackerLocalDataSource>((ref) {
   return const TrackerLocalDataSourceImpl();
@@ -28,14 +26,11 @@ final trackerRepositoryProvider = Provider<TrackerRepository>((ref) {
 });
 
 class TrackerNotifier extends StateNotifier<AsyncValue<PrayerLogEntity>> {
-  TrackerNotifier(this._repository, {void Function()? onWriteFailed})
-    : _onWriteFailed = onWriteFailed,
-      super(const AsyncValue.loading()) {
+  TrackerNotifier(this._repository) : super(const AsyncValue.loading()) {
     loadTodayLog();
   }
 
   final TrackerRepository _repository;
-  final void Function()? _onWriteFailed;
 
   /// A save failed: show the log as it was before the change and report the
   /// failure, instead of replacing the whole checklist with an error view.
@@ -43,7 +38,7 @@ class TrackerNotifier extends StateNotifier<AsyncValue<PrayerLogEntity>> {
     debugPrint('Tracker save failed: $error');
     if (!mounted) return;
     state = AsyncValue.data(previous);
-    _onWriteFailed?.call();
+    HiveService.reportSaveFailure(error);
   }
 
   /// Moves a renamed custom habit's history to its new name and reloads the
@@ -55,7 +50,7 @@ class TrackerNotifier extends StateNotifier<AsyncValue<PrayerLogEntity>> {
       if (current != null && mounted) await loadLogForDate(current.date);
     } catch (e) {
       debugPrint('Renaming habit history failed: $e');
-      _onWriteFailed?.call();
+      HiveService.reportSaveFailure(e);
     }
   }
 
@@ -175,11 +170,7 @@ class TrackerNotifier extends StateNotifier<AsyncValue<PrayerLogEntity>> {
 final trackerProvider =
     StateNotifierProvider<TrackerNotifier, AsyncValue<PrayerLogEntity>>((ref) {
       final repository = ref.watch(trackerRepositoryProvider);
-      return TrackerNotifier(
-        repository,
-        onWriteFailed: () =>
-            ref.read(trackerWriteFailureProvider.notifier).state++,
-      );
+      return TrackerNotifier(repository);
     });
 
 final trackerSelectedDateProvider = StateProvider<DateTime>((ref) {
@@ -270,10 +261,7 @@ class CustomHabitNotifier extends StateNotifier<List<String>> {
     if (persistChanges) unawaited(_persist());
   }
 
-  Future<void> _persist() async {
-    final box = await Hive.openBox<dynamic>(HiveConstants.settingsBox);
-    await box.put(storageKey, state);
-  }
+  Future<void> _persist() => HiveService.saveSetting(storageKey, state);
 }
 
 final customHabitProvider =
@@ -359,11 +347,10 @@ class CustomHabitTargetNotifier
     if (persistChanges) unawaited(_persist());
   }
 
-  Future<void> _persist() async {
-    final box = await Hive.openBox<dynamic>(HiveConstants.settingsBox);
-    final payload = state.map((key, value) => MapEntry(key, value.toJson()));
-    await box.put(storageKey, payload);
-  }
+  Future<void> _persist() => HiveService.saveSetting(
+    storageKey,
+    state.map((key, value) => MapEntry(key, value.toJson())),
+  );
 }
 
 final customHabitTargetProvider =

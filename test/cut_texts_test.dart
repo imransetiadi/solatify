@@ -33,6 +33,7 @@ import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/quran_home_screen.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
 import 'package:solatify/features/quran/presentation/widgets/repeat_verses_dialog.dart';
+import 'package:solatify/features/quran/presentation/widgets/sleep_timer_dialog.dart';
 import 'package:solatify/features/settings/presentation/screens/adhan_recordings_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/notification_health_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/privacy_screen.dart';
@@ -51,6 +52,7 @@ class _FakeAudio extends QuranAudioNotifier {
           playingVerse: 255,
           isPlaying: true,
           repeating: (first: 255, last: 286),
+          stopsIn: 120,
         ),
       );
 }
@@ -99,7 +101,6 @@ void main() {
       HiveService.settingsBoxName,
       HiveService.trackerBoxName,
       HiveService.locationBoxName,
-      HiveService.quranIndexBoxName,
       HiveService.quranDetailBoxName,
       HiveService.quranBookmarksBoxName,
     ]) {
@@ -166,6 +167,12 @@ void main() {
         ),
       ),
     ),
+    'Sleep timer': () => _Opened(
+      (context) => showDialog<void>(
+        context: context,
+        builder: (_) => const SleepTimerDialog(stopsIn: 120),
+      ),
+    ),
     'More menu': () => Router.withConfig(config: goRouter),
   };
 
@@ -187,7 +194,9 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
-                surahDetailProvider.overrideWith((ref, number) => surah),
+                surahDetailProvider.overrideWith(
+                  (ref, number) => Stream.value(surah),
+                ),
                 quranAudioProvider.overrideWith((ref) => _FakeAudio()),
                 townSearchProvider.overrideWith((ref) => towns),
               ],
