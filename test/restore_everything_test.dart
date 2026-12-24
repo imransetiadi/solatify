@@ -13,6 +13,7 @@ import 'package:solatify/core/backup/backup_service.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/theme/arabic_text_size.dart';
 import 'package:solatify/core/utils/location_service.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_tally_provider.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
@@ -82,6 +83,7 @@ void main() {
       'method': settings.calculationMethod,
       'madhab': settings.asrMadhab,
       'high latitude': settings.highLatitudeRule,
+      'hijri calendar': settings.hijriMonths,
       'hijri': settings.hijriDayAdjustment,
       'ramadans': settings.ramadanLengths,
       'offsets': settings.prayerOffsets,
@@ -126,6 +128,7 @@ void main() {
     await settings.updateCalculationMethod('Turkey');
     await settings.updateAsrMadhab('hanafi');
     await settings.updateHighLatitudeRule('seventh');
+    await settings.updateHijriMonths(HijriMonths.indonesia);
     await settings.updateHijriDayAdjustment(-1);
     await settings.setRamadanLength(1448, 30);
     await settings.updatePrayerOffsets('subuh', 3);

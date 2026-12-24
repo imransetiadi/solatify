@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/settings/domain/entities/extra_reminder.dart';
 import 'package:solatify/features/settings/domain/entities/settings_state.dart';
 
@@ -9,6 +10,7 @@ abstract class SettingsRepository {
   Future<void> updateCalculationMethod(String method);
   Future<void> updateAsrMadhab(String madhab);
   Future<void> updateHighLatitudeRule(String rule);
+  Future<void> updateHijriMonths(HijriMonths months);
   Future<void> updateHijriDayAdjustment(int days);
   Future<void> updateRamadanLengths(Map<int, int> lengths);
   Future<void> dismissMethodSuggestion();
