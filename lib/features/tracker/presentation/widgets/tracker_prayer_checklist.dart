@@ -9,6 +9,7 @@ import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helper
 class TrackerPrayerChecklist extends StatelessWidget {
   const TrackerPrayerChecklist({
     super.key,
+    required this.today,
     required this.log,
     required this.onTogglePrayer,
     required this.onUpdateStatus,
@@ -17,6 +18,7 @@ class TrackerPrayerChecklist extends StatelessWidget {
     this.footer,
   });
 
+  final DateTime today;
   final PrayerLogEntity log;
   final ValueChanged<String> onTogglePrayer;
   final void Function(String prayer, PrayerStatus status) onUpdateStatus;
@@ -29,7 +31,7 @@ class TrackerPrayerChecklist extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEnglish = trackerIsEnglish(context);
-    final isToday = trackerIsSameDay(log.date, DateTime.now());
+    final isToday = trackerIsSameDay(log.date, today);
     final day = trackerLongDate(log.date, isEnglish: isEnglish);
 
     return GlassContainer(

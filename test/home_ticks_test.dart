@@ -11,6 +11,7 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/features/home/presentation/screens/home_screen.dart';
+import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/tracker/domain/entities/excused_days.dart';
 import 'package:solatify/features/tracker/domain/entities/prayer_log_entity.dart';
 import 'package:solatify/features/tracker/domain/services/day_key.dart';
@@ -206,8 +207,108 @@ void main() {
     expect(ticks(), findsNothing);
   });
 
+  group('between midnight and Fajr', () {
+    final yesterday = DateTime(2026, 12, 27);
+    final row = find.text('Isya semalam');
+
+    testWidgets('Isha of last night can still be ticked', (tester) async {
+      await write(yesterday, {
+        'prayers': {'magrib': true},
+      });
+      await open(tester, at: jakarta(2026, 12, 28, 0));
+      expect(row, findsOneWidget);
+      expect(ticks(), findsOneWidget);
+
+      await tap(tester, tick('Isya semalam'));
+      expect(written(yesterday)!['prayers'], containsPair('isya', true));
+      expect(written(yesterday)!['prayers'], containsPair('magrib', true));
+      expect(written(today), isNull);
+      expect(find.text('Isya semalam ditandai selesai'), findsOneWidget);
+      expect(row, findsNothing);
+
+      await tap(tester, find.text('Urungkan'));
+      expect(written(yesterday)!['prayers'], containsPair('isya', false));
+      expect(row, findsOneWidget);
+    });
+
+    testWidgets('not after Fajr has begun', (tester) async {
+      await write(yesterday, {
+        'prayers': {'magrib': true},
+      });
+      await open(tester, at: jakarta(2026, 12, 28, 6));
+      expect(row, findsNothing);
+      expect(ticks(), findsOneWidget);
+    });
+
+    testWidgets('not for somebody who never used the tracker', (tester) async {
+      await open(tester, at: jakarta(2026, 12, 28, 2));
+      expect(row, findsNothing);
+    });
+
+    testWidgets('not after a day without prayers', (tester) async {
+      await write(yesterday, {
+        'prayers': {'subuh': true},
+      });
+      await Hive.box<dynamic>(HiveConstants.settingsBox).put(
+        ExcusedDaysNotifier.storageKey,
+        ExcusedDays(enabled: true, days: {dayKey(yesterday)}).toJson(),
+      );
+      await open(tester, at: jakarta(2026, 12, 28, 2));
+      expect(row, findsNothing);
+    });
+
+    testWidgets('not before it began, where that is after midnight', (
+      tester,
+    ) async {
+      await Hive.box<dynamic>(HiveConstants.locationBox).put('current', {
+        'latitude': 59.33,
+        'longitude': 18.07,
+        'city': 'Stockholm',
+        'country': 'Sweden',
+        'timezone': 'Europe/Stockholm',
+      });
+      await Hive.box<dynamic>(
+        HiveConstants.settingsBox,
+      ).put('calculation_method', 'MWL');
+      await write(DateTime(2027, 5, 9), {
+        'prayers': {'magrib': true},
+      });
+      final stockholm = tz.getLocation('Europe/Stockholm');
+      await open(tester, at: tz.TZDateTime(stockholm, 2027, 5, 10, 0, 5));
+      final late = container.read(prayerTimesProvider).lateTimes['isya'];
+      expect(late, isNotNull);
+      expect(row, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      await open(tester, at: late!.add(const Duration(minutes: 1)));
+      final fajr = container.read(prayerTimesProvider).todayTimes['subuh']!;
+      expect(late.isBefore(fajr.subtract(const Duration(minutes: 1))), isTrue);
+      expect(row, findsOneWidget);
+    });
+  });
+
   for (final language in ['id', 'en']) {
     for (final textScale in [1.0, 1.5]) {
+      testWidgets('there is room for last night ($language, x$textScale)', (
+        tester,
+      ) async {
+        await write(DateTime(2026, 12, 27), {
+          'prayers': {'magrib': true},
+        });
+        await open(
+          tester,
+          language: language,
+          textScale: textScale,
+          at: jakarta(2026, 12, 28, 1),
+        );
+        final tick = find.byIcon(Icons.radio_button_unchecked_rounded);
+        expect(tick, findsOneWidget);
+        expect(cutTexts(tester), isEmpty);
+        expect(spokenFaults(tester), isEmpty);
+        expect(await faintTexts(tester, within: tick), isEmpty);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        expect(tester.takeException(), isNull);
+      });
       // The first of January is a Friday, with the longest name.
       for (final day in [DateTime(2026, 12, 28), DateTime(2027)]) {
         testWidgets('there is room for it ($language, text x$textScale, '

@@ -318,7 +318,10 @@ void main() {
       'lib/core/localization/app_localizations.dart',
     ).readAsStringSync();
 
-    expect(localizationSource, contains("isEnglish ? 'GENERAL' : 'UMUM'"));
+    expect(
+      localizationSource,
+      contains("isEnglish ? 'PRAYER TIMES' : 'WAKTU SALAT'"),
+    );
     expect(localizationSource, isNot(contains('PENGATURAN UMUM')));
     expect(localizationSource, isNot(contains('GENERAL SETTINGS')));
   });

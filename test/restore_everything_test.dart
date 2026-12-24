@@ -13,9 +13,11 @@ import 'package:solatify/core/backup/backup_service.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/theme/arabic_text_size.dart';
 import 'package:solatify/core/utils/location_service.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/dhikr/presentation/providers/dhikr_tally_provider.dart';
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/other_city_provider.dart';
 import 'package:solatify/features/quran/domain/khatam_plan.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
@@ -82,6 +84,7 @@ void main() {
       'method': settings.calculationMethod,
       'madhab': settings.asrMadhab,
       'high latitude': settings.highLatitudeRule,
+      'hijri calendar': settings.hijriMonths,
       'hijri': settings.hijriDayAdjustment,
       'ramadans': settings.ramadanLengths,
       'offsets': settings.prayerOffsets,
@@ -99,6 +102,7 @@ void main() {
       'sound': settings.notificationSoundMode,
       'arabic': app.read(arabicTextSizeProvider),
       'place': (place.city, place.country, place.latitude, place.timezoneName),
+      'other city': app.read(otherCityProvider)?.label,
       'bookmarks': bookmarks.bookmarkedKeys,
       'last read': (bookmarks.lastReadSurah, bookmarks.lastReadVerse),
       'reader': reader.toJson(),
@@ -126,6 +130,7 @@ void main() {
     await settings.updateCalculationMethod('Turkey');
     await settings.updateAsrMadhab('hanafi');
     await settings.updateHighLatitudeRule('seventh');
+    await settings.updateHijriMonths(HijriMonths.indonesia);
     await settings.updateHijriDayAdjustment(-1);
     await settings.setRamadanLength(1448, 30);
     await settings.updatePrayerOffsets('subuh', 3);
@@ -150,6 +155,16 @@ void main() {
             country: 'Türkiye',
             latitude: 41,
             longitude: 28.9784,
+          ),
+        );
+    await app
+        .read(otherCityProvider.notifier)
+        .choose(
+          const OfflineCity(
+            name: 'Medan',
+            country: 'Sumatera Utara, Indonesia',
+            latitude: 3.5952,
+            longitude: 98.6722,
           ),
         );
 
@@ -216,7 +231,7 @@ void main() {
     await newPhone.read(settingsProvider.notifier).completeOnboarding();
     await newPhone.read(quranBookmarksProvider.notifier).toggleBookmark(114, 1);
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    newPhone.read(trackerSelectedDateProvider.notifier).state = yesterday;
+    newPhone.read(trackerSelectedDateProvider.notifier).show(yesterday);
     await newPhone.read(trackerProvider.notifier).loadLogForDate(yesterday);
     shown(newPhone);
     await settle();

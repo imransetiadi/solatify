@@ -67,8 +67,9 @@ String trackerLongDate(
   DateTime date, {
   bool isEnglish = false,
   bool withYear = false,
+  bool shortWeekday = false,
 }) => DateFormat(
-  withYear ? 'EEEE, d MMMM yyyy' : 'EEEE, d MMMM',
+  '${shortWeekday ? 'EEE' : 'EEEE'}, d MMMM${withYear ? ' yyyy' : ''}',
   isEnglish ? 'en_US' : 'id_ID',
 ).format(date);
 

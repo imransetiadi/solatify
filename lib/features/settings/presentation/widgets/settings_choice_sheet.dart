@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -19,7 +20,8 @@ class SettingsChoice<T> {
 }
 
 /// Shows a themed bottom sheet with a radio list and returns the picked
-/// value, or `null` when dismissed. The current selection is highlighted.
+/// value, or `null` when dismissed. The current selection is highlighted, and
+/// in sight when a long list opens.
 Future<T?> showSettingsChoiceSheet<T>({
   required BuildContext context,
   required String title,
@@ -61,6 +63,25 @@ class _SettingsChoiceSheet<T> extends StatefulWidget {
 class _SettingsChoiceSheetState<T> extends State<_SettingsChoiceSheet<T>> {
   late T _selected = widget.selected;
   bool _closing = false;
+  final _selectedTile = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showSelected());
+  }
+
+  /// Scrolls to the current choice, but only where it is below the edge, so
+  /// that the title stays whenever it can.
+  void _showSelected() {
+    final tile = _selectedTile.currentContext;
+    if (tile == null) return;
+    final box = tile.findRenderObject()!;
+    final toItsEnd = RenderAbstractViewport.of(box).getOffsetToReveal(box, 1);
+    if (toItsEnd.offset > Scrollable.of(tile).position.pixels) {
+      Scrollable.ensureVisible(tile, alignment: 0.5);
+    }
+  }
 
   void _select(T? value) {
     if (value == null || _closing) return;
@@ -136,6 +157,9 @@ class _SettingsChoiceSheetState<T> extends State<_SettingsChoiceSheet<T>> {
                   children: [
                     for (final choice in widget.choices)
                       Padding(
+                        key: choice.value == widget.selected
+                            ? _selectedTile
+                            : null,
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: RadioListTile<T>(
                           value: choice.value,

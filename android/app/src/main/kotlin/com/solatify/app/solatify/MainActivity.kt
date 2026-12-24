@@ -7,6 +7,8 @@ import com.solatify.app.solatify.notifications.PrayedStore
 import com.solatify.app.solatify.notifications.PrayerAlarm
 import com.solatify.app.solatify.notifications.PrayerAlarmScheduler
 import com.solatify.app.solatify.notifications.dismissNotifications
+import com.solatify.app.solatify.notifications.dismissOtherZone
+import com.solatify.app.solatify.notifications.notePlaceOfPrayers
 import com.solatify.app.solatify.qibla.CompassStreamHandler
 import com.solatify.app.solatify.service.AdhanPlaybackService
 import com.solatify.app.solatify.widget.PrayerWidgetStore
@@ -89,6 +91,8 @@ class MainActivity : AudioServiceActivity() {
                 ?.dispatchConfigurationChanged(resources.configuration)
         }
         uses24Hours = now
+        // Home says the same.
+        dismissOtherZone(this)
         super.onResume()
     }
 
@@ -124,8 +128,14 @@ class MainActivity : AudioServiceActivity() {
      * activity of this app, because any app could send it. So only the pages
      * that are meant to be opened this way are accepted.
      */
-    private fun routeOf(intent: Intent?): String? =
-        intent?.getStringExtra("route")?.takeIf { it in PrayerAlarmScheduler.OPENABLE_ROUTES }
+    private fun routeOf(intent: Intent?): String? {
+        val route = intent?.getStringExtra("route")
+            ?.takeIf { it in PrayerAlarmScheduler.OPENABLE_ROUTES }
+        val day = intent?.getStringExtra(PrayerAlarmScheduler.EXTRA_LOG_DATE)
+            ?.takeIf { DAY.matches(it) }
+        // As trackerOn in app_routes.dart writes it.
+        return if (route == PrayerAlarmScheduler.TRACKER_ROUTE && day != null) "$route?day=$day" else route
+    }
 
     /** Who opens the notification of the suhoor reminder is awake. */
     private fun stopRingingFor(intent: Intent?) {
@@ -205,7 +215,14 @@ class MainActivity : AudioServiceActivity() {
                         result.error("invalid_arguments", "Missing prayer alarm fields", null)
                         return@setMethodCallHandler
                     }
-                    answerLater(result) { scheduler.sync(cancelIds, alarms.filterNotNull()) }
+                    val city = call.argument<String>("city")
+                    val zone = call.argument<String>("timezone")
+                    answerLater(result) {
+                        if (city != null && zone != null) {
+                            notePlaceOfPrayers(applicationContext, city, zone)
+                        }
+                        scheduler.sync(cancelIds, alarms.filterNotNull())
+                    }
                 }
 
                 "cancelPrayerAlarm" -> {
@@ -483,6 +500,9 @@ class MainActivity : AudioServiceActivity() {
         /** Lives as long as the process: the alarms still have to be written
          *  when the activity is closed right after a change. */
         val alarmExecutor = Executors.newSingleThreadExecutor()
+
+        /** A day of the tracker, yyyy-MM-dd. */
+        val DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
 
         /** The page of "Do not disturb". Android has it since 6.0 but gives
          *  it no public name; [openSoundSettings] has another one ready. */

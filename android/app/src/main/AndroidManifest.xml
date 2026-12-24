@@ -132,6 +132,13 @@
             </intent-filter>
         </receiver>
         <receiver
+            android:name=".notifications.PhoneZoneReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <receiver
             android:name=".widget.PrayerWidgetProvider"
             android:exported="false">
             <intent-filter>

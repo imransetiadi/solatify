@@ -82,6 +82,7 @@ class HomeScreen extends ConsumerWidget {
     final pagePadding = ResponsiveLayout.pagePadding(context);
 
     final ticks = ref.watch(homeTicksProvider);
+    final lastNightIsha = ref.watch(lastNightIshaProvider).valueOrNull;
 
     final ramadan = ref.watch(ramadanMomentProvider);
     final ramadanEnd = ref.watch(ramadanEndProvider);
@@ -214,6 +215,23 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (lastNightIsha != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: pagePadding.left,
+                        ).copyWith(bottom: SolatifySpacing.sm),
+                        child: _LastNightIshaRow(
+                          onTick: () => _togglePrayer(
+                            context,
+                            ref,
+                            'isya',
+                            isDone: true,
+                            lastNight: lastNightIsha,
+                          ),
+                        ),
+                      ),
+                    ),
                   SliverPadding(
                     padding: EdgeInsets.symmetric(horizontal: pagePadding.left),
                     sliver: prayerList.isEmpty
@@ -252,7 +270,7 @@ class HomeScreen extends ConsumerWidget {
                                             width: SolatifyTapTarget.min,
                                           ),
                                           final isDone => _PrayerTick(
-                                            prayerKey: item.key,
+                                            prayerName: l.prayerName(item.key),
                                             isDone: isDone,
                                             onToggle: () => _togglePrayer(
                                               context,
@@ -280,22 +298,27 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Ticks or unticks a prayer in the tracker, without leaving Home.
+/// Ticks or unticks a prayer in the tracker, without leaving Home. Of today,
+/// or the Isha of the day [lastNight].
 Future<void> _togglePrayer(
   BuildContext context,
   WidgetRef ref,
   String prayerKey, {
   required bool isDone,
+  DateTime? lastNight,
 }) async {
-  final before = ref.read(todayLogProvider).valueOrNull;
+  final l = AppLocalizations.of(context);
+  final before = lastNight == null
+      ? ref.read(todayLogProvider).valueOrNull
+      : null;
   isDone ? SolatifyHaptics.success() : SolatifyHaptics.light();
   final isSaved = await ref
       .read(todayLogProvider.notifier)
-      .setPrayer(prayerKey, isDone: isDone);
+      .setPrayer(prayerKey, isDone: isDone, day: lastNight);
   if (!isSaved || !context.mounted) return;
   showPrayerTickMessage(
     context,
-    label: AppLocalizations.of(context).prayerName(prayerKey),
+    label: lastNight == null ? l.prayerName(prayerKey) : l.ishaLastNight,
     isDone: isDone,
     onUndo: () {
       if (!context.mounted) return;
@@ -306,6 +329,7 @@ Future<void> _togglePrayer(
             prayerKey,
             isDone: !isDone,
             status: before?.getPrayerStatus(prayerKey),
+            day: lastNight,
           );
     },
   );
@@ -800,24 +824,80 @@ class _PrayerRow extends StatelessWidget {
   }
 }
 
+/// Above the prayers of the new day, see [lastNightIshaProvider].
+class _LastNightIshaRow extends StatelessWidget {
+  const _LastNightIshaRow({required this.onTick});
+
+  final VoidCallback onTick;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = AppLocalizations.of(context).ishaLastNight;
+    return GlassContainer(
+      borderRadius: SolatifyRadius.md,
+      padding: const EdgeInsets.only(left: SolatifySpacing.lg),
+      child: Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: SolatifySpacing.md),
+              child: Row(
+                children: [
+                  Container(
+                    width: SolatifyIconSize.cardBox,
+                    height: SolatifyIconSize.cardBox,
+                    decoration: BoxDecoration(
+                      color: SolatifyColors.raisedSurface(context),
+                      borderRadius: SolatifyRadius.icon,
+                    ),
+                    child: Icon(
+                      _prayerIcon('isya'),
+                      size: SolatifyIconSize.cardIcon,
+                      color: SolatifyColors.muted(context),
+                    ),
+                  ),
+                  const SizedBox(width: SolatifySpacing.md),
+                  Expanded(
+                    // The box beside it says it too.
+                    child: ExcludeSemantics(
+                      child: Text(
+                        name,
+                        style: TextStyle(
+                          color: SolatifyColors.text(context),
+                          fontSize: SolatifyType.cardTitle,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _PrayerTick(prayerName: name, isDone: false, onToggle: onTick),
+        ],
+      ),
+    );
+  }
+}
+
 class _PrayerTick extends StatelessWidget {
   const _PrayerTick({
-    required this.prayerKey,
+    required this.prayerName,
     required this.isDone,
     required this.onToggle,
   });
 
-  final String prayerKey;
+  final String prayerName;
   final bool isDone;
   final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     return Semantics(
       container: true,
       checked: isDone,
-      label: l.prayerPrayed(l.prayerName(prayerKey)),
+      label: AppLocalizations.of(context).prayerPrayed(prayerName),
       onTap: onToggle,
       excludeSemantics: true,
       child: IconButton(

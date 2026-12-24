@@ -1,4 +1,4 @@
-export type Locale = "en" | "id";
+export type { Locale } from "@/lib/languages";
 
 /**
  * The version this page describes. The download opens when `published` is
@@ -19,13 +19,20 @@ export const links = {
   source: repository
 };
 
-export const languages: Record<Locale, string> = {
-  en: "English",
-  id: "Indonesia"
-};
-
 export const localizedContent = {
   en: {
+    meta: {
+      title: "Solatify: prayer times, adhan, and Qur’an for Android",
+      description:
+        "Prayer times, the adhan, the whole Qur’an offline, the qibla, and a prayer tracker for Android. In Indonesian and English, free, with no account and no ads.",
+      shareTitle: "Solatify: your daily prayer companion"
+    },
+    labels: {
+      home: "Solatify, to the top of the page",
+      navigation: "Sections of this page",
+      language: "Language",
+      theme: { toggle: "Switch between light and dark", light: "Light", dark: "Dark" }
+    },
     nav: {
       howItWorks: "How it works",
       features: "Features",
@@ -302,6 +309,18 @@ export const localizedContent = {
     }
   },
   id: {
+    meta: {
+      title: "Solatify: jadwal salat, adzan, dan Al Qur’an untuk Android",
+      description:
+        "Jadwal salat, adzan otomatis, Al Qur’an lengkap tanpa internet, arah kiblat, dan tracker salat untuk Android. Berbahasa Indonesia dan Inggris, gratis, tanpa akun dan tanpa iklan.",
+      shareTitle: "Solatify: teman ibadah harian"
+    },
+    labels: {
+      home: "Solatify, ke awal halaman",
+      navigation: "Bagian halaman ini",
+      language: "Bahasa",
+      theme: { toggle: "Ganti tema terang atau gelap", light: "Terang", dark: "Gelap" }
+    },
     nav: {
       howItWorks: "Cara kerja",
       features: "Fitur",

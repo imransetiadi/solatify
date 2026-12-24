@@ -257,6 +257,9 @@ class NotificationService {
           .invokeMethod<List<dynamic>>('syncPrayerAlarms', {
             'cancelIds': cancelIds,
             'alarms': alarms,
+            // For a notice when the phone leaves this time zone.
+            'city': _town(location),
+            'timezone': timezoneName,
           });
       if (failedIds == null) return null;
 
@@ -1301,6 +1304,7 @@ class NotificationService {
     String soundMode = 'adhan',
     bool isEnglish = false,
     int? reminderMinutes,
+    DateTime? logDate,
     bool refreshExactAlarmCapability = true,
     bool requestIosPermission = true,
   }) async {
@@ -1343,6 +1347,7 @@ class NotificationService {
         prayerKey: prayerKey,
         isReminder: isReminder,
       );
+      final payload = notificationPayload(prayerKey, logDate);
 
       if (defaultTargetPlatform == TargetPlatform.android) {
         final prayerLocation = tz.getLocation(timezoneName);
@@ -1388,7 +1393,7 @@ class NotificationService {
           scheduledDate: scheduledDate,
           notificationDetails: notificationDetails,
           androidScheduleMode: scheduleMode,
-          payload: prayerKey,
+          payload: payload,
         );
       } catch (e) {
         if (scheduleMode != AndroidScheduleMode.exactAllowWhileIdle ||
@@ -1408,7 +1413,7 @@ class NotificationService {
           scheduledDate: scheduledDate,
           notificationDetails: notificationDetails,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: prayerKey,
+          payload: payload,
         );
       }
       debugPrint(

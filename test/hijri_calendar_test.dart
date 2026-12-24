@@ -27,7 +27,7 @@ void main() {
         );
 
     expect(label(DateTime(2026, 2, 18)), '1 Ramadan 1447 H');
-    expect(label(DateTime(2026, 2, 18), isEnglish: true), '1 Ramadan 1447 H');
+    expect(label(DateTime(2026, 2, 18), isEnglish: true), '1 Ramadan 1447 AH');
     // The user's own correction: their Ramadan starts a day later.
     expect(label(DateTime(2026, 2, 18), adjustment: 1), '29 Syaban 1447 H');
     expect(label(DateTime(2026, 2, 19), adjustment: 1), '1 Ramadan 1447 H');

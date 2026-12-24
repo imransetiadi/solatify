@@ -7,6 +7,7 @@ import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/solatify_logo.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/islamic/islamic_decorations.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
@@ -15,8 +16,12 @@ import 'package:solatify/features/notifications/data/services/notification_servi
 import 'package:solatify/features/onboarding/presentation/widgets/onboarding_step_indicator.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
+import 'package:solatify/features/prayer_schedule/presentation/asr_question_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/method_choices_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/asr_question_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/manual_location_dialog.dart';
+import 'package:solatify/features/prayer_schedule/presentation/widgets/method_choice_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
@@ -57,6 +62,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   /// Set when GPS detection fails (permission denied, service off, timeout)
   /// so the location step can explain the manual fallback inline.
   bool _gpsFailed = false;
+
+  /// The place that the phone found by itself, named on the next step.
+  String? _detectedPlace;
 
   /// True while the OS notification permission prompt is in flight.
   bool _isRequestingNotifications = false;
@@ -146,7 +154,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   Future<void> _showManualCityDialog() async {
     final city = await showManualLocationDialog(context);
     if (city == null || !mounted) return;
-    setState(() => _gpsFailed = false);
+    setState(() {
+      _gpsFailed = false;
+      _detectedPlace = null;
+    });
     _nextPage();
   }
 
@@ -158,18 +169,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     // Someone who chose a city instead of waiting has moved on already.
     if (!mounted || _currentPage != page) return;
     if (success) {
-      final loc = ref.read(locationProvider);
-      setState(() => _gpsFailed = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _t(
-              'Lokasi terdeteksi: ${loc.label}',
-              'Location detected: ${loc.label}',
-            ),
-          ),
-        ),
-      );
+      setState(() {
+        _gpsFailed = false;
+        _detectedPlace = ref.read(locationProvider).label;
+      });
       _nextPage();
     } else {
       setState(() => _gpsFailed = true);
@@ -631,10 +634,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   }
 
   Widget _buildNotificationSlide(bool isShort, bool pinActions) {
+    final place = _detectedPlace;
     return OnboardingSlideFrame(
       padding: _slidePadding(),
       child: _slideCard(
         children: [
+          // In the page and not as a message, which would lie on the buttons.
+          if (place != null) ...[
+            Semantics(
+              liveRegion: true,
+              child: _InfoLine(
+                icon: Icons.place_outlined,
+                text: _t(
+                  'Lokasi terdeteksi: $place',
+                  'Location detected: $place',
+                ),
+              ),
+            ),
+            const SizedBox(height: SolatifySpacing.md),
+          ],
           _slideIcon(Icons.notifications_active_outlined, isShort),
           SizedBox(height: isShort ? SolatifySpacing.lg : SolatifySpacing.xl),
           _slideTitle(_t('Aktifkan Pengingat', 'Turn On Reminders')),
@@ -695,12 +713,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   }
 
   Widget _buildSummarySlide(LocationEntity location, bool isShort) {
+    final l = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final method = settings.calculationMethod;
     final suggested = MethodSuggestionCard.pendingFor(
       settings,
       location.country,
     );
+    final choices = ref.watch(methodChoicesProvider(ref.watch(todayProvider)));
+    final asr = ref.watch(asrQuestionProvider(ref.watch(todayProvider)));
     return OnboardingSlideFrame(
       padding: _slidePadding(),
       child: _slideCard(
@@ -715,6 +736,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             _t('Solatify Siap Digunakan!', 'Solatify Is Ready to Use!'),
           ),
           const SizedBox(height: SolatifySpacing.xl),
+          // Before the list: below it nobody would see it on a small phone.
+          if (choices != null) ...[
+            MethodChoiceCard(choices: choices),
+            const SizedBox(height: SolatifySpacing.md),
+          ],
+          if (suggested != null) ...[
+            MethodSuggestionCard(country: location.country, method: suggested),
+            const SizedBox(height: SolatifySpacing.md),
+          ] else if (asr != null) ...[
+            AsrQuestionCard(times: asr),
+            const SizedBox(height: SolatifySpacing.md),
+          ],
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(SolatifySpacing.lg),
@@ -738,11 +771,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 ),
                 const Divider(height: SolatifySpacing.xl),
                 _buildSummaryRow(
-                  _t('Metode Kalkulasi', 'Calculation Method'),
+                  AppLocalizations.of(context).calculationMethod,
                   calculationMethodLabels[method] ?? method,
                   SolatifyColors.accent(context),
                 ),
                 const Divider(height: SolatifySpacing.xl),
+                if (settings.asrMadhabChosen) ...[
+                  _buildSummaryRow(
+                    l.asrMadhab,
+                    l.asrMadhabLabel(settings.asrMadhab),
+                    SolatifyColors.text(context),
+                  ),
+                  const Divider(height: SolatifySpacing.xl),
+                ],
                 _buildSummaryRow(
                   _t('Pengingat Salat', 'Prayer Reminders'),
                   !settings.adhanNotificationsEnabled
@@ -755,10 +796,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
               ],
             ),
           ),
-          if (suggested != null) ...[
-            const SizedBox(height: SolatifySpacing.md),
-            MethodSuggestionCard(country: location.country, method: suggested),
-          ],
           const SizedBox(height: SolatifySpacing.lg),
           _slideBody(
             _t(

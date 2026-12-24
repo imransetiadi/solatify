@@ -18,6 +18,7 @@ import 'package:solatify/features/dhikr/presentation/widgets/dhikr_tally_view.da
 import 'package:solatify/features/home/presentation/screens/home_screen.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
+import 'package:solatify/features/notifications/domain/services/prayer_ends_planner.dart';
 import 'package:solatify/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:solatify/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:solatify/features/quran/data/bundled_quran.dart';
@@ -28,6 +29,8 @@ import 'package:solatify/features/quran/presentation/screens/surah_detail_screen
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
 import 'package:solatify/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
+import 'package:solatify/features/tracker/presentation/providers/tracker_provider.dart';
+import 'package:solatify/features/tracker/presentation/screens/tracker_screen.dart';
 import 'package:solatify/main.dart';
 
 const _alarms = MethodChannel('solatify/android_prayer_alarms');
@@ -289,6 +292,43 @@ void main() {
         await end(tester);
       });
 
+      testWidgets('a question about yesterday opens the tracker on that day', (
+        tester,
+      ) async {
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final yesterday = DateTime(now.year, now.month, now.day - 1);
+        DateTime shown() => container.read(trackerSelectedDateProvider);
+        DateTime log() => container.read(trackerProvider).requireValue.date;
+        final asked = notificationRoute(
+          notificationPayload(prayerEndsKey('isya'), yesterday),
+        );
+
+        await comeBack(tester, use: read, tapped: asked);
+        expect(find.byType(TrackerScreen), findsOneWidget);
+        expect(shown(), yesterday);
+        expect(log(), yesterday);
+
+        // The night in the background ends after the tap.
+        container.read(trackerSelectedDateProvider.notifier).catchUp();
+        expect(shown(), yesterday);
+
+        // Asked again on the same day, from wherever the user went meanwhile.
+        container.read(trackerSelectedDateProvider.notifier).show(today);
+        goRouter.go(asked);
+        await settle(tester);
+        expect(shown(), yesterday);
+        expect(log(), yesterday);
+
+        for (final wrong in ['2999-01-01', '2026-13-40', 'x']) {
+          goRouter.go(AppRoutes.trackerOn(wrong));
+          await settle(tester);
+          expect(find.byType(TrackerScreen), findsOneWidget);
+          expect(shown(), yesterday, reason: wrong);
+        }
+        await end(tester);
+      });
+
       testWidgets('the page of a tapped notification counts more', (
         tester,
       ) async {
@@ -351,6 +391,8 @@ void main() {
     ).readAsStringSync();
     expect(activity, contains('openedRoute = it'));
     expect(activity, contains('"takeOpenedRoute"'));
+    expect(AppRoutes.trackerOn('2026-12-24'), '/tracker?day=2026-12-24');
+    expect(activity, contains(r'"$route?day=$day"'));
   });
 }
 
