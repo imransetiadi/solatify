@@ -653,11 +653,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             ),
           ),
           const SizedBox(height: SolatifySpacing.md),
+          // Nobody should be surprised by it in the middle of a meeting.
+          if (ref.watch(settingsProvider).notificationSoundMode == 'adhan') ...[
+            _InfoLine(
+              icon: Icons.volume_up_outlined,
+              text: _t(
+                'Adzan berbunyi di HP ini setiap kali waktu salat tiba.',
+                'The adhan sounds on this phone whenever a prayer time begins.',
+              ),
+            ),
+            const SizedBox(height: SolatifySpacing.xs),
+          ],
           _InfoLine(
             icon: Icons.tune,
             text: _t(
-              'Anda dapat mengatur atau mematikan pengingat kapan saja di Pengaturan.',
-              'You can adjust or turn off reminders anytime in Settings.',
+              'Bunyinya dapat diganti, dan pengingat tiap salat dapat dimatikan, kapan saja di Pengaturan.',
+              'You can change the sound, or turn off the reminder of any prayer, anytime in Settings.',
             ),
           ),
           if (!pinActions) ...[
@@ -741,9 +752,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                 const Divider(height: SolatifySpacing.xl),
                 _buildSummaryRow(
                   _t('Pengingat Salat', 'Prayer Reminders'),
-                  settings.adhanNotificationsEnabled
-                      ? _t('Aktif', 'On')
-                      : _t('Mati', 'Off'),
+                  !settings.adhanNotificationsEnabled
+                      ? _t('Mati', 'Off')
+                      : settings.notificationSoundMode == 'adhan'
+                      ? _t('Aktif, dengan adzan', 'On, with the adhan')
+                      : _t('Aktif', 'On'),
                   SolatifyColors.text(context),
                 ),
               ],
