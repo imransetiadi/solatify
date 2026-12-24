@@ -99,7 +99,7 @@ class PrayerGuideScreen extends ConsumerWidget {
             ),
           ),
           FilledButton.icon(
-            onPressed: () => context.go(AppRoutes.dhikrAfterPrayer),
+            onPressed: () => context.push(AppRoutes.dhikrAfterPrayer),
             icon: const Icon(Icons.touch_app_rounded),
             label: Text(l.countThisDhikr),
           ),

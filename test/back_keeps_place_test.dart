@@ -9,14 +9,19 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:solatify/core/database/hive_service.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/navigation/router.dart';
+import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/features/home/presentation/screens/home_screen.dart';
 import 'package:solatify/features/islamic_content/presentation/screens/islamic_content_screen.dart';
+import 'package:solatify/features/prayer_guide/presentation/screens/prayer_guide_screen.dart';
 import 'package:solatify/features/settings/presentation/screens/settings_screen.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
 
 void main() {
   late Directory tempDir;
 
   setUp(() async {
+    tzdata.initializeTimeZones();
     tempDir = Directory.systemTemp.createTempSync('back_keeps_place_test');
     Hive.init(tempDir.path);
     await initializeDateFormatting('id_ID', null);
@@ -32,13 +37,16 @@ void main() {
     tempDir.deleteSync(recursive: true);
   });
 
-  Future<void> openAt(WidgetTester tester, String path) async {
+  Future<void> openAt(WidgetTester tester, String path, {DateTime? now}) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     goRouter.go(path);
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          if (now != null) clockProvider.overrideWithValue(() => now),
+        ],
         child: MaterialApp.router(
           theme: AppTheme.lightTheme,
           routerConfig: goRouter,
@@ -103,13 +111,67 @@ void main() {
     testWidgets('$child opened from elsewhere goes back to $name', (
       tester,
     ) async {
-      // As a notification or a button on Home does.
+      // As a notification does.
       await openAt(tester, child);
       expect(location(), child);
       await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(location(), parent);
       expect(find.byType(screen), findsOneWidget);
+    });
+  }
+
+  for (final (name, from, screen, button, child) in [
+    ('dhikr from Home', AppRoutes.home, HomeScreen, 'Dzikir', AppRoutes.dhikr),
+    (
+      'the calendar from Home',
+      AppRoutes.home,
+      HomeScreen,
+      'Hari Raya Idul Adha',
+      AppRoutes.hijriCalendar,
+    ),
+    (
+      'the dhikr of the prayer guide',
+      AppRoutes.prayerGuide,
+      PrayerGuideScreen,
+      'Hitung dzikir ini',
+      AppRoutes.dhikrAfterPrayer,
+    ),
+  ]) {
+    testWidgets('$name goes back to where it was opened', (tester) async {
+      // The day of Eid al-Adha.
+      await openAt(tester, from, now: DateTime(2027, 5, 16, 9));
+      final target = find.text(button);
+      await tester.scrollUntilVisible(
+        target,
+        400,
+        scrollable: find
+            .descendant(
+              of: find.byType(screen),
+              matching: find.byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              ),
+            )
+            .first,
+      );
+      // Clear of the menu at the bottom.
+      await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+      await _settle(tester);
+      final before = offsetOf(tester, screen);
+      await tester.tap(target);
+      await _settle(tester);
+      expect(find.byType(screen), findsNothing);
+      expect(
+        goRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+        Uri.parse(child).path,
+      );
+
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(location(), from);
+      expect(find.byType(screen), findsOneWidget);
+      expect(offsetOf(tester, screen), before);
+      expect(tester.takeException(), isNull);
     });
   }
 
