@@ -257,13 +257,14 @@ class TodayLogNotifier extends AutoDisposeAsyncNotifier<PrayerLogEntity?> {
   }
 
   /// Returns whether it was saved. [status] is what a prayer had before it was
-  /// unticked by mistake.
+  /// unticked by mistake. Without a [day] it is a prayer of today.
   Future<bool> setPrayer(
     String prayerKey, {
     required bool isDone,
     PrayerStatus? status,
+    DateTime? day,
   }) async {
-    final date = state.valueOrNull?.date;
+    final date = day ?? state.valueOrNull?.date;
     if (date == null) return false;
     final repository = ref.read(trackerRepositoryProvider);
     try {
