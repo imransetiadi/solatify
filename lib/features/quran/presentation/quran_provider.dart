@@ -202,16 +202,11 @@ class QuranBookmarksState {
   final String? lastReadSurahName;
   final Set<String> bookmarkedKeys;
 
-  QuranBookmarksState copyWith({
-    int? lastReadSurah,
-    int? lastReadVerse,
-    String? lastReadSurahName,
-    Set<String>? bookmarkedKeys,
-  }) {
+  QuranBookmarksState copyWith({Set<String>? bookmarkedKeys}) {
     return QuranBookmarksState(
-      lastReadSurah: lastReadSurah ?? this.lastReadSurah,
-      lastReadVerse: lastReadVerse ?? this.lastReadVerse,
-      lastReadSurahName: lastReadSurahName ?? this.lastReadSurahName,
+      lastReadSurah: lastReadSurah,
+      lastReadVerse: lastReadVerse,
+      lastReadSurahName: lastReadSurahName,
       bookmarkedKeys: bookmarkedKeys ?? this.bookmarkedKeys,
     );
   }
@@ -263,27 +258,59 @@ class QuranBookmarksNotifier extends StateNotifier<QuranBookmarksState> {
     int surahNumber,
     int verseNumber,
     String surahName,
+  ) => _saveLastRead((
+    surah: surahNumber,
+    verse: verseNumber,
+    surahName: surahName,
+  ));
+
+  /// Takes the last change of the place back: it is the one of [before] again,
+  /// or none.
+  Future<void> restoreLastRead(QuranBookmarksState before) {
+    final QuranBookmarksState(
+      :lastReadSurah,
+      :lastReadVerse,
+      :lastReadSurahName,
+    ) = before;
+    return _saveLastRead(
+      lastReadSurah == null
+          ? null
+          : (
+              surah: lastReadSurah,
+              verse: lastReadVerse,
+              surahName: lastReadSurahName,
+            ),
+    );
+  }
+
+  Future<void> _saveLastRead(
+    ({int surah, int? verse, String? surahName})? place,
   ) async {
     final box = HiveService.tryGetBox(HiveService.quranBookmarksBoxName);
     if (box == null) return;
 
-    final data = {
-      'surah': surahNumber,
-      'verse': verseNumber,
-      'surahName': surahName,
-      'timestamp': DateTime.now().toIso8601String(),
-    };
     try {
-      await box.put('last_read', data);
+      if (place == null) {
+        await box.delete('last_read');
+      } else {
+        await box.put('last_read', {
+          'surah': place.surah,
+          'verse': place.verse,
+          'surahName': place.surahName,
+          'timestamp': DateTime.now().toIso8601String(),
+        });
+      }
     } catch (e) {
       debugPrint('Saving the last read verse failed: $e');
       HiveService.reportSaveFailure(e);
       return;
     }
-    state = state.copyWith(
-      lastReadSurah: surahNumber,
-      lastReadVerse: verseNumber,
-      lastReadSurahName: surahName,
+    if (!mounted) return;
+    state = QuranBookmarksState(
+      lastReadSurah: place?.surah,
+      lastReadVerse: place?.verse,
+      lastReadSurahName: place?.surahName,
+      bookmarkedKeys: state.bookmarkedKeys,
     );
   }
 
