@@ -220,12 +220,16 @@ void main() {
       expect(now().stopsIn, 0);
       expect(native.count, 10, reason: 'verse 4 is the last one');
 
-      // More time brings back what follows.
+      // More time brings back what follows, behind what was there.
       await audio.setSleepTimer(const Duration(minutes: 15));
       await settle();
       expect(now().playingSurah, 113);
       expect(now().playingVerse, 4);
-      expect(native.sounds, [...soundsOf(113), ...soundsOf(114)]);
+      expect(native.sounds, [
+        ...soundsOf(112),
+        ...soundsOf(113),
+        ...soundsOf(114),
+      ]);
     });
 
     test('an error in the next surah is tried again there', () async {

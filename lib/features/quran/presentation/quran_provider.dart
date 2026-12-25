@@ -626,13 +626,10 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
   Future<void> setSleepTimer(Duration? time) async {
     if (!mounted) return;
     _sleepAt = time == null ? null : DateTime.now().add(time);
-    final verse = state.playingVerse;
-    final request = _isLastVerse ? _lastRequest : null;
+    final wasLastVerse = _isLastVerse;
     _isLastVerse = false;
     _countDown();
-    if (request == null) return;
-    // Brings back the verses that were taken from the player.
-    await _play(request, startAtVerse: verse);
+    if (wasLastVerse) await _goOnAfterThisVerse();
   }
 
   /// Keeps [QuranAudioState.stopsIn] right: wakes up once a minute.
@@ -672,11 +669,39 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     state = state.copyWith(stopsIn: () => 0);
     try {
       await _audioPlayer.setLoopMode(LoopMode.off);
-      if (!mounted || generation != _generation) return;
-      final count = _audioPlayer.audioSources.length;
-      if (next < count) await _audioPlayer.removeAudioSourceRange(next, count);
+      if (!mounted || generation != _generation || !_isLastVerse) return;
+      final sources = _audioPlayer.audioSources;
+      if (next >= sources.length) return;
+      _taken = sources.sublist(next);
+      await _audioPlayer.removeAudioSourceRange(next, sources.length);
     } catch (error) {
       debugPrint('Ending the recitation after this verse failed: $error');
+      if (mounted && generation == _generation) await stop();
+    }
+  }
+
+  /// What [_stopAfterThisVerse] took from the player.
+  List<AudioSource> _taken = const [];
+
+  /// Gives the verses after this one back to the player. The verse itself is
+  /// left alone: it goes on where it is, or stays paused.
+  Future<void> _goOnAfterThisVerse() async {
+    final generation = _generation;
+    final taken = _taken;
+    _taken = const [];
+    try {
+      if (taken.isNotEmpty) {
+        await _audioPlayer.addAudioSources([
+          for (final source in taken.cast<UriAudioSource>())
+            AudioSource.uri(source.uri, tag: source.tag),
+        ]);
+      }
+      if (!mounted || generation != _generation || _isLastVerse) return;
+      if (state.repeating != null) await _audioPlayer.setLoopMode(LoopMode.all);
+      final index = _audioPlayer.currentIndex;
+      if (index != null && index < _parts.length) _prepareNextSurah(index);
+    } catch (error) {
+      debugPrint('Going on after this verse failed: $error');
       if (mounted && generation == _generation) await stop();
     }
   }
@@ -825,6 +850,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     interruptions.forget();
     _lastRequest = request;
     _failedVerse = null;
+    _taken = const [];
     _parts = [
       for (final verse in verses) (request: request, verse: verse.number),
     ];
@@ -898,7 +924,11 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     try {
       final surah = await BundledQuran().surah(last.surahNumber + 1);
       final fileOf = await _filesOf(surah.number);
-      if (!mounted || generation != _generation || !_goesOnAfter(last)) return;
+      if (!mounted || generation != _generation) return;
+      if (!_goesOnAfter(last)) {
+        _prepared = null;
+        return;
+      }
       final sounds = _soundsOf(
         _requestFor(surah.number, surah.name, surah.verses!, isSurah: true),
         fileOf,
