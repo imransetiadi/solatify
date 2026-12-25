@@ -58,9 +58,10 @@ void main() {
     int surah = 2,
     int? verse,
     bool reduceMotion = false,
+    double width = 390,
     double height = 844,
   }) async {
-    tester.view.physicalSize = Size(390, height);
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final audio = _FakeAudio();
@@ -117,6 +118,34 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  for (final (name, width, height) in [
+    ('a small phone', 568.0, 320.0),
+    ('a phone', 800.0, 360.0),
+  ]) {
+    testWidgets('on $name on its side the list goes along too', (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      final audio = await open(
+        tester,
+        verse: 250,
+        width: width,
+        height: height,
+      );
+      for (var verse = 250; verse <= 262; verse++) {
+        audio.recite(2, verse);
+        await tester.pumpAndSettle();
+        expect(topOf(tester, verse), greaterThanOrEqualTo(0), reason: '$verse');
+        // The panel is there for the eye to check: the verse begins above it.
+        final panel = tester.getTopLeft(find.byTooltip('Hentikan')).dy;
+        expect(
+          tester.getBottomLeft(find.text('$verse')).dy,
+          lessThan(panel),
+          reason: '$verse',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('five times a second only the thin bar is painted', (
     tester,

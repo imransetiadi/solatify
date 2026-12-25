@@ -120,6 +120,32 @@ void main() {
   };
   final list = find.byType(CustomScrollView);
 
+  testWidgets('the chips of the tips scroll away too', (tester) async {
+    await open(tester, AppRoutes.islamicTips, _sideways);
+    final chip = find.text('Semua', skipOffstage: false);
+    final before = tester.getTopLeft(chip).dy;
+    await tester.drag(list, const Offset(0, -100));
+    await settle(tester);
+    expect(tester.getTopLeft(chip).dy, lessThan(before - 60));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the tabs of the dhikr have icons only while upright', (
+    tester,
+  ) async {
+    final icon = find.descendant(
+      of: find.byType(TabBar),
+      matching: find.byType(Icon),
+    );
+    await open(tester, AppRoutes.dhikr, _upright);
+    expect(icon, findsNWidgets(4));
+    await turn(tester, _sideways);
+    expect(icon, findsNothing);
+    expect(tester.getSize(find.byType(TabBar)).height, lessThan(50));
+    expect(find.text('Penghitung'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final MapEntry(key: route, value: header) in pages.entries) {
     for (final textScale in [1.0, 1.5]) {
       testWidgets('$route, text x$textScale: on its side the page belongs to '

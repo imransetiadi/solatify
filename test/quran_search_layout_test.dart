@@ -114,6 +114,55 @@ void main() {
     );
   });
 
+  group('on its side', () {
+    final field = find.byType(TextField, skipOffstage: false);
+
+    testWidgets('the search field makes room for the list', (tester) async {
+      await pump(tester);
+      tester.view.physicalSize = const Size(640, 360);
+      await tester.pumpAndSettle();
+      expect(field.hitTestable(), findsOneWidget);
+      // From below the app bar: the cards leave little of the tabs in view.
+      for (var i = 0; i < 3; i++) {
+        await tester.dragFrom(const Offset(320, 300), const Offset(0, -200));
+        await tester.pumpAndSettle();
+      }
+      expect(field.hitTestable(), findsNothing);
+      // The tabs stand at the top.
+      expect(find.byType(TabBar).hitTestable(), findsOneWidget);
+      expect(tester.getSize(find.byType(TabBarView)).height, greaterThan(240));
+    });
+
+    testWidgets('results follow the search field', (tester) async {
+      await pump(tester);
+      tester.view.physicalSize = const Size(640, 360);
+      await tester.pumpAndSettle();
+      await tester.enterText(field, 'ayat kursi');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(field.hitTestable(), findsOneWidget);
+      expect(find.byType(KhatamCard), findsNothing);
+      expect(find.text('QS. Al-Baqarah: 255').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('turning the phone keeps the search and the keyboard', (
+      tester,
+    ) async {
+      await pump(tester);
+      await type(tester, 'ayat kursi');
+      tester.view.viewInsets = FakeViewPadding.zero;
+      for (final size in [const Size(640, 360), const Size(360, 640)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(field.hitTestable(), findsOneWidget);
+        expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+        expect(find.text('QS. Al-Baqarah: 255').hitTestable(), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('nothing overflows with the keyboard open in landscape', (
     tester,
   ) async {
