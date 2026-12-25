@@ -377,7 +377,8 @@ class _TrackerContent extends ConsumerWidget {
         TrackerProgressCard(
           completedCount: completedCount,
           totalCount: trackerPrayerKeys.length,
-          isToday: trackerIsSameDay(selectedDate, today),
+          date: selectedDate,
+          today: today,
           isExcused: isExcused,
         ),
         SizedBox(height: gap),

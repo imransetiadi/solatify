@@ -283,7 +283,6 @@ class _TargetHabitChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isEnglish = trackerIsEnglish(context);
     final isDone = progress >= target.target;
-    final currentProgress = progress.clamp(0, target.target);
     final success = SolatifyColors.success(context);
     final mutedColor = SolatifyColors.muted(context);
 
@@ -304,9 +303,9 @@ class _TargetHabitChip extends StatelessWidget {
           Flexible(
             child: Semantics(
               label: isEnglish
-                  ? '$label, $currentProgress of ${target.target} '
+                  ? '$label, $progress of ${target.target} '
                         '${target.unit}${isDone ? ', done' : ''}'
-                  : '$label, $currentProgress dari ${target.target} '
+                  : '$label, $progress dari ${target.target} '
                         '${target.unit}${isDone ? ', selesai' : ''}',
               excludeSemantics: true,
               child: Column(
@@ -323,7 +322,7 @@ class _TargetHabitChip extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '$currentProgress/${target.target} ${target.unit}',
+                    '$progress/${target.target} ${target.unit}',
                     style: TextStyle(
                       color: isDone ? success : mutedColor,
                       fontSize: SolatifyType.caption - 1,

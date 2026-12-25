@@ -1,3 +1,5 @@
+import 'package:solatify/core/utils/english_count.dart';
+
 import 'prayer_log_entity.dart';
 
 class TrackerHeatmapDayEntity {
@@ -75,7 +77,7 @@ class WeeklyStatsEntity {
       return [
         'Weekly Worship Progress',
         'Prayers done: $totalDone',
-        'Streak: $currentStreakDays days',
+        'Streak: ${englishCount(currentStreakDays, 'day')}',
         'Best day: $bestDayLabel',
         'Strongest: $strongestItemLabel',
         if (weakestItemLabel != null) 'Needs focus: $weakestItemLabel',
