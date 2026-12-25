@@ -51,13 +51,18 @@ class NativePlayer {
     _data?.success({'playing': true});
   }
 
-  /// Verse number [index] of the list is recited, or [finished].
-  void reach(int index, {bool finished = false}) {
+  /// Verse number [index] of the list is recited, from [position] on, or it is
+  /// [finished].
+  void reach(
+    int index, {
+    bool finished = false,
+    Duration position = Duration.zero,
+  }) {
     const ready = 3, completed = 4;
     _events?.success({
       'processingState': finished ? completed : ready,
       'updateTime': DateTime.now().millisecondsSinceEpoch,
-      'updatePosition': finished ? 5000000 : 0,
+      'updatePosition': finished ? 5000000 : position.inMicroseconds,
       'bufferedPosition': 0,
       'duration': 5000000,
       'currentIndex': index,

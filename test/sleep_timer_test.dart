@@ -183,6 +183,30 @@ void main() {
       expect(state().isPlaying, isTrue);
     });
 
+    test('the bar of a paused verse does not go back to its start', () async {
+      await audio.playSurahSequentially(baqarah, from: 3);
+      native.reach(3, position: const Duration(seconds: 2));
+      await audio.pause();
+      await wait(soon);
+      expect(
+        state().progress,
+        greaterThanOrEqualTo(const Duration(seconds: 2)),
+      );
+
+      // More of the verse has been loaded.
+      native.reach(3, position: const Duration(seconds: 2));
+      await wait(soon);
+      expect(
+        state().progress,
+        greaterThanOrEqualTo(const Duration(seconds: 2)),
+      );
+
+      native.reach(4);
+      await wait(soon);
+      expect(state().playingVerse, 4);
+      expect(state().progress, Duration.zero);
+    });
+
     test('a part goes round again when the timer is taken away', () async {
       await audio.repeatVerses(baqarah, (first: 7, last: 9));
       final verses = [...native.sounds];
