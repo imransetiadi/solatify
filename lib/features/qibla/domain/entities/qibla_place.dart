@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:adhan/adhan.dart';
+
 /// A position measured by the phone.
 class PhonePosition {
   const PhonePosition({
@@ -18,6 +20,10 @@ class PhonePosition {
 enum QiblaPlaceStatus {
   /// The place of the prayer times.
   saved,
+
+  /// Like [saved], but the phone was last seen elsewhere and does not find its
+  /// position now.
+  savedElsewhere,
 
   /// The phone is looking for its position. There is no direction meanwhile.
   measuring,
@@ -53,7 +59,9 @@ class QiblaPlace {
 
   /// False where any direction shown would be a guess.
   bool get hasDirection =>
-      status == QiblaPlaceStatus.saved || status == QiblaPlaceStatus.measured;
+      status == QiblaPlaceStatus.saved ||
+      status == QiblaPlaceStatus.savedElsewhere ||
+      status == QiblaPlaceStatus.measured;
 
   static const _kaabaLatitude = 21.4225241;
   static const _kaabaLongitude = 39.8261818;
@@ -66,6 +74,10 @@ class QiblaPlace {
   /// A phone further than this from the saved place is on a journey.
   static const double awayMeters = 100000;
 
+  /// So is one where the direction is another one by more than this. 18
+  /// kilometres are enough in Madinah, where [awayMeters] turn it by 17 degrees.
+  static const double awayDegrees = 3;
+
   /// The error of a direction that is still shown, in degrees.
   static const double toleratedDegrees = 10;
 
@@ -74,6 +86,20 @@ class QiblaPlace {
 
   static double metersToKaaba(double latitude, double longitude) =>
       metersBetween(latitude, longitude, _kaabaLatitude, _kaabaLongitude);
+
+  /// The direction to the Kaaba, in degrees clockwise from true north.
+  static double directionFrom(double latitude, double longitude) =>
+      Qibla(Coordinates(latitude, longitude)).direction;
+
+  /// Whether the direction from here says nothing about the one at [position].
+  bool isElsewhere(PhonePosition position) {
+    final PhonePosition(latitude: lat, longitude: lng) = position;
+    if (isNear(lat, lng)) return true;
+    if (metersBetween(lat, lng, latitude, longitude) > awayMeters) return true;
+    final turn =
+        (directionFrom(lat, lng) - directionFrom(latitude, longitude)) % 360;
+    return math.min(turn, 360 - turn) > awayDegrees;
+  }
 
   /// How far the direction may be wrong, for the accuracy of [position].
   static double possibleError(PhonePosition position) {

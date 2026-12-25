@@ -77,6 +77,12 @@ const _bandung = LocationEntity(
   city: 'Bandung',
   country: 'Indonesia',
 );
+const _madinah = LocationEntity(
+  latitude: 24.469,
+  longitude: 39.614,
+  city: 'Madinah',
+  country: 'Arab Saudi',
+);
 
 /// 4 kilometres from the Kaaba, which is west-north-west of there.
 const _aziziyah = PhonePosition(
@@ -253,10 +259,97 @@ void main() {
     await _open(tester, phone, saved: _bandung);
     expect(phone.measured, 1);
     expect(find.text('Bandung, Indonesia'), findsOneWidget);
+  });
+
+  testWidgets('last seen on a journey and not found now, the page says for '
+      'which town the needle is', (tester) async {
+    final phone = _Phone(known: _london);
+    for (final (language, words) in [
+      (
+        'id',
+        'HP-mu tampaknya sedang tidak di Bandung. Arah ini berlaku untuk '
+            'Bandung.',
+      ),
+      (
+        'en',
+        'Your phone does not seem to be in Bandung now. This direction holds '
+            'for Bandung.',
+      ),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await _open(tester, phone, saved: _bandung, language: language);
+      expect(find.text('Bandung, Indonesia'), findsOneWidget);
+      expect(find.byType(QiblaNeedlePaint), findsOneWidget);
+      expect(find.text(words), findsOneWidget);
+    }
+
+    phone.here = _london;
+    await tester.tap(find.text('Find my position again'));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Your position now'), findsOneWidget);
+    expect(find.textContaining('This direction holds'), findsNothing);
+  });
+
+  testWidgets('from Madinah a short journey is enough', (tester) async {
+    // 60 kilometres east of the city the qibla is 10 degrees further west.
+    const east = PhonePosition(latitude: 24.47, longitude: 40.2);
+    await _open(
+      tester,
+      _Phone(known: east, here: east),
+      saved: _madinah,
+    );
+    expect(find.text('Posisimu saat ini'), findsOneWidget);
+    expect(find.text('Kiblat: 186,5° dari Utara'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
-    await _open(tester, _Phone(known: _london), saved: _bandung);
-    expect(find.text('Bandung, Indonesia'), findsOneWidget);
-    expect(find.byType(QiblaNeedlePaint), findsOneWidget);
+    final phone = _Phone(
+      known: const PhonePosition(latitude: 24.42, longitude: 39.7),
+    );
+    await _open(tester, phone, saved: _madinah);
+    expect(find.text('Madinah, Arab Saudi'), findsOneWidget);
+    expect(phone.measured, 0, reason: 'at the edge of the city');
+  });
+
+  test('when the direction of the saved place says nothing', () {
+    QiblaPlace saved(LocationEntity place) => QiblaPlace(
+      latitude: place.latitude,
+      longitude: place.longitude,
+      status: QiblaPlaceStatus.saved,
+    );
+    PhonePosition at(double latitude, double longitude) =>
+        PhonePosition(latitude: latitude, longitude: longitude);
+
+    // Towards the Kaaba nothing turns, to the side it does.
+    expect(saved(_madinah).isElsewhere(at(23.9, 39.64)), isFalse);
+    expect(saved(_madinah).isElsewhere(at(24.47, 39.9)), isTrue);
+    // Bandung and Jakarta share a direction, not Bandung and Surabaya.
+    expect(saved(_bandung).isElsewhere(at(-6.5, 107.0)), isFalse);
+    expect(saved(_bandung).isElsewhere(at(-7.26, 112.75)), isTrue);
+    // On both sides of the line where the qibla is north.
+    const south = LocationEntity(
+      latitude: -20,
+      longitude: 39.9,
+      city: 'S',
+      country: '',
+    );
+    expect(saved(south).isElsewhere(at(-20, 39.7)), isFalse);
+  });
+
+  testWidgets('just west of north is 0 degrees, not 360', (tester) async {
+    await _open(
+      tester,
+      _Phone(),
+      saved: const LocationEntity(
+        latitude: -20,
+        longitude: 39.8265,
+        city: 'Selatan',
+        country: 'Uji',
+      ),
+    );
+    expect(find.text('Kiblat: 0,0° dari Utara'), findsOneWidget);
+    expect(find.text('0°'), findsWidgets);
+    expect(find.text('360°'), findsNothing);
   });
 }

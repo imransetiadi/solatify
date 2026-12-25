@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -252,10 +251,10 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
     final l = AppLocalizations.of(context);
     final location = ref.watch(locationProvider);
     final place = ref.watch(qiblaPlaceProvider);
-    final coordinates = Coordinates(place.latitude, place.longitude);
-
-    // Calculate Qibla angle from North using adhan library
-    final double qiblaAngle = Qibla(coordinates).direction;
+    final qiblaAngle = QiblaPlace.directionFrom(
+      place.latitude,
+      place.longitude,
+    );
 
     final headingState = ref.watch(qiblaHeadingProvider);
     final sensorHeading = headingState.valueOrNull?.degrees;
@@ -329,7 +328,11 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
                   )
                 else
                   _buildMissingPosition(l, place, location.city),
-                if (place.hasDirection && _locationAccessNeedsAttention) ...[
+                if (place.status == QiblaPlaceStatus.savedElsewhere) ...[
+                  const SizedBox(height: SolatifySpacing.md),
+                  _buildElsewhere(l, location.city),
+                ] else if (place.hasDirection &&
+                    _locationAccessNeedsAttention) ...[
                   const SizedBox(height: SolatifySpacing.md),
                   _buildLocationAccessState(l, location.city),
                 ],
@@ -477,6 +480,22 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
     ref.read(qiblaPlaceProvider.notifier).measureAgain();
   }
 
+  /// Above the needle for the saved place, when the phone seems to have left it.
+  Widget _buildElsewhere(AppLocalizations l, String city) {
+    final reason = '${l.qiblaPhoneIsElsewhere(city)} ${l.qiblaHoldsFor(city)}';
+    if (_locationAccessNeedsAttention) {
+      return _buildLocationAccessState(l, city, description: reason);
+    }
+    return SolatifyStateView.error(
+      compact: true,
+      icon: Icons.location_searching_rounded,
+      title: l.qiblaPositionNotFound,
+      description: reason,
+      actionLabel: l.qiblaMeasureAgain,
+      onAction: _measureAgain,
+    );
+  }
+
   /// In place of the needle, while any direction would be a guess.
   Widget _buildMissingPosition(
     AppLocalizations l,
@@ -488,6 +507,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
         : l.qiblaPhoneIsElsewhere(city);
     switch (place.status) {
       case QiblaPlaceStatus.saved:
+      case QiblaPlaceStatus.savedElsewhere:
       case QiblaPlaceStatus.measured:
         return const SizedBox.shrink();
       case QiblaPlaceStatus.measuring:
@@ -591,7 +611,9 @@ class _LocationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = AppTheme.readableAccent(context);
-    final bearing = '${oneDecimal(qiblaAngle, isEnglish: isEnglish)}°';
+    // Just west of north is 0.0 degrees too, not 360.0.
+    final tenths = (qiblaAngle * 10).round() % 3600;
+    final bearing = '${oneDecimal(tenths / 10, isEnglish: isEnglish)}°';
 
     return GlassContainer(
       borderRadius: SolatifyRadius.md,
@@ -872,7 +894,7 @@ class _HeadingReadout extends StatelessWidget {
             ),
           _ReadoutTile(
             label: isEnglish ? 'Qibla' : 'Kiblat',
-            value: '${qiblaAngle.round()}°',
+            value: '${qiblaAngle.round() % 360}°',
           ),
           if (heading == null)
             _ReadoutTile(
