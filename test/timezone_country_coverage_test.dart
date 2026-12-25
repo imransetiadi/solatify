@@ -33,6 +33,15 @@ void main() {
     'Polandia': 'Europe/Warsaw',
     'Yunani': 'Europe/Athens',
     'Kamboja': 'Asia/Phnom_Penh',
+    'Afganistan': 'Asia/Kabul',
+    'Yaman': 'Asia/Aden',
+    'Irlandia': 'Europe/Dublin',
+    'Pantai Gading': 'Africa/Abidjan',
+    'Jibuti': 'Africa/Djibouti',
+    'Komoro': 'Indian/Comoro',
+    'Kamerun': 'Africa/Douala',
+    'Mozambik': 'Africa/Maputo',
+    'Makedonia Utara': 'Europe/Skopje',
   };
 
   test('listed countries resolve to a real timezone', () {

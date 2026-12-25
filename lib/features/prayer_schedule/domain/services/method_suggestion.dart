@@ -1,3 +1,5 @@
+import 'package:solatify/features/prayer_schedule/domain/services/country_of.dart';
+
 /// A commonly used calculation method for a country, to suggest (never to
 /// apply silently) to someone who has not chosen one.
 ///
@@ -54,7 +56,8 @@ List<String> calculationMethodsToChooseFrom(String country) =>
 const _unitedKingdom = ['united kingdom', 'britania raya', 'inggris'];
 
 bool _isIn(String country, List<String> names) {
-  final normalized = country.toLowerCase();
+  final normalized = countryOf(country).toLowerCase();
+  if (isOverseas(normalized)) return false;
   return names.any(
     (name) => RegExp(
       '(^|[^a-z])${RegExp.escape(name)}(\$|[^a-z])',

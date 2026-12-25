@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:solatify/core/utils/timezone_database.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/country_of.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// Resolves the IANA timezone used to display prayer times for a location.
@@ -101,7 +102,7 @@ class PrayerTimezoneService {
       return _indonesiaByRegion(normalized) ??
           _indonesiaByCoordinates(latitude, longitude);
     }
-    return _singleZone(normalized, latitude, longitude);
+    return _singleZone(countryOf(normalized), latitude, longitude);
   }
 
   /// Civil time strays furthest from the sun in western China and the
@@ -125,7 +126,7 @@ class PrayerTimezoneService {
     // Country names follow the device language ("Deutschland", "Allemagne"),
     // so unknown ones are common. The device's own zone is right when the
     // phone is where the location is (GPS); a fixed offset has no DST.
-    return _multiZone(normalized, latitude, longitude) ??
+    return _multiZone(countryOf(normalized), latitude, longitude) ??
         _deviceZoneNear(longitude) ??
         _fixedOffsetByLongitude(longitude);
   }
@@ -252,6 +253,7 @@ class PrayerTimezoneService {
     'bahrain': 'Asia/Bahrain',
     'oman': 'Asia/Muscat',
     'yemen': 'Asia/Aden',
+    'yaman': 'Asia/Aden',
     'jordan': 'Asia/Amman',
     'yordania': 'Asia/Amman',
     'palestine': 'Asia/Hebron',
@@ -279,6 +281,7 @@ class PrayerTimezoneService {
     'india': 'Asia/Kolkata',
     'bangladesh': 'Asia/Dhaka',
     'afghanistan': 'Asia/Kabul',
+    'afganistan': 'Asia/Kabul',
     'uzbekistan': 'Asia/Tashkent',
     'maldives': 'Indian/Maldives',
     'maladewa': 'Indian/Maldives',
@@ -298,6 +301,7 @@ class PrayerTimezoneService {
     'britania raya': 'Europe/London',
     'inggris': 'Europe/London',
     'ireland': 'Europe/Dublin',
+    'irlandia': 'Europe/Dublin',
     'netherlands': 'Europe/Amsterdam',
     'belanda': 'Europe/Amsterdam',
     'germany': 'Europe/Berlin',
@@ -337,17 +341,22 @@ class PrayerTimezoneService {
     'uganda': 'Africa/Kampala',
     'ghana': 'Africa/Accra',
     'ivory coast': 'Africa/Abidjan',
+    'pantai gading': 'Africa/Abidjan',
     "côte d'ivoire": 'Africa/Abidjan',
     'gambia': 'Africa/Banjul',
     'djibouti': 'Africa/Djibouti',
+    'jibuti': 'Africa/Djibouti',
     'eritrea': 'Africa/Asmara',
     'comoros': 'Indian/Comoro',
+    'komoro': 'Indian/Comoro',
     'sierra leone': 'Africa/Freetown',
     'burkina faso': 'Africa/Ouagadougou',
     'benin': 'Africa/Porto-Novo',
     'togo': 'Africa/Lome',
     'cameroon': 'Africa/Douala',
+    'kamerun': 'Africa/Douala',
     'mozambique': 'Africa/Maputo',
+    'mozambik': 'Africa/Maputo',
     'tajikistan': 'Asia/Dushanbe',
     'kyrgyzstan': 'Asia/Bishkek',
     'kirgizstan': 'Asia/Bishkek',
@@ -358,6 +367,7 @@ class PrayerTimezoneService {
     'kosovo': 'Europe/Belgrade',
     'serbia': 'Europe/Belgrade',
     'north macedonia': 'Europe/Skopje',
+    'makedonia utara': 'Europe/Skopje',
     'montenegro': 'Europe/Podgorica',
     'poland': 'Europe/Warsaw',
     'polandia': 'Europe/Warsaw',
@@ -378,6 +388,7 @@ class PrayerTimezoneService {
     double latitude,
     double longitude,
   ) {
+    if (isOverseas(normalized)) return null;
     if (normalized.contains('united states') ||
         normalized.contains('amerika serikat') ||
         normalized == 'usa') {
@@ -402,6 +413,7 @@ class PrayerTimezoneService {
     double latitude,
     double longitude,
   ) {
+    if (isOverseas(normalized)) return null;
     // One timezone (UTC+5) since March 2024.
     if (RegExp(
       r'(^|[^a-z])(kazakhstan|kazakstan)($|[^a-z])',

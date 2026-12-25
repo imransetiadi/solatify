@@ -9,6 +9,7 @@ import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/country_of.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/location_entity.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/prayer_offsets.dart';
@@ -152,7 +153,7 @@ class OtherCityCard extends ConsumerWidget {
   /// Which method the times follow, and why that one.
   String _reason(AppLocalizations l, LocationEntity place, OtherCityDay times) {
     final method = calculationMethodLabels[times.method] ?? times.method;
-    final country = place.country.split(',').last.trim();
+    final country = countryOf(place.country);
     if (suggestsOwnTimetable(place.country)) {
       return l.otherCityOfficialMethod(method, country);
     }

@@ -6,6 +6,7 @@ import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/country_of.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/domain/services/method_suggestion.dart';
@@ -47,9 +48,7 @@ class MethodSuggestionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final notifier = ref.read(settingsProvider.notifier);
-    final countryName = country.contains(',')
-        ? country.split(',').last.trim()
-        : country;
+    final countryName = country.contains(',') ? countryOf(country) : country;
     final methodName = calculationMethodLabels[method] ?? method;
     final published = timetableBehindSuggestion(country);
     final settings = ref.watch(settingsProvider);
