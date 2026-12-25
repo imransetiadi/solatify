@@ -818,6 +818,22 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     });
   }
 
+  void _removeSaved(String surahName, int surah, int verse) {
+    SolatifyHaptics.light();
+    final notifier = ref.read(quranBookmarksProvider.notifier);
+    notifier.toggleBookmark(surah, verse);
+    showActionMessage(
+      context,
+      message: _l.savedVerseRemoved(surahName, verse),
+      actionLabel: _l.undo,
+      onAction: () {
+        // It may have been saved again in the reader.
+        if (notifier.isBookmarked(surah, verse)) return;
+        notifier.toggleBookmark(surah, verse);
+      },
+    );
+  }
+
   Widget _buildBookmarkCard(
     Surah surah,
     int surahNum,
@@ -892,12 +908,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
                     color: _textSecondary,
                     size: SolatifyIconSize.cardIcon + 2,
                   ),
-                  onPressed: () {
-                    SolatifyHaptics.light();
-                    ref
-                        .read(quranBookmarksProvider.notifier)
-                        .toggleBookmark(surahNum, verseNum);
-                  },
+                  onPressed: () => _removeSaved(surah.name, surahNum, verseNum),
                 ),
                 ExcludeSemantics(
                   child: Icon(

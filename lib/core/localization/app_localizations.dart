@@ -1001,6 +1001,9 @@ class AppLocalizations {
             'nomor 1–114, atau kata lain dari isi ayat.';
   String verseOf(String surah, int verse) =>
       isEnglish ? 'Surah $surah, verse $verse' : 'Surah $surah, ayat $verse';
+  String savedVerseRemoved(String surah, int verse) => isEnglish
+      ? 'Surah $surah, verse $verse is no longer saved'
+      : 'Surah $surah, ayat $verse dihapus dari simpanan';
   String get sajdahVerse => isEnglish ? 'Verse of prostration' : 'Ayat sajdah';
   String get sajdahVerseNote => isEnglish
       ? 'Solatify marks 15 verses of prostration, from the list of Tanzil '

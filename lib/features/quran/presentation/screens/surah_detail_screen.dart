@@ -13,6 +13,7 @@ import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/arabic_size_slider.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/share_text_button.dart';
@@ -1267,20 +1268,21 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                       : 'Tandai Terakhir Baca',
                   onPressed: () {
                     SolatifyHaptics.success();
-                    ref
-                        .read(quranBookmarksProvider.notifier)
-                        .setLastRead(surah.number, verse.number, surah.name);
-                    final messenger = ScaffoldMessenger.of(context);
-                    messenger.hideCurrentSnackBar();
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          _l.isEnglish
-                              ? 'Last read set to Surah ${surah.name}, verse ${verse.number}'
-                              : 'Terakhir baca ditandai ke Surah ${surah.name} [Ayat ${verse.number}]',
-                        ),
-                        duration: const Duration(seconds: 2),
-                      ),
+                    final notifier = ref.read(quranBookmarksProvider.notifier);
+                    notifier.setLastRead(
+                      surah.number,
+                      verse.number,
+                      surah.name,
+                    );
+                    showActionMessage(
+                      context,
+                      message: _l.isEnglish
+                          ? 'Last read set to Surah ${surah.name}, verse ${verse.number}'
+                          : 'Terakhir baca ditandai ke Surah ${surah.name} [Ayat ${verse.number}]',
+                      actionLabel: _l.undo,
+                      onAction: isLastRead
+                          ? null
+                          : () => notifier.restoreLastRead(bookmarksState),
                     );
                   },
                 ),
