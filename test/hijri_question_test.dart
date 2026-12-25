@@ -98,7 +98,7 @@ void main() {
           ExtraReminder.yearlyFasts,
           ExtraReminder.whiteDaysFast,
         },
-        undecidedHijri: undecided,
+        otherHijri: undecided,
       ))
         (request.prayerKey, request.prayerTime.day),
     ];

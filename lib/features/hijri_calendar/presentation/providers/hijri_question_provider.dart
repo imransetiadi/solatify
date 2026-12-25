@@ -25,6 +25,55 @@ final undecidedOfficialMonthsProvider = Provider<HijriMonths?>((ref) {
   return officialHijriMonths(country);
 });
 
+/// Umm al-Qura for who is in Saudi Arabia with another calendar, such as a
+/// pilgrim who follows that of Indonesia. Their own stays the one that counts;
+/// this one is named beside it. Null for who moved the dates by hand: they know
+/// better than a calendar what was announced.
+final saudiMonthsProvider = Provider<HijriMonths?>((ref) {
+  final (:months, :days) = ref.watch(
+    settingsProvider.select(
+      (settings) =>
+          (months: settings.hijriMonths, days: settings.hijriDayAdjustment),
+    ),
+  );
+  if (months == HijriMonths.ummAlQura || days != 0) return null;
+  final isThere = ref.watch(
+    locationProvider.select((place) => isInSaudiArabia(place.country)),
+  );
+  return isThere ? HijriMonths.ummAlQura : null;
+});
+
+/// The dates that [saudiMonthsProvider] gives to days of worship, by the id of
+/// the event, where they are not those of the user's calendar.
+final saudiDatesProvider = FutureProvider.autoDispose<Map<int, DateTime>>((
+  ref,
+) async {
+  final months = ref.watch(saudiMonthsProvider);
+  if (months == null) return const {};
+  final today = ref.watch(todayProvider);
+  final getHijriEvents = ref.watch(getHijriEventsUseCaseProvider);
+  final hijri = ref.watch(settingsProvider.select((s) => s.hijri));
+  return otherWorshipDates(
+    own: await getHijriEvents.execute(today: today, hijri: hijri),
+    other: await getHijriEvents.execute(
+      today: today,
+      hijri: HijriCorrection(
+        months: months,
+        ramadanLengths: hijri.ramadanLengths,
+      ),
+    ),
+  );
+});
+
+/// A calendar whose days without a fast count as well as those of the user's
+/// own: that of their country until they have chosen one, and that of Saudi
+/// Arabia while they are there.
+final otherHijriMonthsProvider = Provider<HijriMonths?>(
+  (ref) =>
+      ref.watch(undecidedOfficialMonthsProvider) ??
+      ref.watch(saudiMonthsProvider),
+);
+
 /// The official calendar to ask about, with the days of worship that make it
 /// matter now.
 typedef HijriQuestion = ({HijriMonths official, List<DayOnTwoDates> days});

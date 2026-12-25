@@ -13,6 +13,7 @@ import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_event.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
+import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_question_provider.dart';
 
 /// The next day to get ready for, such as Ashura, in the few days before it.
 /// Opens the Hijri calendar, which explains the day and that its date is an
@@ -38,10 +39,11 @@ class UpcomingEventCard extends ConsumerWidget {
       calendarDaysBetween(ref.watch(todayProvider), event.gregorianDate),
       isEnglish: l.isEnglish,
     );
-    final date = DateFormat(
-      'EEEE, d MMMM',
-      l.isEnglish ? 'en_US' : 'id_ID',
-    ).format(event.gregorianDate);
+    final format = DateFormat('EEEE, d MMMM', l.isEnglish ? 'en_US' : 'id_ID');
+    final date = format.format(event.gregorianDate);
+    final saudiDate = ref.watch(
+      saudiDatesProvider.select((dates) => dates.valueOrNull?[event.id]),
+    );
 
     return GlassContainer(
       margin: margin,
@@ -88,6 +90,17 @@ class UpcomingEventCard extends ConsumerWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (saudiDate != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l.dateInSaudiArabia(format.format(saudiDate)),
+                    style: TextStyle(
+                      color: SolatifyColors.text(context),
+                      fontSize: SolatifyType.caption,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
