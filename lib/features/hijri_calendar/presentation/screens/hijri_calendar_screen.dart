@@ -8,6 +8,7 @@ import 'package:solatify/core/localization/islamic_content_localizer.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
+import 'package:solatify/core/widgets/header_above_list.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
@@ -37,53 +38,60 @@ class HijriCalendarScreen extends ConsumerWidget {
       title: l.isEnglish ? 'Hijri Calendar' : 'Kalender Hijriah',
       backRoute: AppRoutes.islamicContent,
       padding: ResponsiveLayout.pagePadding(context).copyWith(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  Icons.event,
-                  size: 20,
-                  color: SolatifyColors.accent(context),
+      child: HeaderAboveList(
+        isLoading: !eventsAsync.hasValue,
+        itemCount: eventsAsync.value?.length,
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.event,
+                    size: 20,
+                    color: SolatifyColors.accent(context),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    l.isEnglish
-                        ? 'Upcoming Islamic Holidays & Events'
-                        : 'Hari Raya & Event Islam Mendatang',
-                    style: TextStyle(
-                      fontSize: SolatifyType.sectionTitle,
-                      fontWeight: FontWeight.bold,
-                      color: SolatifyColors.text(context),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l.isEnglish
+                          ? 'Upcoming Islamic Holidays & Events'
+                          : 'Hari Raya & Event Islam Mendatang',
+                      style: TextStyle(
+                        fontSize: SolatifyType.sectionTitle,
+                        fontWeight: FontWeight.bold,
+                        color: SolatifyColors.text(context),
+                      ),
                     ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l.hijriCalendarNote(
+                ref.watch(settingsProvider.select((s) => s.hijriDayAdjustment)),
+                ref.watch(settingsProvider.select((s) => s.hijriMonths)),
               ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l.hijriCalendarNote(
-              ref.watch(settingsProvider.select((s) => s.hijriDayAdjustment)),
-              ref.watch(settingsProvider.select((s) => s.hijriMonths)),
+              style: TextStyle(
+                fontSize: 12,
+                color: SolatifyColors.muted(context),
+              ),
             ),
-            style: TextStyle(
-              fontSize: 12,
-              color: SolatifyColors.muted(context),
-            ),
-          ),
-          const SizedBox(height: SolatifySpacing.md),
-          Expanded(
-            child: eventsAsync.when(
-              data: (events) {
-                if (events.isEmpty) {
-                  return SolatifyStateView.empty(
+            const SizedBox(height: SolatifySpacing.md),
+          ],
+        ),
+        slivers: [
+          eventsAsync.when(
+            data: (events) {
+              if (events.isEmpty) {
+                return SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: SolatifyStateView.empty(
                     title: l.isEnglish
                         ? 'No Hijri events'
                         : 'Tidak ada event Hijriah',
@@ -92,13 +100,14 @@ class HijriCalendarScreen extends ConsumerWidget {
                         : 'Belum ada event mendatang di kalender Hijriah.',
                     icon: Icons.event_busy_outlined,
                     compact: true,
-                  );
-                }
-                return ListView.builder(
-                  restorationId: 'list',
-                  padding: const EdgeInsets.only(
-                    bottom: ResponsiveLayout.bottomSafeGap,
                   ),
+                );
+              }
+              return SliverPadding(
+                padding: const EdgeInsets.only(
+                  bottom: ResponsiveLayout.bottomSafeGap,
+                ),
+                sliver: SliverList.builder(
                   itemCount: events.length,
                   itemBuilder: (context, index) {
                     final event = events[index];
@@ -112,9 +121,12 @@ class HijriCalendarScreen extends ConsumerWidget {
                       isNext: index == 0,
                     );
                   },
-                );
-              },
-              loading: () => SolatifyStateView.loading(
+                ),
+              );
+            },
+            loading: () => SliverFillRemaining(
+              hasScrollBody: false,
+              child: SolatifyStateView.loading(
                 title: l.isEnglish
                     ? 'Loading Hijri calendar'
                     : 'Memuat kalender Hijriah',
@@ -122,18 +134,21 @@ class HijriCalendarScreen extends ConsumerWidget {
                     ? 'Preparing upcoming Hijri events.'
                     : 'Menyiapkan event Hijriah mendatang.',
               ),
-              error: (error, stackTrace) {
-                debugPrint('Hijri events failed to load: $error');
-                return SolatifyStateView.error(
+            ),
+            error: (error, stackTrace) {
+              debugPrint('Hijri events failed to load: $error');
+              return SliverFillRemaining(
+                hasScrollBody: false,
+                child: SolatifyStateView.error(
                   title: l.tr('Gagal memuat event Hijriah'),
                   description: l.isEnglish
                       ? 'Please try again.'
                       : 'Silakan coba lagi.',
                   actionLabel: l.isEnglish ? 'Try again' : 'Coba lagi',
                   onAction: () => ref.invalidate(hijriEventsProvider),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
         ],
       ),

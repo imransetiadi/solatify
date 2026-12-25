@@ -12,6 +12,7 @@ class SettingsState {
     this.highLatitudeRule = 'middle',
     this.highLatitudeRuleChosen = false,
     this.hijriMonths = HijriMonths.ummAlQura,
+    this.hijriMonthsChosen = false,
     this.asrMadhabChosen = false,
     this.hijriDayAdjustment = 0,
     this.ramadanLengths = const {},
@@ -72,6 +73,9 @@ class SettingsState {
   /// The calendar that says when a Hijri month begins.
   final HijriMonths hijriMonths;
 
+  /// The user picked [hijriMonths], also when it is the default one.
+  final bool hijriMonthsChosen;
+
   /// Shift applied to Hijri event dates, -2 to 2 days.
   final int hijriDayAdjustment;
 
@@ -124,6 +128,7 @@ class SettingsState {
     String? highLatitudeRule,
     bool? highLatitudeRuleChosen,
     HijriMonths? hijriMonths,
+    bool? hijriMonthsChosen,
     bool? asrMadhabChosen,
     int? hijriDayAdjustment,
     Map<int, int>? ramadanLengths,
@@ -151,6 +156,7 @@ class SettingsState {
       highLatitudeRuleChosen:
           highLatitudeRuleChosen ?? this.highLatitudeRuleChosen,
       hijriMonths: hijriMonths ?? this.hijriMonths,
+      hijriMonthsChosen: hijriMonthsChosen ?? this.hijriMonthsChosen,
       asrMadhabChosen: asrMadhabChosen ?? this.asrMadhabChosen,
       hijriDayAdjustment: hijriDayAdjustment ?? this.hijriDayAdjustment,
       ramadanLengths: ramadanLengths ?? this.ramadanLengths,

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -544,7 +546,7 @@ class MainLayoutScreen extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final selectedIndex = _calculateSelectedIndex(context);
-    final useNavigationRail = ResponsiveLayout.isMediumOrLarger(context);
+    final useNavigationRail = ResponsiveLayout.usesNavigationRail(context);
     final isDesktopWidth =
         MediaQuery.sizeOf(context).width >= AppBreakpoints.medium;
     final isShortScreen = MediaQuery.sizeOf(context).height < 560;
@@ -653,6 +655,10 @@ class MainLayoutScreen extends StatelessWidget {
                 ),
               ),
               child: NavigationBar(
+                labelTextStyle: _barLabelStyle(context, [
+                  for (final destination in _mobileDestinations)
+                    _labelForDestination(l, destination),
+                ]),
                 selectedIndex: _calculateMobileSelectedIndex(context),
                 onDestinationSelected: (index) =>
                     _onMobileItemTapped(index, context),
@@ -681,6 +687,39 @@ class MainLayoutScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// The names in the bottom bar, smaller where the longest one would not fit
+  /// under its icon: in half a split screen it would be broken in two.
+  WidgetStateProperty<TextStyle?>? _barLabelStyle(
+    BuildContext context,
+    List<String> labels,
+  ) {
+    final theme = Theme.of(context);
+    final style = theme.navigationBarTheme.labelTextStyle;
+    final chosen = style?.resolve({WidgetState.selected});
+    final size = chosen?.fontSize;
+    if (style == null || size == null) return style;
+    final room = MediaQuery.sizeOf(context).width / labels.length - 2;
+    var widest = 0.0;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: theme.textTheme.bodyMedium?.merge(chosen) ?? chosen,
+        ),
+        textDirection: Directionality.of(context),
+        // As in NavigationBar.
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+      )..layout();
+      widest = max(widest, painter.width);
+      painter.dispose();
+    }
+    if (widest <= room) return style;
+    return WidgetStateProperty.resolveWith(
+      (states) =>
+          style.resolve(states)?.copyWith(fontSize: size * room / widest),
     );
   }
 

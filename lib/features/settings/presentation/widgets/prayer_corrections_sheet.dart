@@ -33,6 +33,7 @@ Future<void> resetPrayerCorrections(BuildContext context, WidgetRef ref) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       semanticLabel: title,
       title: Text(title),
       content: Text(

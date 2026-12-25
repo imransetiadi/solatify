@@ -58,9 +58,10 @@ void main() {
     int surah = 2,
     int? verse,
     bool reduceMotion = false,
+    double width = 390,
     double height = 844,
   }) async {
-    tester.view.physicalSize = Size(390, height);
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final audio = _FakeAudio();
@@ -206,6 +207,21 @@ void main() {
     audio.recite(2, 282);
     await tester.pumpAndSettle();
     expect(position.pixels, offset);
+  });
+
+  testWidgets('a new recitation shows the beginning of its verse', (
+    tester,
+  ) async {
+    final audio = await open(tester, verse: 282);
+    await tester.drag(list, const Offset(0, -700));
+    await tester.pumpAndSettle();
+
+    // As the player does it: first the sound is fetched.
+    audio.recite(2, 282, isPlaying: false, isLoading: true);
+    await tester.pump(const Duration(seconds: 1));
+    audio.recite(2, 282);
+    await tester.pumpAndSettle();
+    expect(topOf(tester, 282), inInclusiveRange(0, 60));
   });
 
   testWidgets('verses recited with the screen off are caught up', (

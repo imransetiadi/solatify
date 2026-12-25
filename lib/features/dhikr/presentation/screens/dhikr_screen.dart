@@ -280,6 +280,13 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen>
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    // On a phone on its side the page needs their room.
+    final showsIcons = !ResponsiveLayout.isShort(context);
+    Tab tab(IconData icon, String name) => Tab(
+      icon: showsIcons ? Icon(icon, size: 18) : null,
+      iconMargin: const EdgeInsets.only(bottom: 2),
+      text: name,
+    );
     return DefaultTabController(
       // A new day opens on the tab that fits the time again.
       key: ValueKey(_day),
@@ -299,26 +306,10 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen>
           indicatorColor: SolatifyColors.accent(context),
           labelStyle: const TextStyle(fontWeight: FontWeight.w700),
           tabs: [
-            Tab(
-              icon: const Icon(Icons.wb_twilight_outlined, size: 18),
-              iconMargin: const EdgeInsets.only(bottom: 2),
-              text: l.dhikrMorningTab,
-            ),
-            Tab(
-              icon: const Icon(Icons.nightlight_round, size: 18),
-              iconMargin: const EdgeInsets.only(bottom: 2),
-              text: l.dhikrEveningTab,
-            ),
-            Tab(
-              icon: const Icon(Icons.mosque_outlined, size: 18),
-              iconMargin: const EdgeInsets.only(bottom: 2),
-              text: l.dhikrAfterPrayerTab,
-            ),
-            Tab(
-              icon: const Icon(Icons.touch_app_outlined, size: 18),
-              iconMargin: const EdgeInsets.only(bottom: 2),
-              text: l.dhikrTallyTab,
-            ),
+            tab(Icons.wb_twilight_outlined, l.dhikrMorningTab),
+            tab(Icons.nightlight_round, l.dhikrEveningTab),
+            tab(Icons.mosque_outlined, l.dhikrAfterPrayerTab),
+            tab(Icons.touch_app_outlined, l.dhikrTallyTab),
           ],
         ),
         child: _TabWatcher(
@@ -709,6 +700,11 @@ class _DhikrCounter extends StatelessWidget {
     final success = SolatifyColors.success(context);
     final color = done ? success : accent;
     final hint = done ? (l.isEnglish ? 'Completed' : 'Selesai') : l.tapToCount;
+    // Large text on a small phone: the longest word needs the room of the icon.
+    final showsIcon =
+        done ||
+        MediaQuery.sizeOf(context).width >= 360 ||
+        MediaQuery.textScalerOf(context).scale(1) <= 1.2;
     final semanticsValue = l.isEnglish
         ? '$count of $target${done ? ', completed' : ''}'
         : '$count dari $target${done ? ', selesai' : ''}';
@@ -748,14 +744,16 @@ class _DhikrCounter extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              done
-                                  ? Icons.check_circle_rounded
-                                  : Icons.touch_app_rounded,
-                              color: color,
-                              size: SolatifyIconSize.heroIcon,
-                            ),
-                            const SizedBox(width: SolatifySpacing.sm),
+                            if (showsIcon) ...[
+                              Icon(
+                                done
+                                    ? Icons.check_circle_rounded
+                                    : Icons.touch_app_rounded,
+                                color: color,
+                                size: SolatifyIconSize.heroIcon,
+                              ),
+                              const SizedBox(width: SolatifySpacing.sm),
+                            ],
                             Expanded(
                               flex: 5,
                               child: Text(

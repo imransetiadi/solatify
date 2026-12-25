@@ -9,6 +9,7 @@ import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/utils/search_text.dart';
 import 'package:solatify/core/widgets/arabic_text_block.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
+import 'package:solatify/core/widgets/header_above_list.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/share_text_button.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -95,124 +96,124 @@ class _DuasScreenState extends ConsumerState<DuasScreen> with RestorationMixin {
     final l = AppLocalizations.of(context);
     final duasAsync = ref.watch(duasProvider);
     final pagePadding = ResponsiveLayout.pagePadding(context);
+    final allDuas = duasAsync.value ?? const <Dua>[];
+    final categories = {
+      for (final dua in allDuas)
+        if (dua.category.isNotEmpty) dua.category,
+    }.toList(growable: false);
+    final filteredList = allDuas
+        .where((dua) => _matches(dua, l))
+        .toList(growable: false);
 
     return SolatifyScreenScaffold(
       title: l.isEnglish ? 'Daily Duas' : 'Doa-Doa Harian',
       backRoute: AppRoutes.islamicContent,
       padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: pagePadding.left),
-            child: TextField(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              textInputAction: TextInputAction.search,
-              onTapOutside: (_) => _searchFocusNode.unfocus(),
-              style: TextStyle(color: SolatifyColors.text(context)),
-              decoration: InputDecoration(
-                hintText: l.isEnglish ? 'Search duas...' : 'Cari doa...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchQuery.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: l.isEnglish
-                            ? 'Clear search'
-                            : 'Bersihkan pencarian',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () {
-                          _searchController.clear();
-                          _searchFocusNode.requestFocus();
-                        },
-                      ),
+      child: HeaderAboveList(
+        isLoading: !duasAsync.hasValue,
+        itemCount: filteredList.length,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: pagePadding.left),
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                textInputAction: TextInputAction.search,
+                onTapOutside: (_) => _searchFocusNode.unfocus(),
+                style: TextStyle(color: SolatifyColors.text(context)),
+                decoration: InputDecoration(
+                  hintText: l.isEnglish ? 'Search duas...' : 'Cari doa...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.isEnglish
+                              ? 'Clear search'
+                              : 'Bersihkan pencarian',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            _searchFocusNode.requestFocus();
+                          },
+                        ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: SolatifySpacing.sm),
-          Expanded(
-            child: duasAsync.when(
-              data: (allDuas) {
-                final categories = <String>[
-                  for (final dua in allDuas)
-                    if (dua.category.isNotEmpty) dua.category,
-                ].toSet().toList(growable: false);
-                final filteredList = allDuas
-                    .where((dua) => _matches(dua, l))
-                    .toList(growable: false);
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (categories.length > 1)
-                      _CategoryChips(
-                        categories: categories,
-                        selected: _selectedCategory,
-                        horizontalPadding: pagePadding.left,
-                        onSelected: (category) {
-                          SolatifyHaptics.selection();
-                          setState(() => _keptCategory.value = category);
-                        },
+            const SizedBox(height: SolatifySpacing.sm),
+            if (duasAsync.hasValue) ...[
+              if (categories.length > 1)
+                _CategoryChips(
+                  categories: categories,
+                  selected: _selectedCategory,
+                  horizontalPadding: pagePadding.left,
+                  onSelected: (category) {
+                    SolatifyHaptics.selection();
+                    setState(() => _keptCategory.value = category);
+                  },
+                ),
+              const SizedBox(height: SolatifySpacing.xs),
+            ],
+          ],
+        ),
+        slivers: [
+          duasAsync.when(
+            data: (_) => filteredList.isEmpty
+                ? SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: pagePadding.left),
+                    sliver: SliverToBoxAdapter(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: SolatifyStateView.empty(
+                          title: l.isEnglish
+                              ? 'No duas found'
+                              : 'Doa tidak ditemukan',
+                          description: l.isEnglish
+                              ? 'Try another keyword or category.'
+                              : 'Coba kata kunci atau kategori lain.',
+                          icon: Icons.search_off_rounded,
+                          actionLabel: l.isEnglish
+                              ? 'Reset filters'
+                              : 'Reset filter',
+                          actionIcon: Icons.filter_alt_off_outlined,
+                          onAction: _clearFilters,
+                          compact: true,
+                        ),
                       ),
-                    const SizedBox(height: SolatifySpacing.xs),
-                    Expanded(
-                      child: filteredList.isEmpty
-                          ? Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: pagePadding.left,
-                              ),
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                child: SolatifyStateView.empty(
-                                  title: l.isEnglish
-                                      ? 'No duas found'
-                                      : 'Doa tidak ditemukan',
-                                  description: l.isEnglish
-                                      ? 'Try another keyword or category.'
-                                      : 'Coba kata kunci atau kategori lain.',
-                                  icon: Icons.search_off_rounded,
-                                  actionLabel: l.isEnglish
-                                      ? 'Reset filters'
-                                      : 'Reset filter',
-                                  actionIcon: Icons.filter_alt_off_outlined,
-                                  onAction: _clearFilters,
-                                  compact: true,
-                                ),
-                              ),
-                            )
-                          : ListView.builder(
-                              restorationId: 'list',
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
-                              itemCount: filteredList.length,
-                              padding: pagePadding.copyWith(
-                                top: 4,
-                                bottom: ResponsiveLayout.bottomSafeGap,
-                              ),
-                              itemBuilder: (context, index) {
-                                final dua = filteredList[index];
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _DuaCard(
-                                    key: ObjectKey(dua),
-                                    dua: dua,
-                                  ),
-                                );
-                              },
-                            ),
                     ),
-                  ],
-                );
-              },
-              loading: () => SolatifyStateView.loading(
+                  )
+                : SliverPadding(
+                    padding: pagePadding.copyWith(
+                      top: 4,
+                      bottom: ResponsiveLayout.bottomSafeGap,
+                    ),
+                    sliver: SliverList.builder(
+                      itemCount: filteredList.length,
+                      itemBuilder: (context, index) {
+                        final dua = filteredList[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _DuaCard(key: ObjectKey(dua), dua: dua),
+                        );
+                      },
+                    ),
+                  ),
+            loading: () => SliverFillRemaining(
+              hasScrollBody: false,
+              child: SolatifyStateView.loading(
                 title: l.isEnglish ? 'Loading duas' : 'Memuat doa',
                 description: l.isEnglish
                     ? 'Preparing daily supplications.'
                     : 'Menyiapkan kumpulan doa harian.',
               ),
-              error: (error, stackTrace) {
-                debugPrint('Duas failed to load: $error');
-                return Padding(
+            ),
+            error: (error, stackTrace) {
+              debugPrint('Duas failed to load: $error');
+              return SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: pagePadding.left),
                   child: SolatifyStateView.error(
                     title: l.tr('Gagal memuat data doa'),
@@ -222,9 +223,9 @@ class _DuasScreenState extends ConsumerState<DuasScreen> with RestorationMixin {
                     actionLabel: l.isEnglish ? 'Try again' : 'Coba lagi',
                     onAction: () => ref.invalidate(duasProvider),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
         ],
       ),
