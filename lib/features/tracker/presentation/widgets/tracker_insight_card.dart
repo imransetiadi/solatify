@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/utils/decimal_text.dart';
+import 'package:solatify/core/utils/english_count.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -126,7 +127,7 @@ class _InsightContent extends StatelessWidget {
                 pill(
                   'Total',
                   isEnglish
-                      ? '${stats.totalDone} prayers'
+                      ? englishCount(stats.totalDone, 'prayer')
                       : '${stats.totalDone} salat',
                   Icons.done_all_rounded,
                 ),
@@ -209,7 +210,7 @@ class _StreakHero extends StatelessWidget {
     final textColor = SolatifyColors.text(context);
     final mutedColor = SolatifyColors.muted(context);
     final activeText = isEnglish
-        ? '$activeDays of $totalDays days active'
+        ? '$activeDays of ${englishCount(totalDays, 'day')} active'
         : '$activeDays dari $totalDays hari aktif';
 
     return Semantics(
@@ -217,7 +218,7 @@ class _StreakHero extends StatelessWidget {
       label: isPlaceholder
           ? null
           : isEnglish
-          ? 'Streak $streakDays days. $activeText this week.'
+          ? 'Streak ${englishCount(streakDays, 'day')}. $activeText this week.'
           : 'Streak $streakDays hari. $activeText minggu ini.',
       excludeSemantics: !isPlaceholder,
       child: Container(
@@ -246,7 +247,9 @@ class _StreakHero extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    isEnglish ? '$streakDays days' : '$streakDays hari',
+                    isEnglish
+                        ? englishCount(streakDays, 'day')
+                        : '$streakDays hari',
                     style: TextStyle(
                       color: textColor,
                       fontSize: 26,

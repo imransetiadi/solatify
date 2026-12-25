@@ -1,23 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
+import 'package:solatify/core/utils/calendar_days.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_ui_helpers.dart';
 
-/// Hero metric for the selected day: how many of the five prayers are logged.
+/// Hero metric for [date]: how many of the five prayers are logged.
 class TrackerProgressCard extends StatelessWidget {
   const TrackerProgressCard({
     super.key,
     required this.completedCount,
     required this.totalCount,
-    required this.isToday,
+    required this.date,
+    required this.today,
     this.isExcused = false,
   });
 
   final int completedCount;
   final int totalCount;
-  final bool isToday;
+  final DateTime date;
+  final DateTime today;
 
   /// A day without prayers, see `ExcusedDays`: no "0%" for it.
   final bool isExcused;
@@ -25,6 +28,11 @@ class TrackerProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEnglish = trackerIsEnglish(context);
+    final isToday = trackerIsSameDay(date, today);
+    final isYesterday = calendarDaysBetween(date, today) == 1;
+    final day = isToday || isYesterday
+        ? trackerHistoryLabel(date, today, isEnglish: isEnglish)
+        : trackerLongDate(date, isEnglish: isEnglish);
     final progress = totalCount == 0 ? 0.0 : completedCount / totalCount;
     final percentage = (progress * 100).round();
     final isComplete = totalCount > 0 && completedCount == totalCount;
@@ -55,10 +63,10 @@ class TrackerProgressCard extends StatelessWidget {
       label: showsExcused
           ? '${l.excusedDayTitle}. $message'
           : isEnglish
-          ? '${isToday ? 'Today' : 'Selected day'}: $completedCount of '
-                '$totalCount prayers logged, $percentage percent'
-          : '${isToday ? 'Hari ini' : 'Tanggal terpilih'}: $completedCount '
-                'dari $totalCount salat tertandai, $percentage persen',
+          ? '$day: $completedCount of $totalCount prayers logged, '
+                '$percentage percent'
+          : '$day: $completedCount dari $totalCount salat tertandai, '
+                '$percentage persen',
       excludeSemantics: true,
       child: GlassContainer(
         padding: ResponsiveLayout.cardPadding,
@@ -117,7 +125,13 @@ class TrackerProgressCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isEnglish ? 'Today\'s Progress' : 'Progress Hari Ini',
+                    switch ((isEnglish, isToday, isYesterday)) {
+                      (true, true, _) => 'Today\'s Progress',
+                      (true, _, true) => 'Yesterday\'s Progress',
+                      (true, _, _) => 'Progress on $day',
+                      (false, true, _) => 'Progress Hari Ini',
+                      (false, _, _) => 'Progress $day',
+                    },
                     style: TextStyle(
                       color: mutedColor,
                       fontSize: SolatifyType.caption + 1,

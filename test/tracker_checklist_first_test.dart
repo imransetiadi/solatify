@@ -129,6 +129,8 @@ void main() {
 
     expect(prayer('Subuh').hitTestable(), findsOneWidget);
     // Not "today" for a day in the past.
+    expect(find.text('Progress Hari Ini'), findsNothing);
+    expect(find.text('Progress ${trackerLongDate(date)}'), findsOneWidget);
     expect(find.text('Ceklis Ibadah Hari Ini'), findsNothing);
     expect(find.text('Ceklis Ibadah'), findsOneWidget);
     expect(
@@ -162,11 +164,14 @@ void main() {
   testWidgets('the past day is named in English too', (tester) async {
     await open(tester, language: 'en');
     expect(find.text("Today's Worship Checklist"), findsOneWidget);
+    expect(find.text("Today's Progress"), findsOneWidget);
 
     await tester.tap(find.text('Yesterday'));
     await tester.pumpAndSettle();
     final yesterday = addCalendarDays(DateTime.now(), -1);
     expect(find.text('Worship Checklist'), findsOneWidget);
+    expect(find.text("Yesterday's Progress"), findsOneWidget);
+    expect(find.text("Today's Progress"), findsNothing);
     expect(
       find.text(
         'Tap the prayers that you prayed on '
