@@ -74,16 +74,16 @@ data class PrayerWidgetData(
         days.lastOrNull { it.startMillis <= millis }
             ?.takeIf { it != days.last() || millis - it.startMillis < DAY_MILLIS }
 
-    /** When the calendar day after [millis] starts, or null if not synced. */
+    /**
+     * When the calendar day after [millis] starts, or null after the last one
+     * synced.
+     */
     fun nextDayStart(millis: Long): Long? =
-        days.firstOrNull { it.startMillis > millis }?.startMillis
+        (days.map { it.startMillis } + listOfNotNull(days.lastOrNull()?.let { it.startMillis + DAY_MILLIS }))
+            .firstOrNull { it > millis }
 
-    /** All prayers on the same day as [slot]: after Isya that is tomorrow. */
-    fun slotsOnDayOf(slot: PrayerSlot): List<PrayerSlot> {
-        val start = dayAt(slot.epochMillis)?.startMillis ?: return emptyList()
-        val end = nextDayStart(slot.epochMillis) ?: Long.MAX_VALUE
-        return slots.filter { it.epochMillis in start until end }
-    }
+    /** The prayers from Fajr to Isha that [slot] belongs to. */
+    fun slotsOnDayOf(slot: PrayerSlot): List<PrayerSlot> = slots.filter { it.day == slot.day }
 
     private companion object {
         const val DAY_MILLIS = 24 * 60 * 60 * 1_000L
@@ -91,14 +91,16 @@ data class PrayerWidgetData(
 }
 
 /**
- * One prayer synced by the app: `name|epochMillis|time`, entries joined by `;`.
- * The time is written as the phone is set: "18:28", or "6:28 PM" with a space
+ * One prayer synced by the app: `name|epochMillis|time`, entries joined by `;`
+ * with an empty one between one day's Isha and the next Fajr. The time is written as the phone is set: "18:28", or "6:28 PM" with a space
  * that does not break.
  */
 data class PrayerSlot(
     val name: String,
     val epochMillis: Long,
     val timeLabel: String,
+    /** The same for the five from Fajr to Isha, also an Isha after midnight. */
+    val day: Int,
 ) {
     /** "Dzuhur (Jumat)" is too long for a column of the five times. */
     val shortName: String get() = name.substringBefore(" (")
@@ -109,10 +111,12 @@ data class PrayerSlot(
     companion object {
         fun parse(raw: String?): List<PrayerSlot> {
             if (raw.isNullOrEmpty()) return emptyList()
+            var day = 0
             return raw.split(";").mapNotNull { entry ->
+                if (entry.isEmpty()) day++
                 val parts = entry.split("|")
                 val millis = parts.getOrNull(1)?.toLongOrNull()
-                if (parts.size != 3 || millis == null) null else PrayerSlot(parts[0], millis, parts[2])
+                if (parts.size != 3 || millis == null) null else PrayerSlot(parts[0], millis, parts[2], day)
             }.sortedBy { it.epochMillis }
         }
     }

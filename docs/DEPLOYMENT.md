@@ -174,7 +174,7 @@ file APK, versi yang tampil di Pengaturan, Android, dan iOS mengambilnya dari
 sana.
 
 ```yaml
-version: 1.12.0+19
+version: 1.12.1+20
 #        |     └ nomor build
 #        └ nama versi
 ```
@@ -192,7 +192,7 @@ rilis, dan tidak pernah dipakai dua kali:
 versinya naik. Android menolak memasang nomor build yang lebih kecil, dan Play
 Console menolak nomor yang sudah pernah diunggah.
 
-Untuk setiap rilis: tag `v1.12.0`, catatan rilis `docs/releases/v1.12.0.md`, lalu
+Untuk setiap rilis: tag `v1.12.1`, catatan rilis `docs/releases/v1.12.1.md`, lalu
 tautan di `README.md`, `RELEASE_TESTING.md`, `TESTER_MESSAGE.md`, dan
 `solatify-website/src/lib/content.ts` memakai nomor yang sama. Rilis yang belum
 dicoba di HP sungguhan ditandai *pre-release* di GitHub, bukan lewat nomornya.

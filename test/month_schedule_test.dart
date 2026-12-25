@@ -246,6 +246,7 @@ void main() {
       double width = 360,
       double textScale = 1,
       String language = 'id',
+      DateTime Function()? clock,
     }) async {
       tester.view.physicalSize = Size(width, 2400);
       tester.view.devicePixelRatio = 1;
@@ -255,7 +256,7 @@ void main() {
           overrides: [
             // Late in the evening in Jakarta.
             clockProvider.overrideWithValue(
-              () => DateTime.utc(2026, 12, 23, 15),
+              clock ?? () => DateTime.utc(2026, 12, 23, 15),
             ),
             locationProvider.overrideWith(
               (ref) => LocationNotifier(_Place(), UpdateLocation(_Place())),
@@ -315,6 +316,60 @@ void main() {
       }
       expect(find.text('Ramadan 1448 H'), findsOneWidget);
       expect(find.text('Sen 8/2'), findsOneWidget);
+    });
+
+    testWidgets('midnight in the city moves the mark on an open page', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      // Ten minutes before midnight in Jakarta, wherever the phone is.
+      var now = DateTime.utc(2026, 12, 23, 16, 50);
+      await open(tester, clock: () => now);
+      expect(
+        find.bySemanticsLabel(RegExp('^Hari ini, Rabu, 23 Desember, ')),
+        findsOneWidget,
+      );
+      now = DateTime.utc(2026, 12, 23, 17, 2);
+      await tester.pump(const Duration(minutes: 12));
+      expect(
+        find.bySemanticsLabel(RegExp('^Hari ini, Kamis, 24 Desember, ')),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('^Hari ini, ')), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('back at this month, the page goes on with the days', (
+      tester,
+    ) async {
+      var now = DateTime.utc(2026, 12, 31, 5);
+      Future<void> nextDays(int days) async {
+        now = now.add(Duration(days: days));
+        await tester.pump(Duration(days: days));
+        await tester.pump();
+      }
+
+      await open(tester, clock: () => now);
+      await tester.tap(find.byTooltip('Bulan berikutnya'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Bulan sebelumnya'));
+      await tester.pump();
+      expect(find.text('Desember 2026'), findsOneWidget);
+      await nextDays(1);
+      expect(find.text('Januari 2027'), findsOneWidget);
+
+      await tester.tap(find.text('Hijriah'));
+      await tester.pump();
+      expect(find.text('Rajab 1448 H'), findsOneWidget);
+      await nextDays(20);
+      expect(find.text('Syaban 1448 H'), findsOneWidget);
+
+      // One that was chosen stays.
+      await tester.tap(find.byTooltip('Bulan berikutnya'));
+      await tester.pump();
+      expect(find.text('Ramadan 1448 H'), findsOneWidget);
+      await nextDays(1);
+      expect(find.text('Ramadan 1448 H'), findsOneWidget);
     });
 
     testWidgets('fits a small phone, and scrolls sideways with large text', (

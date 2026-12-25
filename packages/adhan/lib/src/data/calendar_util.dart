@@ -17,9 +17,16 @@ class CalendarUtil {
   /// [when] the date and time
   /// return [DateTime] and time with 0 seconds and minutes including rounded seconds
   static DateTime roundedMinute(DateTime when) {
-    final minute = when.minute;
-    final second = when.second;
-    return when.copyWith(minute: (minute + (second / 60).round()), second: 0);
+    // Changed for Solatify, see README_SOLATIFY.md: moves the moment itself
+    // and not the numbers on the clock of the phone, which come twice in the
+    // night in which the clocks go back.
+    final past = Duration(
+        seconds: when.second,
+        milliseconds: when.millisecond,
+        microseconds: when.microsecond);
+    return when
+        .subtract(past)
+        .add(Duration(minutes: (when.second / 60).round()));
   }
 
   /// Gets a UTC DateTime for the particular date

@@ -34,13 +34,13 @@ void main() {
   DateTime at(int month, int day, int hour, [int minute = 0]) =>
       tz.TZDateTime(paris, 2026, month, day, hour, minute);
 
-  PrayerTimesStateEntity timesAt(DateTime now) =>
+  PrayerTimesStateEntity timesAt(DateTime now, {String method = 'MWL'}) =>
       CalculatePrayerTimes(clock: () => now).execute(
         latitude: _paris.latitude,
         longitude: _paris.longitude,
         country: _paris.country,
         timezoneName: _paris.timezoneName,
-        method: 'MWL',
+        method: method,
         offsets: const {},
       );
 
@@ -134,7 +134,7 @@ void main() {
       uses24Hours: true,
       todayTimes: night.todayTimes,
       tomorrowTimes: night.tomorrowTimes,
-      lateTimes: night.lateTimes,
+      yesterdayTimes: night.lateTimes,
     );
     expect(nextPrayerWidgetSlot(slots, at(6, 11, 0, 10))!.time, isha);
     expect(slots.where((slot) => slot.time.day == 11), hasLength(5));
@@ -256,6 +256,22 @@ void main() {
         find.bySemanticsLabel(RegExp('Subuh.*Berikutnya')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('nor the Fajr that begins in the same minute', (tester) async {
+      await tester.runAsync(
+        () => Hive.box<dynamic>(
+          HiveService.settingsBoxName,
+        ).put('calculation_method', 'Karachi'),
+      );
+      now = at(6, 21, 0, 10);
+      final times = timesAt(now, method: 'Karachi');
+      expect(times.lateTimes['isya'], times.todayTimes['subuh']);
+
+      await open(tester, const HomeScreen());
+      expect(find.text('Menuju Isya'), findsOneWidget);
+      await open(tester, const PrayerScheduleScreen());
+      expect(find.text('Berikutnya'), findsNothing);
     });
   });
 }

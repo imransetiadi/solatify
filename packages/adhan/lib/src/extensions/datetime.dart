@@ -32,7 +32,11 @@ extension AdhanDateTimeExtensions on DateTime {
   }
 
   int get dayOfYear {
-    final yearStartDate = DateTime(year);
-    return difference(yearStartDate).inDays + 1;
+    // Changed for Solatify, see README_SOLATIFY.md: the year begins in the
+    // same time zone as this date, not in that of the phone.
+    return DateTime.utc(year, month, day)
+            .difference(DateTime.utc(year))
+            .inDays +
+        1;
   }
 }

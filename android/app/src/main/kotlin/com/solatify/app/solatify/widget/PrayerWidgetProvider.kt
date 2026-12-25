@@ -283,11 +283,12 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         ) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             val pendingIntent = refreshIntent(context)
-            if (next == null) {
+            val changesAt = listOfNotNull(next?.epochMillis, data.nextDayStart(now)).minOrNull()
+            if (changesAt == null) {
                 alarmManager.cancel(pendingIntent)
                 return
             }
-            val triggerAt = minOf(next.epochMillis, data.nextDayStart(now) ?: Long.MAX_VALUE) + 1_000
+            val triggerAt = changesAt + 1_000
             try {
                 if (PrayerAlarmScheduler(context).canScheduleExactAlarms()) {
                     alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)

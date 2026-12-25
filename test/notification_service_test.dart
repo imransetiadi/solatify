@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
 import 'package:solatify/features/notifications/domain/entities/notification_history_entry.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
+import 'package:solatify/features/notifications/domain/services/extra_reminder_planner.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -421,6 +422,65 @@ void main() {
       final left = await sync(<int>[5002]);
       expect(left!.single.notificationId, 5002);
     });
+
+    test(
+      'a fast is tomorrow in the evening and today after midnight',
+      () async {
+        final service = NotificationService();
+        Future<List<String>> bodies(
+          String zone,
+          List<DateTime> comeAt, {
+          required bool isEnglish,
+        }) async {
+          capturedNativeAlarmMethods.clear();
+          final city = tz.getLocation(zone);
+          await sync(<int>[]);
+          capturedNativeAlarmMethods.clear();
+          await service.syncAndroidPrayerAlarms(
+            uses24Hours: true,
+            cancelIds: const [],
+            requests: [
+              for (final (index, at) in comeAt.indexed)
+                PrayerNotificationRequest(
+                  prayerKey: mondayFastKey,
+                  prayerTime: tz.TZDateTime(city, 2027, 6, 14, 1, 20),
+                  notificationTime: at,
+                  notificationId: 7004 + index * 10,
+                  isReminder: true,
+                ),
+            ],
+            location: 'Trondheim',
+            timezoneName: zone,
+            soundMode: 'adhan',
+            isEnglish: isEnglish,
+            detailOf: (_) => null,
+          );
+          final alarms =
+              capturedNativeAlarmMethods.single.arguments['alarms'] as List;
+          return [for (final alarm in alarms) '${alarm['body']}'];
+        }
+
+        final oslo = tz.getLocation('Europe/Oslo');
+        // In UTC, two hours behind, it is Sunday evening both times.
+        final evening = tz.TZDateTime(oslo, 2027, 6, 13, 23, 55).toUtc();
+        final night = tz.TZDateTime(oslo, 2027, 6, 14, 0, 7).toUtc();
+        final noon = tz.TZDateTime(oslo, 2027, 1, 24, 11, 50).toUtc();
+        final indonesian = await bodies('Europe/Oslo', [
+          evening,
+          night,
+          noon,
+        ], isEnglish: false);
+        expect(indonesian[0], startsWith('Besok Senin. '));
+        expect(indonesian[1], startsWith('Hari ini Senin. '));
+        expect(indonesian[2], startsWith('Besok Senin. '));
+        final english = await bodies('Europe/Oslo', [
+          evening,
+          night,
+        ], isEnglish: true);
+        expect(english[0], startsWith('Tomorrow is Monday. '));
+        expect(english[1], startsWith('Today is Monday. '));
+      },
+    );
 
     test('is scheduled one by one without the native side', () async {
       expect(await sync(null), isNull);

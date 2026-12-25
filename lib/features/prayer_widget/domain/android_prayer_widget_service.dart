@@ -30,10 +30,11 @@ class PrayerWidgetPayload {
   final String locationLabel;
   final String hijriLabel;
 
-  /// Upcoming prayers encoded as `name|epochMillis|HH:mm` entries joined by
-  /// `;` (today's five prayers plus tomorrow's Subuh). Native widgets use it
-  /// to pick the next prayer and run their own live countdown, so the app
-  /// does not have to push a new countdown string every second.
+  /// The prayers of today and the days after it, encoded as
+  /// `name|epochMillis|HH:mm` entries joined by `;`, with an empty entry
+  /// between one day's Isha and the next Fajr. Native widgets use it to pick
+  /// the next prayer and run their own live countdown, so the app does not have
+  /// to push a new countdown string every second.
   final String schedule;
 
   /// The days covered by [schedule], encoded as `startMillis|Hijri date`
