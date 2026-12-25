@@ -11,6 +11,8 @@ import 'dart:math' as math;
 
 import 'package:solatify/features/prayer_schedule/domain/services/town_key.dart';
 
+import 'indonesian_regions.dart';
+
 /// Parts of a town, and places that no longer exist.
 const _notTowns = {'PPLX', 'PPLQ', 'PPLH', 'PPLW', 'PPLCH'};
 
@@ -172,9 +174,9 @@ Future<void> main(List<String> args) async {
     );
   }
 
-  final admin1 = <String, String>{};
+  final admin1 = <String, ({String name, String id})>{};
   await for (final row in rows('admin1CodesASCII.txt')) {
-    admin1[row[0]] = row[1];
+    admin1[row[0]] = (name: row[1], id: row[3]);
   }
   final admin2 = <String, String>{};
   await for (final row in rows('admin2Codes.txt')) {
@@ -204,6 +206,7 @@ Future<void> main(List<String> args) async {
   final wanted = {
     ...places.keys,
     for (final country in countries.values) country.id,
+    for (final region in admin1.values) region.id,
   };
   final names = <String, List<_Name>>{};
   await for (final row in rows('alternateNamesV2.txt')) {
@@ -221,16 +224,19 @@ Future<void> main(List<String> args) async {
         );
   }
 
-  String indonesian(String id, String otherwise) {
+  String? inIndonesian(String id) {
     final found = [
       for (final name in names[id] ?? const <_Name>[])
         if (name.language == 'id') name,
     ];
-    if (found.isEmpty) return otherwise;
+    if (found.isEmpty) return null;
     return found
         .firstWhere((name) => name.preferred, orElse: () => found.first)
         .text;
   }
+
+  String indonesian(String id, String otherwise) =>
+      inIndonesian(id) ?? otherwise;
 
   for (final part in _partsOfAlQuds) {
     if (places.remove(part) == null) throw StateError('No place $part');
@@ -323,12 +329,17 @@ Future<void> main(List<String> args) async {
     final parts = place.region.split('.');
     final outer = admin1['${parts[0]}.${parts[1]}'];
     final district = parts.length > 2 ? '${admin2[place.region]}, ' : '';
-    final english = outer == null ? '' : '$district$outer';
+    final english = outer == null ? '' : '$district${outer.name}';
     final local = outer == null
         ? ''
         : parts[0] == 'ID'
-        ? '$district${_provinces[outer]!}'
-        : english;
+        ? '$district${_provinces[outer.name]!}'
+        : district +
+              indonesianRegion(
+                outer.name,
+                country: parts[0],
+                geoNames: inIndonesian(outer.id),
+              );
     regionRows.add([countryOf(parts[0]), english, local].join('\t'));
     return regionRows.length - 1;
   });
