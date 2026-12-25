@@ -98,7 +98,7 @@ void main() {
       uses24Hours: true,
       todayTimes: night.todayTimes,
       tomorrowTimes: night.tomorrowTimes,
-      lateTimes: night.lateTimes,
+      yesterdayTimes: night.lateTimes,
     );
     expect(nextPrayerWidgetSlot(slots, at(21, 0, 10))!.time, maghrib);
     expect(nextPrayerWidgetSlot(slots, maghrib)!.time, isha);
