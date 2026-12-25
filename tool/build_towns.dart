@@ -63,6 +63,19 @@ const _alQuds = 'Al-Quds (Jerusalem)';
 const _alQudsId = '281184';
 const _partsOfAlQuds = {'7498240', '7303419'};
 
+/// Towns that GeoNames has under another country than their neighbours, and
+/// the region of those: the West Bank, the Golan Heights and Azad Kashmir.
+/// The owner's choice too.
+const _regionOf = {
+  '8199394': ('PS', 'WE'), // Ariel
+  '8199392': ('PS', 'WE'), // Talmon
+  '8199378': ('PS', 'WE'), // Modiin Ilit
+  '167444': ('SY', '03'), // Majdal Shams
+  '443093': ('SY', '03'), // Katzrin
+  '12524521': ('PK', '06'), // Abbaspur
+  '13527012': ('PK', '06'), // Fārward Kahūta
+};
+
 /// Common names that GeoNames does not have, by country and name.
 const _moreNames = {
   ('SA', 'Makkah'): 'Mekah',
@@ -245,6 +258,11 @@ Future<void> main(List<String> args) async {
     ..name = _alQuds
     ..country = 'PS'
     ..admin1 = '';
+  for (final MapEntry(key: id, value: (country, admin1)) in _regionOf.entries) {
+    places[id]!
+      ..country = country
+      ..admin1 = admin1;
+  }
 
   // Indonesian towns under their own names.
   for (final place in places.values) {

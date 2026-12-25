@@ -114,14 +114,15 @@ void main() {
 
     test('no country is mistaken for another, in either language', () {
       // GeoNames has these on the other side of the border, or the clock of
-      // Urumqi, which is not the official one of China.
+      // Urumqi, which is not the official one of China. In the Golan Heights
+      // clocks show the time of Israel.
       const known = {
-        'Abbaspur',
         'Dhekelia',
-        'Fārward Kahūta',
         'Jenamas',
         'Kampong Ayer',
+        'Katzrin',
         'Longwa',
+        'Majdal Shams',
         'Shohimardon',
       };
       final days = [DateTime.utc(2027), DateTime.utc(2027, 7)];
@@ -224,6 +225,27 @@ void main() {
     expect(of('Rotterdam'), 'Rotterdam, Holland Selatan, Belanda');
     expect(of('Osaka'), 'Osaka, Jepang');
     expect(of('Brooklyn'), 'Brooklyn, New York, Amerika Serikat');
+  });
+
+  test('towns are in the country of their neighbours', () {
+    for (final (name, neighbour, zone) in [
+      ('Ariel', 'Nablus', 'Asia/Jerusalem'),
+      ('Talmon', 'Ramallah', 'Asia/Jerusalem'),
+      ('Modiin Ilit', 'Ramallah', 'Asia/Jerusalem'),
+      ('Majdal Shams', 'Buq‘ātā', 'Asia/Jerusalem'),
+      ('Katzrin', 'Buq‘ātā', 'Asia/Jerusalem'),
+      ('Abbaspur', 'Rawalakot', 'Asia/Karachi'),
+      ('Fārward Kahūta', 'Rawalakot', 'Asia/Karachi'),
+    ]) {
+      final town = search.towns.singleWhere((town) => town.name == name);
+      final other = search.towns.singleWhere((town) => town.name == neighbour);
+      expect(
+        town.area(isEnglish: false),
+        other.area(isEnglish: false),
+        reason: name,
+      );
+      expect(town.timezoneName, zone, reason: name);
+    }
   });
 
   group('search', () {
