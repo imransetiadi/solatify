@@ -177,6 +177,25 @@ void main() {
       );
     });
 
+    test('a part of more than a week ends on a date, not a weekday', () {
+      final read = {
+        for (var juz = 1; juz < 29; juz++) juz: DateTime(2026, 12, 1),
+      };
+      String part(int daysLeft) => text(
+        khatam(
+          tuesday,
+          KhatamPlan(
+            lastDay: DateTime(2026, 12, 21 + daysLeft),
+            finished: read,
+          ),
+        ).first,
+        'id',
+      );
+      // Two juz are left, so each has half of the days.
+      expect(part(14), 'Juz 29, sampai Senin');
+      expect(part(16), 'Juz 29, sampai 29 Desember');
+    });
+
     test('a tick stops today and plans the days after again', () {
       final now = DateTime(2026, 12, 22, 9);
       final before = khatam(now, plan);
