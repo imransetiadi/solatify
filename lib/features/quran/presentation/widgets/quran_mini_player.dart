@@ -6,6 +6,7 @@ import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
+import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 
@@ -115,10 +116,13 @@ class _MiniPlayerCard extends ConsumerWidget {
         ? (l.isEnglish ? 'Playing' : 'Diputar')
         : (l.isEnglish ? 'Paused' : 'Dijeda');
 
+    // In half a split screen the page needs every line.
+    final isSlim = ResponsiveLayout.isShort(context);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         SolatifySpacing.md,
-        SolatifySpacing.xs,
+        isSlim ? 0 : SolatifySpacing.xs,
         SolatifySpacing.md,
         SolatifySpacing.xs,
       ),
@@ -139,24 +143,26 @@ class _MiniPlayerCard extends ConsumerWidget {
           children: [
             const _VerseProgressBar(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 SolatifySpacing.md,
+                isSlim ? 0 : SolatifySpacing.xs,
                 SolatifySpacing.xs,
-                SolatifySpacing.xs,
-                SolatifySpacing.xs,
+                isSlim ? 0 : SolatifySpacing.xs,
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: SolatifyColors.accentSoft(context),
-                      borderRadius: SolatifyRadius.icon,
+                  if (!isSlim) ...[
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: SolatifyColors.accentSoft(context),
+                        borderRadius: SolatifyRadius.icon,
+                      ),
+                      child: Icon(Icons.menu_book_rounded, color: accent),
                     ),
-                    child: Icon(Icons.menu_book_rounded, color: accent),
-                  ),
-                  const SizedBox(width: SolatifySpacing.sm),
+                    const SizedBox(width: SolatifySpacing.sm),
+                  ],
                   Expanded(
                     // Said by the card itself.
                     child: ExcludeSemantics(
