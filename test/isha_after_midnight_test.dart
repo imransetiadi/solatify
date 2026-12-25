@@ -134,7 +134,7 @@ void main() {
       uses24Hours: true,
       todayTimes: night.todayTimes,
       tomorrowTimes: night.tomorrowTimes,
-      lateTimes: night.lateTimes,
+      yesterdayTimes: night.lateTimes,
     );
     expect(nextPrayerWidgetSlot(slots, at(6, 11, 0, 10))!.time, isha);
     expect(slots.where((slot) => slot.time.day == 11), hasLength(5));

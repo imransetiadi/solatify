@@ -8,6 +8,7 @@ import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.d
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_calculation_service.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/high_latitude_night.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/prayer_widget/domain/android_prayer_widget_service.dart';
@@ -64,6 +65,7 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
   // Several days ahead (as far as notifications are scheduled), so the
   // widgets keep moving on when the app is not opened for a while instead
   // of freezing after tomorrow's Subuh.
+  var yesterday = timesState.lateTimes;
   final laterDays = <Map<String, DateTime?>>[];
   final days = <PrayerWidgetDay>[];
   // The schedule in the widget ends where the sun stops rising or setting: the
@@ -72,6 +74,19 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
       timesState.noTimesToday || timesState.noTimesFromTomorrow;
   try {
     final timezoneName = PrayerTimezoneService.forLocation(location);
+    Map<String, DateTime> timesOn(int day) =>
+        PrayerCalculationService.calculatePrayerTimes(
+          latitude: location.latitude,
+          longitude: location.longitude,
+          date: PrayerCalculationService.cityNoon(timezoneName, now, day),
+          method: settings.calculationMethod,
+          asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
+          highLatitudeRule: HighLatitudeRuleKey.fromKey(
+            settings.highLatitudeRule,
+          ),
+          timezoneName: timezoneName,
+          offsets: settings.prayerOffsets,
+        );
     for (var day = 0; day <= prayerNotificationHorizonDays; day++) {
       final start = PrayerCalculationService.cityDayStart(
         timezoneName,
@@ -91,25 +106,14 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
         ),
       );
     }
+    // The widget shows a late Isha among the five of its day.
+    if (yesterday.isNotEmpty) yesterday = timesOn(-1);
     for (
       var day = 2;
       day < prayerNotificationHorizonDays && !endsWithoutSun;
       day++
     ) {
-      laterDays.add(
-        PrayerCalculationService.calculatePrayerTimes(
-          latitude: location.latitude,
-          longitude: location.longitude,
-          date: PrayerCalculationService.cityNoon(timezoneName, now, day),
-          method: settings.calculationMethod,
-          asrMadhab: AsrMadhab.fromKey(settings.asrMadhab),
-          highLatitudeRule: HighLatitudeRuleKey.fromKey(
-            settings.highLatitudeRule,
-          ),
-          timezoneName: timezoneName,
-          offsets: settings.prayerOffsets,
-        ),
-      );
+      laterDays.add(timesOn(day));
     }
   } on SunDoesNotRiseOrSet {
     endsWithoutSun = true;
@@ -120,7 +124,7 @@ final prayerWidgetPayloadProvider = Provider.autoDispose<PrayerWidgetPayload>((
   final slots = buildPrayerWidgetSlots(
     todayTimes: timesState.todayTimes,
     tomorrowTimes: timesState.tomorrowTimes,
-    lateTimes: timesState.lateTimes,
+    yesterdayTimes: yesterday,
     laterDays: laterDays,
     isEnglish: settings.language == 'en',
     uses24Hours: ref.watch(uses24HoursProvider),
@@ -152,18 +156,26 @@ class PrayerWidgetSlot {
     required this.name,
     required this.time,
     required this.timeLabel,
+    required this.day,
   });
 
   final String name;
+
+  /// When the widget stops counting down to it. That is when the prayer
+  /// begins, except beside a Fajr that begins before the Isha of the evening,
+  /// see [buildPrayerWidgetSlots].
   final DateTime time;
 
   /// Clock time in the prayer location's timezone (not the device's), with AM
   /// or PM where the phone is set to 12 hours.
   final String timeLabel;
+
+  /// The five from Fajr to Isha have the same number, also when Isha begins
+  /// after midnight.
+  final int day;
 }
 
-/// A calendar day in the prayer location, for the widget's Hijri date and to
-/// tell which prayers belong to the same day.
+/// A calendar day in the prayer location, for the widget's Hijri date.
 @immutable
 class PrayerWidgetDay {
   const PrayerWidgetDay({required this.start, required this.hijriLabel});
@@ -174,34 +186,54 @@ class PrayerWidgetDay {
 
 const _slotKeys = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
 
-/// Today's and tomorrow's prayers, plus [laterDays], in chronological order.
-/// [lateTimes] are the prayers of yesterday that begin after midnight.
+/// Today's and tomorrow's prayers, plus [laterDays], day by day from Fajr to
+/// Isha. [yesterdayTimes] matter where one of them begins after midnight.
+///
+/// Like Home, the widget names Isha after Maghrib where both Isha and Fajr
+/// begin in the middle of the night, also when Fajr is a few minutes earlier:
+/// that Fajr then waits for Isha. An Isha well after Fajr is never next.
 List<PrayerWidgetSlot> buildPrayerWidgetSlots({
   required Map<String, DateTime> todayTimes,
   required Map<String, DateTime> tomorrowTimes,
-  Map<String, DateTime> lateTimes = const {},
+  Map<String, DateTime> yesterdayTimes = const {},
   List<Map<String, DateTime?>> laterDays = const [],
   bool isEnglish = false,
   required bool uses24Hours,
 }) {
   final l = AppLocalizations(Locale(isEnglish ? 'en' : 'id'));
-  final slots = <PrayerWidgetSlot>[
-    for (final day in <Map<String, DateTime?>>[
-      lateTimes,
-      todayTimes,
-      tomorrowTimes,
-      ...laterDays,
-    ])
-      for (final key in _slotKeys)
-        if (day[key] case final time?)
-          PrayerWidgetSlot(
-            // Same names as the app, so Friday's Dhuhr reads Jumu'ah too.
-            name: l.prayerNameOn(key, time),
-            time: time,
-            timeLabel: formatClockTime(time, uses24Hours: uses24Hours),
-          ),
+  final days = <Map<String, DateTime?>>[
+    yesterdayTimes,
+    todayTimes,
+    tomorrowTimes,
+    ...laterDays,
   ];
-  slots.sort((a, b) => a.time.compareTo(b.time));
+  final slots = <PrayerWidgetSlot>[];
+  DateTime? previous;
+  for (final (day, times) in days.indexed) {
+    final nextFajr = day + 1 < days.length ? days[day + 1]['subuh'] : null;
+    for (final key in _slotKeys) {
+      final time = times[key];
+      if (time == null) continue;
+      final DateTime until;
+      if (nextFajr != null &&
+          time.isAfter(nextFajr) &&
+          !(key == 'isya' && ishaComesNext((isha: time, fajr: nextFajr)))) {
+        until = nextFajr.add(const Duration(milliseconds: 1));
+      } else {
+        until = previous != null && time.isBefore(previous) ? previous : time;
+        previous = until;
+      }
+      slots.add(
+        PrayerWidgetSlot(
+          // Same names as the app, so Friday's Dhuhr reads Jumu'ah too.
+          name: l.prayerNameOn(key, time),
+          time: until,
+          timeLabel: formatClockTime(time, uses24Hours: uses24Hours),
+          day: day,
+        ),
+      );
+    }
+  }
   return slots;
 }
 
@@ -211,21 +243,28 @@ PrayerWidgetSlot? nextPrayerWidgetSlot(
   List<PrayerWidgetSlot> slots,
   DateTime now,
 ) {
+  PrayerWidgetSlot? next;
   for (final slot in slots) {
-    if (slot.time.isAfter(now)) return slot;
+    if (slot.time.isAfter(now) &&
+        (next == null || slot.time.isBefore(next.time))) {
+      next = slot;
+    }
   }
-  return null;
+  return next;
 }
 
 String encodePrayerWidgetDays(List<PrayerWidgetDay> days) => days
     .map((day) => '${day.start.millisecondsSinceEpoch}|${day.hijriLabel}')
     .join(';');
 
+/// With an empty entry between one day of prayer and the next.
 String encodePrayerWidgetSchedule(List<PrayerWidgetSlot> slots) {
-  return slots
-      .map(
-        (slot) =>
-            '${slot.name}|${slot.time.millisecondsSinceEpoch}|${slot.timeLabel}',
-      )
-      .join(';');
+  final entries = <String>[];
+  for (final (index, slot) in slots.indexed) {
+    if (index > 0 && slots[index - 1].day != slot.day) entries.add('');
+    entries.add(
+      '${slot.name}|${slot.time.millisecondsSinceEpoch}|${slot.timeLabel}',
+    );
+  }
+  return entries.join(';');
 }
