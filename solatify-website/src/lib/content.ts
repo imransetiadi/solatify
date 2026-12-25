@@ -7,7 +7,7 @@ export type { Locale } from "@/lib/languages";
  * checks for a newer version about it (src/app/version.json).
  */
 export const release: { version: string; published: boolean } = {
-  version: "1.12.1",
+  version: "1.12.2",
   published: true
 };
 
