@@ -36,6 +36,32 @@ class BundledTowns {
   static List<Town> _nearest((String, double, double) asked) =>
       parse(asked.$1).nearest(asked.$2, asked.$3);
 
+  /// See [TownSearch.inLanguage].
+  Future<List<({String city, String country})?>> inLanguage(
+    List<({String city, String country, double latitude, double longitude})>
+    places, {
+    required bool isEnglish,
+  }) async => compute(_inLanguage, (
+    await _bundle.loadString(asset, cache: false),
+    places,
+    isEnglish,
+  ));
+
+  static List<({String city, String country})?> _inLanguage(
+    (
+      String,
+      List<({String city, String country, double latitude, double longitude})>,
+      bool,
+    )
+    asked,
+  ) {
+    final (text, places, isEnglish) = asked;
+    final towns = parse(text);
+    return [
+      for (final place in places) towns.inLanguage(place, isEnglish: isEnglish),
+    ];
+  }
+
   /// The cities in the code, should the file fail to load.
   static final TownSearch fallback = TownSearch([
     for (final city in LocationService.defaultCities)
