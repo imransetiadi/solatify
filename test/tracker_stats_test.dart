@@ -60,7 +60,9 @@ class MockTrackerRepository implements TrackerRepository {
   }
 
   @override
-  Future<DateTime?> getFirstDate() async => null;
+  Future<DateTime?> getFirstDate() async => mockLogs.isEmpty
+      ? null
+      : mockLogs.map((log) => log.date).reduce((a, b) => a.isBefore(b) ? a : b);
 
   @override
   Stream<void> get changes => const Stream.empty();
@@ -129,6 +131,32 @@ void main() {
 
       // 4 days since tracking started, Subuh done on 2 of them.
       expect(stats.completionRates['subuh'], 50.0);
+    });
+
+    test('empty days count for who began before this week', () async {
+      const all = ['subuh', 'dzuhur', 'ashar', 'magrib', 'isya'];
+      final today = DateTime(2026, 6, 18, 22);
+      PrayerLogEntity prayed(int daysAgo) => PrayerLogEntity(
+        date: DateTime(2026, 6, 18 - daysAgo),
+        prayers: {for (final prayer in all) prayer: true},
+      );
+      final lastThreeDays = [for (var i = 0; i < 3; i++) prayed(i)];
+
+      repository.mockLogs = lastThreeDays;
+      final isNew = await useCase.execute(today);
+      expect(isNew.completionRates.values, everyElement(100));
+      expect(isNew.averagePerDay, 5);
+
+      // The same three days after a journey without a tick.
+      repository.mockLogs = [...lastThreeDays, prayed(9)];
+      final isBack = await useCase.execute(today);
+      expect(
+        isBack.completionRates.values,
+        everyElement(closeTo(300 / 7, 0.001)),
+      );
+      expect(isBack.averagePerDay, closeTo(15 / 7, 0.001));
+      expect(isBack.strongestItemLabel, isNot('Semua salat'));
+      expect(isBack.smartInsightAction, isNot(contains('Sampai kemarin')));
     });
 
     group('today is in progress:', () {

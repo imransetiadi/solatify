@@ -30,6 +30,9 @@ class _Logs implements TrackerRepository {
       logs;
 
   @override
+  Future<DateTime?> getFirstDate() async => logs.first.date;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

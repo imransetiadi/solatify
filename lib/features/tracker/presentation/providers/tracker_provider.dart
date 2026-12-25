@@ -215,7 +215,7 @@ final trackerWeeklyStatsProvider = FutureProvider<WeeklyStatsEntity>((ref) {
   final excusedDays = ref.watch(excusedDaysProvider);
   final todayTimes = ref.watch(trackerTodayTimesProvider);
   final hijri = ref.watch(settingsProvider.select((s) => s.hijri));
-  final now = DateTime.now();
+  final now = ref.watch(clockProvider)();
   return GetWeeklyStats(repository).execute(
     now,
     isEnglish: isEnglish,

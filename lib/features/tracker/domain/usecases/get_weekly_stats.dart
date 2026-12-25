@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:solatify/core/utils/calendar_days.dart';
 
 import '../entities/prayer_log_entity.dart';
@@ -33,24 +35,19 @@ class GetWeeklyStats {
 
     final logsByDate = {for (final log in logs) _dateKey(log.date): log};
 
-    // Weekly figures use the last 7 days. Days without a log count as not
-    // done, so rates are no longer inflated (one logged day used to read as
-    // 100%). The window starts at the first tracked day, so a new user is
-    // not penalised for days before they started.
+    // Weekly figures use the last 7 days, and days without a log count as not
+    // done. Somebody new is not penalised for the days before the first tick.
+    // It has to be the first one ever: after a few empty days the week would
+    // otherwise begin at the next tick and read as 100%.
     final today = _dateOnly(endDate);
     final weekLogs = [
       for (var index = 0; index < 7; index++)
         logsByDate[_dateKey(_daysBefore(today, index))],
     ].whereType<PrayerLogEntity>().toList();
-    final weekDays = weekLogs.isEmpty
+    final firstDate = weekLogs.isEmpty ? null : await repository.getFirstDate();
+    final weekDays = firstDate == null
         ? 0
-        : calendarDaysBetween(
-                weekLogs
-                    .map((log) => log.date)
-                    .reduce((a, b) => a.isBefore(b) ? a : b),
-                today,
-              ) +
-              1;
+        : math.min(7, calendarDaysBetween(firstDate, today) + 1);
     final finishedDays = [
       for (var index = 1; index < weekDays; index++)
         if (!isExcused(_daysBefore(today, index))) index,
