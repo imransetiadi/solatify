@@ -129,6 +129,7 @@ Future<bool> _confirmDelete(BuildContext context, String habit) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       semanticLabel: title,
       title: Text(title),
       content: Text(
