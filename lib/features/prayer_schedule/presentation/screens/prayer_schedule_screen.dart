@@ -103,8 +103,10 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen>
       PrayerCalculationService.cityNoon(timezoneName, now, 0),
     );
     final selectedDate = _pickedDate.value ?? today;
-    final nextPrayerAt = ref.watch(
-      countdownProvider.select((state) => state.nextPrayerAt),
+    final (nextKey, nextPrayerAt) = ref.watch(
+      countdownProvider.select(
+        (state) => (state.nextPrayerKey, state.nextPrayerAt),
+      ),
     );
 
     // Calculate prayer times for selected date
@@ -167,10 +169,12 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen>
         _getFormatDate(selectedDate) == _getFormatDate(today);
 
     // The same as on Home. That one can also belong to another day, such as an
-    // Isha of yesterday that begins after midnight.
+    // Isha of yesterday that begins after midnight, even in the same minute as
+    // the Fajr of today.
     bool isNext(String key) =>
         isViewingToday &&
         nextPrayerAt != null &&
+        key == nextKey &&
         computedTimes[key] == nextPrayerAt;
 
     final theme = Theme.of(context);

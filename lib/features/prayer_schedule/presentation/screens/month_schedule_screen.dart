@@ -16,6 +16,7 @@ import 'package:solatify/features/prayer_schedule/domain/services/schedule_month
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/month_schedule_picture.dart';
 import 'package:solatify/features/prayer_schedule/presentation/month_schedule_table.dart';
+import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 /// The prayer times of a whole month in one table, to look ahead and to share
@@ -61,12 +62,17 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen>
     super.dispose();
   }
 
-  void _go(ScheduleMonth month, int step) {
+  void _go(ScheduleMonth month, int step, {required DateTime today}) {
     SolatifyHaptics.selection();
-    setState(() {
-      _around.value = month.days.first;
-      _monthsAway.value += step;
-    });
+    setState(() => _show(month, step, today: today));
+  }
+
+  /// The month of today goes on with the days, also when the user came back to
+  /// it; any other one stays.
+  void _show(ScheduleMonth month, int step, {required DateTime today}) {
+    final isOfToday = month.days.contains(today);
+    _around.value = isOfToday ? null : month.days.first;
+    _monthsAway.value = isOfToday ? 0 : _monthsAway.value + step;
   }
 
   void _useCalendar(
@@ -76,7 +82,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen>
   }) {
     SolatifyHaptics.selection();
     setState(() {
-      _around.value = month.inCalendar(calendar, around: today).days.first;
+      _show(month.inCalendar(calendar, around: today), 0, today: today);
       _calendar.value = calendar;
     });
   }
@@ -120,8 +126,10 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen>
     final l = AppLocalizations.of(context);
     final location = ref.watch(locationProvider);
     final settings = ref.watch(settingsProvider);
+    // Today in the city, like on the schedule of one day. The schedule of Home
+    // is renewed at midnight there, which can be hours from that of the phone.
     ref.watch(todayProvider);
-    // Today in the city, like on the schedule of one day.
+    ref.watch(prayerTimesProvider);
     final today = DateUtils.dateOnly(
       PrayerCalculationService.cityNoon(
         PrayerTimezoneService.forLocation(location),
@@ -184,7 +192,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen>
             children: [
               IconButton(
                 onPressed: _monthsAway.value > -_farthest
-                    ? () => _go(month.previous, -1)
+                    ? () => _go(month.previous, -1, today: today)
                     : null,
                 tooltip: l.previousMonth,
                 icon: const Icon(Icons.chevron_left_rounded),
@@ -219,7 +227,7 @@ class _MonthScheduleScreenState extends ConsumerState<MonthScheduleScreen>
               ),
               IconButton(
                 onPressed: _monthsAway.value < _farthest
-                    ? () => _go(month.next, 1)
+                    ? () => _go(month.next, 1, today: today)
                     : null,
                 tooltip: l.nextMonth,
                 icon: const Icon(Icons.chevron_right_rounded),
