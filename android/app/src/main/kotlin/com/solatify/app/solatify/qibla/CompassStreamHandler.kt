@@ -22,6 +22,11 @@ import io.flutter.plugin.common.EventChannel
  * device's own top edge, which is another one on tablets that are landscape by
  * nature, and wherever Android ignores the portrait lock of the Qibla screen
  * (split screen, large screens from Android 16 on).
+ *
+ * A phone that is held up points with its top edge at the sky, or past
+ * vertical at whoever holds it. The direction of its back comes along for
+ * that, with how far the top edge is raised: 0 degrees flat, 90 upright. Dart
+ * picks the one that counts.
  */
 class CompassStreamHandler(
     context: Context,
@@ -32,9 +37,10 @@ class CompassStreamHandler(
     private var declinationDegrees = 0f
     private var accuracyDegrees: Double? = null
     private var lastSentHeading: Double? = null
+    private var lastSentBack = 0.0
+    private var lastSentRaised = 0.0
     private val rotationMatrix = FloatArray(9)
     private val screenMatrix = FloatArray(9)
-    private val orientation = FloatArray(3)
 
     // Fallback for phones without a gyroscope (no rotation-vector sensors):
     // low-pass filtered accelerometer + magnetometer readings.
@@ -97,16 +103,42 @@ class CompassStreamHandler(
             SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
         }
         turnToScreen()
-        SensorManager.getOrientation(screenMatrix, orientation)
-        val magnetic = Math.toDegrees(orientation[0].toDouble())
-        val heading = ((magnetic + declinationDegrees) % 360 + 360) % 360
+        // The columns of the matrix are the axes of the screen in the world:
+        // east, north, up. The second is its top edge, the opposite of the
+        // third is the back of the phone.
+        val heading = trueHeading(screenMatrix[1], screenMatrix[4])
+        val back = trueHeading(-screenMatrix[2], -screenMatrix[5])
+        val raised = Math.toDegrees(Math.atan2(screenMatrix[7].toDouble(), screenMatrix[8].toDouble()))
 
         // Skip tiny changes to avoid flooding the UI with redundant frames.
+        // The back of a flat phone and the top edge of an upright one have no
+        // direction on the ground, so their changes are noise.
         val previous = lastSentHeading
-        if (previous != null && angularDistance(previous, heading) < 0.5) return
+        if (previous != null &&
+            (raised in 75.0..135.0 || angularDistance(previous, heading) < 0.5) &&
+            (raised < 45 || angularDistance(lastSentBack, back) < 0.5) &&
+            angularDistance(lastSentRaised, raised) < 2
+        ) {
+            return
+        }
         lastSentHeading = heading
+        lastSentBack = back
+        lastSentRaised = raised
 
-        sink.success(mapOf("heading" to heading, "accuracy" to accuracyDegrees))
+        sink.success(
+            mapOf(
+                "heading" to heading,
+                "accuracy" to accuracyDegrees,
+                "backHeading" to back,
+                "raised" to raised,
+            ),
+        )
+    }
+
+    /** Degrees from true north of a direction on the ground. */
+    private fun trueHeading(east: Float, north: Float): Double {
+        val magnetic = Math.toDegrees(Math.atan2(east.toDouble(), north.toDouble()))
+        return ((magnetic + declinationDegrees) % 360 + 360) % 360
     }
 
     /** Turns the axes of the device into those of the screen. */

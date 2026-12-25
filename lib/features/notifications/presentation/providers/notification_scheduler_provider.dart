@@ -325,7 +325,7 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         unprayed: unprayed,
         prayerEndsReminderMinutes: settings.prayerEndsReminderMinutes,
         hijri: settings.hijri,
-        undecidedHijri: switch (_ref.read(undecidedOfficialMonthsProvider)) {
+        otherHijri: switch (_ref.read(otherHijriMonthsProvider)) {
           final months? => HijriCorrection(
             months: months,
             ramadanLengths: settings.ramadanLengths,

@@ -63,30 +63,31 @@ class QiblaPlaceNotifier extends StateNotifier<QiblaPlace> {
     if (!isNear) {
       final known = await _positions.lastKnown();
       if (outdated()) return;
-      if (known == null || !_isElsewhere(known)) {
+      if (known == null || !_saved.isElsewhere(known)) {
         state = _saved;
         return;
       }
       isNear = QiblaPlace.isNear(known.latitude, known.longitude);
     }
 
-    state = _without(QiblaPlaceStatus.measuring, isNear: isNear);
+    state = _savedWith(QiblaPlaceStatus.measuring, isNear: isNear);
     final here = await _positions.measure();
     if (outdated()) return;
     if (here == null) {
-      state = isNear
-          ? _without(QiblaPlaceStatus.notFound, isNear: true)
-          : _saved;
+      state = _savedWith(
+        isNear ? QiblaPlaceStatus.notFound : QiblaPlaceStatus.savedElsewhere,
+        isNear: isNear,
+      );
       return;
     }
-    if (!_saved.isNearKaaba && !_isElsewhere(here)) {
+    if (!_saved.isNearKaaba && !_saved.isElsewhere(here)) {
       state = _saved;
       return;
     }
     if (QiblaPlace.possibleError(here) > QiblaPlace.toleratedDegrees) {
       final approximate = await _positions.isApproximateOnly();
       if (outdated()) return;
-      state = _without(
+      state = _savedWith(
         approximate ? QiblaPlaceStatus.approximateOnly : QiblaPlaceStatus.rough,
         isNear: true,
       );
@@ -103,18 +104,7 @@ class QiblaPlaceNotifier extends StateNotifier<QiblaPlace> {
     );
   }
 
-  /// Whether the saved place says nothing about the direction at [position].
-  bool _isElsewhere(PhonePosition position) =>
-      QiblaPlace.isNear(position.latitude, position.longitude) ||
-      QiblaPlace.metersBetween(
-            position.latitude,
-            position.longitude,
-            _saved.latitude,
-            _saved.longitude,
-          ) >
-          QiblaPlace.awayMeters;
-
-  QiblaPlace _without(QiblaPlaceStatus status, {required bool isNear}) =>
+  QiblaPlace _savedWith(QiblaPlaceStatus status, {required bool isNear}) =>
       QiblaPlace(
         latitude: _saved.latitude,
         longitude: _saved.longitude,

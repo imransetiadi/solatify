@@ -185,6 +185,11 @@ class AppLocalizations {
       '${hijriMonthsLabel(months)} '
       '(${isEnglish ? 'in use now' : 'dipakai sekarang'})';
 
+  /// The date of a day of worship in Saudi Arabia, under another one.
+  String dateInSaudiArabia(String date) => isEnglish
+      ? 'In Saudi Arabia: $date (Umm al-Qura)'
+      : 'Di Arab Saudi: $date (Umm al-Qura)';
+
   /// The calendar within a sentence.
   String _hijriMonthsName(HijriMonths months) => switch (months) {
     HijriMonths.ummAlQura =>
@@ -442,6 +447,9 @@ class AppLocalizations {
   String qiblaPhoneIsElsewhere(String city) => isEnglish
       ? 'Your phone does not seem to be in $city now.'
       : 'HP-mu tampaknya sedang tidak di $city.';
+  String qiblaHoldsFor(String city) => isEnglish
+      ? 'This direction holds for $city.'
+      : 'Arah ini berlaku untuk $city.';
   String get qiblaNeedsPosition => isEnglish
       ? 'Solatify needs the position of your phone to point the way. Until '
             'then, follow the direction in the nearest mosque.'
