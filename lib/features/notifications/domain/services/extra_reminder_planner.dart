@@ -60,8 +60,8 @@ String notificationRoute(String key) => switch (key) {
 /// - Voluntary fasts (Monday and Thursday; Arafah, Tasua and Ashura; the
 ///   white days): 30 minutes after Maghrib the evening before, except when
 ///   that day is in Ramadan or a day on which one does not fast, also by
-///   [undecidedHijri]: the calendar of the user's country, as long as they
-///   have not said whether they follow it.
+///   [otherHijri]: the calendar of the country they are in, where it counts
+///   beside their own.
 /// - Target to finish the Qur'an: at [khatamReminderMinutes] after midnight
 ///   on the clock of the phone, on days when [khatamPlan] has something left
 ///   to read. Later days are worked out as if nothing is ticked until then;
@@ -73,7 +73,7 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
   required DateTime now,
   required Set<ExtraReminder> reminders,
   HijriCorrection hijri = const HijriCorrection(),
-  HijriCorrection? undecidedHijri,
+  HijriCorrection? otherHijri,
   KhatamPlan? khatamPlan,
   int khatamReminderMinutes = SettingsState.defaultKhatamReminderMinutes,
   DateTime? maghribYesterday,
@@ -145,8 +145,8 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
           final fastDay = scheduleDate(days[day + 1]);
           if (maghrib == null || fajr == null || fastDay == null) continue;
           if (!isForVoluntaryFast(fastDay, hijri: hijri)) continue;
-          if (undecidedHijri != null &&
-              !isForVoluntaryFast(fastDay, hijri: undecidedHijri)) {
+          if (otherHijri != null &&
+              !isForVoluntaryFast(fastDay, hijri: otherHijri)) {
             continue;
           }
           final date = hijri.dateOf(fastDay);

@@ -16,6 +16,7 @@ import 'package:solatify/core/widgets/solatify_state_view.dart';
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_event.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
 import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
+import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_question_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
 String _hijriDateLabel(AppLocalizations l, HijriEvent event) => hijriDateLabel(
@@ -33,6 +34,7 @@ class HijriCalendarScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final eventsAsync = ref.watch(upcomingHijriEventsProvider);
     final today = ref.watch(todayProvider);
+    final saudiDates = ref.watch(saudiDatesProvider).valueOrNull ?? const {};
 
     return SolatifyScreenScaffold(
       title: l.isEnglish ? 'Hijri Calendar' : 'Kalender Hijriah',
@@ -117,6 +119,7 @@ class HijriCalendarScreen extends ConsumerWidget {
                     );
                     return _HijriEventCard(
                       event: event,
+                      saudiDate: saudiDates[event.id],
                       daysUntil: days,
                       isNext: index == 0,
                     );
@@ -159,11 +162,15 @@ class HijriCalendarScreen extends ConsumerWidget {
 class _HijriEventCard extends StatelessWidget {
   const _HijriEventCard({
     required this.event,
+    required this.saudiDate,
     required this.daysUntil,
     required this.isNext,
   });
 
   final HijriEvent event;
+
+  /// Where it is another one, for who is in Saudi Arabia.
+  final DateTime? saudiDate;
   final int daysUntil;
   final bool isNext;
 
@@ -178,6 +185,7 @@ class _HijriEventCard extends StatelessWidget {
       'EEEE, d MMMM yyyy',
       locale,
     ).format(event.gregorianDate);
+    final saudiDate = this.saudiDate;
     final monthShort = DateFormat('MMM', locale).format(event.gregorianDate);
     final countdown = hijriCountdownLabel(daysUntil, isEnglish: l.isEnglish);
 
@@ -302,6 +310,16 @@ class _HijriEventCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           _InfoRow(icon: Icons.calendar_today, text: dateStr, color: muted),
+          if (saudiDate != null) ...[
+            const SizedBox(height: 4),
+            _InfoRow(
+              icon: Icons.place_outlined,
+              text: l.dateInSaudiArabia(
+                DateFormat('EEEE, d MMMM', locale).format(saudiDate),
+              ),
+              color: textColor,
+            ),
+          ],
           const SizedBox(height: SolatifySpacing.sm),
           Text(
             l.tr(event.description),

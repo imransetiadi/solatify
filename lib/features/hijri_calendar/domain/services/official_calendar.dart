@@ -12,6 +12,28 @@ HijriMonths? officialHijriMonths(String country) =>
       _ => null,
     };
 
+/// Whether [country] keeps the days of worship by Umm al-Qura, the calendar the
+/// app starts with. Pilgrims are there on those days, and their app may follow
+/// the calendar of their own country.
+bool isInSaudiArabia(String country) =>
+    suggestCalculationMethod(country) == 'Makkah';
+
+/// The date in [other] of every day of worship that [own], the same years in
+/// another calendar, puts on a different one, by the id of the event.
+Map<int, DateTime> otherWorshipDates({
+  required List<HijriEvent> own,
+  required List<HijriEvent> other,
+}) {
+  final otherById = {for (final event in other) event.id: event.gregorianDate};
+  return {
+    for (final event in own)
+      if (event.hasWorship)
+        if (otherById[event.id] case final date?
+            when calendarDaysBetween(event.gregorianDate, date) != 0)
+          event.id: date,
+  };
+}
+
 /// A day of worship on its date in one calendar and in another.
 typedef DayOnTwoDates = ({HijriEvent own, HijriEvent official});
 
