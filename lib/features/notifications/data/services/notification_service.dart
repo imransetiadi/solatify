@@ -975,14 +975,13 @@ class NotificationService {
     }
   }
 
-  /// Whether [time] falls on a Friday in the prayer location's time zone,
-  /// falling back to the device's own calendar.
-  static bool _isFridayIn(DateTime time, String timezoneName) {
+  /// [time] on the clock of the prayer location, falling back to the
+  /// device's own.
+  static DateTime _onClockOf(String timezoneName, DateTime time) {
     try {
-      return tz.TZDateTime.from(time, tz.getLocation(timezoneName)).weekday ==
-          DateTime.friday;
+      return tz.TZDateTime.from(time, tz.getLocation(timezoneName));
     } catch (_) {
-      return time.weekday == DateTime.friday;
+      return time;
     }
   }
 
@@ -1132,7 +1131,8 @@ class NotificationService {
 
   /// [detail] is what only the app can word: what to read that day for
   /// [khatamKey], the Hijri date of a fast that follows it, and from when there are prayer times again for
-  /// [adhanPausesNotificationKey].
+  /// [adhanPausesNotificationKey]. A reminder of a fast comes the evening
+  /// before, or [afterMidnight] where the sun sets that late.
   static String getNotificationMessage(
     String prayerKey,
     String location,
@@ -1140,6 +1140,7 @@ class NotificationService {
     bool isEnglish = false,
     int? reminderMinutes,
     bool isFriday = false,
+    bool afterMidnight = false,
     String? detail,
   }) {
     if (prayerKey == adhanEndsNotificationKey) {
@@ -1172,6 +1173,9 @@ class NotificationService {
           ? 'Suhoor in $location ends at Fajr: $prayerTime.'
           : 'Sahur di wilayah $location berakhir saat Subuh: $prayerTime.';
     }
+    final fastingDay = afterMidnight
+        ? (isEnglish ? 'Today' : 'Hari ini')
+        : (isEnglish ? 'Tomorrow' : 'Besok');
     switch (prayerKey) {
       case morningDhikrKey:
         return isEnglish
@@ -1187,20 +1191,20 @@ class NotificationService {
             : 'Hari ini Jumat. Ketuk untuk membuka Surah Al-Kahf.';
       case mondayFastKey:
         return isEnglish
-            ? 'Tomorrow is Monday. For those who wish to fast, Fajr is at $prayerTime.'
-            : 'Besok Senin. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
+            ? '$fastingDay is Monday. For those who wish to fast, Fajr is at $prayerTime.'
+            : '$fastingDay Senin. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
       case thursdayFastKey:
         return isEnglish
-            ? 'Tomorrow is Thursday. For those who wish to fast, Fajr is at $prayerTime.'
-            : 'Besok Kamis. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
+            ? '$fastingDay is Thursday. For those who wish to fast, Fajr is at $prayerTime.'
+            : '$fastingDay Kamis. Bagi yang ingin berpuasa, Subuh pukul $prayerTime.';
       case arafahFastKey || tasuaFastKey || ashuraFastKey || whiteDaysFastKey:
         final isArafah = prayerKey == arafahFastKey;
         return isEnglish
-            ? 'Tomorrow is $detail. For those who wish to fast'
+            ? '$fastingDay is $detail. For those who wish to fast'
                   '${isArafah ? ' and are not on Hajj' : ''}, Fajr is at '
                   '$prayerTime. This is the date in the app\'s calendar and may '
                   'differ by a day from the one announced where you live.'
-            : 'Besok $detail. Bagi yang ingin berpuasa'
+            : '$fastingDay $detail. Bagi yang ingin berpuasa'
                   '${isArafah ? ' dan tidak sedang berhaji' : ''}, Subuh pukul '
                   '$prayerTime. Tanggal ini menurut kalender di aplikasi, bisa '
                   'beda 1 hari dari penetapan di tempatmu.';
@@ -1438,7 +1442,8 @@ class NotificationService {
     required String? detail,
     required String soundMode,
   }) {
-    final isFriday = _isFridayIn(notificationTime, timezoneName);
+    final comesAt = _onClockOf(timezoneName, notificationTime);
+    final isFriday = comesAt.weekday == DateTime.friday;
     return (
       title: getNotificationTitle(
         prayerKey,
@@ -1455,6 +1460,8 @@ class NotificationService {
         isEnglish: isEnglish,
         reminderMinutes: reminderMinutes,
         isFriday: isFriday,
+        // Never in the evening of a polar winter, where the sun can set at noon.
+        afterMidnight: comesAt.hour < 6,
         detail: detail,
       ),
     );

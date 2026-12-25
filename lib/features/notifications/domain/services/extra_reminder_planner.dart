@@ -58,7 +58,8 @@ String notificationRoute(String key) => switch (key) {
 /// - Dhikr: 30 minutes after Fajr and after Asr.
 /// - Al-Kahf: on Friday, three hours before Dhuhr.
 /// - Voluntary fasts (Monday and Thursday; Arafah, Tasua and Ashura; the
-///   white days): 30 minutes after Maghrib the evening before, except when
+///   white days): 30 minutes after Maghrib the evening before, or halfway
+///   to Fajr in a night shorter than that, except when
 ///   that day is in Ramadan or a day on which one does not fast, also by
 ///   [otherHijri]: the calendar of the country they are in, where it counts
 ///   beside their own.
@@ -161,11 +162,14 @@ List<PrayerNotificationRequest> buildExtraReminderRequests({
             _ => _weeklyFastKey(fastDay),
           };
           if (key == null) continue;
+          final at = maghrib.add(_afterPrayer);
           add(
             reminder,
             key,
             prayerTime: fajr,
-            at: maghrib.add(_afterPrayer),
+            at: at.isBefore(fajr)
+                ? at
+                : maghrib.add(fajr.difference(maghrib) ~/ 2),
             hijriDay: isWeekly ? null : hijriDay,
           );
         case ExtraReminder.khatam:
