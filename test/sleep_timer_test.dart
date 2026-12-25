@@ -159,6 +159,42 @@ void main() {
       expect(state().stopsIn, 15);
     });
 
+    test('paused in the last verse, it stays paused', () async {
+      await audio.playSurahSequentially(baqarah, from: 3);
+      final loads = native.loaded.length;
+      await audio.setSleepTimer(soon);
+      await wait(soon * 2);
+      await audio.pause();
+      await wait(soon);
+      expect(state().stopsIn, 0);
+
+      await audio.setSleepTimer(null);
+      await wait(soon);
+      expect(state().isPlaying, isFalse);
+      expect(native.isPlaying, isFalse);
+      expect(state().stopsIn, isNull);
+      expect(native.count, 287, reason: 'all verses are there again');
+      expect(native.loaded, hasLength(loads), reason: 'the verse goes on');
+
+      await audio.resume();
+      native.reach(4);
+      await wait(soon);
+      expect(state().playingVerse, 4);
+      expect(state().isPlaying, isTrue);
+    });
+
+    test('a part goes round again when the timer is taken away', () async {
+      await audio.repeatVerses(baqarah, (first: 7, last: 9));
+      final verses = [...native.sounds];
+      await audio.setSleepTimer(soon);
+      await wait(soon * 2);
+      expect(native.count, 1);
+
+      await audio.setSleepTimer(null);
+      expect(native.sounds, verses);
+      expect(native.loopMode, 2);
+    });
+
     test('another verse tapped in the last one starts anew', () async {
       await audio.playSurahSequentially(baqarah, from: 3);
       await audio.setSleepTimer(soon);
