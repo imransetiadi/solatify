@@ -14,6 +14,7 @@ import 'package:solatify/features/notifications/data/services/notification_servi
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/other_city_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/place_names_provider.dart';
 import 'package:solatify/features/quran/presentation/khatam_provider.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/backup_provider.dart';
@@ -34,6 +35,8 @@ void refreshRestoredData(void Function(ProviderOrFamily provider) invalidate) {
     arabicTextSizeProvider,
     locationProvider,
     otherCityProvider,
+    // The names of both places, when the file is from an older version.
+    placeNamesProvider,
     trackerProvider,
     // It loads the log of today, so the page must not stay on another day.
     trackerSelectedDateProvider,
