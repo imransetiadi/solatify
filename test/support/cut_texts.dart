@@ -73,9 +73,11 @@ ThemeData phoneTheme(ThemeData theme) {
 List<String> cutTexts(WidgetTester tester) => [
   for (final paragraph
       in tester.allRenderObjects.whereType<RenderParagraph>().toSet())
-    if (paragraph.didExceedMaxLines ||
-        paragraph.textSize.height > paragraph.size.height + 1 ||
-        _breaksWord(paragraph))
+    // Not of the page under the present one, which is not laid out.
+    if (!paragraph.debugNeedsLayout &&
+        (paragraph.didExceedMaxLines ||
+            paragraph.textSize.height > paragraph.size.height + 1 ||
+            _breaksWord(paragraph)))
       paragraph.text.toPlainText(),
 ];
 

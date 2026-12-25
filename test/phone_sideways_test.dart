@@ -11,6 +11,7 @@ import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/navigation/router.dart';
 import 'package:solatify/core/theme/theme.dart';
+import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/settings/presentation/widgets/backup_section.dart';
 import 'package:solatify/features/settings/presentation/widgets/prayer_corrections_sheet.dart';
 import 'package:solatify/features/tracker/presentation/widgets/tracker_habit_sheets.dart';
@@ -59,7 +60,11 @@ void main() {
     await settle(tester);
   }
 
-  Widget app({Widget? home, required double textScale}) {
+  Widget app({
+    Widget? home,
+    required double textScale,
+    List<Override> overrides = const [],
+  }) {
     Widget builder(BuildContext context, Widget? child) => MediaQuery(
       data: MediaQuery.of(
         context,
@@ -73,6 +78,8 @@ void main() {
       GlobalCupertinoLocalizations.delegate,
     ];
     return ProviderScope(
+      key: UniqueKey(),
+      overrides: overrides,
       child: home == null
           ? MaterialApp.router(
               theme: phoneTheme(AppTheme.lightTheme),
@@ -98,12 +105,13 @@ void main() {
     String route,
     Size size, {
     double textScale = 1,
+    List<Override> overrides = const [],
   }) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     goRouter.go(route);
     await turn(tester, size);
-    await tester.pumpWidget(app(textScale: textScale));
+    await tester.pumpWidget(app(textScale: textScale, overrides: overrides));
     // Without this the content of the pages stays away in fake time.
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await settle(tester);
@@ -128,6 +136,40 @@ void main() {
     await settle(tester);
     expect(tester.getTopLeft(chip).dy, lessThan(before - 60));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no word is broken on the dhikr cards with large text', (
+    tester,
+  ) async {
+    for (final size in [_upright, const Size(344, 882)]) {
+      await open(tester, AppRoutes.dhikr, size, textScale: 1.5);
+      expect(cutTexts(tester), isNot(contains('Ketuk untuk menghitung')));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  // Half of a split screen, with the bar of the recitation in it.
+  testWidgets('the counter of the dhikr fits in half a screen', (tester) async {
+    await open(
+      tester,
+      '${AppRoutes.dhikr}?tab=counter',
+      const Size(411, 300),
+      textScale: 1.5,
+      overrides: [
+        quranAudioProvider.overrideWith(
+          (_) => QuranAudioNotifier.withoutPlayer(
+            QuranAudioState(
+              playingSurah: 18,
+              playingSurahName: 'Al-Kahf',
+              playingVerse: 3,
+              isPlaying: true,
+            ),
+          ),
+        ),
+      ],
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SingleChildScrollView), findsWidgets);
   });
 
   testWidgets('the tabs of the dhikr have icons only while upright', (

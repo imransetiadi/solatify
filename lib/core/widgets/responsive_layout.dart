@@ -37,6 +37,11 @@ class ResponsiveLayout {
     return MediaQuery.sizeOf(context).height < AppBreakpoints.short;
   }
 
+  /// A third of a tablet or an unfolded phone, narrower than any phone.
+  static bool isNarrow(BuildContext context) {
+    return MediaQuery.sizeOf(context).width < 300;
+  }
+
   /// Whether the menu stands at the side instead of at the bottom. On a small
   /// phone on its side the bar would take a third of the page.
   static bool usesNavigationRail(BuildContext context) {
