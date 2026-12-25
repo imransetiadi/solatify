@@ -447,6 +447,9 @@ class AppLocalizations {
   String qiblaPhoneIsElsewhere(String city) => isEnglish
       ? 'Your phone does not seem to be in $city now.'
       : 'HP-mu tampaknya sedang tidak di $city.';
+  String qiblaHoldsFor(String city) => isEnglish
+      ? 'This direction holds for $city.'
+      : 'Arah ini berlaku untuk $city.';
   String get qiblaNeedsPosition => isEnglish
       ? 'Solatify needs the position of your phone to point the way. Until '
             'then, follow the direction in the nearest mosque.'
