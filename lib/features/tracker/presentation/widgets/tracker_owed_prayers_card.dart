@@ -116,35 +116,41 @@ class _OwedRow extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: SolatifySpacing.xs),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                text: '$label  ',
-                children: [
-                  TextSpan(
-                    text: '$count',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-              style: TextStyle(
-                color: SolatifyColors.text(context),
-                fontSize: SolatifyType.body,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  text: '$label  ',
+                  children: [
+                    TextSpan(
+                      text: '$count',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+                style: TextStyle(
+                  color: SolatifyColors.text(context),
+                  fontSize: SolatifyType.body,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: SolatifySpacing.xs),
-          OutlinedButton.icon(
-            onPressed: onMadeUp,
-            icon: const Icon(Icons.check_rounded),
-            label: Text(
-              l.madeUpOnePrayer,
-              semanticsLabel: '${l.madeUpOnePrayer}: $label',
+            const SizedBox(width: SolatifySpacing.xs),
+            ConstrainedBox(
+              // In a narrow window its text takes two lines.
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.7),
+              child: OutlinedButton.icon(
+                onPressed: onMadeUp,
+                icon: const Icon(Icons.check_rounded),
+                label: Text(
+                  l.madeUpOnePrayer,
+                  semanticsLabel: '${l.madeUpOnePrayer}: $label',
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

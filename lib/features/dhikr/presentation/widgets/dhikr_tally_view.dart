@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,10 +74,13 @@ class DhikrTallyView extends ConsumerWidget {
         child: ConstrainedBox(
           // Fills the page; on a phone on its side the page scrolls.
           constraints: BoxConstraints(
-            minHeight:
-                constraints.maxHeight -
-                16 -
-                ResponsiveLayout.pagePadding(context).bottom,
+            // Half of a split screen may leave less than the padding.
+            minHeight: max(
+              0,
+              constraints.maxHeight -
+                  16 -
+                  ResponsiveLayout.pagePadding(context).bottom,
+            ),
           ),
           child: IntrinsicHeight(
             child: Column(

@@ -700,6 +700,11 @@ class _DhikrCounter extends StatelessWidget {
     final success = SolatifyColors.success(context);
     final color = done ? success : accent;
     final hint = done ? (l.isEnglish ? 'Completed' : 'Selesai') : l.tapToCount;
+    // Large text on a small phone: the longest word needs the room of the icon.
+    final showsIcon =
+        done ||
+        MediaQuery.sizeOf(context).width >= 360 ||
+        MediaQuery.textScalerOf(context).scale(1) <= 1.2;
     final semanticsValue = l.isEnglish
         ? '$count of $target${done ? ', completed' : ''}'
         : '$count dari $target${done ? ', selesai' : ''}';
@@ -739,14 +744,16 @@ class _DhikrCounter extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              done
-                                  ? Icons.check_circle_rounded
-                                  : Icons.touch_app_rounded,
-                              color: color,
-                              size: SolatifyIconSize.heroIcon,
-                            ),
-                            const SizedBox(width: SolatifySpacing.sm),
+                            if (showsIcon) ...[
+                              Icon(
+                                done
+                                    ? Icons.check_circle_rounded
+                                    : Icons.touch_app_rounded,
+                                color: color,
+                                size: SolatifyIconSize.heroIcon,
+                              ),
+                              const SizedBox(width: SolatifySpacing.sm),
+                            ],
                             Expanded(
                               flex: 5,
                               child: Text(
