@@ -58,6 +58,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
   GlobalKey _listKey = GlobalKey();
+  final _panelKey = GlobalKey();
 
   /// The verse the list is laid out from, see [build].
   late int _startVerse = widget.initialScrollVerse ?? 1;
@@ -232,6 +233,17 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     _reciteFrom.value = seesFirst ? 1 : reciteFrom;
   }
 
+  /// The height of [list] that the audio panel leaves free. On a phone on its
+  /// side that is little, but more than [_audioPanelSpace] would leave.
+  double _freeHeightOf(RenderBox list) {
+    final panel = _panelKey.currentContext?.findRenderObject();
+    if (panel is! RenderBox || !panel.hasSize) {
+      return list.size.height - _audioPanelSpace;
+    }
+    return panel.localToGlobal(Offset.zero, ancestor: list).dy -
+        SolatifySpacing.sm;
+  }
+
   /// Where [verse] is, measured from the top of the list, and the height of
   /// the list that the audio panel leaves free. Null when the verse is not
   /// laid out.
@@ -244,7 +256,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     return (
       top: top,
       bottom: top + box.size.height,
-      height: list.size.height - _audioPanelSpace,
+      height: _freeHeightOf(list),
     );
   }
 
@@ -694,6 +706,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                 child: ResponsiveCenter(
                   maxWidth: _readingMaxWidth,
                   child: Padding(
+                    key: _panelKey,
                     padding: EdgeInsets.symmetric(
                       horizontal:
                           ResponsiveLayout.pagePadding(context).horizontal / 2,
@@ -1139,191 +1152,197 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                     : SolatifyColors.border(context),
               ),
             ),
-            child: Row(
-              children: [
-                // Verse Number Badge
-                Semantics(
-                  label: verseLabel,
-                  child: ExcludeSemantics(
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: isLastRead
-                            ? _accentColor
-                            : SolatifyColors.accentSoft(context),
-                        shape: BoxShape.circle,
-                        border: Border.all(
+            child: _NarrowButtons(
+              child: Row(
+                children: [
+                  // Verse Number Badge
+                  Semantics(
+                    label: verseLabel,
+                    child: ExcludeSemantics(
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
                           color: isLastRead
                               ? _accentColor
-                              : _redAccent.withValues(alpha: 0.45),
+                              : SolatifyColors.accentSoft(context),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isLastRead
+                                ? _accentColor
+                                : _redAccent.withValues(alpha: 0.45),
+                          ),
                         ),
-                      ),
-                      alignment: Alignment.center,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          verse.number.toString(),
-                          style: TextStyle(
-                            color: isLastRead ? _onReadableAccent : _textColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: SolatifyType.caption,
+                        alignment: Alignment.center,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            verse.number.toString(),
+                            style: TextStyle(
+                              color: isLastRead
+                                  ? _onReadableAccent
+                                  : _textColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: SolatifyType.caption,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      if (isLastRead)
-                        _statusPill(
-                          icon: Icons.bookmark_rounded,
-                          label: _l.isEnglish ? 'LAST READ' : 'TERAKHIR BACA',
-                          background: _accentColor,
-                          foreground: _onReadableAccent,
-                        ),
-                      if (isCurrentlyPlaying)
-                        _statusPill(
-                          icon: isVerseLoading
-                              ? Icons.hourglass_top_rounded
-                              : isVersePlaying
-                              ? Icons.graphic_eq_rounded
-                              : Icons.pause_rounded,
-                          label: isVerseLoading
-                              ? (_l.isEnglish ? 'LOADING' : 'MEMUAT')
-                              : isVersePlaying
-                              ? (_l.isEnglish ? 'PLAYING' : 'DIPUTAR')
-                              : (_l.isEnglish ? 'PAUSED' : 'DIJEDA'),
-                          background: _redAccent,
-                          foreground: SolatifyColors.onAccent(context),
-                        ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (isLastRead)
+                          _statusPill(
+                            icon: Icons.bookmark_rounded,
+                            label: _l.isEnglish ? 'LAST READ' : 'TERAKHIR BACA',
+                            background: _accentColor,
+                            foreground: _onReadableAccent,
+                          ),
+                        if (isCurrentlyPlaying)
+                          _statusPill(
+                            icon: isVerseLoading
+                                ? Icons.hourglass_top_rounded
+                                : isVersePlaying
+                                ? Icons.graphic_eq_rounded
+                                : Icons.pause_rounded,
+                            label: isVerseLoading
+                                ? (_l.isEnglish ? 'LOADING' : 'MEMUAT')
+                                : isVersePlaying
+                                ? (_l.isEnglish ? 'PLAYING' : 'DIPUTAR')
+                                : (_l.isEnglish ? 'PAUSED' : 'DIJEDA'),
+                            background: _redAccent,
+                            foreground: SolatifyColors.onAccent(context),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // Play Audio
+                  IconButton(
+                    tooltip: playTooltip,
+                    icon: isVerseLoading
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: _redAccent,
+                            ),
+                          )
+                        : Icon(
+                            isVersePlaying
+                                ? Icons.pause_circle_outline
+                                : Icons.play_arrow_outlined,
+                            color: isCurrentlyPlaying
+                                ? _redAccent
+                                : _textSecondary,
+                            size: 22,
+                          ),
+                    onPressed: verse.audioUrl.isEmpty
+                        ? null
+                        : () async {
+                            SolatifyHaptics.selection();
+                            final notifier = ref.read(
+                              quranAudioProvider.notifier,
+                            );
+                            if (isVersePlaying) {
+                              await notifier.pause();
+                            } else if (isCurrentlyPlaying) {
+                              await notifier.resume();
+                            } else if (!await notifier.seekToVerse(
+                              surah.number,
+                              verse.number,
+                            )) {
+                              // Nothing of this surah is loaded: play just
+                              // this verse.
+                              await notifier.playVerse(
+                                surahNumber: surah.number,
+                                surahName: surah.name,
+                                verseNumber: verse.number,
+                                audioUrl: verse.audioUrl,
+                              );
+                            }
+                          },
+                  ),
+
+                  // Last Read button
+                  IconButton(
+                    isSelected: isLastRead,
+                    icon: Icon(
+                      isLastRead ? Icons.bookmark : Icons.bookmark_border,
+                      color: _accentColor,
+                      size: 22,
+                    ),
+                    tooltip: _l.isEnglish
+                        ? 'Mark as last read'
+                        : 'Tandai Terakhir Baca',
+                    onPressed: () {
+                      SolatifyHaptics.success();
+                      final notifier = ref.read(
+                        quranBookmarksProvider.notifier,
+                      );
+                      notifier.setLastRead(
+                        surah.number,
+                        verse.number,
+                        surah.name,
+                      );
+                      showActionMessage(
+                        context,
+                        message: _l.isEnglish
+                            ? 'Last read set to Surah ${surah.name}, verse ${verse.number}'
+                            : 'Terakhir baca ditandai ke Surah ${surah.name} [Ayat ${verse.number}]',
+                        actionLabel: _l.undo,
+                        onAction: isLastRead
+                            ? null
+                            : () => notifier.restoreLastRead(bookmarksState),
+                      );
+                    },
+                  ),
+
+                  // Save Bookmark
+                  IconButton(
+                    isSelected: isBookmarked,
+                    icon: Icon(
+                      isBookmarked ? Icons.star : Icons.star_border,
+                      color: isBookmarked ? _redAccent : _textSecondary,
+                      size: 22,
+                    ),
+                    tooltip: isBookmarked
+                        ? (_l.isEnglish
+                              ? 'Remove saved verse'
+                              : 'Hapus dari simpanan')
+                        : (_l.isEnglish ? 'Save verse' : 'Simpan Ayat'),
+                    onPressed: () {
+                      SolatifyHaptics.light();
+                      ref
+                          .read(quranBookmarksProvider.notifier)
+                          .toggleBookmark(surah.number, verse.number);
+                    },
+                  ),
+
+                  // What is on the screen, and where it is from.
+                  ShareTextButton(
+                    tooltip: _l.shareVerse,
+                    color: _textSecondary,
+                    text: [
+                      arabic,
+                      if (preferences.showTransliteration) verse.latin,
+                      if (preferences.showTranslation)
+                        verse.localizedTranslation(isEnglish: _l.isEnglish),
+                      [
+                        _l.verseSource(surah.name, verse.number),
+                        if (surah.bundled) _bundledSource,
+                      ].join('\n'),
                     ],
                   ),
-                ),
-
-                // Play Audio
-                IconButton(
-                  tooltip: playTooltip,
-                  icon: isVerseLoading
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: _redAccent,
-                          ),
-                        )
-                      : Icon(
-                          isVersePlaying
-                              ? Icons.pause_circle_outline
-                              : Icons.play_arrow_outlined,
-                          color: isCurrentlyPlaying
-                              ? _redAccent
-                              : _textSecondary,
-                          size: 22,
-                        ),
-                  onPressed: verse.audioUrl.isEmpty
-                      ? null
-                      : () async {
-                          SolatifyHaptics.selection();
-                          final notifier = ref.read(
-                            quranAudioProvider.notifier,
-                          );
-                          if (isVersePlaying) {
-                            await notifier.pause();
-                          } else if (isCurrentlyPlaying) {
-                            await notifier.resume();
-                          } else if (!await notifier.seekToVerse(
-                            surah.number,
-                            verse.number,
-                          )) {
-                            // Nothing of this surah is loaded: play just
-                            // this verse.
-                            await notifier.playVerse(
-                              surahNumber: surah.number,
-                              surahName: surah.name,
-                              verseNumber: verse.number,
-                              audioUrl: verse.audioUrl,
-                            );
-                          }
-                        },
-                ),
-
-                // Last Read button
-                IconButton(
-                  isSelected: isLastRead,
-                  icon: Icon(
-                    isLastRead ? Icons.bookmark : Icons.bookmark_border,
-                    color: _accentColor,
-                    size: 22,
-                  ),
-                  tooltip: _l.isEnglish
-                      ? 'Mark as last read'
-                      : 'Tandai Terakhir Baca',
-                  onPressed: () {
-                    SolatifyHaptics.success();
-                    final notifier = ref.read(quranBookmarksProvider.notifier);
-                    notifier.setLastRead(
-                      surah.number,
-                      verse.number,
-                      surah.name,
-                    );
-                    showActionMessage(
-                      context,
-                      message: _l.isEnglish
-                          ? 'Last read set to Surah ${surah.name}, verse ${verse.number}'
-                          : 'Terakhir baca ditandai ke Surah ${surah.name} [Ayat ${verse.number}]',
-                      actionLabel: _l.undo,
-                      onAction: isLastRead
-                          ? null
-                          : () => notifier.restoreLastRead(bookmarksState),
-                    );
-                  },
-                ),
-
-                // Save Bookmark
-                IconButton(
-                  isSelected: isBookmarked,
-                  icon: Icon(
-                    isBookmarked ? Icons.star : Icons.star_border,
-                    color: isBookmarked ? _redAccent : _textSecondary,
-                    size: 22,
-                  ),
-                  tooltip: isBookmarked
-                      ? (_l.isEnglish
-                            ? 'Remove saved verse'
-                            : 'Hapus dari simpanan')
-                      : (_l.isEnglish ? 'Save verse' : 'Simpan Ayat'),
-                  onPressed: () {
-                    SolatifyHaptics.light();
-                    ref
-                        .read(quranBookmarksProvider.notifier)
-                        .toggleBookmark(surah.number, verse.number);
-                  },
-                ),
-
-                // What is on the screen, and where it is from.
-                ShareTextButton(
-                  tooltip: _l.shareVerse,
-                  color: _textSecondary,
-                  text: [
-                    arabic,
-                    if (preferences.showTransliteration) verse.latin,
-                    if (preferences.showTranslation)
-                      verse.localizedTranslation(isEnglish: _l.isEnglish),
-                    [
-                      _l.verseSource(surah.name, verse.number),
-                      if (surah.bundled) _bundledSource,
-                    ].join('\n'),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: SolatifySpacing.lg),
@@ -1687,6 +1706,29 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
           ),
         ],
       ),
+    );
+  }
+}
+
+/// In a window that is narrower than any phone the four buttons of a verse
+/// would not fit side by side: they stand closer there.
+class _NarrowButtons extends StatelessWidget {
+  const _NarrowButtons({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ResponsiveLayout.isNarrow(context)) return child;
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(30, SolatifyTapTarget.min),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ).merge(IconButtonTheme.of(context).style),
+      ),
+      child: child,
     );
   }
 }

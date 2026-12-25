@@ -6,6 +6,7 @@ import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/theme/theme.dart';
 import 'package:solatify/core/widgets/glass_container.dart';
+import 'package:solatify/core/widgets/header_above_list.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
 import 'package:solatify/core/widgets/solatify_screen_scaffold.dart';
@@ -73,39 +74,41 @@ class _IslamicTipsScreenState extends ConsumerState<IslamicTipsScreen>
                     .where((tip) => tip.category == _selectedCategory)
                     .toList(growable: false);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (categories.length > 1)
-                SizedBox(
-                  height: 48,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.symmetric(horizontal: pagePadding.left),
-                    children: [
-                      _FilterChip(
-                        label: l.isEnglish ? 'All' : 'Semua',
-                        selected: _selectedCategory == null,
-                        onSelected: () => _select(null),
+          return HeaderAboveList(
+            itemCount: visible.length,
+            header: categories.length < 2
+                ? const SizedBox.shrink()
+                : SizedBox(
+                    height: 48,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: pagePadding.left,
                       ),
-                      for (final category in categories)
+                      children: [
                         _FilterChip(
-                          label: l.tr(category),
-                          selected: _selectedCategory == category,
-                          onSelected: () => _select(
-                            _selectedCategory == category ? null : category,
-                          ),
+                          label: l.isEnglish ? 'All' : 'Semua',
+                          selected: _selectedCategory == null,
+                          onSelected: () => _select(null),
                         ),
-                    ],
+                        for (final category in categories)
+                          _FilterChip(
+                            label: l.tr(category),
+                            selected: _selectedCategory == category,
+                            onSelected: () => _select(
+                              _selectedCategory == category ? null : category,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
+            slivers: [
+              SliverPadding(
+                padding: pagePadding.copyWith(
+                  top: 8,
+                  bottom: ResponsiveLayout.bottomSafeGap,
                 ),
-              Expanded(
-                child: ListView.builder(
-                  restorationId: 'list',
-                  padding: pagePadding.copyWith(
-                    top: 8,
-                    bottom: ResponsiveLayout.bottomSafeGap,
-                  ),
+                sliver: SliverList.builder(
                   itemCount: visible.length,
                   itemBuilder: (context, index) =>
                       _TipCard(tip: visible[index]),

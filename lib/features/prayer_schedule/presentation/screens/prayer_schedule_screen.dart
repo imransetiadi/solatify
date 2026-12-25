@@ -204,20 +204,22 @@ class _PrayerScheduleScreenState extends ConsumerState<PrayerScheduleScreen>
                       padding: SolatifySpacing.compactCard,
                       child: Row(
                         children: [
-                          Container(
-                            width: SolatifyIconSize.cardBox,
-                            height: SolatifyIconSize.cardBox,
-                            decoration: BoxDecoration(
-                              borderRadius: SolatifyRadius.icon,
-                              color: SolatifyColors.accent(context),
+                          if (!ResponsiveLayout.isNarrow(context)) ...[
+                            Container(
+                              width: SolatifyIconSize.cardBox,
+                              height: SolatifyIconSize.cardBox,
+                              decoration: BoxDecoration(
+                                borderRadius: SolatifyRadius.icon,
+                                color: SolatifyColors.accent(context),
+                              ),
+                              child: Icon(
+                                Icons.access_time_filled_rounded,
+                                color: SolatifyColors.onAccent(context),
+                                size: SolatifyIconSize.cardIcon,
+                              ),
                             ),
-                            child: Icon(
-                              Icons.access_time_filled_rounded,
-                              color: SolatifyColors.onAccent(context),
-                              size: SolatifyIconSize.cardIcon,
-                            ),
-                          ),
-                          const SizedBox(width: SolatifySpacing.md),
+                            const SizedBox(width: SolatifySpacing.md),
+                          ],
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
