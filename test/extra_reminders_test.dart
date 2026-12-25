@@ -389,6 +389,21 @@ void main() {
       );
     });
 
+    test('in a night shorter than half an hour they come before Fajr', () {
+      Map<String, DateTime?> day(int day) => {
+        'subuh': DateTime(2028, 7, day, 0, 34),
+        'dzuhur': DateTime(2028, 7, day, 12, 46),
+        'magrib': DateTime(2028, 7, day + 1, 0, 14),
+      };
+      final requests = buildExtraReminderRequests(
+        days: [day(12), day(13)],
+        now: DateTime(2028, 7, 12, 9),
+        reminders: {ExtraReminder.voluntaryFast},
+      );
+      expect(requests.single.prayerKey, thursdayFastKey);
+      expect(requests.single.notificationTime, DateTime(2028, 7, 13, 0, 24));
+    });
+
     test('another date is another notification', () {
       String keyOf(({int day, int month}) hijriDay) =>
           buildPrayerNotificationKey(
@@ -499,6 +514,16 @@ void main() {
       text(mondayFastKey),
       'Puasa sunnah Senin | Besok Senin. Bagi yang ingin berpuasa, '
       'Subuh pukul 04:12.',
+    );
+    expect(
+      NotificationService.getNotificationMessage(
+        arafahFastKey,
+        'Nuuk',
+        '03:03',
+        detail: '9 Dzulhijjah',
+        afterMidnight: true,
+      ),
+      startsWith('Hari ini 9 Dzulhijjah. Bagi yang ingin berpuasa'),
     );
     expect(
       text(thursdayFastKey, isEnglish: true),
