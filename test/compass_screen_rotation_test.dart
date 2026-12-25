@@ -55,7 +55,7 @@ void main() {
   }
 
   test('the heading is read after the axes are turned', () {
-    expect(handler, contains('getOrientation(screenMatrix, orientation)'));
+    expect(handler, contains('trueHeading(screenMatrix[1], screenMatrix[4])'));
     expect(
       File('$folder/MainActivity.kt').readAsStringSync(),
       contains('CompassStreamHandler(applicationContext, ::screenRotation)'),
