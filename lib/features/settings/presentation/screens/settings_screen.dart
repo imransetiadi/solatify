@@ -260,7 +260,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
       ],
     );
-    if (months == null || months == settings.hijriMonths || !mounted) return;
+    // The calendar in use can be picked too: then the app has no more to ask.
+    if (months == null || !mounted) return;
     ref.read(settingsProvider.notifier).updateHijriMonths(months);
   }
 

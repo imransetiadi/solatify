@@ -9,7 +9,9 @@ import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/core/services/today_provider.dart';
 import 'package:solatify/core/utils/clock_time.dart';
 import 'package:solatify/features/notifications/data/services/notification_service.dart';
+import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correction.dart';
 import 'package:solatify/features/hijri_calendar/presentation/hijri_date_label.dart';
+import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_question_provider.dart';
 import 'package:solatify/features/notifications/domain/entities/prayer_notification_request.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_ends_planner.dart';
 import 'package:solatify/features/notifications/domain/services/prayer_notification_planner.dart';
@@ -167,7 +169,8 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
                     next.lastThirdReminderMinutes ||
                 previous.prayerEndsReminderMinutes !=
                     next.prayerEndsReminderMinutes ||
-                previous.hijri != next.hijri) &&
+                previous.hijri != next.hijri ||
+                previous.hijriMonthsChosen != next.hijriMonthsChosen) &&
             next.adhanNotificationsEnabled) {
           _scheduleAllNotifications();
         }
@@ -322,6 +325,13 @@ class NotificationSchedulerNotifier extends StateNotifier<void> {
         unprayed: unprayed,
         prayerEndsReminderMinutes: settings.prayerEndsReminderMinutes,
         hijri: settings.hijri,
+        undecidedHijri: switch (_ref.read(undecidedOfficialMonthsProvider)) {
+          final months? => HijriCorrection(
+            months: months,
+            ramadanLengths: settings.ramadanLengths,
+          ),
+          null => null,
+        },
       );
 
       final uses24Hours = _ref.read(uses24HoursProvider);

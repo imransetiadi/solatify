@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_question_provider.dart';
+import 'package:solatify/features/hijri_calendar/presentation/widgets/hijri_question_card.dart';
 import 'package:solatify/features/prayer_schedule/presentation/asr_question_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/method_choices_provider.dart';
@@ -9,8 +11,8 @@ import 'package:solatify/features/prayer_schedule/presentation/widgets/method_ch
 import 'package:solatify/features/prayer_schedule/presentation/widgets/method_suggestion_card.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
-/// What the app has to ask about the times of [day], one question at a time,
-/// on Home and on the schedule page. Takes no room when there is nothing.
+/// What the app has to ask about the times of [day] and the Hijri dates, one
+/// question at a time, on Home and on the schedule page. Takes no room when there is nothing.
 class ScheduleQuestionCard extends ConsumerWidget {
   const ScheduleQuestionCard({
     super.key,
@@ -51,6 +53,13 @@ class ScheduleQuestionCard extends ConsumerWidget {
       return Padding(
         padding: margin,
         child: AsrQuestionCard(times: asr),
+      );
+    }
+    final hijri = ref.watch(hijriQuestionProvider).valueOrNull;
+    if (hijri != null) {
+      return Padding(
+        padding: margin,
+        child: HijriQuestionCard(question: hijri),
       );
     }
     return HighLatitudeRuleCard(day: day, margin: margin);

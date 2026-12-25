@@ -102,7 +102,11 @@ void main() {
       'khatam reminder': settings.khatamReminderMinutes,
       'last third': settings.lastThirdReminderMinutes,
       'prayer ends': settings.prayerEndsReminderMinutes,
-      'chosen': (settings.asrMadhabChosen, settings.highLatitudeRuleChosen),
+      'chosen': (
+        settings.asrMadhabChosen,
+        settings.highLatitudeRuleChosen,
+        settings.hijriMonthsChosen,
+      ),
       'sound': settings.notificationSoundMode,
       'arabic': app.read(arabicTextSizeProvider),
       'place': (place.city, place.country, place.latitude, place.timezoneName),
