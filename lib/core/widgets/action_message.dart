@@ -37,3 +37,14 @@ void showActionMessage(
 /// Takes away an offer that no longer fits.
 void hideActionMessage(BuildContext context) =>
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+
+/// Takes the message away when a sheet opens on a page above the bottom bar.
+/// The message belongs to the frame around those pages, so it would lie on top
+/// of the sheet and cover its lowest choices.
+class SheetsWithoutMessage extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final context = navigator?.context;
+    if (route is PopupRoute && context != null) hideActionMessage(context);
+  }
+}

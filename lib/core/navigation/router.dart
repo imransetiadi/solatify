@@ -6,6 +6,7 @@ import 'package:solatify/core/navigation/app_routes.dart';
 import 'package:solatify/core/navigation/not_found_screen.dart';
 import 'package:solatify/core/performance/performance_tuning.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
+import 'package:solatify/core/widgets/action_message.dart';
 import 'package:solatify/core/widgets/responsive_layout.dart';
 import 'package:solatify/core/widgets/sheet_name.dart';
 import 'package:solatify/core/widgets/solatify_design_tokens.dart';
@@ -149,6 +150,7 @@ final goRouter = GoRouter(
     ),
     ShellRoute(
       navigatorKey: _shellNavigatorKey,
+      observers: [SheetsWithoutMessage()],
       restorationScopeId: 'tabs',
       pageBuilder: (context, state, child) => MaterialPage<void>(
         key: state.pageKey,
