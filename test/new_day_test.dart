@@ -202,14 +202,16 @@ void main() {
         PrayerScheduleScreen(initialDate: DateUtils.dateOnly(now)),
         overrides: [
           countdownProvider.overrideWith(
-            (ref) => countdown = _FixedCountdown(ref)..next = times['dzuhur'],
+            (ref) =>
+                countdown = _FixedCountdown(ref)
+                  ..next = ('dzuhur', times['dzuhur']!),
           ),
         ],
       );
       expect(find.bySemanticsLabel(RegExp('Dzuhur.*Berikutnya')), findsOne);
 
       now = times['dzuhur']!.add(const Duration(minutes: 1)).toLocal();
-      countdown.next = times['ashar'];
+      countdown.next = ('ashar', times['ashar']!);
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel(RegExp('Dzuhur.*Berikutnya')), findsNothing);
       expect(find.bySemanticsLabel(RegExp('Ashar.*Berikutnya')), findsOne);
@@ -540,10 +542,11 @@ class _Phoenix implements LocationRepository {
 class _FixedCountdown extends CountdownNotifier {
   _FixedCountdown(super.ref);
 
-  DateTime? _next;
+  /// The key of a prayer and its time.
+  (String, DateTime)? _next;
 
-  set next(DateTime? time) {
-    _next = time;
+  set next((String, DateTime)? prayer) {
+    _next = prayer;
     state = state;
   }
 
@@ -551,8 +554,8 @@ class _FixedCountdown extends CountdownNotifier {
   set state(CountdownState value) => super.state = CountdownState(
     activePrayerName: value.activePrayerName,
     nextPrayerName: value.nextPrayerName,
-    nextPrayerKey: value.nextPrayerKey,
-    nextPrayerAt: _next,
+    nextPrayerKey: _next?.$1 ?? '',
+    nextPrayerAt: _next?.$2,
     remainingDuration: value.remainingDuration,
     formattedTime: value.formattedTime,
   );
