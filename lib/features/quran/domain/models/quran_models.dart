@@ -8,6 +8,7 @@ class Surah {
     required this.revelation,
     this.verses,
     this.bundled = false,
+    this.fetching = false,
   });
 
   factory Surah.fromJson(Map<String, dynamic> json) {
@@ -98,6 +99,9 @@ class Surah {
   /// verse 1 then already carries the Basmalah, and its source must be shown.
   final bool bundled;
 
+  /// The full surah has been asked for and is not there yet.
+  final bool fetching;
+
   Surah copyWith({
     int? number,
     String? name,
@@ -105,6 +109,7 @@ class Surah {
     int? numberOfVerses,
     String? revelation,
     List<Verse>? verses,
+    bool? fetching,
   }) {
     return Surah(
       number: number ?? this.number,
@@ -115,6 +120,7 @@ class Surah {
       revelation: revelation ?? this.revelation,
       verses: verses ?? this.verses,
       bundled: bundled,
+      fetching: fetching ?? this.fetching,
     );
   }
 

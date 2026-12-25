@@ -1020,6 +1020,16 @@ class AppLocalizations {
       : 'Salinan offline berbahasa Indonesia. Buka lagi surah ini dengan '
             'internet untuk mendapatkan bahasa Inggris.';
 
+  /// For readers in English, while a surah is in Indonesian.
+  String get gettingEnglish => isEnglish
+      ? 'Shown in Indonesian while the English translation is loading.'
+      : 'Ditampilkan dalam bahasa Indonesia selama terjemahan Inggris dimuat.';
+  String get englishNotLoaded => isEnglish
+      ? 'Shown in Indonesian: English could not be loaded. It needs internet '
+            'once.'
+      : 'Ditampilkan dalam bahasa Indonesia: bahasa Inggris gagal dimuat. '
+            'Perlu internet sekali.';
+
   String reciteFrom(int verse) =>
       isEnglish ? 'Play from verse $verse' : 'Putar dari ayat $verse';
 

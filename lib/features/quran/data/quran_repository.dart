@@ -52,7 +52,8 @@ class QuranRepository {
   ///
   /// If not, the server may take long to answer or not answer at all. So the
   /// copy inside the app comes first, for people to begin reading, and the
-  /// full surah when it is there. Ends without it when it cannot be fetched.
+  /// full surah when it is there. When it cannot be fetched, the copy comes
+  /// once more, no longer [Surah.fetching].
   Stream<Surah> readSurah(int number) async* {
     final box = await HiveService.openBoxOnDemand(
       HiveService.quranDetailBoxName,
@@ -74,13 +75,14 @@ class QuranRepository {
       ),
     );
     final copy = cached ?? await _bundledOrNull((b) => b.surah(number));
-    if (copy != null && !isOver) yield copy;
+    if (copy != null && !isOver) yield copy.copyWith(fetching: true);
 
     try {
       yield await fetching;
     } catch (e) {
       final failure = QuranLoadException.from(e);
       if (copy == null) throw failure;
+      yield copy;
     }
   }
 
