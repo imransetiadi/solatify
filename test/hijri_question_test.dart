@@ -338,6 +338,33 @@ void main() {
       expect(question, findsNothing, reason: 'moved by hand');
     });
 
+    testWidgets('it steps aside while Home asks whether Ramadan goes on', (
+      tester,
+    ) async {
+      // Eid al-Fitr 1448 is on 9 March by Umm al-Qura, on 10 March by Kemenag.
+      await tester.runAsync(() => live('Bandung', 'Jawa Barat, Indonesia'));
+      DateTime bandung(int day, int hour) =>
+          DateTime.utc(2027, 3, day, hour - 7).toLocal();
+      for (final (now, isAsked) in [
+        (bandung(8, 12), true),
+        (bandung(8, 20), false),
+        (bandung(9, 12), false),
+        (bandung(9, 20), true),
+      ]) {
+        await open(tester, now: now);
+        expect(question, isAsked ? findsOne : findsNothing, reason: '$now');
+      }
+
+      // The answer there holds for both calendars.
+      await tester.runAsync(
+        () => container
+            .read(settingsProvider.notifier)
+            .setRamadanLength(1448, 30),
+      );
+      await open(tester, now: bandung(9, 20));
+      expect(question, findsNothing);
+    });
+
     testWidgets('it fits a small phone with the largest text', (tester) async {
       await tester.runAsync(() => live('Bandung', 'Jawa Barat, Indonesia'));
       for (final language in ['id', 'en']) {

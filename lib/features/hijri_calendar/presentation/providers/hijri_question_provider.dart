@@ -4,6 +4,7 @@ import 'package:solatify/features/hijri_calendar/domain/entities/hijri_correctio
 import 'package:solatify/features/hijri_calendar/domain/entities/hijri_months.dart';
 import 'package:solatify/features/hijri_calendar/domain/services/official_calendar.dart';
 import 'package:solatify/features/hijri_calendar/presentation/providers/hijri_calendar_provider.dart';
+import 'package:solatify/features/home/presentation/providers/ramadan_moment_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/settings/presentation/providers/settings_provider.dart';
 
@@ -28,12 +29,17 @@ final undecidedOfficialMonthsProvider = Provider<HijriMonths?>((ref) {
 /// matter now.
 typedef HijriQuestion = ({HijriMonths official, List<DayOnTwoDates> days});
 
-/// Null while there is nothing to ask.
+/// Null while there is nothing to ask, and while Home asks whether Ramadan goes
+/// on: where the user lives that is decided by then, whatever the calendars say.
 final hijriQuestionProvider = FutureProvider.autoDispose<HijriQuestion?>((
   ref,
 ) async {
   final official = ref.watch(undecidedOfficialMonthsProvider);
   if (official == null) return null;
+  final asksForRamadanEnd = ref.watch(
+    ramadanEndProvider.select((end) => end != null && end.length == null),
+  );
+  if (asksForRamadanEnd) return null;
   final today = ref.watch(todayProvider);
   final getHijriEvents = ref.watch(getHijriEventsUseCaseProvider);
   final hijri = ref.watch(settingsProvider.select((s) => s.hijri));
