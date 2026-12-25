@@ -5,6 +5,9 @@ class AppBreakpoints {
   static const double compact = 600;
   static const double medium = 840;
   static const double maxContentWidth = 760;
+
+  /// Below this height a page has no room for a part that stands still.
+  static const double short = 480;
 }
 
 class ResponsiveLayout {
@@ -26,6 +29,20 @@ class ResponsiveLayout {
 
   static bool isMediumOrLarger(BuildContext context) {
     return MediaQuery.sizeOf(context).width >= AppBreakpoints.compact;
+  }
+
+  /// A phone on its side, or half of a split screen. The keyboard does not
+  /// count: the size of the screen stays the same while it is open.
+  static bool isShort(BuildContext context) {
+    return MediaQuery.sizeOf(context).height < AppBreakpoints.short;
+  }
+
+  /// Whether the menu stands at the side instead of at the bottom. On a small
+  /// phone on its side the bar would take a third of the page.
+  static bool usesNavigationRail(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return isMediumOrLarger(context) ||
+        isShort(context) && size.width > size.height && size.width >= 480;
   }
 
   static EdgeInsets pagePadding(BuildContext context) {

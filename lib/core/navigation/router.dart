@@ -544,7 +544,7 @@ class MainLayoutScreen extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final selectedIndex = _calculateSelectedIndex(context);
-    final useNavigationRail = ResponsiveLayout.isMediumOrLarger(context);
+    final useNavigationRail = ResponsiveLayout.usesNavigationRail(context);
     final isDesktopWidth =
         MediaQuery.sizeOf(context).width >= AppBreakpoints.medium;
     final isShortScreen = MediaQuery.sizeOf(context).height < 560;

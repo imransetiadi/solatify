@@ -69,11 +69,13 @@ ThemeData phoneTheme(ThemeData theme) {
 }
 
 /// The texts on the screen that lack room: they end in "...", or a word goes
-/// on in the next line.
+/// on in the next line, or the last lines are cut off.
 List<String> cutTexts(WidgetTester tester) => [
   for (final paragraph
       in tester.allRenderObjects.whereType<RenderParagraph>().toSet())
-    if (paragraph.didExceedMaxLines || _breaksWord(paragraph))
+    if (paragraph.didExceedMaxLines ||
+        paragraph.textSize.height > paragraph.size.height + 1 ||
+        _breaksWord(paragraph))
       paragraph.text.toPlainText(),
 ];
 
