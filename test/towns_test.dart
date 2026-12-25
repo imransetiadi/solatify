@@ -215,6 +215,17 @@ void main() {
     });
   });
 
+  test('regions of other countries have Indonesian names', () {
+    String of(String town) =>
+        shown(search.towns.firstWhere((other) => other.name == town));
+    expect(of('Makkah'), 'Makkah, Provinsi Makkah, Arab Saudi');
+    expect(of('Dammam'), 'Dammam, Provinsi Timur, Arab Saudi');
+    expect(of('Gaza'), 'Gaza, Jalur Gaza, Palestina');
+    expect(of('Rotterdam'), 'Rotterdam, Holland Selatan, Belanda');
+    expect(of('Osaka'), 'Osaka, Jepang');
+    expect(of('Brooklyn'), 'Brooklyn, New York, Amerika Serikat');
+  });
+
   group('search', () {
     void finds(String query, String expected, {bool isEnglish = false}) =>
         expect(
@@ -244,8 +255,8 @@ void main() {
     });
 
     test('puts the larger town first', () {
-      finds('birmingham', 'Birmingham, England, Britania Raya');
-      finds('london', 'London, England, Britania Raya');
+      finds('birmingham', 'Birmingham, Inggris, Britania Raya');
+      finds('london', 'London, Inggris, Britania Raya');
       finds('surabay', 'Surabaya, Jawa Timur, Indonesia');
     });
 
@@ -257,8 +268,8 @@ void main() {
       );
       finds('Paris, Prancis', 'Paris, Île-de-France, Prancis');
       finds('bali', 'Denpasar, Bali, Indonesia');
-      finds('inggris', 'London, England, Britania Raya');
-      finds('uk', 'London, England, Britania Raya');
+      finds('inggris', 'London, Inggris, Britania Raya');
+      finds('uk', 'London, Inggris, Britania Raya');
       expect(
         search.find('jawa barat').take(100).map((town) => town.region.english),
         everyElement(contains('West Java')),
