@@ -112,14 +112,96 @@ void main() {
       }
     });
 
-    test('suggests one calculation method in both languages', () {
-      expect({
-        for (final region in {for (final town in search.towns) town.region})
-          if (suggestCalculationMethod(region.countryEnglish)
-              case final method?)
-            if (suggestCalculationMethod(region.countryIndonesian) != method)
-              region.countryIndonesian,
-      }, isEmpty);
+    test('no country is mistaken for another, in either language', () {
+      // GeoNames has these on the other side of the border, or the clock of
+      // Urumqi, which is not the official one of China.
+      const known = {
+        'Abbaspur',
+        'Dhekelia',
+        'Fārward Kahūta',
+        'Jenamas',
+        'Kampong Ayer',
+        'Longwa',
+        'Shohimardon',
+      };
+      final days = [DateTime.utc(2027), DateTime.utc(2027, 7)];
+      List<Duration> clock(String zone) => [
+        for (final day in days)
+          tz.TZDateTime.from(day, tz.getLocation(zone)).timeZoneOffset,
+      ];
+      final seen = <(TownRegion, String?)>{};
+      for (final town in search.towns) {
+        if (known.contains(town.name) || town.timezoneName == 'Asia/Urumqi') {
+          continue;
+        }
+        if (!seen.add((town.region, town.timezoneName))) continue;
+        final methods = {
+          for (final isEnglish in [true, false])
+            (
+              suggestCalculationMethod(town.area(isEnglish: isEnglish)),
+              suggestsOwnTimetable(town.area(isEnglish: isEnglish)),
+              calculationMethodsToChooseFrom(
+                town.area(isEnglish: isEnglish),
+              ).join(),
+            ),
+          (
+            suggestCalculationMethod(town.region.countryEnglish),
+            suggestsOwnTimetable(town.region.countryEnglish),
+            calculationMethodsToChooseFrom(town.region.countryEnglish).join(),
+          ),
+        };
+        expect(methods, hasLength(1), reason: shown(town));
+
+        final zones = {
+          for (final isEnglish in [true, false])
+            PrayerTimezoneService.countryTimezone(
+              latitude: town.latitude,
+              longitude: town.longitude,
+              country: town.area(isEnglish: isEnglish),
+            ),
+        };
+        for (final zone in zones.nonNulls) {
+          expect(
+            clock(zone),
+            clock(town.timezoneName!),
+            reason: '${shown(town)}: $zone, not ${town.timezoneName}',
+          );
+        }
+      }
+      expect(seen.length, greaterThan(4000));
+    });
+
+    test('a region decides nothing by its name', () {
+      for (final label in [
+        'New Ireland, Papua New Guinea',
+        'Polinesia Prancis',
+        'Bonaire, Belanda Karibia',
+      ]) {
+        expect(
+          PrayerTimezoneService.countryTimezone(
+            latitude: 0,
+            longitude: 0,
+            country: label,
+          ),
+          isNull,
+          reason: label,
+        );
+      }
+      expect(
+        PrayerTimezoneService.inferTimezoneName(
+          latitude: 34.05,
+          longitude: -118.24,
+          country: 'California, USA',
+        ),
+        'America/Los_Angeles',
+      );
+      const belfast = 'Northern Ireland, United Kingdom';
+      expect(suggestCalculationMethod(belfast), isNull);
+      expect(
+        calculationMethodsToChooseFrom(belfast),
+        calculationMethodsToChooseFrom('England, United Kingdom'),
+      );
+      expect(suggestCalculationMethod('Leinster, Ireland'), 'MWL');
     });
 
     test('finds every town by its own name', () {

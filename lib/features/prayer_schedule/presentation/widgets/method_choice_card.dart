@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solatify/core/localization/app_localizations.dart';
 import 'package:solatify/core/services/solatify_haptics.dart';
 import 'package:solatify/core/utils/clock_time.dart';
+import 'package:solatify/features/prayer_schedule/domain/services/country_of.dart';
 import 'package:solatify/features/prayer_schedule/domain/entities/calculation_method_options.dart';
 import 'package:solatify/features/prayer_schedule/presentation/location_provider.dart';
 import 'package:solatify/features/prayer_schedule/presentation/method_choices_provider.dart';
@@ -22,7 +23,7 @@ class MethodChoiceCard extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final notifier = ref.read(settingsProvider.notifier);
     final country = ref.watch(
-      locationProvider.select((place) => place.country.split(',').last.trim()),
+      locationProvider.select((place) => countryOf(place.country)),
     );
     final current = ref.watch(
       settingsProvider.select((s) => s.calculationMethod),
