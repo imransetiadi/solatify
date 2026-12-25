@@ -171,6 +171,20 @@ class AppLocalizations {
                 'menunggu pengumuman resmi.',
   };
 
+  String get hijriQuestionTitle => isEnglish
+      ? 'Which Hijri calendar do you follow?'
+      : 'Kalender Hijriah mana yang kamu ikuti?';
+  String get hijriQuestionNote => isEnglish
+      ? 'Their dates differ, and either can still move by a day with the '
+            'official announcement. You can change this in Settings at any '
+            'time.'
+      : 'Tanggalnya berbeda di kedua kalender ini, dan masih bisa bergeser '
+            'sehari mengikuti penetapan resmi. Bisa diubah kapan saja di '
+            'Pengaturan.';
+  String hijriCalendarInUse(HijriMonths months) =>
+      '${hijriMonthsLabel(months)} '
+      '(${isEnglish ? 'in use now' : 'dipakai sekarang'})';
+
   /// The calendar within a sentence.
   String _hijriMonthsName(HijriMonths months) => switch (months) {
     HijriMonths.ummAlQura =>
