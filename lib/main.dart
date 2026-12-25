@@ -233,13 +233,14 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
     if (ref.exists(excusedDaysProvider)) {
       unawaited(ref.read(excusedDaysProvider.notifier).catchUp());
     }
-    if (ref.exists(trackerWeeklyStatsProvider)) {
-      ref.invalidate(trackerWeeklyStatsProvider);
-    }
   }
 
   Future<void> _refreshAfterResume() async {
     _rollTrackerOverToNewDay();
+    // Also on the same day: a prayer that has begun since counts from now on.
+    if (ref.exists(trackerWeeklyStatsProvider)) {
+      ref.invalidate(trackerWeeklyStatsProvider);
+    }
     unawaited(ref.read(prayedTicksProvider.notifier).fetch());
     try {
       ref.read(prayerTimesProvider.notifier).refreshIfStale();
