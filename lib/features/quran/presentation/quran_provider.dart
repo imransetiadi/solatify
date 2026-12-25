@@ -533,11 +533,15 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
         return;
       }
       _lastRequest = request;
+      // The player also tells its index when something else has changed, such
+      // as how much of the verse is loaded.
+      final isNewSound = index != _heardIndex;
+      _heardIndex = index;
       state = state.copyWith(
         playingSurah: request.surahNumber,
         playingSurahName: request.surahName,
         playingVerse: verse,
-        progress: Duration.zero,
+        progress: isNewSound ? Duration.zero : null,
       );
       _prepareNextSurah(index);
     });
@@ -587,6 +591,9 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
 
   /// The generation whose verses the player has.
   int _loadedGeneration = -1;
+
+  /// The sound of [_parts] that the player was at last.
+  int? _heardIndex;
   bool _sessionConfigured = false;
   int _failureCount = 0;
 
@@ -878,6 +885,7 @@ class QuranAudioNotifier extends StateNotifier<QuranAudioState> {
     _lastRequest = request;
     _failedVerse = null;
     _taken = const [];
+    _heardIndex = null;
     _parts = [
       for (final verse in verses) (request: request, verse: verse.number),
     ];
