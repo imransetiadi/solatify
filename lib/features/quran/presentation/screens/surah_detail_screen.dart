@@ -57,6 +57,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     with RestorationMixin {
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
+
+  /// Where the text of each verse begins, below the row with its buttons.
+  final Map<int, GlobalKey> _textKeys = {};
   GlobalKey _listKey = GlobalKey();
   final _panelKey = GlobalKey();
 
@@ -88,8 +91,17 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
   /// [_followRecitation].
   int? _followTarget;
 
+  /// The width the verses are laid out for, and what was read before it
+  /// changed, see [_keepLine].
+  double? _width;
+  ({int verse, double top, double? read})? _line;
+
   /// Started, but nothing is heard yet.
   bool _isAboutToRecite = false;
+
+  /// It is a new recitation: the verse is heard from its first word. One that
+  /// is resumed goes on where it was paused.
+  bool _isNewRecitation = false;
 
   /// Room below the last verse for the audio panel, which covers that part
   /// of the list while a recitation is loaded.
@@ -128,12 +140,21 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final width = MediaQuery.sizeOf(context).width;
+    if (_width != null && _width != width) _keepLine();
+    _width = width;
+  }
+
   /// Starts a new list at [verse].
   void _goToVerse(int verse) {
     setState(() {
       _startVerse = verse;
       _listKey = GlobalKey();
       _verseKeys.clear();
+      _textKeys.clear();
     });
     _currentVerse.value = verse;
     _reciteFrom.value = verse;
@@ -244,17 +265,22 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
         SolatifySpacing.sm;
   }
 
-  /// Where [verse] is, measured from the top of the list, and the height of
-  /// the list that the audio panel leaves free. Null when the verse is not
-  /// laid out.
-  ({double top, double bottom, double height})? _placeOf(int verse) {
+  /// Where [verse] and its text are, measured from the top of the list, and
+  /// the height of the list that the audio panel leaves free. Null when the
+  /// verse is not laid out.
+  ({double top, double text, double bottom, double height})? _placeOf(
+    int verse,
+  ) {
     final list = _listKey.currentContext?.findRenderObject();
     final box = _verseKeys[verse]?.currentContext?.findRenderObject();
+    final text = _textKeys[verse]?.currentContext?.findRenderObject();
     if (list is! RenderBox || !list.hasSize) return null;
     if (box is! RenderBox || !box.hasSize) return null;
+    if (text is! RenderBox || !text.hasSize) return null;
     final top = box.localToGlobal(Offset.zero, ancestor: list).dy;
     return (
       top: top,
+      text: text.localToGlobal(Offset.zero, ancestor: list).dy,
       bottom: top + box.size.height,
       height: _freeHeightOf(list),
     );
@@ -274,6 +300,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     final verse = now.verse;
     if (now.surah != widget.surahId || verse == null) {
       _isAboutToRecite = false;
+      _isNewRecitation = false;
       if (now.surah == widget.surahId + 1 &&
           before?.surah == widget.surahId &&
           _readsAlong(before?.verse)) {
@@ -286,13 +313,20 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     if (!sameSurah || (now.isPlaying && !before.isPlaying)) {
       _isAboutToRecite = true;
     }
+    if (!sameSurah) _isNewRecitation = true;
     final started = _isAboutToRecite && now.isPlaying && !now.isLoading;
-    if (started) _isAboutToRecite = false;
+    final fromFirstWord = _isNewRecitation;
+    if (started) _isAboutToRecite = _isNewRecitation = false;
     final previous = before?.verse;
     final movedOn = sameSurah && previous != null && previous != verse;
     if (!started && !(movedOn && _readsAlong(previous))) return;
     // Resumed while reading further down in a long verse.
-    if (!movedOn && _isOnScreen(verse) && _placeOf(verse)!.top < 0) return;
+    if (!movedOn &&
+        !fromFirstWord &&
+        _isOnScreen(verse) &&
+        _placeOf(verse)!.top < 0) {
+      return;
+    }
 
     final alreadyScheduled = _followTarget != null;
     _followTarget = verse;
@@ -364,6 +398,74 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     });
   }
 
+  /// Turning the phone makes the lines longer or shorter, and with them all
+  /// that is above what is being read. The verse at the top of the list goes
+  /// back to where it was, as far into its text as before.
+  void _keepLine() {
+    final audio = ref.read(quranAudioProvider);
+    final recited = audio.playingSurah == widget.surahId
+        ? audio.playingVerse
+        : null;
+    final heard = recited == null ? null : _placeOf(recited);
+    if (heard != null && heard.text >= 0 && _readsAlong(recited)) {
+      _afterLayout(() => _showVerse(recited!));
+      return;
+    }
+    // While a window is being resized the list is still on its way back.
+    if (_line != null) return;
+    _line = _lineAtTop();
+    if (_line != null) _afterLayout(_putLineBack);
+  }
+
+  /// The verse that is cut off by the top of the list, and the share of its
+  /// text that is above it: null as long as all of the text is in sight.
+  ({int verse, double top, double? read})? _lineAtTop() {
+    for (final verse in _verseKeys.keys) {
+      final place = _placeOf(verse);
+      if (place == null || place.top > 0 || place.bottom <= 0) continue;
+      return (
+        verse: verse,
+        top: place.top,
+        read: place.text < 0 ? -place.text / (place.bottom - place.text) : null,
+      );
+    }
+    return null;
+  }
+
+  void _putLineBack() {
+    final line = _line;
+    if (line == null || !_scrollController.hasClients) {
+      _line = null;
+      return;
+    }
+    final (:verse, :top, :read) = line;
+    final place = _placeOf(verse);
+    if (place == null) {
+      _goToVerse(verse);
+    } else {
+      final moved = read == null
+          ? place.top - top
+          : place.text + read * (place.bottom - place.text);
+      final position = _scrollController.position;
+      final target = (position.pixels + moved).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if ((target - position.pixels).abs() < 0.5) {
+        _line = null;
+        return;
+      }
+      position.jumpTo(target);
+    }
+    // Once more when the list has moved.
+    _afterLayout(_putLineBack);
+  }
+
+  void _afterLayout(VoidCallback action) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) action();
+      });
+
   double get _listTop {
     final list = _listKey.currentContext?.findRenderObject() as RenderBox?;
     return list?.localToGlobal(Offset.zero).dy ?? 0;
@@ -374,17 +476,30 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
       _scrollController.position.userScrollDirection != ScrollDirection.idle;
 
   /// Brings [verse] to the top of the list unless all of it can be seen.
+  ///
+  /// On a phone on its side the row with its buttons would leave room for half
+  /// a line. There its text is at the top, and the buttons are just above.
   void _showVerse(int verse) {
+    final isShort = ResponsiveLayout.isShort(context);
     final place = _placeOf(verse);
     if (place == null) {
       _goToVerse(verse);
-    } else if (place.top < 0 || place.bottom > place.height) {
-      Scrollable.ensureVisible(
-        _verseKeys[verse]!.currentContext!,
-        duration: SolatifyMotion.of(context, SolatifyMotion.medium),
-        curve: SolatifyMotion.curve,
-      );
+      if (isShort) _afterLayout(() => _showVerse(verse));
+      return;
     }
+    if (place.top >= 0 && place.bottom <= place.height) return;
+    final fits = place.bottom - place.top <= place.height;
+    _scrollTo(isShort && !fits ? _textKeys[verse] : _verseKeys[verse]);
+  }
+
+  void _scrollTo(GlobalKey? key) {
+    final target = key?.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: SolatifyMotion.of(context, SolatifyMotion.medium),
+      curve: SolatifyMotion.curve,
+    );
   }
 
   void _toggleSurahPlayback(Surah surah, QuranAudioState audioState) {
@@ -555,6 +670,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                 final verses = surah.verses ?? [];
                 for (final verse in verses) {
                   _verseKeys.putIfAbsent(verse.number, () => GlobalKey());
+                  _textKeys.putIfAbsent(verse.number, () => GlobalKey());
                 }
 
                 if (verses.isEmpty) {
@@ -702,7 +818,9 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                 right: 0,
                 bottom:
                     MediaQuery.of(context).viewInsets.bottom +
-                    SolatifySpacing.lg,
+                    (ResponsiveLayout.isShort(context)
+                        ? SolatifySpacing.xs
+                        : SolatifySpacing.lg),
                 child: ResponsiveCenter(
                   maxWidth: _readingMaxWidth,
                   child: Padding(
@@ -1349,6 +1467,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
 
           // Arabic text: right-to-left, generous line height for diacritics.
           Padding(
+            key: _textKeys[verse.number],
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               arabic,
@@ -1586,33 +1705,39 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     } else {
       status = _l.isEnglish ? 'Paused' : 'Dijeda';
     }
+    // On a phone on its side every line of the verses above it counts.
+    final isSlim = ResponsiveLayout.isShort(context);
 
     return GlassContainer(
       fillColor: SolatifyColors.softSurface(context),
       borderColor: SolatifyColors.borderStrong(context),
       borderRadius: SolatifyRadius.md,
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 12),
+      padding: isSlim
+          ? const EdgeInsets.fromLTRB(14, 0, 6, 4)
+          : const EdgeInsets.fromLTRB(14, 10, 6, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: SolatifyIconSize.cardBox,
-                  height: SolatifyIconSize.cardBox,
-                  decoration: BoxDecoration(
-                    color: SolatifyColors.accentSoft(context),
-                    borderRadius: SolatifyRadius.icon,
-                  ),
-                  child: Icon(
-                    isPlaying ? Icons.graphic_eq_rounded : Icons.music_note,
-                    color: _redAccent,
-                    size: SolatifyIconSize.cardIcon,
+              if (!isSlim) ...[
+                ExcludeSemantics(
+                  child: Container(
+                    width: SolatifyIconSize.cardBox,
+                    height: SolatifyIconSize.cardBox,
+                    decoration: BoxDecoration(
+                      color: SolatifyColors.accentSoft(context),
+                      borderRadius: SolatifyRadius.icon,
+                    ),
+                    child: Icon(
+                      isPlaying ? Icons.graphic_eq_rounded : Icons.music_note,
+                      color: _redAccent,
+                      size: SolatifyIconSize.cardIcon,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: SolatifySpacing.sm),
+                const SizedBox(width: SolatifySpacing.sm),
+              ],
               Expanded(
                 // Not a live region: a screen reader would speak at every new
                 // verse, over the recitation.
@@ -1691,7 +1816,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          if (!isSlim) const SizedBox(height: 8),
 
           // Progress bar
           Padding(

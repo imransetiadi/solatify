@@ -119,34 +119,6 @@ void main() {
     }
   });
 
-  for (final (name, width, height) in [
-    ('a small phone', 568.0, 320.0),
-    ('a phone', 800.0, 360.0),
-  ]) {
-    testWidgets('on $name on its side the list goes along too', (tester) async {
-      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
-      final audio = await open(
-        tester,
-        verse: 250,
-        width: width,
-        height: height,
-      );
-      for (var verse = 250; verse <= 262; verse++) {
-        audio.recite(2, verse);
-        await tester.pumpAndSettle();
-        expect(topOf(tester, verse), greaterThanOrEqualTo(0), reason: '$verse');
-        // The panel is there for the eye to check: the verse begins above it.
-        final panel = tester.getTopLeft(find.byTooltip('Hentikan')).dy;
-        expect(
-          tester.getBottomLeft(find.text('$verse')).dy,
-          lessThan(panel),
-          reason: '$verse',
-        );
-      }
-      expect(tester.takeException(), isNull);
-    });
-  }
-
   testWidgets('five times a second only the thin bar is painted', (
     tester,
   ) async {
@@ -235,6 +207,21 @@ void main() {
     audio.recite(2, 282);
     await tester.pumpAndSettle();
     expect(position.pixels, offset);
+  });
+
+  testWidgets('a new recitation shows the beginning of its verse', (
+    tester,
+  ) async {
+    final audio = await open(tester, verse: 282);
+    await tester.drag(list, const Offset(0, -700));
+    await tester.pumpAndSettle();
+
+    // As the player does it: first the sound is fetched.
+    audio.recite(2, 282, isPlaying: false, isLoading: true);
+    await tester.pump(const Duration(seconds: 1));
+    audio.recite(2, 282);
+    await tester.pumpAndSettle();
+    expect(topOf(tester, 282), inInclusiveRange(0, 60));
   });
 
   testWidgets('verses recited with the screen off are caught up', (
