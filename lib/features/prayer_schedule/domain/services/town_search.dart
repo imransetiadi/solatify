@@ -57,6 +57,55 @@ class TownSearch {
     return [for (final (_, town) in found) town];
   }
 
+  /// What a place is called in one language, given its names in either one or
+  /// in both. What is not in this list stays, such as a village that the
+  /// phone's geocoder named. Null when its country is not here.
+  ({String city, String country})? inLanguage(
+    ({String city, String country, double latitude, double longitude}) place, {
+    required bool isEnglish,
+  }) {
+    final comma = place.country.lastIndexOf(',');
+    final region = comma < 0 ? '' : place.country.substring(0, comma).trim();
+    final country = place.country.substring(comma + 1).trim();
+    TownRegion? ofCountry;
+    TownRegion? named;
+    Town? nearest;
+    var closest = _nearKilometers;
+    for (final town in towns) {
+      final TownRegion(:english, :indonesian, :countryEnglish) = town.region;
+      if (country != countryEnglish &&
+          country != town.region.countryIndonesian) {
+        continue;
+      }
+      ofCountry ??= town.region;
+      if (region.isNotEmpty && (region == english || region == indonesian)) {
+        named ??= town.region;
+      }
+      if (place.city != town.name && place.city != town.indonesianName) {
+        continue;
+      }
+      final away = _kilometers(town, place.latitude, place.longitude);
+      if (away < closest) {
+        closest = away;
+        nearest = town;
+      }
+    }
+    if (ofCountry == null) return null;
+    final city = nearest?.label(isEnglish: isEnglish) ?? place.city;
+    if (nearest != null && (region.isEmpty || nearest.region == named)) {
+      return (city: city, country: nearest.area(isEnglish: isEnglish));
+    }
+    final inside = named == null
+        ? region
+        : isEnglish
+        ? named.english
+        : named.indonesian;
+    final whole = isEnglish
+        ? ofCountry.countryEnglish
+        : ofCountry.countryIndonesian;
+    return (city: city, country: inside.isEmpty ? whole : '$inside, $whole');
+  }
+
   static double _kilometers(Town town, double latitude, double longitude) {
     const radians = math.pi / 180;
     final up = math.sin((town.latitude - latitude) * radians / 2);

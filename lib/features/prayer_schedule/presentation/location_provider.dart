@@ -84,6 +84,21 @@ class LocationNotifier extends StateNotifier<LocationEntity> {
     }
   }
 
+  /// Gives [place] other words and returns whether it was done. A place chosen
+  /// in the meantime stays.
+  Future<bool> rename(
+    LocationEntity place, {
+    required String city,
+    required String country,
+  }) async {
+    if (!identical(state, place)) return false;
+    final renamed = place.copyWith(city: city, country: country);
+    await _repository.cacheLocation(renamed);
+    if (!mounted || !identical(state, place)) return false;
+    state = renamed;
+    return true;
+  }
+
   /// Returns whether [city] is the place from now on.
   Future<bool> setManualCity(OfflineCity city) async {
     _latestChange++;

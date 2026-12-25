@@ -23,6 +23,7 @@ import 'package:solatify/features/notifications/presentation/providers/adhan_pla
 import 'package:solatify/features/notifications/presentation/providers/notification_scheduler_provider.dart';
 import 'package:solatify/features/prayer_schedule/data/prayer_timezone_service.dart';
 import 'package:solatify/features/prayer_schedule/presentation/prayer_times_provider.dart';
+import 'package:solatify/features/prayer_schedule/presentation/place_names_provider.dart';
 import 'package:solatify/features/prayer_widget/presentation/prayer_widget_provider.dart';
 import 'package:solatify/features/quran/data/background_recitation.dart';
 import 'package:solatify/features/settings/data/datasources/settings_local_data_source.dart';
@@ -263,6 +264,7 @@ class _SolatifyAppState extends ConsumerState<SolatifyApp>
     final settings = ref.watch(settingsProvider);
     ref.watch(notificationSchedulerProvider);
     ref.watch(prayerWidgetSyncProvider);
+    ref.watch(placeNamesProvider);
     final uses24Hours = ref.watch(uses24HoursProvider);
 
     return MaterialApp.router(
