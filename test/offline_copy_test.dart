@@ -8,6 +8,7 @@ import 'package:solatify/features/quran/data/quran_repository.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
 import 'package:solatify/features/quran/presentation/screens/surah_detail_screen.dart';
+import 'package:solatify/features/quran/presentation/widgets/missing_english_note.dart';
 
 const _latin = 'latin of the full copy';
 const _english = 'English of the full copy';
@@ -24,9 +25,12 @@ class _Repository extends QuranRepository {
   @override
   Stream<Surah> readSurah(int number) async* {
     asked++;
-    yield bundled;
-    if (!internet) return;
+    yield bundled.copyWith(fetching: true);
     await Future<void>.delayed(delay);
+    if (!internet) {
+      yield bundled;
+      return;
+    }
     yield Surah(
       number: number,
       name: bundled.name,
@@ -173,6 +177,93 @@ void main() {
   double topOf(WidgetTester tester, int number) =>
       tester.getTopLeft(find.text('$number')).dy;
 
+  testWidgets('a reader in English is told why a surah is in Indonesian', (
+    tester,
+  ) async {
+    final l = AppLocalizations(const Locale('en'));
+    final repository = await start(tester, 'en', surah: kahf, verse: 50)
+      ..delay = const Duration(seconds: 3);
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.byType(MissingEnglishNote), findsOneWidget);
+    expect(find.text(l.gettingEnglish), findsNothing, reason: 'it may be fast');
+    // Below the note, not behind it.
+    double read() =>
+        tester.getTopLeft(find.text('50')).dy -
+        tester.getTopLeft(find.byType(CustomScrollView)).dy;
+    final before = read();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text(l.gettingEnglish), findsOneWidget);
+    await tester.pump();
+    expect(read(), moreOrLessEquals(before, epsilon: 1));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.text(l.gettingEnglish), findsNothing);
+    expect(find.text(l.englishNotLoaded), findsOneWidget);
+    expect(read(), moreOrLessEquals(before, epsilon: 1));
+
+    repository.internet = true;
+    await tester.tap(find.text(l.retry));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(l.gettingEnglish), findsOneWidget);
+    expect(find.text(l.englishNotLoaded), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.byType(MissingEnglishNote), findsNothing);
+    expect(find.text('$_english 50'), findsOneWidget);
+    expect(repository.asked, 2);
+  });
+
+  testWidgets('the note does not move what is read', (tester) async {
+    final l = AppLocalizations(const Locale('en'));
+    await start(tester, 'en', surah: kahf)
+      ..delay = const Duration(seconds: 20);
+    await tester.tap(find.text('open'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // By less than a second after the opening.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
+    await tester.pump();
+    expect(find.text(l.gettingEnglish), findsNothing);
+    final read = [
+      for (var n = 1; n <= 110; n++)
+        if (find.text('$n').evaluate().isNotEmpty && topOf(tester, n) > 300) n,
+    ].first;
+    final before = topOf(tester, read);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text(l.gettingEnglish), findsOneWidget);
+    expect(topOf(tester, read), moreOrLessEquals(before, epsilon: 1));
+
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+    expect(find.text(l.englishNotLoaded), findsOneWidget);
+    expect(topOf(tester, read), moreOrLessEquals(before, epsilon: 1));
+  });
+
+  testWidgets('no note in Indonesian, nor with the translation hidden', (
+    tester,
+  ) async {
+    await start(tester, 'id');
+    await openSurah(tester);
+    expect(find.byType(MissingEnglishNote), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await start(tester, 'en');
+    await openSurah(tester);
+    expect(find.byType(MissingEnglishNote), findsOneWidget);
+    ProviderScope.containerOf(tester.element(find.byType(SurahDetailScreen)))
+        .read(quranReaderPreferencesProvider.notifier)
+        .updateShowTranslation(false);
+    await tester.pumpAndSettle();
+    expect(find.byType(MissingEnglishNote), findsNothing);
+  });
+
   testWidgets('the full surah takes the place of the copy', (tester) async {
     final repository = await start(tester, 'en')
       ..internet = true
@@ -223,13 +314,19 @@ void main() {
         if (find.text('$n').evaluate().isEmpty) continue;
         if (topOf(tester, n) >= listTop) read = n;
       }
-      final before = topOf(tester, read!);
+      // Where it was opened, the list moves with the note above it.
+      double place() =>
+          topOf(tester, read!) -
+          (scrolled == 0
+              ? tester.getTopLeft(find.byType(CustomScrollView)).dy
+              : 0);
+      final before = place();
       expect(find.textContaining(_latin), findsNothing);
 
       await tester.pump(const Duration(seconds: 20));
       await tester.pumpAndSettle();
       expect(find.text('$_latin $read'), findsOneWidget);
-      expect(topOf(tester, read), moreOrLessEquals(before, epsilon: 1));
+      expect(place(), moreOrLessEquals(before, epsilon: 1));
     });
   }
 }

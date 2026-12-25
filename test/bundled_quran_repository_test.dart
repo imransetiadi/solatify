@@ -93,7 +93,9 @@ void main() {
       client: MockClient((_) => Completer<http.Response>().future),
       requestTimeout: const Duration(milliseconds: 50),
     );
-    expect((await repository.readSurah(112).single).bundled, isTrue);
+    final surahs = await repository.readSurah(112).toList();
+    expect(surahs.map((s) => s.bundled), [true, true]);
+    expect(surahs.map((s) => s.fetching), [true, false]);
   });
 
   test('without a fallback, the full timeout applies', () async {

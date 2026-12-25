@@ -24,6 +24,7 @@ import 'package:solatify/features/quran/domain/juz.dart';
 import 'package:solatify/features/quran/domain/sajdah.dart';
 import 'package:solatify/features/quran/domain/models/quran_models.dart';
 import 'package:solatify/features/quran/presentation/quran_provider.dart';
+import 'package:solatify/features/quran/presentation/widgets/missing_english_note.dart';
 import 'package:solatify/features/quran/presentation/widgets/sajdah_label.dart';
 import 'package:solatify/features/quran/presentation/widgets/repeat_verses_dialog.dart';
 import 'package:solatify/features/quran/presentation/widgets/sleep_timer_dialog.dart';
@@ -314,26 +315,45 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
 
   /// The full surah takes the place of the copy inside the app. Its verses are
   /// higher, but what is read stays where it is on the screen.
+  ///
+  /// The list itself moves when the note above it comes or goes. Nobody has
+  /// read on yet while it is still where it was opened: it then moves along,
+  /// or the note would hide its beginning.
   void _keepPlace() {
     if (!_scrollController.hasClients) return;
     // Nobody reads while the list moves, and this would stop it.
     if (_scrollController.position.isScrollingNotifier.value) return;
+    // The first verse that begins in sight, or a long one that fills the list.
     int? verse;
     var top = double.infinity;
     for (final candidate in _verseKeys.keys) {
       final place = _placeOf(candidate);
-      if (place == null || place.top < 0 || place.top >= top) continue;
+      if (place == null || place.bottom <= 0) continue;
+      final better = place.top < 0
+          ? verse == null || (top < 0 && place.top > top)
+          : top < 0 || place.top < top;
+      if (!better) continue;
       verse = candidate;
       top = place.top;
     }
     if (verse == null) return;
     final anchor = verse;
+    final opened = _scrollController.offset == 0;
+    final listTop = _listTop;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
       final place = _placeOf(anchor);
-      if (place == null || place.top == top) return;
-      _scrollController.jumpTo(_scrollController.offset + place.top - top);
+      if (place == null) return;
+      final moved = place.top - top + (opened ? 0 : _listTop - listTop);
+      if (moved != 0) {
+        _scrollController.jumpTo(_scrollController.offset + moved);
+      }
     });
+  }
+
+  double get _listTop {
+    final list = _listKey.currentContext?.findRenderObject() as RenderBox?;
+    return list?.localToGlobal(Offset.zero).dy ?? 0;
   }
 
   bool get _isDragging =>
@@ -605,6 +625,16 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                           verses.length,
                         ),
                       ),
+                      if (_l.isEnglish &&
+                          readerPreferences.showTranslation &&
+                          verses.every((v) => v.translationEn.isEmpty))
+                        MissingEnglishNote(
+                          fetching: surah.fetching,
+                          onAppear: _keepPlace,
+                          onTryAgain: () => ref.invalidate(
+                            surahDetailProvider(widget.surahId),
+                          ),
+                        ),
                       Expanded(
                         child: CustomScrollView(
                           key: _listKey,
