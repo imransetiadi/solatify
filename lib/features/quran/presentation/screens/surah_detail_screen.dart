@@ -58,6 +58,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
   GlobalKey _listKey = GlobalKey();
+  final _panelKey = GlobalKey();
 
   /// The verse the list is laid out from, see [build].
   late int _startVerse = widget.initialScrollVerse ?? 1;
@@ -232,6 +233,17 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     _reciteFrom.value = seesFirst ? 1 : reciteFrom;
   }
 
+  /// The height of [list] that the audio panel leaves free. On a phone on its
+  /// side that is little, but more than [_audioPanelSpace] would leave.
+  double _freeHeightOf(RenderBox list) {
+    final panel = _panelKey.currentContext?.findRenderObject();
+    if (panel is! RenderBox || !panel.hasSize) {
+      return list.size.height - _audioPanelSpace;
+    }
+    return panel.localToGlobal(Offset.zero, ancestor: list).dy -
+        SolatifySpacing.sm;
+  }
+
   /// Where [verse] is, measured from the top of the list, and the height of
   /// the list that the audio panel leaves free. Null when the verse is not
   /// laid out.
@@ -244,7 +256,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
     return (
       top: top,
       bottom: top + box.size.height,
-      height: list.size.height - _audioPanelSpace,
+      height: _freeHeightOf(list),
     );
   }
 
@@ -694,6 +706,7 @@ class _SurahDetailScreenState extends ConsumerState<SurahDetailScreen>
                 child: ResponsiveCenter(
                   maxWidth: _readingMaxWidth,
                   child: Padding(
+                    key: _panelKey,
                     padding: EdgeInsets.symmetric(
                       horizontal:
                           ResponsiveLayout.pagePadding(context).horizontal / 2,

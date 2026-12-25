@@ -43,6 +43,10 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   /// start.
   final ScrollController _cardsController = ScrollController();
 
+  /// Keeps the keyboard when the phone is turned.
+  final _fieldKey = GlobalKey();
+  bool? _wasShort;
+
   /// For when Android ends the app in the background.
   final RestorableInt _keptTab = RestorableInt(0);
   final RestorableString _keptSearch = RestorableString('');
@@ -91,6 +95,17 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The phone was turned: the cards came or went above the results.
+    final isShort = ResponsiveLayout.isShort(context);
+    if (isShort != _wasShort && _searchController.text.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToResults());
+    }
+    _wasShort = isShort;
+  }
+
+  @override
   void dispose() {
     _tabController.dispose();
     _searchController.dispose();
@@ -113,10 +128,12 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
   }
 
   /// With the keyboard open there is no room for the cards and the results,
-  /// so the cards are only there without a query.
+  /// so the cards are only there without a query. On a short screen the search
+  /// field, which must stay in view, scrolls with them: they are left out.
   void _scrollToResults() {
     if (!mounted || !_cardsController.hasClients) return;
-    final offset = _searchController.text.isEmpty
+    final offset =
+        _searchController.text.isEmpty || ResponsiveLayout.isShort(context)
         ? 0.0
         : _cardsController.position.maxScrollExtent;
     final duration = SolatifyMotion.of(context, SolatifyMotion.medium);
@@ -179,6 +196,15 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
     final searchListAsync = ref.watch(filteredSurahListProvider);
     final bookmarksState = ref.watch(quranBookmarksProvider);
     final pagePadding = ResponsiveLayout.pagePadding(context);
+    final isShort = ResponsiveLayout.isShort(context);
+    final searchField = Padding(
+      key: _fieldKey,
+      padding: pagePadding.copyWith(
+        top: ResponsiveLayout.pageTopGap,
+        bottom: SolatifySpacing.sm,
+      ),
+      child: _buildSearchField(),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -199,35 +225,33 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen>
             child: LayoutBuilder(
               builder: (context, constraints) => Column(
                 children: [
-                  // Landscape with the keyboard open leaves less than the
-                  // height of the field.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: constraints.maxHeight,
-                    ),
-                    child: SingleChildScrollView(
-                      primary: false,
-                      padding: pagePadding.copyWith(
-                        top: ResponsiveLayout.pageTopGap,
-                        bottom: SolatifySpacing.sm,
+                  // The keyboard may leave less than the height of the field.
+                  if (!isShort)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: constraints.maxHeight,
                       ),
-                      child: _buildSearchField(),
+                      child: SingleChildScrollView(
+                        primary: false,
+                        child: searchField,
+                      ),
                     ),
-                  ),
                   Expanded(
                     child: NestedScrollView(
                       restorationId: 'cards',
                       controller: _cardsController,
                       headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                        SliverPadding(
-                          padding: pagePadding.copyWith(
-                            top: SolatifySpacing.xs,
-                            bottom: ResponsiveLayout.itemGap,
+                        if (isShort) SliverToBoxAdapter(child: searchField),
+                        if (!isShort || _searchController.text.isEmpty)
+                          SliverPadding(
+                            padding: pagePadding.copyWith(
+                              top: SolatifySpacing.xs,
+                              bottom: ResponsiveLayout.itemGap,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: _buildCards(bookmarksState),
+                            ),
                           ),
-                          sliver: SliverToBoxAdapter(
-                            child: _buildCards(bookmarksState),
-                          ),
-                        ),
                       ],
                       // Not a Column: while the cards are in view there may
                       // be less room than the tabs need.
